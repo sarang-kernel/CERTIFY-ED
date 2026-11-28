@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `31ee534` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 411 files ending in `.py`, `.c` or `.sh`, with 90746 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `8a77ae7` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 412 files ending in `.py`, `.c` or `.sh`, with 90785 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -21,13 +21,13 @@ is excluded from it by `NON_COMPUTATIONAL` (`excluded`), counts in the test fing
 (`none`); see `docs/project/software/05_provenance.md`.
 
 Of these program files, 96 count in the source fingerprint, 38 are excluded by the 28 entries of `NON_COMPUTATIONAL`,
-107 count in the test fingerprint and 170 are outside both.
+108 count in the test fingerprint and 170 are outside both.
 
 | Group | Files | Lines |
 |---|---|---|
-| The package `certify_ed/` | 83 | 26211 |
+| The package `certify_ed/` | 83 | 26212 |
 | Experiments `experiments/` | 51 | 9051 |
-| Tests `tests/` | 107 | 23877 |
+| Tests `tests/` | 108 | 23915 |
 | Verifier, corpus and conformance | 10 | 3010 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 66 | 13972 |
@@ -73,13 +73,13 @@ The library itself: the statements, the arithmetic they rest on, the importers, 
 | `certify_ed/degeneracy.py` | 107 | S8: the number of eigenvalues in each certified cluster, by bracketing inertia counts (Proposition 14). | defines `degeneracy_counts`; imports `fp`, `inertia`; imported by 5 files; names S8 | source |
 | `certify_ed/diagnostics.py` | 337 | Explanatory diagnostics: a concrete `next_action` for every statement that is not CERTIFIED or FAILED. | defines `next_action`, `annotate_next_actions`, `entanglement_next_action`, `record_next_action`, `annotate_record`; imports `scope`; imported by 10 files | excluded |
 | `certify_ed/eigenspace.py` | 209 | Basis-independent certification of (quasi-)degenerate eigenspaces. | defines `commutes_diagonal`, `commutes_signed_permutation`, `EigenspaceCertificate`, `certify_eigenspace`, `certify_observable`, `certify_quantum_numbers`, `rotation_spread`; imports `fp`, `precision`; imported by 20 files | source |
-| `certify_ed/enclosure.py` | 882 | Eigenvalue enclosures for claimed eigenpairs of a Hermitian operator. | defines `OperatorAdapter`, `StreamedColumns`, `is_streamed`, `column_blocks`, `read_columns`, `ResidualReport`, `residuals`, `Group` (+6); imports `fp`, `gpu`, `precision`; imported by 49 files | source |
+| `certify_ed/enclosure.py` | 883 | Eigenvalue enclosures for claimed eigenpairs of a Hermitian operator. | defines `OperatorAdapter`, `StreamedColumns`, `is_streamed`, `column_blocks`, `read_columns`, `ResidualReport`, `residuals`, `Group` (+6); imports `fp`, `gpu`, `precision`; imported by 50 files | source |
 | `certify_ed/entanglement.py` | 414 | S4 extension (roadmap C-03): entanglement entropy and entanglement spectrum of a certified eigenvector or, for a cluster, of the normalised projector of the certified eigenspace. | defines `bipartition_indices`, `reduced_density_exact`, `enclose_psd_eigenvalues`, `entropy_interval`, `binary_entropy_upper`, `fannes_audenaert_bound`, `certify_entanglement`, `entanglement_records`; imports `construct`, `diagnostics`, `eigenspace`, `ivl`, `precision`; imported by 5 files; names S4 | source |
 | `certify_ed/exact_degeneracy.py` | 263 | C-16: exact eigenvalue counts and multiplicities in a rational bracket, with no floating-point assumption. | defines `have_flint`, `exact_charpoly`, `sector_charpoly`, `sturm_sequence`, `sturm_count`, `roots_in_bracket`, `exact_bracket`, `exact_brackets_for_clusters`; imports `checker`; imported by 5 files | source |
 | `certify_ed/exact_sectors.py` | 375 | Exact (floating-point-free) re-check of 'lowest eigenvalues in a symmetry sector' claims. | defines `site_permutation`, `FiniteGroup`, `orbit_columns`, `sector_integer_matrix`, `check_commutes`, `sector_matrices`, `exact_count_below`, `exact_recheck_sector_lowest`; imports `basis`, `checker`, `precision`; imported by 17 files | source |
 | `certify_ed/external.py` | 209 | Optional external verifiers (roadmap item N-04): run a configured program on a saved certificate and keep its verdict in a record of its own. | defines `split_command`, `expand_command`, `verdict_from_exit_code`, `verify_external`; reads files; writes files; imports `certify_ed`; imported by 4 files | excluded |
 | `certify_ed/extrapolation.py` | 130 | Finite-size extrapolation report (roadmap C-10). | defines `extrapolation_report`; imports `certificate_v2`, `crossings`, `ivl`; imported by 3 files; names S2, S3 | excluded |
-| `certify_ed/fp.py` | 839 | Floating-point error model used by every bound in CERTIFY-ED v2. | defines `GuardRangeError`, `guard_range_findings`, `check_guard_range`, `gamma`, `gamma_dot`, `sub_down`, `add_up`, `sub_up` (+23); imports `precision`; imported by 76 files | source |
+| `certify_ed/fp.py` | 839 | Floating-point error model used by every bound in CERTIFY-ED v2. | defines `GuardRangeError`, `guard_range_findings`, `check_guard_range`, `gamma`, `gamma_dot`, `sub_down`, `add_up`, `sub_up` (+23); imports `precision`; imported by 77 files | source |
 | `certify_ed/gaps.py` | 121 | Gap records (roadmap C-01): certified intervals for differences of consecutive eigenvalues. | defines `merge_enclosures`, `rank_interval`, `gap_records`; imports `fp`; imported by 5 files; names S2, S3 | source |
 | `certify_ed/generalized.py` | 409 | Generalized Hermitian eigenproblems A x = lambda B x with B positive definite (E-03, 3.2; dense path). | defines `certify_B_positive_definite`, `pencil_residual_radii`, `pencil_count_below`, `certify_generalized`, `format_generalized`; imports `certificate_v2`, `diagnostics`, `fp`, `inertia`, `precision`, `spec` (+1); imported by 11 files | source |
 | `certify_ed/gpu.py` | 557 | GPU products for the residual bounds of S2 (roadmap D-05, 3.3.0.dev0; opt-in, never the default). | defines `GPUUnavailable`, `device_info`, `same_bits`, `DeviceCSR`, `probe`; imports `fp`, `precision`; imported by 3 files; names S2 | source |
@@ -201,6 +201,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_backlog_proofs.py` | 410 | Tests of track/backlog-proofs: the implemented bounds pinned to the derived formulas of docs/proofs/ (Theorem 2 with Kahan's constant rho, Theorem 2', Corollary 5, Theorem 8, Appendix A, the Theorem 1 accounting), the INT-05 underflow terms (radii never shrink; tiny inputs), and the mutation survivors of RESULT_integration_3.2.md (sectors.py:240, certify.py Kato-Temple neighbour, checker.py mantissa scale). | 20 test functions; imports `basis`, `certify`, `certify_ed`, `checker`, `compose`, `construct` (+3) | tests |
 | `tests/test_bounds.py` | 130 | Validate the verifier: certified statements must hold against independent references. | 8 test functions; imports `construct`, `corroborate`, `enclosure`, `fp`, `inertia`, `rigorous` (+1) | tests |
 | `tests/test_certify.py` | 414 | End-to-end statements on realistic claims, including injected failures. | 24 test functions; reads files; writes files; imports `basis`, `certificate_v2`, `certify_ed`, `compose`, `construct`, `inertia` | tests |
+| `tests/test_cluster_square.py` | 38 | The square of the Frobenius bound in enclosure._cluster_bound is a product, not a library power (3.3.1.dev0). | 2 test functions; imports `enclosure`, `fp` | tests |
 | `tests/test_compare_runs.py` | 40 | The classes that absorb run-stack differences must not absorb a changed statement. | 3 test functions | tests |
 | `tests/test_compat_symveig.py` | 117 | symveig 1.0.0's test suite, ported to certify_ed.compat.symveig (same inputs and containment checks), plus model checks. | 7 test functions; imports `compat.symveig` | tests |
 | `tests/test_construction.py` | 153 | The two reference builders must agree exactly, and must agree with QuSpin. | 8 test functions; imports `construct`, `invariants`, `localops`, `spec` | tests |
