@@ -132,9 +132,9 @@ certify_ed contain the reference in both runs.
 adversarial (A), 480 + 520 (B), 53 + 96 (C), 1288 random + 1009 adversarial cases in all, 0 violations; the negative
 controls break the M5 enclosure in 33/962 and 442/962 moments and move the M6 bound in 221/260 queries, 17 with the
 exact F outside. These are the numbers of `docs/proofs/runs/verify_C-07b.txt`, made at be9c6aa before the M5 body moved
-into `_chebyshev_moments`, so the move changes none of them (reviewer C, round 10b). The run file of `docs/proofs/verify_C-07.py`,
-also made at be9c6aa, stands at the tag without a rerun: neither `certify_ed/moments.py` nor the script changed between
-be9c6aa and 35760b6.
+into `_chebyshev_moments`, so the move changes none of them (reviewer C, round 10b). The run file of
+`docs/proofs/verify_C-07.py`, also made at be9c6aa, stands at the tag without a rerun: neither
+`certify_ed/moments.py` nor the script changed between be9c6aa and 35760b6.
 
 ## Numbers
 
