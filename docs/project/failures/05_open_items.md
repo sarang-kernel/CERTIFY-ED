@@ -209,7 +209,8 @@ change in their last bits. Two powers under an upward rounding remain and need a
 `up(2 sin_theta^2 S + (2 kappa + kappa^2)(1 + eta) S + rnd)`, `kappa = 1/sqrt(1 - eta) - 1` is evaluated by round to
 nearest with cancellation: for eta below 2^-54 the computed kappa is 0 while the exact one is about eta/2, and in
 general it is short by a few u in absolute terms, which a relative factor cannot cover; and the path of the kappa term
-has seven roundings (ten counting those of kappa), plus a library power, under one `up` that covers six. The round-12b readings found no input
+has seven roundings (the library square of kappa among them; ten counting those of kappa) under one `up` that
+covers six. The round-12b readings found no input
 with a wrong bound: the allowance `rnd` (documented for the eigensolver, 10 g^2 u S) carries the shortfall, with a thin
 margin in the smallest case (a shortfall up to about 3.5 u S against an allowance of 16 u S for g = n = 1). The repair
 is to compute kappa without cancellation and upward (for example eta/(r (1 + r)) with r a lower bound on

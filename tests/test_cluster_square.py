@@ -87,8 +87,8 @@ def test_the_blas_gram_branch_of_the_cluster_bound(monkeypatch, cplx):
 
 
 def test_the_isometry_defect_of_audit_sector_pins_the_product():
-    """The value of the changed line of sectors.audit_sector (an E6 mutant of the same form at compose.py, Pow -> Mult,
-    survived the 3.3.0 evidence run; a value test sees such a change)."""
+    """The value of the changed line of sectors.audit_sector (a value test sees a product changed into a sum or a
+    doubling, which the syntax test does not)."""
     import scipy.sparse as sp
 
     rng = np.random.default_rng(11)
@@ -104,3 +104,48 @@ def test_the_isometry_defect_of_audit_sector_pins_the_product():
     vf = fro_upper(Vs)
     assert audit.isometry_defect == up(fro_upper(G) + gamma_dot(wv, False) * (vf * vf))
     assert F(audit.isometry_defect) ** 2 >= _exact_gram_defect_fro(V)
+
+
+def test_the_eta_of_certify_low_energy_pins_the_product():
+    """The value of the changed line of compose.certify_low_energy, where an E6 mutant (Pow -> Mult) survived the 3.3.0
+    evidence run: the six-site Heisenberg chain split into its U(1) sectors."""
+    import scipy.sparse as sp
+
+    import certify_ed as ce
+    from certify_ed.compose import SectorResult, certify_low_energy
+    from certify_ed.construct import full_state_set
+
+    spec = ce.heisenberg_chain(6)
+    H = ce.build_bitwise(spec)
+    w = la.eigvalsh(H.toarray())
+    full = full_state_set(spec)
+    secs = []
+    for nup in range(spec.n_sites + 1):
+        idx, _ = full.index_of(ce.u1_state_set(spec, nup).states_in_order())
+        Vs = sp.csr_matrix((np.ones(idx.size), (idx, np.arange(idx.size))), shape=(H.shape[0], idx.size))
+        Hs = (Vs.T @ H @ Vs).toarray()
+        ws, Vw = la.eigh(Hs)
+        secs.append(SectorResult(f"nup={nup}", Vs, sp.csr_matrix(Hs), ws, Vw))
+    out = certify_low_energy(spec, secs, float((w[4] + w[5]) / 2), H_full=H)
+    W = sp.hstack([sp.csr_matrix(s.V) for s in secs]).tocsc()
+    G = (W.T @ W - sp.identity(W.shape[1], format="csc")).tocsr()
+    wf = fro_upper(W)
+    assert out["eta"] == up(fro_upper(G) + gamma_dot(int(np.diff(W.indptr).max()), False) * (wf * wf))
+
+
+def test_the_isometry_defect_of_audit_label_pins_the_product():
+    import scipy.sparse as sp
+
+    import certify_ed as ce
+    from certify_ed.fp import modulus_up
+
+    spec = ce.heisenberg_chain(6)
+    rng = np.random.default_rng(13)
+    V = np.linalg.qr(rng.normal(size=(2 ** 6, 3)))[0]
+    rec = sectors.audit_label(spec, sp.csr_matrix(V))
+    Vd = sp.csr_matrix(V)
+    gram = (Vd.T @ Vd - sp.identity(3)).tocsr()
+    assert gram.nnz
+    vf = fro_upper(modulus_up(Vd.data))
+    expected = up(fro_upper(gram.data) + gamma_dot(int(np.diff(Vd.tocsc().indptr).max()) + 1, True) * (vf * vf))
+    assert rec["isometry_defect_upper"] == float(expected)

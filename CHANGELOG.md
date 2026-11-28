@@ -37,7 +37,8 @@
   2000 random cases (the product never is). The statements that can change in their last bits are the cluster radii
   of S2 and the eigenspace bounds of S4 (through `_cluster_bound`), the isometry defect of
   `compose.certify_low_energy`, and those of the sector and label audits (`tests/test_cluster_square.py`, which also
-  runs the BLAS branch with the budget set to zero and pins the value of the line in `sectors.audit_sector`).
+  runs the BLAS branch with the budget set to zero and pins the values of the lines in `compose.certify_low_energy`,
+  `sectors.audit_sector` and `sectors.audit_label`).
 - `distribution_bounds` reads a `moment_intervals` label it does not write (null included) as "taken as given", with
   that cause in the M6 summary.
 - The computational source hash changes (spectral_bounds.py, cli.py, enclosure.py, compose.py, sectors.py, the
