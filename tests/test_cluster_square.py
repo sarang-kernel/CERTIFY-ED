@@ -84,3 +84,23 @@ def test_the_blas_gram_branch_of_the_cluster_bound(monkeypatch, cplx):
     expected = up(fro_upper(G - np.eye(g)) + gamma_dot(n, cplx) * (xf * xf)) + gram_additive_term(g, n, cplx) + 2 * ULP_MIN
     assert eta == expected
     assert F(eta) ** 2 >= _exact_gram_defect_fro(X)            # eta >= ||X^H X - I||_F >= ||X^H X - I||_2
+
+
+def test_the_isometry_defect_of_audit_sector_pins_the_product():
+    """The value of the changed line of sectors.audit_sector (an E6 mutant of the same form at compose.py, Pow -> Mult,
+    survived the 3.3.0 evidence run; a value test sees such a change)."""
+    import scipy.sparse as sp
+
+    rng = np.random.default_rng(11)
+    n, d = 10, 3
+    A = rng.normal(size=(n, n))
+    H = sp.csr_matrix((A + A.T) / 2)
+    V = np.linalg.qr(rng.normal(size=(n, d)))[0]
+    Vs = sp.csr_matrix(V)
+    Hs = sp.csr_matrix(V.T @ H.toarray() @ V)
+    audit = sectors.audit_sector(H, Vs, Hs)
+    G = (Vs.T @ Vs - sp.identity(d, format="csr")).tocsr()
+    wv = int(np.diff(sp.csc_matrix(Vs).indptr).max())
+    vf = fro_upper(Vs)
+    assert audit.isometry_defect == up(fro_upper(G) + gamma_dot(wv, False) * (vf * vf))
+    assert F(audit.isometry_defect) ** 2 >= _exact_gram_defect_fro(V)
