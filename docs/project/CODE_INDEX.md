@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `082a6d9` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 412 files ending in `.py`, `.c` or `.sh`, with 90863 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `b14e042` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 412 files ending in `.py`, `.c` or `.sh`, with 90908 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -27,7 +27,7 @@ Of these program files, 96 count in the source fingerprint, 38 are excluded by t
 |---|---|---|
 | The package `certify_ed/` | 83 | 26220 |
 | Experiments `experiments/` | 51 | 9051 |
-| Tests `tests/` | 108 | 23985 |
+| Tests `tests/` | 108 | 24030 |
 | Verifier, corpus and conformance | 10 | 3010 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 66 | 13972 |
@@ -41,7 +41,7 @@ The library itself: the statements, the arithmetic they rest on, the importers, 
 
 | File | Lines | What it does | Contents | Fingerprint |
 |---|---|---|---|---|
-| `certify_ed/__init__.py` | 64 | Package entry point of CERTIFY-ED (certificates for exact-diagonalization results): the public names of the package. | imports `api`, `basis`, `certificate_v2`, `certify`, `checker`, `construct` (+17); imported by 141 files; names S1, S5 | source |
+| `certify_ed/__init__.py` | 64 | Package entry point of CERTIFY-ED (certificates for exact-diagonalization results): the public names of the package. | imports `api`, `basis`, `certificate_v2`, `certify`, `checker`, `construct` (+17); imported by 142 files; names S1, S5 | source |
 | `certify_ed/_linalg.py` | 47 | Compatibility helpers for the declared version floors: the eigenvalues of a 1 x 1 Hermitian matrix. | defines `eigh`; imported by 8 files | source |
 | `certify_ed/api.py` | 59 | One-call entry point: `quick(H, w, V, spec, kind, **options)` builds the Claim and the Options and returns the Certificate. | defines `quick`; imports `certify`, `external`, `spec`; imported by 1 file | excluded |
 | `certify_ed/apps/aklt/__init__.py` | 144 | Certified Pomata-Wei spectral-gap criteria for 2D AKLT models (arXiv:1911.01410). | defines `eta_float`, `certify_lattice`, `square_octagon_criterion`; imports `apps.aklt.eta`, `apps.aklt.graph`, `apps.aklt.lattices`; imported by 4 files | source |
@@ -64,7 +64,7 @@ The library itself: the statements, the arithmetic they rest on, the importers, 
 | `certify_ed/compat/symveig.py` | 128 | symveig 1.0.0 API (Vehale & Goel, arXiv:2606.16217) on the CERTIFY-ED engine. | defines `Enclosure`, `enclose_global`, `enclose_sectors`, `summary_stats`, `heisenberg_1d`, `j1j2_heisenberg_1d`, `heisenberg_2d`; imports `construct`, `precision`, `spec`, `spectrum`; imported by 5 files | source |
 | `certify_ed/compose.py` | 302 | Certified low-energy spectrum of H assembled from symmetry sectors. | defines `SectorResult`, `certify_low_energy`; imports `certify`, `construct`, `cost`, `enclosure`, `fp`, `inertia` (+4); imported by 15 files | source |
 | `certify_ed/conformance.py` | 143 | Conformance check of a producer bundle: schema, import, certify, and schema of the result. | defines `check_bundle`, `format_report`; reads files; imports `certify`, `io.bundle`, `io.formats`, `schema`; imported by 3 files; names S1 | excluded |
-| `certify_ed/construct.py` | 332 | Two independent constructions of the matrix defined by a ModelSpec. | defines `build_kron`, `StateSet`, `full_state_set`, `build_bitwise`, `hermitian_part`, `SpecOperator`, `matrix_difference`, `product_tolerance` (+1); imports `fp`, `precision`, `spec`; imported by 51 files | source |
+| `certify_ed/construct.py` | 332 | Two independent constructions of the matrix defined by a ModelSpec. | defines `build_kron`, `StateSet`, `full_state_set`, `build_bitwise`, `hermitian_part`, `SpecOperator`, `matrix_difference`, `product_tolerance` (+1); imports `fp`, `precision`, `spec`; imported by 52 files | source |
 | `certify_ed/correlations.py` | 425 | S4 extensions: batches of certified observables, two-point functions and static structure factors. | defines `site_operator`, `hermitian_parts`, `certify_observable_general`, `certify_observables_batch`, `modulus_upper`, `combine_certified`, `certify_correlations`, `structure_factor` (+5); imports `construct`, `eigenspace`, `fp`, `precision`, `spec`; imported by 24 files; names S1, S4 | source |
 | `certify_ed/corroborate.py` | 166 | Optional recomputation by algorithmically distinct eigensolvers (statement S5). | defines `jacobi_eigvalsh`, `run_oracle`, `corroborate`; imports `_linalg`, `precision`; imported by 5 files; names S2, S4, S5 | source |
 | `certify_ed/cost.py` | 618 | Advisory cost model: wall seconds of S1+S2+S3 against the dimension of the claim. | defines `estimate_seconds`, `auto_budget`, `resolve_budget_seconds`, `sparse_fill_estimate`, `dense_inertia_mb`, `residual_threads`, `sparse_residual_mb`, `sparse_inertia_mb` (+12); reads files; imports `enclosure`, `ldl_residual`, `precision`, `presets`; imported by 15 files; names S1, S2, S3 | source |
@@ -201,7 +201,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_backlog_proofs.py` | 410 | Tests of track/backlog-proofs: the implemented bounds pinned to the derived formulas of docs/proofs/ (Theorem 2 with Kahan's constant rho, Theorem 2', Corollary 5, Theorem 8, Appendix A, the Theorem 1 accounting), the INT-05 underflow terms (radii never shrink; tiny inputs), and the mutation survivors of RESULT_integration_3.2.md (sectors.py:240, certify.py Kato-Temple neighbour, checker.py mantissa scale). | 20 test functions; imports `basis`, `certify`, `certify_ed`, `checker`, `compose`, `construct` (+3) | tests |
 | `tests/test_bounds.py` | 130 | Validate the verifier: certified statements must hold against independent references. | 8 test functions; imports `construct`, `corroborate`, `enclosure`, `fp`, `inertia`, `rigorous` (+1) | tests |
 | `tests/test_certify.py` | 414 | End-to-end statements on realistic claims, including injected failures. | 24 test functions; reads files; writes files; imports `basis`, `certificate_v2`, `certify_ed`, `compose`, `construct`, `inertia` | tests |
-| `tests/test_cluster_square.py` | 106 | Squares of norm bounds under an upward rounding are products, not library powers (3.3.1.dev0). | 4 test functions; imports `compose`, `enclosure`, `fp`, `sectors` | tests |
+| `tests/test_cluster_square.py` | 151 | Squares of norm bounds under an upward rounding are products, not library powers (3.3.1.dev0). | 6 test functions; imports `certify_ed`, `compose`, `construct`, `enclosure`, `fp`, `sectors` | tests |
 | `tests/test_compare_runs.py` | 40 | The classes that absorb run-stack differences must not absorb a changed statement. | 3 test functions | tests |
 | `tests/test_compat_symveig.py` | 117 | symveig 1.0.0's test suite, ported to certify_ed.compat.symveig (same inputs and containment checks), plus model checks. | 7 test functions; imports `compat.symveig` | tests |
 | `tests/test_construction.py` | 153 | The two reference builders must agree exactly, and must agree with QuSpin. | 8 test functions; imports `construct`, `invariants`, `localops`, `spec` | tests |
