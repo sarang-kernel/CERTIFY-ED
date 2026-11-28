@@ -29,11 +29,15 @@
 - Squares of norm bounds under an upward rounding are formed as products, where they used the library power `** 2`:
   `enclosure._cluster_bound` on the path with the BLAS Gram matrix (an open item of round 9), and the same form in
   `compose.certify_low_energy`, `sectors.audit_sector` and `sectors.audit_label`. The slack (1 + 5u)^2 of `fro_upper`
-  covers the rounding of the product; by the rounding table of `docs/proofs/thm2_polar-factor.md` a library power was
-  covered while within about four ulps of the square (a reading that awaits Sarang's check, UNVERIFIED, D-12). On the
-  Windows workstation `x ** 2` was one ulp off the correctly rounded square in 2 of 2000 random cases (the product
-  never is); no bound on the library function is established. Certificates on these paths can change in their last
-  bits (`tests/test_cluster_square.py`, which also runs the BLAS branch with the budget set to zero).
+  covers the rounding of the product. The bounds of 3.3.0 on these paths hold if the library power is within about
+  three ulps of the correctly rounded square by the slack of the rounding table of `docs/proofs/thm2_polar-factor.md`
+  (one ulp with the guard 1 + 3u of the independent verdict); on the BLAS Gram path the slack of `fro_upper` grows with
+  n g and is far larger. This is a reading that awaits Sarang's check (UNVERIFIED, D-12), and no bound on the library
+  function is established: on the Windows workstation `x ** 2` was one ulp off the correctly rounded square in 2 of
+  2000 random cases (the product never is). The statements that can change in their last bits are the cluster radii
+  of S2 and the eigenspace bounds of S4 (through `_cluster_bound`), the isometry defect of
+  `compose.certify_low_energy`, and those of the sector and label audits (`tests/test_cluster_square.py`, which also
+  runs the BLAS branch with the budget set to zero).
 - `distribution_bounds` reads a `moment_intervals` label it does not write (null included) as "taken as given", with
   that cause in the M6 summary.
 - The computational source hash changes (spectral_bounds.py, cli.py, enclosure.py, compose.py, sectors.py, the

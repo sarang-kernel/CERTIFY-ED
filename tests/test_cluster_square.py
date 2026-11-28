@@ -3,8 +3,8 @@
 On the path with the BLAS Gram matrix, enclosure._cluster_bound adds gamma_dot(n) ||X||_F^2 to eta, with ||X||_F^2
 bounded by the square of fro_upper(X), whose slack (1 + 5u)^2 covers the rounding of one product and the two roundings
 of gamma_dot; compose.certify_low_energy, sectors.audit_sector and sectors.audit_label have the same form. By the
-rounding table of docs/proofs/thm2_polar-factor.md a library power was covered while within about four ulps of the
-square (a reading that awaits Sarang's check, D-12); on the Windows workstation `x ** 2` was one ulp off the correctly
+rounding table of docs/proofs/thm2_polar-factor.md a library power was covered while within about three ulps of the
+square (one with the guard 1 + 3u of the independent verdict; a reading that awaits Sarang's check, D-12); on the Windows workstation `x ** 2` was one ulp off the correctly
 rounded square in 2 of 2000 random cases of the test below, while the product, an IEEE operation, is always correctly
 rounded. No bound on the library function is established.
 """
