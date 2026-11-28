@@ -26,7 +26,13 @@
   stays assumed for such quantities (UNVERIFIED, D-12).
 - The driver (`certify-ed reproduce`) starts the experiment scripts without PYTHONSAFEPATH, which takes their own
   folder off the module path (`from harness import Run` failed with it set), as the parallel workers already did.
-- The computational source hash changes (spectral_bounds.py, cli.py, the version).
+- `enclosure._cluster_bound` forms the square of the Frobenius bound of the stored vectors on the path with the BLAS
+  Gram matrix as a product, `xf * xf`, where it used the library power `** 2` (an open item of round 9). The slack of
+  `fro_upper` covers the rounding of the product; a library power was covered only while within about one ulp. On the
+  Windows workstation `x ** 2` differed from the correctly rounded square by one ulp in 2 of 2000 random cases (the
+  product never does), so a certificate on that path can change in its last bits; an error of one ulp is within the
+  slack of `fro_upper`, so the bounds of 3.3.0 stay valid (`tests/test_cluster_square.py`; `docs/proofs/thm2_polar-factor.md`, section 3).
+- The computational source hash changes (spectral_bounds.py, cli.py, enclosure.py, the version).
 
 ## [3.3.0] — 2026-11-28 (branch `release/3.3.0`; the tag `v3.3.0` and its evidence run follow the merge)
 
