@@ -1,10 +1,12 @@
-"""The square of the Frobenius bound in enclosure._cluster_bound is a product, not a library power (3.3.1.dev0).
+"""Squares of norm bounds under an upward rounding are products, not library powers (3.3.1.dev0).
 
-On the path with the BLAS Gram matrix, eta carries gamma_dot(n) ||X||_F^2 with ||X||_F^2 bounded by the square of
-fro_upper(X), whose slack (1 + 5u)^2 covers the rounding of one product. A library power is covered only while it
-is within about one ulp of the square; on the Windows workstation `x ** 2` differed from the correctly rounded square
-by one ulp in 2 of 2000 random cases of the test below, while the product, an IEEE operation, is always correctly
-rounded.
+On the path with the BLAS Gram matrix, enclosure._cluster_bound adds gamma_dot(n) ||X||_F^2 to eta, with ||X||_F^2
+bounded by the square of fro_upper(X), whose slack (1 + 5u)^2 covers the rounding of one product and the two roundings
+of gamma_dot; compose.certify_low_energy, sectors.audit_sector and sectors.audit_label have the same form. By the
+rounding table of docs/proofs/thm2_polar-factor.md a library power was covered while within about four ulps of the
+square (a reading that awaits Sarang's check, D-12); on the Windows workstation `x ** 2` was one ulp off the correctly
+rounded square in 2 of 2000 random cases of the test below, while the product, an IEEE operation, is always correctly
+rounded. No bound on the library function is established.
 """
 import ast
 import inspect
@@ -13,14 +15,21 @@ import textwrap
 from fractions import Fraction as F
 
 import numpy as np
+import pytest
+import scipy.linalg as la
 
-from certify_ed import enclosure
-from certify_ed.fp import fro_upper
+from certify_ed import compose, enclosure, sectors
+from certify_ed.enclosure import OperatorAdapter, _cluster_bound, residuals
+from certify_ed.fp import ULP_MIN, fro_upper, gamma_dot, gram_additive_term, up
 
 
-def test_the_cluster_bound_has_no_power_operator():
-    tree = ast.parse(textwrap.dedent(inspect.getsource(enclosure._cluster_bound)))
-    powers = [n for n in ast.walk(tree) if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow)]
+@pytest.mark.parametrize("fn", [enclosure._cluster_bound, compose.certify_low_energy, sectors.audit_sector,
+                                sectors.audit_label])
+def test_no_library_power_of_a_computed_value(fn):
+    """A power whose base is a computed value (not a constant such as 2 ** 20) is absent."""
+    tree = ast.parse(textwrap.dedent(inspect.getsource(fn)))
+    powers = [n for n in ast.walk(tree) if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow)
+              and not isinstance(n.left, ast.Constant)]
     assert not powers, [ast.unparse(n) for n in powers]
 
 
@@ -36,3 +45,42 @@ def test_the_product_is_the_correctly_rounded_square():
         X = rng.standard_normal((n, g)) * 10.0 ** rng.integers(-150, 150)
         xf = float(fro_upper(X))
         assert _is_nearest(xf * xf, F(xf) ** 2)
+
+
+def _exact_gram_defect_fro(X):
+    """||X^H X - I||_F in exact rationals, squared (real and imaginary parts as Fractions)."""
+    n, g = X.shape
+    re = [[F(float(v)) for v in X[:, j].real] for j in range(g)]
+    im = [[F(float(v)) for v in X[:, j].imag] for j in range(g)]
+    total = F(0)
+    for a in range(g):
+        for b in range(g):
+            r = sum(re[a][i] * re[b][i] + im[a][i] * im[b][i] for i in range(n)) - (1 if a == b else 0)
+            s = sum(re[a][i] * im[b][i] - im[a][i] * re[b][i] for i in range(n))
+            total += r * r + s * s
+    return total
+
+
+@pytest.mark.parametrize("cplx", [False, True])
+def test_the_blas_gram_branch_of_the_cluster_bound(monkeypatch, cplx):
+    """With EXACT_GRAM_BUDGET = 0 the changed line runs: eta equals the formula with the product and bounds the exact
+    Gram defect."""
+    rng = np.random.default_rng(7)
+    n, g = 9, 3
+    A = rng.normal(size=(n, n)) + (1j * rng.normal(size=(n, n)) if cplx else 0)
+    A = (A + A.conj().T) / 2
+    w, V = la.eigh(A)
+    X = V[:, :g] @ (np.eye(g) + 0.1 * rng.normal(size=(g, g)))
+    X = X / np.linalg.norm(X, axis=0)
+    mu = w[:g] + 1e-6 * rng.normal(size=g)
+    ad = OperatorAdapter(A)
+    res = residuals(ad, mu, X)
+    monkeypatch.setattr(enclosure, "EXACT_GRAM_BUDGET", 0)
+    out = _cluster_bound(ad, mu, X, res, list(range(g)))
+    assert out is not None
+    eta = out[1]
+    xf = fro_upper(X)
+    G = X.conj().T @ X
+    expected = up(fro_upper(G - np.eye(g)) + gamma_dot(n, cplx) * (xf * xf)) + gram_additive_term(g, n, cplx) + 2 * ULP_MIN
+    assert eta == expected
+    assert F(eta) ** 2 >= _exact_gram_defect_fro(X)            # eta >= ||X^H X - I||_F >= ||X^H X - I||_2

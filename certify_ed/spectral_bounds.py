@@ -757,8 +757,8 @@ def distribution_bounds(rec: Dict[str, Any], energies: Sequence[float], degree: 
     negative controls that change them on purpose): the output then says so in distribution['moment_intervals'] and in
     an assumption of M6, and a later call on that output keeps the mark, so the bounds are seen to hold for the given
     intervals only. An M6 record without the key (written before 3.3.1, when nothing was compared) is labelled
-    'not recorded' in a checked call and gets the same assumption; a label the module does not write is read as
-    'taken as given'."""
+    'not recorded' in a checked call and gets the same assumption; a label the module does not write (null included)
+    is read as 'taken as given', with that cause in the summary."""
     from .diagnostics import annotate_record
     st0 = {x["id"]: x for x in rec.get("statements", [])}.get("M5.chebyshev_moments")
     if check_record and st0 is not None and st0.get("status") == "CERTIFIED":
@@ -770,14 +770,19 @@ def distribution_bounds(rec: Dict[str, Any], energies: Sequence[float], degree: 
             raise ValueError("the record was changed after M5: its record_sha256 does not match its body (pass "
                              "check_record=False to take its intervals as given)")
     prior = rec.get("distribution")
-    mark = None if prior is None else prior.get("moment_intervals", INTERVALS_UNRECORDED)
-    if mark is not None and mark not in (INTERVALS_COMPARED, INTERVALS_GIVEN, INTERVALS_UNRECORDED):
-        mark = INTERVALS_GIVEN                           # a label the module does not write: taken as given
-    if mark == INTERVALS_COMPARED:
-        mark = None
-    cause = {INTERVALS_GIVEN: "check_record=False in an earlier call",
-             INTERVALS_UNRECORDED: "an M6 record written before 3.3.1, whose hash was written without a comparison"
-             }.get(mark)
+    mark, cause = None, None
+    if prior is not None:
+        mark = prior.get("moment_intervals", INTERVALS_UNRECORDED)    # the key is absent in M6 records of 3.3.0
+        known = {INTERVALS_GIVEN: "check_record=False in an earlier call",
+                 INTERVALS_UNRECORDED: "an M6 record written before 3.3.1, whose hash was written without a "
+                                       "comparison",
+                 INTERVALS_COMPARED: None}
+        unknown = "a moment_intervals label the module does not write"
+        cause = known.get(mark, unknown) if isinstance(mark, str) else unknown
+        if mark == INTERVALS_COMPARED:
+            mark = None
+        elif not isinstance(mark, str) or mark not in (INTERVALS_GIVEN, INTERVALS_UNRECORDED):
+            mark = INTERVALS_GIVEN                       # null or any other value: taken as given
     if not check_record:
         mark, cause = INTERVALS_GIVEN, "check_record=False in this call"
     given = mark is not None

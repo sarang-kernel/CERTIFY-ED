@@ -201,9 +201,13 @@ compares the `record_sha256` of a record whose M5 is CERTIFIED with its body and
 
 `enclosure._cluster_bound` formed the square of the Frobenius bound of the stored vectors with the library power
 (`fro_upper(Xg) ** 2`) under an `up`, which covers it as long as the power is within about one ulp. Since 3.3.1.dev0 it
-is a product, `xf * xf`, as in `moments._gram_defect_bounds` since 3.3.0. On the Windows workstation the library power
-was one ulp off the correctly rounded square in 2 of 2000 random cases, so certificates on that path can change in
-their last bits.
+is a product, `xf * xf`, as in `moments._gram_defect_bounds` since 3.3.0, and so are the squares of the same form in
+`compose.certify_low_energy`, `sectors.audit_sector` and `sectors.audit_label`. On the Windows workstation the library
+power was one ulp off the correctly rounded square in 2 of 2000 random cases, so certificates on these paths can
+change in their last bits. Two powers under an upward rounding remain and need a look of their own:
+`eigenspace.certify_quantum_numbers` (`ec.sin_theta ** 2` and `kappa ** 2` in one `up`; the number of roundings that
+`up` covers there, and `kappa = 1/sqrt(1 - eta) - 1` evaluated by round to nearest, are to be checked against the
+derivation) and the squared denominator `(xl - e) ** 2` in `variational.py`.
 
 The moments keep the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`). The scan of
 the bounds on ‖H‖ᵏ in M1 (3.3.0) is a partial proxy: in round 10 of the review, inputs that pass every scan (a small

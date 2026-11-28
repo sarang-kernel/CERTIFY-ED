@@ -75,7 +75,7 @@ a claimed value of another, and the statement would only be a matching, not a so
 | ‖B‖ | `Bn = max_s inf_norm_upper(Hs)` | same, block diagonal |
 | (T2) per sector | `enc = enclose(OperatorAdapter(Hs), ...)`; `inside = all(add_up(enc.mu, enc.radius) < sub_down(E_cut, r.beta))`; `distinct = enc.all_distinct`; `r.negative == mu_below.size`; status `COMPLETE` | Corollary 5's (H1)–(H3) with Δ = 0, outward-rounded |
 | r | `rmax = max over sectors of enc.radius.max()` | ≥ every radius |
-| (T1) | `covered != n` → FAILED; `eta = up(fro_upper(G) + gamma_dot(wmax, cplx) * fro_upper(W) ** 2)` with `G = WᴴW − I` (sparse product; rounding bound as for the Gram matrix of Theorem 2, `docs/proofs/thm2prime_eps-star.md` section 3); `not eta < 1` → FAILED | η is an upper bound |
+| (T1) | `covered != n` → FAILED; `eta = up(fro_upper(G) + gamma_dot(wmax, cplx) * (wf * wf))`, `wf = fro_upper(W)` (a product since 3.3.1.dev0; before, the library power `** 2`), with `G = WᴴW − I` (sparse product; rounding bound as for the Gram matrix of Theorem 2, `docs/proofs/thm2prime_eps-star.md` section 3); `not eta < 1` → FAILED | η is an upper bound |
 | D | `D = norm2_upper([invariance_defect_s])` | ≥ (Σ_s inv_s²)^{1/2} ≥ ‖HW − WB‖_F; each inv_s ≥ ‖H_aV_s − V_sH_s‖_F by `sectors.audit_sector` (Frobenius bound plus the rounding of the products) |
 | (T3) | `add_up(max(pooled), rmax) >= sub_down(E_cut, beta_max)` → INCONCLUSIVE | outward-rounded |
 | δ, ρ | `delta = up(1 - sqrt(1 - eta)) + 4 U`; `rho = up(D + (Hn + Bn) * delta) + ULP_MIN` | as in `docs/proofs/thm2_polar-factor.md` section 3 |

@@ -116,15 +116,17 @@ def test_an_m6_record_without_the_mark_is_labelled_unrecorded(ring6):
     assert "check_record=False in this call" in m6["summary"]
 
 
-def test_an_unknown_label_is_read_as_taken_as_given(ring6):
+@pytest.mark.parametrize("label", ["checked by hand", None, "", ["x"], 3])
+def test_an_unknown_label_is_read_as_taken_as_given(ring6, label):
     H, O, cert = ring6
     rec = sb.distribution_bounds(sb.spectral_bounds_from_certificate(cert, H, O, K=6), [0.0])
-    rec["distribution"]["moment_intervals"] = "checked by hand"
+    rec["distribution"]["moment_intervals"] = label
     rec["record_sha256"] = sb._record_hash(rec)                                      # an edit, rehashed
     out = sb.distribution_bounds(rec, [0.0])
     assert out["distribution"]["moment_intervals"] == sb.INTERVALS_GIVEN
     m6 = {s["id"]: s for s in out["statements"]}["M6.distribution_bounds"]
     assert sb.GIVEN_ASSUMPTION in m6["assumptions"]
+    assert "a moment_intervals label the module does not write" in m6["summary"]
 
 
 def test_a_record_without_its_hash_is_refused(ring6):
