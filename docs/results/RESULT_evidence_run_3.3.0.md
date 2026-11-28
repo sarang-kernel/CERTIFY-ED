@@ -1,19 +1,20 @@
 # RESULT: the 3.3.0 evidence run (results/run_full_20261128) and its comparison with 3.2.3
 
-Date: 2026-11-28. Machine: the shared Linux host (Ubuntu 24.04, Linux 6.17, glibc 2.39; Intel Xeon Platinum 8481C; 16
-pinned cores of 208, nice 10, one BLAS thread per experiment). The evidence runs of 3.2 were made on the Windows
-workstation (D-54); this one departs from that because on 28 November the workstation had 1.5 GB of memory free, while
-`--jobs 4` needs about 10 GB. Sarang left the choice of the platform open that day; this is not yet entered in the
-decisions log, and the departure from D-54 awaits his confirmation. Stack: Python 3.11.16 (python-build-standalone,
-built with Clang 22.1.3; no build of 3.11.17, the interpreter of the workstation, was available for the host) with the
-package versions of the workstation's environment `certifyed-311`: NumPy 2.4.4 (with the BLAS of its wheel; its
-version is not recorded by the run), SciPy 1.17.1, python-flint 0.9.0 / FLINT 3.6.0, QuSpin 1.0.1 (quspin-extensions
-0.1.8, parallel-sparse-tools 0.2.5), h5py 3.16.0, matplotlib 3.10.9, mpmath 1.4.1; a C compiler (gcc 13.3) is present,
-so the tests of the C verifier run. Command: `python run.py --full --with-mutation --jobs 4 --out
-results/run_full_20261128` from a clean clone of tag `v3.3.0` = 35760b6 (detached); computational source
-`ba23c806f5b559f2` at every step (`source_dirty = False`), tests fingerprint `99820fa5001e5eb5`. The run went from
-03:16:43 to 09:49:41 UTC (23 578 s by the manifest); `git status` showed no change afterwards. Floating-point
-standard-model probe: holds (nine checks). This is the one evidence run of 3.3.0 (D-44).
+Date: 2026-11-28. Machine: the shared Linux host (Linux 6.17, glibc 2.39, Intel Xeon Platinum 8481C, as the run records
+them; Ubuntu 24.04, as the host reports it; 16 pinned cores of 208, nice 10, one BLAS thread per experiment). The
+evidence runs of 3.2 were made on the Windows workstation (D-54); this one departs from that because on 28 November the
+workstation had 1.5 GB of memory free, while `--jobs 4` needs about 10 GB. Sarang left the choice of the platform open
+that day; this is not yet entered in the decisions log, and the departure from D-54 awaits his confirmation. Stack:
+Python 3.11.16 (built with Clang 22.1.3, a python-build-standalone build as the host reports it; no build of 3.11.17,
+the interpreter of the workstation, was available for the host) with the package versions of the workstation's
+environment `certifyed-311`: NumPy 2.4.4 (with the BLAS of its wheel; its version is not recorded by the run), SciPy
+1.17.1, python-flint 0.9.0 / FLINT 3.6.0, QuSpin 1.0.1 (quspin-extensions 0.1.8, parallel-sparse-tools 0.2.5), h5py
+3.16.0, matplotlib 3.10.9, mpmath 1.4.1; a C compiler (gcc 13.3) is present, so the tests of the C verifier run.
+Command: `python run.py --full --with-mutation --jobs 4 --out results/run_full_20261128` from a clean clone of tag
+`v3.3.0` = 35760b6 (detached); computational source `ba23c806f5b559f2` at every step (`source_dirty = False`), tests
+fingerprint `99820fa5001e5eb5`. The run went from 03:16:43 to 09:49:41 UTC (23 578 s by the manifest); `git status`
+showed no change afterwards. Floating-point standard-model probe: holds (nine checks). This is the one evidence run of
+3.3.0 (D-44).
 
 ## What the run is evidence for
 
@@ -22,20 +23,20 @@ of the tag. Every step is ok at one source; no certificate status differs from t
 four E5 rows (seeds at which ARPACK misses a member), whose totals are the same (194 of the 206 status leaves of the
 comparison are equal). The absolute outcomes of the soundness experiments are those of 3.2.3: E0 has no violation
 (interval, group count, residual bound, inertia); in E1 the correct result F0 is CERTIFIED in every statement, the
-planted errors F1 to F6 and F8 to F11b are FAILED, F7 (Lanczos ghosts) gives S2 and S3 INCONCLUSIVE, and F12
-(per-vector multiplet data) is CERTIFIED as designed; in E3 the radius and the Kato-Temple interval contain the exact
-value in 9 of 9 cases.
+planted errors F1 to F6 and F8 to F11b are FAILED, F7 (Lanczos ghosts) gives S2 and S3 INCONCLUSIVE, and F12 (per-vector
+multiplet data) is CERTIFIED as designed; in E3 the radius and the Kato-Temple interval contain the exact value in 9 of
+9 cases.
 
-The run is not evidence for the statements and paths that are new in 3.3.0, which no experiment of the driver
-exercises: the numbers of M5 and M6 rest on `docs/results/RESULT_m6_spectral_bounds.md` and its records (made at
-development commits before rounds 8 to 10 of the review, with reruns of the ring check at 35c0156 and a7c8e4c) and on
+The run is not evidence for the statements and paths that are new in 3.3.0, which no experiment of the driver exercises:
+the numbers of M5 and M6 rest on `docs/results/RESULT_m6_spectral_bounds.md` and its records (made at development
+commits before rounds 8 to 10 of the review, with reruns of the ring check at 35c0156 and a7c8e4c) and on
 `docs/proofs/verify_C-07b.py`, rerun at the tag (below); the worker pool of D-04 on `RESULT_d04_speedup.md` (at
 f5864761); the GPU products of D-05 on `RESULT_D-05.md` and on the GPU test files and device probe at 3530ce8 (966
 passed, 52 skipped, probe holding); the other new paths on their own documents and on the test step. The test step of
-the driver records totals only, so its 73 skipped tests are not itemised here; the 13 tests of `tests/test_gpu.py` are
-among them (no GPU library in the run's environment). Whether these experiments are run at the tag, which version the
-manuscript cites, and the verdicts on the ten E6 survivors that need inspection remain Sarang's decisions (D-12,
-D-61).
+the driver records totals only, so its 73 skipped tests are not itemised here; the 13 tests of `tests/test_gpu.py` that
+need a device are presumably among them (no GPU library in the run's environment). Whether experiments for the new paths
+are added to the driver and run at the tag, which version the manuscript cites, and the verdicts on the ten E6 survivors
+that need inspection remain Sarang's decisions (D-12, D-61).
 
 ## Steps
 
@@ -94,7 +95,9 @@ explained by the platform or by the repository, none by a statement:
   by 4.1e-9 and 9.1e-8 relative); the rule printed for the e2 leaves in the generated list fits the six others only.
   The point square N = 16, J2 = 0.5 reaches the 900 s limit of the full certifier in both runs (its row reads
   'error / error'; S1 and S2 CERTIFIED without S3), so the generated sentence 'identical on 11 of 11 points' counts it:
-  10 of 10 points with an S3 outcome are the same.
+  10 of 10 points with an S3 outcome are the same. That the generator counts a point without an S3 outcome, and that
+  its rules for the explained leaves test the path and not the status, is an open item of
+  `experiments/make_result_candidate.py` and `experiments/compare_runs.py`.
 - E4 (1 MISMATCH): `settings.memory_cap`, "job object" against "RLIMIT_AS". The 5 explained leaves: two levels of W1
   listed in the other order, and the W4 gap lower bound 0.28704072776169015 against 0.287040727741445 (7e-11
   relative), a floating-point difference: S3 is CERTIFIED in both runs, so the rule printed for this leaf in the
@@ -141,7 +144,8 @@ into `_chebyshev_moments`, so the move changes none of them (reviewer C, round 1
 `make_numbers.py` 44/44, `make_numbers_apps.py` 61/61 at 35760b6, without changes to the number scripts. The run
 directory (tar.gz, 104 550 bytes) is kept with the run folder on the Linux host and with the project records; it is
 the evidence, not the code, and is not in the repository. Its logs carry the absolute path of the run folder on the
-host; whether the archive is published with that path as a release asset is to be decided first.
+host, which names a personal account folder; the archive stays with the project records, and before any publication
+as a release asset that prefix is to be replaced by a neutral placeholder.
 
 ## Re-derived numbers of both runs
 
