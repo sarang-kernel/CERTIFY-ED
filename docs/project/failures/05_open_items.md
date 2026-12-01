@@ -204,19 +204,19 @@ compares the `record_sha256` of a record whose M5 is CERTIFIED with its body and
 is a product, `xf * xf`, as in `moments._gram_defect_bounds` since 3.3.0, and so are the squares of the same form in
 `compose.certify_low_energy`, `sectors.audit_sector` and `sectors.audit_label`. On the Windows workstation the library
 power was one ulp off the correctly rounded square in 2 of 2000 random cases, so certificates on these paths can
-change in their last bits. Two powers under an upward rounding remain and need a look of their own:
-`eigenspace.certify_quantum_numbers` and `variational.py`. In the bound of the S4 quantum numbers,
-`up(2 sin_theta^2 S + (2 kappa + kappa^2)(1 + eta) S + rnd)`, `kappa = 1/sqrt(1 - eta) - 1` is evaluated by round to
-nearest with cancellation: for eta below 2^-54 the computed kappa is 0 while the exact one is about eta/2, and in
-general it is short by a few u in absolute terms, which a relative factor cannot cover; and the path of the kappa term
-has seven roundings (the library square of kappa among them; ten counting those of kappa) under one `up` that
-covers six. The round-12b readings found no input
-with a wrong bound: the allowance `rnd` (documented for the eigensolver, 10 g^2 u S) carries the shortfall, with a thin
-margin in the smallest case (a shortfall up to about 3.5 u S against an allowance of 16 u S for g = n = 1). The repair
-is to compute kappa without cancellation and upward (for example eta/(r (1 + r)) with r a lower bound on
-sqrt(1 - eta)), to form the squares as products, to split the sum so that each `up` covers at most six roundings, and
-to write the account into a derivation (new mathematics, UNVERIFIED until Sarang's check, D-12). In `variational.py`
-the denominator `(xl - e) ** 2` needs `sub_down` for `xl - e` and a product. Both are left to a branch of their own.
+change in their last bits. Two powers under an upward rounding remained, in `eigenspace.certify_quantum_numbers` and
+in `variational.py`. In the bound of the S4 quantum numbers, `up(2 sin_theta^2 S + (2 kappa + kappa^2)(1 + eta) S +
+rnd)`, `kappa = 1/sqrt(1 - eta) - 1` was evaluated by round to nearest with cancellation: for eta below 2^-54 the
+computed kappa was 0 while the exact one is about eta/2, and in general it was short by a few u in absolute terms,
+which a relative factor cannot cover; and the path of the kappa term had seven operations (ten with those of kappa),
+among them the library square of kappa, whose error has no established bound, under one `up` that covers about six
+roundings. The round-12b readings found no input with a wrong bound: the allowance `rnd` (documented for the
+eigensolver, 10 g^2 u S) carried the shortfall, with a thin margin in the smallest case (a shortfall up to about
+3.5 u S against an allowance of 16 u S for g = n = 1). Since 3.3.1.dev0 the bound is evaluated upward
+(`eigenspace.quantum_number_bound`): 2 kappa + kappa^2 is formed as eta/(1 - eta), which equals it, and every
+operation takes one step outward; in `variational.py` the denominator `(xl - e) ** 2` of the Lemma 5 term is formed
+from `sub_down` and a product bounded below. The account is `docs/proofs/s4_quantum-numbers.md` (new mathematics,
+UNVERIFIED until Sarang's check, D-12; its independent re-derivation is recorded in `docs/proofs/VERDICTS.md`).
 
 The moments keep the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`). The scan of
 the bounds on ‖H‖ᵏ in M1 (3.3.0) is a partial proxy: in round 10 of the review, inputs that pass every scan (a small
