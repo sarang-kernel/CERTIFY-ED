@@ -124,7 +124,7 @@ def test_the_eta_of_certify_low_energy_pins_the_product():
         idx, _ = full.index_of(ce.u1_state_set(spec, nup).states_in_order())
         Vs = sp.csr_matrix((np.ones(idx.size), (idx, np.arange(idx.size))), shape=(H.shape[0], idx.size))
         Hs = (Vs.T @ H @ Vs).toarray()
-        ws, Vw = la.eigh(Hs)
+        ws, Vw = np.linalg.eigh(Hs)                            # SciPy 1.8 and 1.10 la.eigh fail on the 1x1 sectors
         secs.append(SectorResult(f"nup={nup}", Vs, sp.csr_matrix(Hs), ws, Vw))
     out = certify_low_energy(spec, secs, float((w[4] + w[5]) / 2), H_full=H)
     W = sp.hstack([sp.csr_matrix(s.V) for s in secs]).tocsc()
