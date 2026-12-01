@@ -62,7 +62,8 @@ def audit_sector(H: sp.spmatrix, V: sp.spmatrix, Hs: sp.spmatrix, label: str = "
     cplx = np.iscomplexobj(V.data) or np.iscomplexobj(H.data) or np.iscomplexobj(Hs.data)
     G = (V.conj().T @ V - sp.identity(ds, format="csr")).tocsr()
     wv = int(np.diff(sp.csc_matrix(V).indptr).max()) if ds else 1
-    iso = up(fro_upper(G) + gamma_dot(wv, cplx) * fro_upper(V) ** 2)
+    vf = fro_upper(V)
+    iso = up(fro_upper(G) + gamma_dot(wv, cplx) * (vf * vf))        # a product, not a library power (3.3.1.dev0)
     HV = H @ V
     VHs = V @ Hs
     D = (HV - VHs).tocsr()
@@ -269,8 +270,9 @@ def audit_label(spec, V, symmetry: str = "translation", cache=None) -> dict:
     rnd = gamma_dot(width, True) * 2 * fro_upper(modulus_up(Vd.data))   # rounding in lam*V and the difference
     delta = up(defects[k] + rnd)
     gram = (Vd.conj().T @ Vd - sp.identity(Vd.shape[1])).tocsr()
+    vf = fro_upper(modulus_up(Vd.data))
     iso = up(fro_upper(gram.data) + gamma_dot(int(np.diff(Vd.tocsc().indptr).max()) + 1, True)
-             * fro_upper(modulus_up(Vd.data)) ** 2) if gram.nnz else 0.0
+             * (vf * vf)) if gram.nnz else 0.0                         # a product, not a library power (3.3.1.dev0)
     sep = min(abs(lam - roots[j]) for j in range(n) if j != k) if n > 1 else np.inf
     leak = delta / ((1 - iso) * sep) if iso < 1 else np.inf
     # QuSpin's block index q: eigenvalue exp(-2 pi i q/n) of its translation, which maps site i to
