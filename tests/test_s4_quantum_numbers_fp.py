@@ -163,6 +163,57 @@ def test_the_lemma5_term_is_at_least_the_exact_expression():
         assert F(dth) <= exact * (1 + 32 * UF)
 
 
+def _mps_state(seed):
+    rng = np.random.default_rng(seed)
+    tens = [rng.standard_normal((1, 2, 3))] + [rng.standard_normal((3, 2, 3)) for _ in range(6)]
+    tens += [rng.standard_normal((3, 2, 1))]
+    return state_from_mps(tens)
+
+
+def test_a_float32_contraction_error_is_converted_before_lemma5():
+    """An np.float32 error is converted to binary64 first (exact): without it, NumPy 2 formed sub_down(xl, e) in binary32,
+    which rounds xl to binary32 and does not bound xl - e (finding of the independent re-derivation, Lemma V)."""
+    H = build_bitwise(heisenberg_chain(8))
+    st = _mps_state(7)
+    xl = float(norm2_lower(st.vector))
+    e32 = np.float32(xl) * np.float32(1 - 2.0 ** -20)           # a binary32 error a few binary32 steps below xl
+    e32 = np.nextafter(e32, np.float32(0))
+    st.contraction_error = e32
+    rec = certify_variational(H, st)
+    e = float(e32)
+    assert rec["state"]["contraction_error"] == e and xl > e
+    dth = rec["state"]["theta_source_vs_contracted"]
+    th = rec["theta"]
+    xn = float(norm2_upper(st.vector))
+    M = max(abs(th["lower"]), abs(th["upper"]))
+    exact = ((2 * F(th["residual_radius_stored"]) * F(xn) * F(e) + (F(rec["operator"]["norm_upper_bound"]) + F(M))
+              * F(e) ** 2) / (F(xl) - F(e)) ** 2)
+    assert dth == math.inf or F(dth) >= exact
+
+
+@pytest.mark.parametrize("bad", [math.nan, -1e-12, "1e-12"])
+def test_an_invalid_contraction_error_gives_no_bound_on_the_source(bad):
+    """A nan, negative or non-numeric contraction error is recorded as inf with a note, and the Lemma 5 term is inf
+    (before: a nan error left no term and the record held nan)."""
+    H = build_bitwise(heisenberg_chain(8))
+    st = _mps_state(8)
+    st.contraction_error = bad
+    rec = certify_variational(H, st)
+    assert rec["state"]["contraction_error"] == math.inf
+    assert rec["state"]["theta_source_vs_contracted"] == math.inf
+    assert "not a non-negative number" in rec["state"]["note"]
+
+
+def test_a_wider_contraction_error_is_stepped_up():
+    from certify_ed.variational import _contraction_error_upper
+    e = F(1, 3)
+    f, ok = _contraction_error_upper(e)
+    assert ok and F(f) >= e and float(e) <= f
+    assert _contraction_error_upper(np.float32(0.1)) == (float(np.float32(0.1)), True)
+    assert _contraction_error_upper(10 ** 400) == (math.inf, True)
+    assert _contraction_error_upper(0.0) == (0.0, True)
+
+
 def test_the_lemma5_denominator_is_bounded_below():
     """sub_down and mul_down: (xl - e)^2 is bounded below, so that the quotient is bounded above."""
     for xl, e in ((1.0, 1e-3), (1.0, 1.0 - 2.0 ** -52), (2.0 ** -500, 2.0 ** -501)):

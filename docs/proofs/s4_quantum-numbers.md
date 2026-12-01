@@ -39,14 +39,18 @@ Lemma 5 of E-05 (`docs/proofs/E-05_variational.md`), IEEE Std 754-2019 (sections
 **Model (M-RN).** Binary64 arithmetic with rounding to nearest, ties to even, and gradual underflow (subnormal
 numbers are produced and read, no flush to zero); +, −, ×, / and √ return the correctly rounded value of the exact
 result (IEEE 754-2019, 5.4.1). `numpy.nextafter(x, ±∞)` returns the neighbour of x in the direction given (the
-largest finite number Ω for nextafter(+∞, −∞), 2⁻¹⁰⁷⁴ for nextafter(0, +∞)). `fp.probe_float_environment` checks
-these properties at run time (`ops_full_range`, `gradual_underflow`). Write F for the binary64 numbers with ±∞,
-succ and pred for nextafter towards +∞ and −∞, and u = 2⁻⁵³.
+largest finite number Ω for nextafter(+∞, −∞), 2⁻¹⁰⁷⁴ for nextafter(0, +∞)), and NumPy's default handling of
+floating-point exceptions is in force (overflow and underflow warn or pass; under `numpy.errstate(under="raise")` a
+step from 0 raises). `fp.probe_float_environment` checks part of this at run time (the rounding direction, ties to
+even, gradual underflow and subnormal operands); the correct rounding of × and / over the whole range and nextafter
+are assumed from IEEE 754 and are not checked. Write F for the binary64 numbers with ±∞, succ and pred for nextafter
+towards +∞ and −∞, and u = 2⁻⁵³.
 
-**Lemma N (one step).** Let z be the exact real result of a + b, a − b, a · b or a / b (b ≠ 0) for finite binary64
-a and b, and ẑ ∈ F the result in (M-RN). Then pred(ẑ) ≤ z ≤ succ(ẑ). Hence `add_up`, `mul_up` and `div_up` return
-upper bounds and `add_down`, `sub_down` and `mul_down` lower bounds on the exact results, including results that
-are subnormal, that underflow to zero and that overflow to ±∞.
+**Lemma N (one step).** Let z be the exact real result of a + b, a − b, a · b or a / b (b ≠ 0) for finite binary64 a
+and b, and ẑ ∈ F the result in (M-RN). Then pred(ẑ) ≤ z ≤ succ(ẑ) (the proof needs only that ẑ is one of the two
+elements of F next to z, faithful rounding, which every IEEE rounding direction gives; gradual underflow is needed).
+Hence `add_up`, `mul_up` and `div_up` return upper bounds and `add_down`, `sub_down` and `mul_down` lower bounds on
+the exact results, including results that are subnormal, that underflow to zero and that overflow to ±∞.
 
 **Lemma G (the constant).** For an integer n ≥ 1 let m = n (real arithmetic) or m = n + 4 (complex arithmetic) with
 mu < 1/2. Then `gamma_dot_up(n, c)` = succ(fl(ν / d)) with ν = mu and d = pred(fl(1 − ν)), doubled for complex
@@ -62,16 +66,21 @@ n, w, c)` is +∞ or
 
     B ≥ E := 2s²S + η(1 + η)/(1 − η) · S + γ S(1 + η)g + 10g²u S(1 + η),
 
-with γ the exact constant of Lemma G for w + n + 4. B = +∞ exactly when the computed sum is not finite (a term
-overflowed, or ∞ · 0 gave nan); for η outside [0, 1) or nan, B = +∞. The final guard `up` of the code is not used.
+with γ the exact constant of Lemma G for w + n + 4. B = +∞ when the computed sum is not finite (a term overflowed,
+or ∞ · 0 gave nan) or lies within eight ulps of Ω (the final guard overflows); for η outside [0, 1) or nan, B = +∞.
+The final guard `up` of the code is not used in the account.
 
 **Corollary S4.** If s ≥ ‖Q̂Q̂^H − P‖₂, η ≥ ‖X^H X − I‖₂ with η < 1, and S ≥ ‖S‖₂, then B is at least the right-hand
 side of Proposition 7 at the exact quantities plus the rounding term rnd at the given bounds (the value the account
-of the code assigns to it). `certify_quantum_numbers`
-passes S = `inf_norm_upper(S)` ≥ ‖S‖_∞ ≥ ‖S‖₂ (S Hermitian), and s and η of the eigenspace certificate.
+of the code assigns to it). `certify_quantum_numbers` passes S = `inf_norm_upper(S)` ≥ ‖S‖_∞ ≥ ‖S‖₂, and s and η of
+the eigenspace certificate. That S is Hermitian (needed for ‖S‖₂ ≤ ‖S‖_∞ and for Proposition 7) and that an `S_norm`
+given by the caller bounds ‖S‖₂ are hypotheses: the code checks neither.
 
 **Lemma V (the Lemma 5 term).** Let r, x̄, x̲, e, H̄ and M be finite binary64 numbers with r, x̄, H̄, M ≥ 0 and e > 0
-(an infinite or nan one gives +∞ or nan, which the record stores as +∞).
+(an infinite or nan one gives +∞ or nan, which the record stores as +∞). e is the binary64 number that
+`_contraction_error_upper` makes of the given contraction error ε: float(ε), exact for binary16, binary32 and binary64
+values and integers below 2⁵³, stepped up once when it is below ε (a wider type, a Fraction, a large integer), so that
+e ≥ ε; a nan, negative or non-numeric ε gives e = +∞, recorded with a note, and θ_d = +∞.
 With d = pred(fl(x̲ − e)) and, when d > 0, den = pred(fl(d · d)), the code returns θ_d = up(succ(fl(N / den))),
 N = succ(fl(succ(fl(succ(fl(2r · x̄)) · e)) + succ(fl(succ(fl(succ(fl(H̄ + M)) · e)) · e)))), when den > 0 and +∞
 otherwise. Then θ_d = +∞ or
@@ -81,7 +90,7 @@ otherwise. Then θ_d = +∞ or
 and x̲ > e whenever θ_d is finite. With r the stored residual radius, x̄ ≥ ‖ψ̂‖ ≥ x̲ (`norm2_upper`, `norm2_lower`),
 e ≥ ‖ψ − ψ̂‖ (the contraction error), H̄ ≥ ‖H‖ and M ≥ |θ(ψ̂)| (the larger modulus of the ends of the Rayleigh
 interval), the right-hand side is at least the bound of Lemma 5 of E-05, ( 2 r(ψ̂) ‖ψ̂‖ e + (‖H‖ + |θ(ψ̂)|) e² ) /
-(‖ψ̂‖ − e)², so θ_d bounds |θ(ψ) − θ(ψ̂)|.
+(‖ψ̂‖ − e)², so θ_d bounds |θ(ψ) − θ(ψ̂)| (r ≥ r(ψ̂), the residual radius of E-05, is used there).
 
 ## 2 Proof
 
@@ -121,12 +130,13 @@ the exact quantities s* ≤ s, η* ≤ η and ‖S‖₂ ≤ S, R(s*, η*, ‖S�
 ‖S‖₂ ≤ (‖S‖₁ ‖S‖_∞)^(1/2) = ‖S‖_∞. ∎
 
 **Lemma V.** If d > 0 then x̲ − e ≥ d > 0 (Lemma N), so x̲ > e and (x̲ − e)² ≥ d² ≥ den by Lemma N (d · d is
-non-negative); den > 0 is tested. The numerator N is at least 2 r x̄ e + (H̄ + M) e² by Lemma N and monotonicity, as in
-Lemma E (2r is exact). Then N/den ≥ (2 r x̄ e + (H̄ + M) e²)/(x̲ − e)², succ(fl(N/den)) ≥ N/den by Lemma N, and up
-does not decrease a non-negative finite number. If d ≤ 0 or den ≤ 0 the code returns +∞. For the last sentence: the
-right-hand side is non-decreasing in r, x̄, e, H̄ and M and non-increasing in x̲ on x̲ > e; with x̄ ≥ ‖ψ̂‖,
-x̲ ≤ ‖ψ̂‖ (so ‖ψ̂‖ − e ≥ x̲ − e > 0, as Lemma 5 requires), H̄ ≥ ‖H‖ and M ≥ |θ(ψ̂)| it bounds the right-hand side of
-Lemma 5. ∎
+non-negative); den > 0 is tested. The numerator N is at least 2 r x̄ e + (H̄ + M) e² by Lemma N and monotonicity, as
+in Lemma E (2r is exact below Ω/2; above, 2r = +∞ and θ_d = +∞). Then N/den ≥ (2 r x̄ e + (H̄ + M) e²)/(x̲ − e)²,
+succ(fl(N/den)) ≥ N/den by Lemma N, and up does not decrease a non-negative finite number. If d ≤ 0 or den ≤ 0 the
+code returns +∞. For the last sentence: the right-hand side is non-decreasing in r, x̄, e, H̄ and M and non-increasing
+in x̲ on x̲ > e; with r ≥ r(ψ̂) (the stored radius bounds the residual of ψ̂ at its Rayleigh quotient, E-05), e ≥ ε ≥
+‖ψ − ψ̂‖ (Lemma V's conversion), x̄ ≥ ‖ψ̂‖, x̲ ≤ ‖ψ̂‖ (so ‖ψ̂‖ − e ≥ x̲ − e > 0, as Lemma 5 requires), H̄ ≥ ‖H‖ and M
+≥ |θ(ψ̂)| it bounds the right-hand side of Lemma 5. ∎
 
 ## 3 Where the code implements it
 
@@ -136,13 +146,13 @@ Lemma 5. ∎
 | Lemma G | `fp.gamma_dot_up` |
 | Lemma Q | `eigenspace.quantum_number_bound`, the line `q = div_up(eta, sub_down(1.0, eta))` |
 | Lemma E | `eigenspace.quantum_number_bound` (the order of section 2); `certify_quantum_numbers` calls it with ec.sin_theta, ec.eta, `inf_norm_upper(S)`, g, n and the largest row count of S |
-| Lemma V | `variational.certify_variational`, the block after `if st.contraction_error > 0` (`d = float(sub_down(xl, e))` to `dth = float(up(float(div_up(num, den))))`) |
+| Lemma V | `variational._contraction_error_upper` (e from the given error); `variational.certify_variational`, the block after `if e_up > 0` (`d = float(sub_down(xl, e))` to `dth = float(up(float(div_up(num, den))))`) |
 
 `tests/test_s4_quantum_numbers_fp.py` checks the five statements in exact rational arithmetic on random and chosen
-cases; `tests/test_e6_pins.py` writes the evaluation of Lemma E out with `numpy.nextafter` and pins the library to it
-bit for bit (so that a mutant of any step is seen); `tests/test_cluster_square.py` checks that
-`certify_quantum_numbers`, `quantum_number_bound` and `certify_variational` contain no library power of a computed
-value.
+cases, and the conversion of an `np.float32`, a nan and a negative contraction error; `tests/test_e6_pins.py` writes
+the evaluation of Lemma E out with `numpy.nextafter` and pins the library to it bit for bit (so that a mutant of any
+step is seen); `tests/test_cluster_square.py` checks that `certify_quantum_numbers`, `quantum_number_bound` and
+`certify_variational` contain no library power of a computed value.
 
 ## 4 Computational verification
 
@@ -173,6 +183,13 @@ no rounding in the checks) and runs four negative controls, each of which must b
   in 9 952 of 20 000 cases. Controls (c) and (d) remove terms that the 3.3.0 code had (rnd and the guard), so they
   show that those terms carried the account, not that the 3.3.0 bounds were wrong; no wrong 3.3.0 bound is known.
 
+The independent re-derivation ran its own exact search (`docs/proofs/independent/adversarial_s4_quantum-numbers.py`,
+output in `docs/proofs/runs/adversarial_s4_quantum-numbers.txt`): 1 709 512 exact checks inside the hypotheses, 0
+violations, eight negative controls detected. Outside the hypotheses it found an `np.float32` contraction error for
+which the 34eaf64 code formed x̲ − e in binary32 (θ_d below the right-hand side of Lemma V in 24 of 54 cases, 12 of
+them below the Lemma 5 bound at the exact quantities) and a nan error that left no term in the record; both are
+resolved by the conversion of Lemma V (`tests/test_s4_quantum_numbers_fp.py`).
+
 ## 5 Analytic cross-check
 
 * The identity of Lemma Q, 2κ + κ² = η/(1 − η), agrees with the series κ = η/2 + 3η²/8 + O(η³): 2κ + κ² = η + η²
@@ -189,6 +206,12 @@ no rounding in the checks) and runs four negative controls, each of which must b
 ## 6 Status
 
 Derived on 2026-12-01; machine-checked (sampled, exact rational checks: 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100
-cases, 0 violations; four negative controls detected, section 4); independent re-derivation pending
-(`docs/proofs/VERDICTS.md`). **UNVERIFIED until Sarang's check (D-12).** Proposition 7 itself, the rounding term rnd
-and its eigensolver allowance are outside this document and keep their status.
+cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-01 (written
+before the original proof was read, not a human check; verdict GAP on Lemma V, AGREES-WITH-REMARKS on Lemmas N and E
+and the corollary, AGREES on Lemmas G and Q, docs/proofs/independent/s4_quantum-numbers.md, docs/proofs/VERDICTS.md);
+resolved 2026-12-01 by converting the contraction error upward before Lemma V (`_contraction_error_upper`; a nan,
+negative or non-numeric error is recorded as inf with a note) and by the corrections of section 1 (the checks of the
+probe named and the rest assumed, NumPy's default error handling, faithful rounding, the overflow of the guard, the
+hypotheses of the corollary) and of the proof of Lemma V (r ≥ r(ψ̂), the overflow of 2r);
+Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check. Proposition 7 itself, the rounding term rnd and its
+eigensolver allowance are outside this document and keep their status.
