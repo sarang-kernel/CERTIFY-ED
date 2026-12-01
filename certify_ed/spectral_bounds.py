@@ -736,15 +736,51 @@ def _one_side(tau_hat, intervals, T, xi_f: Fraction, upper: bool, grid: Optional
     return val, info
 
 
+INTERVALS_COMPARED = "compared with record_sha256"
+INTERVALS_GIVEN = "taken as given"
+INTERVALS_UNRECORDED = "not recorded (an M6 record written before 3.3.1)"
+GIVEN_ASSUMPTION = ("the moment intervals of M5 are taken as given (check_record=False now or in an earlier call, or "
+                    "an M6 record written before 3.3.1): the bounds hold for these intervals, which M5 may not have "
+                    "proved")
+
+
 def distribution_bounds(rec: Dict[str, Any], energies: Sequence[float], degree: Optional[int] = None,
-                        grid: Optional[int] = None) -> Dict[str, Any]:
+                        grid: Optional[int] = None, check_record: bool = True) -> Dict[str, Any]:
     """M6: bounds L(E) <= F(E) = tr(P O 1_{H <= E} O)/g <= U(E) at the given energies, from the M5 record of
     certified_chebyshev_moments. Returns a copy of the record with the statement M6 and the key 'distribution'.
 
-    The moment intervals of the record are taken as given: its record_sha256 is not compared (the tests change
-    intervals on purpose as negative controls), so a record changed after M5 gives bounds for the changed
-    intervals. Comparing the hash on an entry for unmodified records is an open item."""
+    When M5 is CERTIFIED, the record must carry a record_sha256 equal to the hash of its body: a record without the
+    hash, or changed after the hash was written (an interval, a status, the Chebyshev map), raises ValueError (when M5
+    is not CERTIFIED, M6 is NOT_CHECKED and no interval is used). The comparison is an integrity check, not a
+    signature: a record edited and then rehashed passes, and keys starting with '_' are outside the hash; to check the
+    intervals themselves, compute M5 again from H, O and X. check_record=False takes the intervals as given (for
+    negative controls that change them on purpose): the output then says so in distribution['moment_intervals'] and in
+    an assumption of M6, and a later call on that output keeps the mark, so the bounds are seen to hold for the given
+    intervals only. An M6 record without the key (written before 3.3.1, when nothing was compared) is labelled
+    'not recorded' in a checked call and gets the same assumption; a label the module does not write is read as
+    'taken as given'."""
     from .diagnostics import annotate_record
+    st0 = {x["id"]: x for x in rec.get("statements", [])}.get("M5.chebyshev_moments")
+    if check_record and st0 is not None and st0.get("status") == "CERTIFIED":
+        stored = rec.get("record_sha256")
+        if not stored:
+            raise ValueError("the record carries no record_sha256 (pass check_record=False to take its intervals as "
+                             "given)")
+        if stored != _record_hash(rec):
+            raise ValueError("the record was changed after M5: its record_sha256 does not match its body (pass "
+                             "check_record=False to take its intervals as given)")
+    prior = rec.get("distribution")
+    mark = None if prior is None else prior.get("moment_intervals", INTERVALS_UNRECORDED)
+    if mark is not None and mark not in (INTERVALS_COMPARED, INTERVALS_GIVEN, INTERVALS_UNRECORDED):
+        mark = INTERVALS_GIVEN                           # a label the module does not write: taken as given
+    if mark == INTERVALS_COMPARED:
+        mark = None
+    cause = {INTERVALS_GIVEN: "check_record=False in an earlier call",
+             INTERVALS_UNRECORDED: "an M6 record written before 3.3.1, whose hash was written without a comparison"
+             }.get(mark)
+    if not check_record:
+        mark, cause = INTERVALS_GIVEN, "check_record=False in this call"
+    given = mark is not None
     out = copy.deepcopy(rec)
     st = {s["id"]: s for s in out["statements"]}
     m5 = st.get("M5.chebyshev_moments")
@@ -795,7 +831,10 @@ def distribution_bounds(rec: Dict[str, Any], energies: Sequence[float], degree: 
     for i in reversed(order):
         best = min(best, rows[i]["upper"])
         rows[i]["upper_monotone"] = best
-    out["distribution"] = {"degree": K, "rows": rows, "total_mass_interval": [t0_lo, t0_hi]}
+    out["distribution"] = {"degree": K, "rows": rows, "total_mass_interval": [t0_lo, t0_hi],
+                           "moment_intervals": mark if given else INTERVALS_COMPARED}
+    if given and GIVEN_ASSUMPTION not in assume:
+        assume.append(GIVEN_ASSUMPTION)
     failed = [row["energy"] for row in rows if (row.get("upper_proof") or {}).get("reason")
               or (row.get("lower_proof") or {}).get("reason")]
     text = "; ".join(f"F({row['energy']:.6g}) in [{row['lower_monotone']:.6g}, {row['upper_monotone']:.6g}]"
@@ -804,6 +843,8 @@ def distribution_bounds(rec: Dict[str, Any], energies: Sequence[float], degree: 
                f"degree {K}: {text}" + (" ..." if len(rows) > 12 else ""))
     if failed:
         summary += f"; at {len(failed)} energies a polynomial was not proved and the trivial bound is given"
+    if given:
+        summary += f"; the moment intervals were taken as given ({cause})"
     statements.append(_vstmt("M6.distribution_bounds", "CERTIFIED", summary,
                              {"rows": rows, "degree": K,
                               "basis": ("q <= 1_(-inf, E] <= p on the spectrum interval [c - r, c + r], signs proved "
@@ -818,7 +859,14 @@ def distribution_bounds(rec: Dict[str, Any], energies: Sequence[float], degree: 
 def spectral_bounds_from_certificate(cert, H, O, K: int = 32, energies: Sequence[float] = (), members=(0,),
                                      **kw) -> Dict[str, Any]:
     """M5 and M6 from a saved certificate with stored eigenvectors and a CERTIFIED S4 cluster with the given members
-    (Options(store_eigenvectors=True, eigenspaces='all'))."""
+    (Options(store_eigenvectors=True, eigenspaces='all')).
+
+    Keywords accepted besides K, energies and members: spectrum_lower, spectrum_upper, spectrum_source,
+    underflow_check and description (as for certified_chebyshev_moments); any other raises TypeError. Without a
+    spectrum_lower, or with spectrum_lower=None, the lower end is the certificate's proved bound on the lowest eigenvalue
+    when it has one (a 'lowest' claim with S2 and S3 CERTIFIED), and the Gershgorin discs of H otherwise; a number
+    given as spectrum_lower is a declared bound and replaces the certificate's; to use the discs alone, pass
+    spectrum_lower=chebyshev_interval(H)['gershgorin'][0]."""
     from .davis_kahan import _cluster_record
     X = cert.arrays.get("eigenvectors")
     if X is None:
@@ -837,7 +885,7 @@ def spectral_bounds_from_certificate(cert, H, O, K: int = 32, energies: Sequence
     if unknown:
         raise TypeError(f"unexpected arguments: {sorted(unknown)}")
     args.update(kw)
-    proved = lower is not None and "spectrum_lower" not in kw
+    proved = lower is not None and kw.get("spectrum_lower") is None
     if proved:
         args["spectrum_lower"] = lower
     rec = _chebyshev_moments(H, O, np.asarray(X)[:, list(members)], cl["sin_theta_bound"], cl["eta"], K,
