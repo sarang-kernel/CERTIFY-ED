@@ -21,6 +21,7 @@ import scipy.linalg as la
 from certify_ed import compose, enclosure, sectors
 from certify_ed.enclosure import OperatorAdapter, _cluster_bound, residuals
 from certify_ed.fp import ULP_MIN, fro_upper, gamma_dot, gram_additive_term, up
+from conftest import eigh_dense
 
 
 @pytest.mark.parametrize("fn", [enclosure._cluster_bound, compose.certify_low_energy, sectors.audit_sector,
@@ -124,7 +125,7 @@ def test_the_eta_of_certify_low_energy_pins_the_product():
         idx, _ = full.index_of(ce.u1_state_set(spec, nup).states_in_order())
         Vs = sp.csr_matrix((np.ones(idx.size), (idx, np.arange(idx.size))), shape=(H.shape[0], idx.size))
         Hs = (Vs.T @ H @ Vs).toarray()
-        ws, Vw = np.linalg.eigh(Hs)                            # SciPy 1.8 and 1.10 la.eigh fail on the 1x1 sectors
+        ws, Vw = eigh_dense(Hs)                                # SciPy 1.8 to 1.10 refuse the 1x1 sectors
         secs.append(SectorResult(f"nup={nup}", Vs, sp.csr_matrix(Hs), ws, Vw))
     out = certify_low_energy(spec, secs, float((w[4] + w[5]) / 2), H_full=H)
     W = sp.hstack([sp.csr_matrix(s.V) for s in secs]).tocsc()
