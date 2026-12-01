@@ -48,13 +48,23 @@
   library power, under one `up` that covers about six roundings. Every product, sum and quotient of the bound now
   takes one step outward (`fp.mul_up`, `mul_down`, `div_up`, new, as `add_up` and `sub_down`), and the constant
   γ_{w+n+4} is bounded above (`fp.gamma_dot_up`). No wrong 3.3.0 bound is known: the rounding allowance carried the
-  shortfall. The S4 bound changes in its last bits; a label status could change only at half the lattice spacing.
+  shortfall. The S4 bound moves by up to about 3.5u‖S‖, mostly downward (the 3.3.0 κ was usually rounded up; smaller
+  by 0.012 to 0.97 per cent on 15 label records of three small models), so a label status can change in either
+  direction where half the spacing or a distance to a label lies that close to the bound; expect the S4 bound leaves
+  to differ from 3.3.0 in the next evidence comparison. `certify_quantum_numbers` now refuses an S that is not
+  exactly Hermitian (NOT-CERTIFIED), records the norm it used and whether it was given (`S_norm_bound`,
+  `S_norm_given`, `S_hermitian`), refuses a given norm that is negative, not a number or below the largest component
+  of an entry of S, forms the rounding term with `inf_norm_upper(S)` whatever norm is given (its derivation uses
+  ‖S‖_∞), and uses the complex constant when S is complex and the vectors are real. Its arguments, and the
+  contraction error below, are converted to binary64 upward by the new `fp.upper_float`.
 - The Lemma 5 term of the variational record (`theta_source_vs_contracted`) is evaluated the same way: the
   denominator (‖ψ̂‖_lo − e)² from `sub_down` and a product bounded below, where it used `(xl - e) ** 2` (the second
   power named in the open items of round 12). The contraction error of the trial state is converted to binary64
   upward first: an `np.float32` error made NumPy 2 form x̲ − e in binary32, which did not bound it (found by the
-  independent re-derivation; the Lemma 5 term could fall below its bound), and a nan, negative or non-numeric error,
-  which left no term and stored nan, is now recorded as inf with a note. `tests/test_s4_quantum_numbers_fp.py` checks
+  independent re-derivation; the Lemma 5 term could fall below its bound; NumPy integers above 2^53 are compared as
+  Python integers), and a nan or negative error, which left no term and stored nan, and a bool, a string or another
+  object that is not a real number (3.3.0 passed numeric strings through float()), are now recorded as inf with a
+  note. `tests/test_s4_quantum_numbers_fp.py` checks
   both evaluations in exact rational arithmetic; `docs/proofs/verify_s4_quantum-numbers.py` (200 000 cases per
   helper, four negative controls); the independent re-derivation is in `docs/proofs/independent/` and `VERDICTS.md`.
 - The review nits of round 12e: the pin tests of `certify_low_energy` and `audit_label` have docstrings and an exact

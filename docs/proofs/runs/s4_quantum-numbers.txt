@@ -1,4 +1,4 @@
-numpy 2.4.4; cases 200000; seed 7
+python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7; 2026-12-02; commit 96502f1; Windows; Python 3.11.17; NumPy 2.4.4
 Lemma N mul_up                                             cases   200000  violations      0  
 Lemma N mul_down                                           cases   200000  violations      0  
 Lemma N div_up                                             cases   200000  violations      0  

@@ -200,23 +200,29 @@ compares the `record_sha256` of a record whose M5 is CERTIFIED with its body and
 ## Follow-ups of round 9 of the review (28 November 2026)
 
 `enclosure._cluster_bound` formed the square of the Frobenius bound of the stored vectors with the library power
-(`fro_upper(Xg) ** 2`) under an `up`, which covers it as long as the power is within about one ulp. Since 3.3.1.dev0 it
-is a product, `xf * xf`, as in `moments._gram_defect_bounds` since 3.3.0, and so are the squares of the same form in
-`compose.certify_low_energy`, `sectors.audit_sector` and `sectors.audit_label`. On the Windows workstation the library
-power was one ulp off the correctly rounded square in 2 of 2000 random cases, so certificates on these paths can
-change in their last bits. Two powers under an upward rounding remained, in `eigenspace.certify_quantum_numbers` and
-in `variational.py`. In the bound of the S4 quantum numbers, `up(2 sin_theta^2 S + (2 kappa + kappa^2)(1 + eta) S +
-rnd)`, `kappa = 1/sqrt(1 - eta) - 1` was evaluated by round to nearest with cancellation: for eta below 2^-54 the
-computed kappa was 0 while the exact one is about eta/2, and in general it was short by a few u in absolute terms,
-which a relative factor cannot cover; and the path of the kappa term had seven operations (ten with those of kappa),
-among them the library square of kappa, whose error has no established bound, under one `up` that covers about six
-roundings. The round-12b readings found no input with a wrong bound: the allowance `rnd` (documented for the
-eigensolver, 10 g^2 u S) carried the shortfall, with a thin margin in the smallest case (a shortfall up to about
+(`fro_upper(Xg) ** 2`) under an `up`, which covers it as long as the power is within about one ulp. Since 3.3.1.dev0
+it is a product, `xf * xf`, as in `moments._gram_defect_bounds` since 3.3.0, and so are the squares of the same form
+in `compose.certify_low_energy`, `sectors.audit_sector` and `sectors.audit_label`. On the Windows workstation the
+library power was one ulp off the correctly rounded square in 2 of 2000 random cases, so certificates on these paths
+can change in their last bits. Two powers under an upward rounding remained, in `eigenspace.certify_quantum_numbers`
+and in `variational.py`. In the bound of the S4 quantum numbers, `up(2 sin_theta^2 S + (2 kappa + kappa^2)(1 + eta)
+S + rnd)`, `kappa = 1/sqrt(1 - eta) - 1` was evaluated by round to nearest with cancellation: for eta below 2^-54
+the computed kappa was 0 while the exact one is about eta/2, and in general it was short by a few u in absolute
+terms, which a relative factor cannot cover; and the path of the kappa term had seven operations (ten with those of
+kappa), among them the library square of kappa, whose error has no established bound, under one `up` that covers
+about six roundings. The round-12b readings found no input with a wrong bound: the allowance `rnd` (documented for
+the eigensolver, 10 g^2 u S) carried the shortfall, with a thin margin in the smallest case (a shortfall up to about
 3.5 u S against an allowance of 16 u S for g = n = 1). Since 3.3.1.dev0 the bound is evaluated upward
 (`eigenspace.quantum_number_bound`): 2 kappa + kappa^2 is formed as eta/(1 - eta), which equals it, and every
 operation takes one step outward; in `variational.py` the denominator `(xl - e) ** 2` of the Lemma 5 term is formed
 from `sub_down` and a product bounded below. The account is `docs/proofs/s4_quantum-numbers.md` (new mathematics,
 UNVERIFIED until Sarang's check, D-12; its independent re-derivation is recorded in `docs/proofs/VERDICTS.md`).
+Round 13 of the review noted what remains outside that account (not changed by the branch): the label decision after
+the bound, `bound < half_gap` and `|snapped - est| <= bound`, uses differences and `est / lattice` rounded to
+nearest; this is exact for the lattices 1/2 and 1 and the S(S+1) values the library passes (dyadic numbers; the
+differences are exact by Sterbenz where the test can pass), but not for a general lattice or general allowed values
+given by a caller, which are taken as exact binary64 numbers. The eigensolver allowance 10 g^2 u ||S|| stays an
+assumption on LAPACK.
 
 The moments keep the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`). The scan of
 the bounds on ‖H‖ᵏ in M1 (3.3.0) is a partial proxy: in round 10 of the review, inputs that pass every scan (a small

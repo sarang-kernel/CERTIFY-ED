@@ -157,7 +157,12 @@ Lemma G: `gamma_dot_up`), so that `eigenspace.quantum_number_bound` is at least 
 Corollary S4); the Lemma 5 term of the variational record is formed the same way (Lemma V). Machine-checked by
 `verify_s4_quantum-numbers.py` (1 200 000 + 11 998 + 20 037 + 20 037 + 20 100 cases, 0 violations; four negative
 controls detected). Independent re-derivation: done 2026-12-01 (row s4_quantum-numbers.md above; verdict GAP on Lemma
-V, AGREES-WITH-REMARKS on Lemmas N and E and the corollary, AGREES on Lemmas G and Q; resolved as said there);
+V, AGREES-WITH-REMARKS on Lemmas N and E and the corollary, AGREES on Lemmas G and Q; resolved as said there).
+Review round 13 (three reviewers, 2026-12-01) added Lemma C (`fp.upper_float`, the upward conversion of the arguments
+and of the contraction error; NumPy integers above 2⁵³ were not stepped up), the exact test S = S^H, the record and
+the refusal of a given norm, the infinity norm of the rounding term and the complex flag from S; these are not
+covered by the independent re-derivation. Its adversarial script, rerun at 96502f1, finds 0 violations and the
+`np.float32` finding at 0 of 54 (`docs/proofs/runs/adversarial_s4_quantum-numbers_96502f1.txt`).
 Sarang's check (D-12): pending.
 
 Review rounds of 2026-11-18 (an EGM review of `fp_modulus-up.md`, code reviews of the branch, the independent
