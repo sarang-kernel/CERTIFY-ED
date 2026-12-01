@@ -73,6 +73,13 @@ The version is 3.3.0 in `pyproject.toml` and `certify_ed/__init__.py`. The compu
   0 failed everywhere. `docs/proofs/runs/verify_C-07b.txt` was made at be9c6aa, before the M5 body moved into
   `_chebyshev_moments`; the move changes no number (the readings of round 10b reran the script and compared M5 and M6
   records between 9d14b2d and 3530ce8), and the script is run again with the evidence run.
+- Evidence run (D-44): `results/run_full_20261128`, from a clean clone of the tag on the shared Linux host with the
+  package versions of the Windows environment (the workstation had too little free memory on 28 November; the
+  departure from D-54 awaits Sarang's confirmation): every
+  step ok, tests 2271 passed and 73 skipped, `make_numbers.py` 44/44, `make_numbers_apps.py` 61/61, E6 45 of 64
+  mutants killed; against the 3.2.3 run every MISMATCH leaf names the memory-cap mechanism of the platform or the
+  number of tracked files. The run covers E0 to E10 and the tests; the new statements of 3.3.0 rest on their own
+  result documents (`docs/results/RESULT_evidence_run_3.3.0.md`).
 - `spectral_bounds_from_certificate` does not name its five accepted keywords in its docstring, and an explicit
   `spectrum_lower=None` sets the certificate's bound aside (sound: the discs give the wider interval); both are left to
   the next development version, since a docstring change moves the source hash.
