@@ -4,9 +4,11 @@ On the path with the BLAS Gram matrix, enclosure._cluster_bound adds gamma_dot(n
 bounded by the square of fro_upper(X), whose slack (1 + 5u)^2 covers the rounding of one product and the two roundings
 of gamma_dot; compose.certify_low_energy, sectors.audit_sector and sectors.audit_label have the same form. By the
 rounding table of docs/proofs/thm2_polar-factor.md a library power was covered while within about three ulps of the
-square (one with the guard 1 + 3u of the independent verdict; a reading that awaits Sarang's check, D-12); on the Windows workstation `x ** 2` was one ulp off the correctly
-rounded square in 2 of 2000 random cases of the test below, while the product, an IEEE operation, is always correctly
-rounded. No bound on the library function is established.
+square (one with the guard 1 + 3u of the independent verdict; a reading that awaits Sarang's check, D-12); on the
+Windows workstation `x ** 2` was one ulp off the correctly rounded square in 2 of 2000 random cases of the test below,
+while the product, an IEEE operation, is always correctly rounded. No bound on the library function is established.
+The bound of the S4 quantum numbers (eigenspace) and the Lemma 5 term of variational have no power either since they
+are evaluated upward (docs/proofs/s4_quantum-numbers.md; tests/test_s4_quantum_numbers_fp.py).
 """
 import ast
 import inspect
@@ -18,14 +20,16 @@ import numpy as np
 import pytest
 import scipy.linalg as la
 
-from certify_ed import compose, enclosure, sectors
+from certify_ed import compose, eigenspace, enclosure, sectors, variational
 from certify_ed.enclosure import OperatorAdapter, _cluster_bound, residuals
 from certify_ed.fp import ULP_MIN, fro_upper, gamma_dot, gram_additive_term, up
 from conftest import eigh_dense
 
 
 @pytest.mark.parametrize("fn", [enclosure._cluster_bound, compose.certify_low_energy, sectors.audit_sector,
-                                sectors.audit_label])
+                                sectors.audit_label, eigenspace.certify_quantum_numbers,
+                                eigenspace.quantum_number_bound,
+                                variational.certify_variational])
 def test_no_library_power_of_a_computed_value(fn):
     """A power whose base is a computed value (not a constant such as 2 ** 20) is absent."""
     tree = ast.parse(textwrap.dedent(inspect.getsource(fn)))
@@ -82,7 +86,8 @@ def test_the_blas_gram_branch_of_the_cluster_bound(monkeypatch, cplx):
     eta = out[1]
     xf = fro_upper(X)
     G = X.conj().T @ X
-    expected = up(fro_upper(G - np.eye(g)) + gamma_dot(n, cplx) * (xf * xf)) + gram_additive_term(g, n, cplx) + 2 * ULP_MIN
+    expected = up(fro_upper(G - np.eye(g)) + gamma_dot(n, cplx) * (xf * xf)) + gram_additive_term(g, n, cplx)
+    expected += 2 * ULP_MIN                                    # the order of the library: (up(...) + term) + 2 u_min
     assert eta == expected
     assert F(eta) ** 2 >= _exact_gram_defect_fro(X)            # eta >= ||X^H X - I||_F >= ||X^H X - I||_2
 
@@ -132,9 +137,12 @@ def test_the_eta_of_certify_low_energy_pins_the_product():
     G = (W.T @ W - sp.identity(W.shape[1], format="csc")).tocsr()
     wf = fro_upper(W)
     assert out["eta"] == up(fro_upper(G) + gamma_dot(int(np.diff(W.indptr).max()), False) * (wf * wf))
+    assert F(out["eta"]) ** 2 >= _exact_gram_defect_fro(W.toarray())    # here W^T W = I: the defect is 0
 
 
 def test_the_isometry_defect_of_audit_label_pins_the_product():
+    """The value of the changed line of sectors.audit_label (the complex constant of the label path, the moduli of
+    the stored entries), and the bound against the exact isometry defect of the stored basis."""
     import scipy.sparse as sp
 
     import certify_ed as ce
@@ -150,3 +158,4 @@ def test_the_isometry_defect_of_audit_label_pins_the_product():
     vf = fro_upper(modulus_up(Vd.data))
     expected = up(fro_upper(gram.data) + gamma_dot(int(np.diff(Vd.tocsc().indptr).max()) + 1, True) * (vf * vf))
     assert rec["isometry_defect_upper"] == float(expected)
+    assert F(rec["isometry_defect_upper"]) ** 2 >= _exact_gram_defect_fro(V)

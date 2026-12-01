@@ -39,7 +39,8 @@ import scipy.sparse as sp
 
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
 from .enclosure import OperatorAdapter, rayleigh_interval
-from .fp import U, ULP_MIN, UNDERFLOW_THRESHOLD, add_up, gamma, modulus_up, norm2_upper, sub_down, underflow_scan, up
+from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, add_up, div_up, gamma, modulus_up, mul_down, mul_up, norm2_upper,
+                 sub_down, underflow_scan, up)
 from .precision import _stored_values, binary64, summed, widening_record
 from .spec import ModelSpec, canonical_json
 
@@ -389,8 +390,14 @@ def certify_variational(operator=None, psi=None, spec: Optional[ModelSpec] = Non
                     from .fp import norm2_lower
                     xl = float(norm2_lower(x))
                     Hn = adapter.norm_upper() or float("inf")
-                    if xl > e:
-                        dth = up((2 * r_stored * xn * e + (Hn + max(abs(th_lo), abs(th_hi))) * e * e) / ((xl - e) ** 2))
+                    # evaluated upward, one step per operation (fp.mul_up, add_up, div_up), the denominator below
+                    # (sub_down, mul_down) (docs/proofs/s4_quantum-numbers.md, Lemma V; UNVERIFIED, D-12)
+                    d = float(sub_down(xl, e))
+                    den = float(mul_down(d, d)) if d > 0 else 0.0
+                    if den > 0:
+                        num = add_up(mul_up(mul_up(2.0 * r_stored, xn), e),
+                                     mul_up(mul_up(add_up(Hn, max(abs(th_lo), abs(th_hi))), e), e))
+                        dth = float(up(float(div_up(num, den))))
                     else:
                         dth = float("inf")
                     rec["state"]["theta_source_vs_contracted"] = float(dth) if math.isfinite(dth) else math.inf

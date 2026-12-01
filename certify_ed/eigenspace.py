@@ -22,7 +22,9 @@ we certify:
      S-eigenvalues on range(P) (quantum numbers of the multiplet) satisfies
          | q_i - eig_i(X^* S X) | <= 2 s^2 ||S|| + (2 kappa + kappa^2)(1+eta)||S|| + rounding,
      kappa = 1/sqrt(1-eta) - 1 (Ostrowski's theorem + Weyl; derivation in the
-     paper's appendix). Quantum numbers known to lie on a lattice (e.g.
+     paper's appendix). The bound is evaluated upward, 2 kappa + kappa^2 as
+     eta/(1-eta) (quantum_number_bound; docs/proofs/s4_quantum-numbers.md,
+     UNVERIFIED until Sarang's check, D-12). Quantum numbers known to lie on a lattice (e.g.
      half-integers) are certified exactly when the bound is below half the
      lattice spacing.
 """
@@ -36,7 +38,8 @@ from typing import Dict, List, Optional
 import numpy as np
 import scipy.sparse as sp
 
-from .fp import U, gamma_dot, up, inf_norm_upper, abs_up, modulus_up
+from .fp import (U, abs_up, add_up, div_up, gamma_dot, gamma_dot_up, inf_norm_upper, modulus_up, mul_up, sub_down,
+                 up)
 from .precision import binary64, is_narrow_float, needs_summing, summed
 
 
@@ -144,6 +147,28 @@ def certify_observable(ec: EigenspaceCertificate, X: np.ndarray, O, name: str,
     return rec
 
 
+def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, width: int, cplx: bool) -> float:
+    """The bound of certify_quantum_numbers, 2 s^2 ||S|| + (2 kappa + kappa^2)(1 + eta)||S|| + rnd with
+    kappa = 1/sqrt(1 - eta) - 1 and rnd = gamma_{w+n+4} ||S|| (1 + eta) g + 10 g^2 u ||S|| (1 + eta) (the rounding of
+    M = X^* S X, and the eigensolver allowance of the small matrix M), evaluated upward
+    (docs/proofs/s4_quantum-numbers.md, Lemma E; UNVERIFIED until Sarang's check, D-12). 2 kappa + kappa^2 = (1 + kappa)^2 - 1 = eta / (1 - eta) is formed
+    as a quotient, without the cancellation of 1/sqrt(1 - eta) - 1 (which rounds to 0 for eta below 2^-54); every
+    product, sum, quotient and constant is bounded by one step (fp.mul_up, add_up, div_up, sub_down, gamma_dot_up), so
+    that the result is at least the exact value of the expression at the given s, eta and ||S|| bound. The final up()
+    is a guard that the account does not use. inf when eta is not in [0, 1) or a term is not finite."""
+    if not 0.0 <= eta < 1.0:
+        return math.inf
+    q = div_up(eta, sub_down(1.0, eta))                                     # 2 kappa + kappa^2 = eta / (1 - eta)
+    one_eta = float(add_up(1.0, eta))
+    t_s = mul_up(2.0 * float(mul_up(s, s)), S_norm)                         # 2 s^2 ||S||
+    t_k = mul_up(mul_up(q, one_eta), S_norm)                                # (2 kappa + kappa^2)(1 + eta) ||S||
+    rnd = mul_up(mul_up(mul_up(gamma_dot_up(width + n + 4, cplx), S_norm), one_eta), float(g))
+    # eigvalsh of the small matrix M: backward stable, error <= p(g) u ||M||; use generous 10 g^2 u (10 g g u is exact)
+    rnd = add_up(rnd, mul_up(mul_up(10.0 * g * g * U, S_norm), one_eta))
+    bound = float(up(float(add_up(add_up(t_s, t_k), rnd))))
+    return bound if math.isfinite(bound) else math.inf
+
+
 def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: str,
                             lattice: Optional[float] = None, S_norm: Optional[float] = None,
                             commutation_certified: bool = False, allowed_values=None) -> dict:
@@ -157,15 +182,9 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     est = np.sort(np.linalg.eigvalsh(M))
     if S_norm is None:
         S_norm = inf_norm_upper(S)
-    eta = ec.eta
-    kappa = 1.0 / math.sqrt(1.0 - eta) - 1.0 if eta < 1 else float("inf")
     n = Xg.shape[0]
-    cplx = np.iscomplexobj(Xg)
     width = n if not sp.issparse(S) else int(np.diff(sp.csr_matrix(S).indptr).max())
-    rnd = gamma_dot(width + n + 4, cplx) * S_norm * (1 + eta) * len(ec.members)
-    # eigvalsh of the small matrix M: backward stable, error <= p(g) u ||M||; use generous 10 g^2 u
-    rnd += 10 * len(ec.members) ** 2 * U * S_norm * (1 + eta)
-    bound = up(2 * ec.sin_theta ** 2 * S_norm + (2 * kappa + kappa ** 2) * (1 + eta) * S_norm + rnd)
+    bound = quantum_number_bound(ec.sin_theta, ec.eta, float(S_norm), len(ec.members), n, width, np.iscomplexobj(Xg))
     rec = {"estimates": est.tolist(), "bound": float(bound),
            "commutation_certified": bool(commutation_certified)}
     if commutation_certified and allowed_values is not None:

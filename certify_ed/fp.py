@@ -108,6 +108,18 @@ def gamma_dot(n: int, complex_arith: bool) -> float:
     return 2.0 * gamma(n + 4) if complex_arith else gamma(n)
 
 
+def gamma_dot_up(n: int, complex_arith: bool) -> float:
+    """An upper bound on the exact constant of gamma_dot (gamma_dot rounds 1 - n u and the quotient to nearest):
+    n u is exact, 1 - n u is bounded below and the quotient above, one step each (sub_down, div_up)."""
+    n = max(int(n), 1)
+    m = n + 4 if complex_arith else n
+    nu = m * U
+    if nu >= 0.5:
+        raise ValueError(f"gamma_{m} undefined: n*u = {nu} too large")
+    g = float(div_up(nu, sub_down(1.0, nu)))
+    return 2.0 * g if complex_arith else g
+
+
 # Directed rounding of one addition or subtraction. Under round-to-nearest the computed a +/- b is within
 # half an ulp of the exact value, so one step outward (nextafter) bounds the exact value. Interval
 # endpoints (mu - r, mu + r), shifts (sigma - beta) and separations are formed with these, so that a
@@ -130,6 +142,25 @@ def sub_up(a, b):
 def add_down(a, b):
     """Lower bound on the exact a + b."""
     return np.nextafter(np.add(a, b), -np.inf)
+
+
+# The same one step for a product and a quotient, which are correctly rounded as well (3.3.1.dev0,
+# docs/proofs/s4_quantum-numbers.md, Lemma N; UNVERIFIED until Sarang's check, D-12). A result that overflows to inf
+# or underflows to 0 is still bounded: the exact value lies beyond the largest finite number, or below half the
+# smallest subnormal, and the step reaches past it.
+def mul_up(a, b):
+    """Upper bound on the exact a * b (elementwise for arrays)."""
+    return np.nextafter(np.multiply(a, b), np.inf)
+
+
+def mul_down(a, b):
+    """Lower bound on the exact a * b."""
+    return np.nextafter(np.multiply(a, b), -np.inf)
+
+
+def div_up(a, b):
+    """Upper bound on the exact a / b (b != 0)."""
+    return np.nextafter(np.divide(a, b), np.inf)
 
 
 def up(x: float) -> float:
