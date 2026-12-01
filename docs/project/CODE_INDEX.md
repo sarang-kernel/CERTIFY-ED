@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `fd284cb` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 412 files ending in `.py`, `.c` or `.sh`, with 90908 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `4f0bf33` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 412 files ending in `.py`, `.c` or `.sh`, with 90909 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -27,7 +27,7 @@ Of these program files, 96 count in the source fingerprint, 38 are excluded by t
 |---|---|---|
 | The package `certify_ed/` | 83 | 26220 |
 | Experiments `experiments/` | 51 | 9051 |
-| Tests `tests/` | 108 | 24030 |
+| Tests `tests/` | 108 | 24031 |
 | Verifier, corpus and conformance | 10 | 3010 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 66 | 13972 |
@@ -201,7 +201,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_backlog_proofs.py` | 410 | Tests of track/backlog-proofs: the implemented bounds pinned to the derived formulas of docs/proofs/ (Theorem 2 with Kahan's constant rho, Theorem 2', Corollary 5, Theorem 8, Appendix A, the Theorem 1 accounting), the INT-05 underflow terms (radii never shrink; tiny inputs), and the mutation survivors of RESULT_integration_3.2.md (sectors.py:240, certify.py Kato-Temple neighbour, checker.py mantissa scale). | 20 test functions; imports `basis`, `certify`, `certify_ed`, `checker`, `compose`, `construct` (+3) | tests |
 | `tests/test_bounds.py` | 130 | Validate the verifier: certified statements must hold against independent references. | 8 test functions; imports `construct`, `corroborate`, `enclosure`, `fp`, `inertia`, `rigorous` (+1) | tests |
 | `tests/test_certify.py` | 414 | End-to-end statements on realistic claims, including injected failures. | 24 test functions; reads files; writes files; imports `basis`, `certificate_v2`, `certify_ed`, `compose`, `construct`, `inertia` | tests |
-| `tests/test_cluster_square.py` | 151 | Squares of norm bounds under an upward rounding are products, not library powers (3.3.1.dev0). | 6 test functions; imports `certify_ed`, `compose`, `construct`, `enclosure`, `fp`, `sectors` | tests |
+| `tests/test_cluster_square.py` | 152 | Squares of norm bounds under an upward rounding are products, not library powers (3.3.1.dev0). | 6 test functions; imports `certify_ed`, `compose`, `construct`, `enclosure`, `fp`, `sectors` | tests |
 | `tests/test_compare_runs.py` | 40 | The classes that absorb run-stack differences must not absorb a changed statement. | 3 test functions | tests |
 | `tests/test_compat_symveig.py` | 117 | symveig 1.0.0's test suite, ported to certify_ed.compat.symveig (same inputs and containment checks), plus model checks. | 7 test functions; imports `compat.symveig` | tests |
 | `tests/test_construction.py` | 153 | The two reference builders must agree exactly, and must agree with QuSpin. | 8 test functions; imports `construct`, `invariants`, `localops`, `spec` | tests |
