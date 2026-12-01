@@ -1224,7 +1224,13 @@ def main():
     rng = np.random.default_rng(args.seed)
     P("adversarial_s4_quantum-numbers.py -- independent exact check of Lemmas N, G, Q, E, Corollary S4 and Lemma V")
     P("(independent re-derivation, rule D-12; UNVERIFIED (D-12); not a human check)")
-    P("code under test: certify_ed %s of the repository of this script" % getattr(certify_ed, "__version__", "?"))
+    try:
+        import subprocess
+        rev = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                             cwd=REPO).stdout.strip() or "unknown"
+    except OSError:
+        rev = "unknown"
+    P("code under test: certify_ed %s at commit %s" % (getattr(certify_ed, "__version__", "?"), rev))
     P("host: Python %s, NumPy %s, SciPy %s, mpmath %s, %s; scale %.3g, seed %d"
       % (platform.python_version(), np.__version__, scipy.__version__, mp.__version__, platform.platform(),
          args.scale, args.seed))

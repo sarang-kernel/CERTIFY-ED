@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import hashlib
 import math
-import numbers
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -41,7 +40,7 @@ import scipy.sparse as sp
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
 from .enclosure import OperatorAdapter, rayleigh_interval
 from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, add_up, div_up, gamma, modulus_up, mul_down, mul_up, norm2_upper,
-                 sub_down, underflow_scan, up)
+                 sub_down, underflow_scan, up, upper_float)
 from .precision import _stored_values, binary64, summed, widening_record
 from .spec import ModelSpec, canonical_json
 
@@ -225,23 +224,14 @@ def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int) -> Dict[str, A
 # ------------------------------------------------------------------------------------------------ statements
 
 def _contraction_error_upper(e):
-    """(bound, valid): the contraction error as a binary64 upper bound. float() is exact for binary16, binary32 and
-    binary64 values and for integers below 2^53; a wider value (np.longdouble, a Fraction, a large integer) rounded
-    down is stepped up once. nan, a negative value or a non-number gives (inf, False): a vacuous bound, as for an
-    error that overflowed (docs/proofs/s4_quantum-numbers.md, Lemma V; without the conversion an np.float32 error made
-    sub_down(xl, e) run in binary32 under NumPy 2's promotion rules, which does not bound xl - e)."""
-    if isinstance(e, (bool, np.bool_)) or not isinstance(e, numbers.Real):
-        return math.inf, False                        # a string, a complex number, None: not an error bound
-    try:
-        f = float(e)
-    except OverflowError:                             # an integer or Fraction beyond the binary64 range
-        return (math.inf, True) if e > 0 else (math.inf, False)
-    except (TypeError, ValueError):
+    """(bound, valid): the contraction error as a binary64 upper bound (fp.upper_float: exact for binary16, binary32 and
+    binary64 values and integers below 2^53, a wider value stepped up once; docs/proofs/s4_quantum-numbers.md, Lemma
+    V). nan, a negative value, a bool, a string or another object that is not a real number gives (inf, False): a
+    vacuous bound, recorded with a note. Without the conversion an np.float32 error made sub_down(xl, e) run in binary32
+    under NumPy 2's promotion rules, which does not bound xl - e."""
+    f, ok = upper_float(e)
+    if not ok or not f >= 0.0:
         return math.inf, False
-    if not f >= 0.0:
-        return math.inf, False
-    if f < e:                                         # compared in the type of e: exact
-        f = float(np.nextafter(f, np.inf))
     return f, True
 
 
@@ -429,9 +419,9 @@ def certify_variational(operator=None, psi=None, spec: Optional[ModelSpec] = Non
                                             "MPS psi has ||psi_hat - psi|| <= contraction_error and a Rayleigh quotient "
                                             "within theta_source_vs_contracted of theta(psi_hat) (Lemma 5)")
                     if not e_valid:
-                        rec["state"]["note"] += ("; the given contraction error is not a non-negative number (nan, "
-                                                 "negative or not a number) and is recorded as inf: nothing is said "
-                                                 "about the source")
+                        rec["state"]["note"] += ("; the given contraction error is not a non-negative real number "
+                                                 "(nan, negative, a bool, a string or another object) and is "
+                                                 "recorded as inf: nothing is said about the source")
                 if not all(math.isfinite(v) for v in (th_lo, th_hi, r, upper)):
                     # a bound of the accounting is inf or nan (a product, a sum or a modulus overflowed; inf * 0 =
                     # nan in a product): no statement rests on it

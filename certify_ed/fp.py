@@ -22,7 +22,9 @@ final operation cannot make the bound too small.
 
 from __future__ import annotations
 
+import decimal
 import math
+import numbers
 import numpy as np
 import scipy.sparse as sp
 
@@ -161,6 +163,32 @@ def mul_down(a, b):
 def div_up(a, b):
     """Upper bound on the exact a / b (b != 0)."""
     return np.nextafter(np.divide(a, b), np.inf)
+
+
+def upper_float(x):
+    """(f, ok): a binary64 number f >= x for a real number x given as a Python int, float, Fraction or Decimal, a
+    NumPy integer or floating scalar, or a 0-d array (docs/proofs/s4_quantum-numbers.md, Lemma V). float() is exact for
+    binary16, binary32 and binary64 values and for integers below 2^53; otherwise f is stepped up once when it is below
+    x (the comparison is exact: NumPy integers are converted to Python integers first, and Python compares floats with
+    integers, Fractions and Decimals exactly, NumPy floats in the wider type). (inf, False) for nan, a bool, a string,
+    a complex value or any other object; (inf, True) for +inf or a value above the binary64 range."""
+    if isinstance(x, np.ndarray) and x.ndim == 0:
+        x = x[()]
+    if isinstance(x, (bool, np.bool_)) or not isinstance(x, (numbers.Real, decimal.Decimal)):
+        return math.inf, False
+    if isinstance(x, np.integer):
+        x = int(x)
+    try:
+        f = float(x)
+    except OverflowError:                              # an integer or a Fraction beyond the binary64 range
+        return (math.inf, True) if x > 0 else (-float(np.finfo(np.float64).max), True)
+    except (TypeError, ValueError):
+        return math.inf, False
+    if math.isnan(f):
+        return math.inf, False
+    if f < x:
+        f = float(np.nextafter(f, np.inf))
+    return f, True
 
 
 def up(x: float) -> float:

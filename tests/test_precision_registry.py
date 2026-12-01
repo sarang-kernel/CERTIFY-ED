@@ -769,6 +769,8 @@ EXEMPT = {
     "certify_ed.fp.mul_down": "directed rounding by nextafter in the operands' own format (see sub_down)",
     "certify_ed.fp.div_up": "directed rounding by nextafter in the operands' own format (see sub_down)",
     "certify_ed.fp.gamma_dot_up": "a scalar",
+    "certify_ed.fp.upper_float": "a scalar: an upward conversion to binary64 of any real number (exact for narrower "
+                                 "formats)",
     "certify_ed.fp.modulus_up": "an upper modulus in any IEEE format: the absolute value in the data's own type for "
                                 "real data (exact), binary64 for complex data (Lemma M); callers pass binary64 data",
     "certify_ed.fp.abs_up": "entrywise modulus_up (see modulus_up); callers pass binary64 data, and a narrower sparse "

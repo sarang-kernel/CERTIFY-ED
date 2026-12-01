@@ -39,7 +39,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from .fp import (U, abs_up, add_up, div_up, gamma_dot, gamma_dot_up, inf_norm_upper, modulus_up, mul_up, sub_down,
-                 up)
+                 up, upper_float)
 from .precision import binary64, is_narrow_float, needs_summing, summed
 
 
@@ -147,47 +147,87 @@ def certify_observable(ec: EigenspaceCertificate, X: np.ndarray, O, name: str,
     return rec
 
 
-def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, width: int, cplx: bool) -> float:
+def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, width: int, cplx: bool,
+                         S_round: Optional[float] = None) -> float:
     """The bound of certify_quantum_numbers, 2 s^2 ||S|| + (2 kappa + kappa^2)(1 + eta)||S|| + rnd with
-    kappa = 1/sqrt(1 - eta) - 1 and rnd = gamma_{w+n+4} ||S|| (1 + eta) g + 10 g^2 u ||S|| (1 + eta) (the rounding of
-    M = X^* S X, and the eigensolver allowance of the small matrix M), evaluated upward
-    (docs/proofs/s4_quantum-numbers.md, Lemma E; UNVERIFIED until Sarang's check, D-12). 2 kappa + kappa^2 = (1 + kappa)^2 - 1 = eta / (1 - eta) is formed
-    as a quotient, without the cancellation of 1/sqrt(1 - eta) - 1 (which rounds to 0 for eta below 2^-54); every
-    product, sum, quotient and constant is bounded by one step (fp.mul_up, add_up, div_up, sub_down, gamma_dot_up), so
-    that the result is at least the exact value of the expression at the given s, eta and ||S|| bound. The final up()
-    is a guard that the account does not use. inf when eta is not in [0, 1) or a term is not finite."""
-    if not 0.0 <= eta < 1.0:
+    kappa = 1/sqrt(1 - eta) - 1 and rnd = gamma ||S||_r (1 + eta) g + 10 g^2 u ||S||_r (1 + eta) (the rounding of
+    M = X^* S X, and the eigensolver allowance of the small matrix M), gamma = gamma_{w+n+4} for real arithmetic and
+    2 gamma_{w+n+8} for complex arithmetic. S_norm bounds ||S||_2 and S_round (default: S_norm) bounds ||S||_inf, the
+    norm of the rounding term (E-07). Evaluated upward (docs/proofs/s4_quantum-numbers.md, Lemma E; UNVERIFIED until
+    Sarang's check, D-12): 2 kappa + kappa^2 = (1 + kappa)^2 - 1 = eta / (1 - eta) is formed as a quotient, without the
+    cancellation of 1/sqrt(1 - eta) - 1 (which rounds to 0 for eta below 2^-54), and every product, sum, quotient and
+    constant is bounded by one step (fp.mul_up, add_up, div_up, sub_down, gamma_dot_up), so that the result is at least
+    the exact value of the expression at the given bounds; the arguments are converted to binary64 upward first
+    (fp.upper_float). The final up() is a guard that the account does not use. inf when s, S_norm or S_round is
+    negative or not a number, when eta is not in [0, 1), or when a term is not finite."""
+    s, ok_s = upper_float(s)
+    eta, ok_e = upper_float(eta)
+    S_norm, ok_n = upper_float(S_norm)
+    S_round, ok_r = (S_norm, True) if S_round is None else upper_float(S_round)
+    if not (ok_s and ok_e and ok_n and ok_r and s >= 0.0 and S_norm >= 0.0 and S_round >= 0.0 and 0.0 <= eta < 1.0):
         return math.inf
     q = div_up(eta, sub_down(1.0, eta))                                     # 2 kappa + kappa^2 = eta / (1 - eta)
     one_eta = float(add_up(1.0, eta))
     t_s = mul_up(2.0 * float(mul_up(s, s)), S_norm)                         # 2 s^2 ||S||
     t_k = mul_up(mul_up(q, one_eta), S_norm)                                # (2 kappa + kappa^2)(1 + eta) ||S||
-    rnd = mul_up(mul_up(mul_up(gamma_dot_up(width + n + 4, cplx), S_norm), one_eta), float(g))
+    rnd = mul_up(mul_up(mul_up(gamma_dot_up(width + n + 4, cplx), S_round), one_eta), float(g))
     # eigvalsh of the small matrix M: backward stable, error <= p(g) u ||M||; use generous 10 g^2 u (10 g g u is exact)
-    rnd = add_up(rnd, mul_up(mul_up(10.0 * g * g * U, S_norm), one_eta))
+    rnd = add_up(rnd, mul_up(mul_up(10.0 * g * g * U, S_round), one_eta))
     bound = float(up(float(add_up(add_up(t_s, t_k), rnd))))
     return bound if math.isfinite(bound) else math.inf
+
+
+def _is_hermitian(S) -> bool:
+    """S == S^H entry by entry (exact: a difference of two binary64 numbers is 0 only when they are equal)."""
+    if sp.issparse(S):
+        return int(sp.csr_matrix(S - S.conj().T).count_nonzero()) == 0
+    S = np.asarray(S)
+    return S.ndim == 2 and S.shape[0] == S.shape[1] and bool(np.array_equal(S, S.conj().T))
+
+
+def _entry_bound_below(S) -> float:
+    """max_ij max(|Re S_ij|, |Im S_ij|) (exact), a lower bound on ||S||_2."""
+    d = S.data if sp.issparse(S) else np.asarray(S)
+    if d.size == 0:
+        return 0.0
+    return float(max(np.max(np.abs(d.real)), np.max(np.abs(d.imag)) if np.iscomplexobj(d) else 0.0))
 
 
 def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: str,
                             lattice: Optional[float] = None, S_norm: Optional[float] = None,
                             commutation_certified: bool = False, allowed_values=None) -> dict:
-    """Certified multiset of S-eigenvalues on the cluster (requires exact [A,S]=0). Data in a narrower format than
-    binary64 are converted exactly first (precision.py)."""
+    """Certified multiset of S-eigenvalues on the cluster (requires exact [A,S]=0 and S Hermitian). Data in a narrower
+    format than binary64 are converted exactly first (precision.py). S must equal its conjugate transpose exactly
+    (checked; otherwise NOT-CERTIFIED). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused
+    when below the largest component of an entry of S); the rounding term always uses inf_norm_upper(S) >= ||S||_inf
+    (docs/proofs/s4_quantum-numbers.md, Corollary S4)."""
     X = binary64(X, "eigenvectors", stream=True)
     S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)   # repeated entries summed first
     Xg = X[:, ec.members]
     M = Xg.conj().T @ (S @ Xg)
     M = (M + M.conj().T) / 2
     est = np.sort(np.linalg.eigvalsh(M))
-    if S_norm is None:
-        S_norm = inf_norm_upper(S)
+    S_inf = float(inf_norm_upper(S))
+    given = S_norm is not None
+    S_2, ok = upper_float(S_norm) if given else (S_inf, True)
+    hermitian = _is_hermitian(S)
     n = Xg.shape[0]
     width = n if not sp.issparse(S) else int(np.diff(sp.csr_matrix(S).indptr).max())
-    bound = quantum_number_bound(ec.sin_theta, ec.eta, float(S_norm), len(ec.members), n, width, np.iscomplexobj(Xg))
+    cplx = bool(np.iscomplexobj(Xg) or np.iscomplexobj(S.data if sp.issparse(S) else S))
+    refused = None
+    if not hermitian:
+        refused = "NOT-CERTIFIED (S not Hermitian)"
+    elif given and not (ok and S_2 >= _entry_bound_below(S)):
+        refused = "NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)"
+    bound = math.inf if refused else quantum_number_bound(ec.sin_theta, ec.eta, S_2, len(ec.members), n, width, cplx,
+                                                          S_round=S_inf)
     rec = {"estimates": est.tolist(), "bound": float(bound),
-           "commutation_certified": bool(commutation_certified)}
-    if commutation_certified and allowed_values is not None:
+           "commutation_certified": bool(commutation_certified),
+           "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),
+           "S_hermitian": bool(hermitian)}
+    if refused:
+        rec["status"] = refused
+    elif commutation_certified and allowed_values is not None:
         av = np.asarray(allowed_values, dtype=float)
         idx = np.argmin(np.abs(est[:, None] - av[None, :]), axis=1)
         snapped = av[idx]

@@ -36,7 +36,7 @@ def _eta_cases(rng):
                1e-17, 1e-16, 1e-8, 0.1, 0.25, 0.5, 0.75, 1.0 - 2.0 ** -30, 1.0 - 2.0 ** -52, 1.0 - 2.0 ** -53]
     special += [float(np.nextafter(x, np.inf)) for x in special if x < 1.0 - 2.0 ** -53]
     uni = rng.uniform(0.0, 1.0, 300).tolist()
-    logu = np.ldexp(rng.uniform(0.5, 1.0, 300), rng.integers(-1074, 0, 300)).tolist()
+    logu = np.ldexp(rng.uniform(0.5, 1.0, 300), rng.integers(-1074, 0, 300).astype(np.intc)).tolist()   # C int
     return [x for x in special + uni + logu if 0.0 <= x < 1.0]
 
 
@@ -85,7 +85,8 @@ def test_the_kappa_term_is_bounded_without_cancellation():
 
 
 def test_kappa_rounded_to_nearest_loses_the_term_below_2_to_minus_54():
-    """The 3.3.0 evaluation: kappa = 1/sqrt(1 - eta) - 1 rounds to 0, while the bound now keeps eta (1 + eta)/(1 - eta)."""
+    """The 3.3.0 evaluation: kappa = 1/sqrt(1 - eta) - 1 rounds to 0, while the bound now keeps
+    eta (1 + eta)/(1 - eta)."""
     for eta in (2.0 ** -60, 2.0 ** -55, 1e-17):
         assert 1.0 / math.sqrt(1.0 - eta) - 1.0 == 0.0
         b0 = quantum_number_bound(0.0, 0.0, 1.0, 1, 1, 1, False)
@@ -124,6 +125,111 @@ def test_quantum_number_bound_is_at_least_the_exact_expression():
         E = _exact_expression(s, eta, S_norm, g, n, width, cplx)
         assert math.isfinite(b) and F(b) >= E
         assert F(b) <= E * (1 + 32 * UF)                       # and not far above it (tightness, not soundness)
+
+
+def _hi(v):
+    return float(np.nextafter(v, np.inf))
+
+
+def _lo(v):
+    return float(np.nextafter(v, -np.inf))
+
+
+def _replica_bound(s, eta, S2, Sr, g, n, w, cplx):
+    """Lemma E in the order of the document, written with np.nextafter (not with the library helpers)."""
+    q = _hi(eta / _lo(1.0 - eta))
+    one = _hi(1.0 + eta)
+    t_s = _hi(2.0 * _hi(s * s) * S2)
+    t_k = _hi(_hi(q * one) * S2)
+    m = w + n + 4 + (4 if cplx else 0)
+    gam = _hi(m * 2.0 ** -53 / _lo(1.0 - m * 2.0 ** -53)) * (2.0 if cplx else 1.0)
+    r1 = _hi(_hi(_hi(gam * Sr) * one) * float(g))
+    r2 = _hi(_hi(10.0 * g * g * 2.0 ** -53 * Sr) * one)
+    return float(_hi(_hi(t_s + t_k) + _hi(r1 + r2))) * (1.0 + 8 * 2.0 ** -53) + 0.0
+
+
+def test_the_bound_is_pinned_step_by_step():
+    """quantum_number_bound equals the written-out evaluation bit for bit on 400 seeded arguments in four regimes (the
+    s term, the kappa term or the constants dominating, and mixed), so that a step changed to rounding to nearest, the
+    constant of gamma_dot in place of gamma_dot_up, or a norm exchanged is seen (round 13, F24-5)."""
+    rng = np.random.default_rng(13)
+    for i in range(400):
+        regime = i % 4
+        g = int(rng.integers(1, 9))
+        n = int(rng.integers(g, 10 ** 6 if regime == 2 else 300))
+        w = int(rng.integers(1, min(n, 64) + 1))
+        cplx = bool(rng.integers(0, 2))
+        s = float(rng.uniform(0.05, 0.5)) if regime == 0 else 0.0 if regime == 2 else float(rng.uniform(0, 1e-6))
+        eta = (float(rng.uniform(1e-3, 0.5)) if regime == 1 else 0.0 if regime == 2
+               else float(10.0 ** -rng.uniform(9, 17)))
+        S2 = float(np.ldexp(rng.uniform(0.5, 1.0), int(rng.integers(-20, 20))))
+        Sr = S2 if i % 3 else float(S2 * rng.uniform(1.0, 4.0))
+        assert quantum_number_bound(s, eta, S2, g, n, w, cplx, S_round=Sr) == \
+            _replica_bound(s, eta, S2, Sr, g, n, w, cplx), (i, s, eta, S2, Sr, g, n, w, cplx)
+
+
+def _replica_lemma5(r, xn, xl, e, Hn, M):
+    d = _lo(xl - e)
+    den = _lo(d * d) if d > 0 else 0.0
+    if not den > 0:
+        return math.inf
+    num = _hi(_hi(_hi(2.0 * r * xn) * e) + _hi(_hi(_hi(Hn + M) * e) * e))
+    return float(_hi(num / den)) * (1.0 + 8 * 2.0 ** -53) + 0.0
+
+
+def test_the_lemma5_term_is_pinned_step_by_step():
+    """theta_source_vs_contracted equals the written-out evaluation of Lemma V bit for bit, for contraction errors
+    where the first term, the second term or the denominator dominates (round 13, F24-5)."""
+    H = build_bitwise(heisenberg_chain(8))
+    for seed in range(6):
+        st = _mps_state(100 + seed)
+        xl = float(norm2_lower(st.vector))
+        for e in (1e-15, 1e-9, 1e-4, 0.3 * xl, 0.999 * xl):
+            st.contraction_error = e
+            rec = certify_variational(H, st)
+            th = rec["theta"]
+            M = max(abs(th["lower"]), abs(th["upper"]))
+            want = _replica_lemma5(th["residual_radius_stored"], float(norm2_upper(st.vector)), xl, e,
+                                   rec["operator"]["norm_upper_bound"], M)
+            assert rec["state"]["theta_source_vs_contracted"] == want, (seed, e)
+
+
+@pytest.mark.parametrize("S_norm", [-1.0, 0.0, 1e-3, math.nan, "2"])
+def test_a_given_norm_below_the_entries_or_invalid_is_refused(S_norm):
+    """A given S_norm below the largest entry (a lower bound on ||S||_2), negative, nan or not a number gives no
+    statement (round 13, F24-2/F24-4); the record names the norm used and that it was given."""
+    X = np.eye(4)[:, :2]
+    S = sp.diags([0.5, -0.5, 1.5, -1.5]).tocsr()
+    ec = EigenspaceCertificate([0, 1], [0.0, 0.0], 1.0, 0.0, 0.0, 0.0, 0.0)
+    rec = certify_quantum_numbers(ec, X, S, "Sz", lattice=0.5, S_norm=S_norm, commutation_certified=True)
+    assert rec["status"].startswith("NOT-CERTIFIED") and rec["bound"] == math.inf and rec["S_norm_given"]
+
+
+def test_a_given_norm_is_recorded_and_the_rounding_term_keeps_the_inf_norm():
+    X = np.eye(4)[:, :2]
+    S = sp.diags([0.5, -0.5, 1.5, -1.5]).tocsr()
+    ec = EigenspaceCertificate([0, 1], [0.0, 0.0], 1.0, 0.0, 0.0, 1e-9, 0.0)
+    rec = certify_quantum_numbers(ec, X, S, "Sz", lattice=0.5, S_norm=1.5, commutation_certified=True)
+    assert rec["S_norm_bound"] == 1.5 and rec["S_norm_given"] and rec["S_hermitian"]
+    assert rec["bound"] == quantum_number_bound(1e-9, 0.0, 1.5, 2, 4, 1, False, S_round=inf_norm_upper(S))
+    assert rec["status"] == "CERTIFIED"
+
+
+def test_a_non_hermitian_operator_is_refused():
+    X = np.eye(3)[:, :2]
+    S = sp.csr_matrix(np.array([[0.5, 1e-3, 0.0], [0.0, -0.5, 0.0], [0.0, 0.0, 1.0]]))
+    ec = EigenspaceCertificate([0, 1], [0.0, 0.0], 1.0, 0.0, 0.0, 0.0, 0.0)
+    rec = certify_quantum_numbers(ec, X, S, "Q", lattice=0.5, commutation_certified=True)
+    assert rec["status"] == "NOT-CERTIFIED (S not Hermitian)" and not rec["S_hermitian"] and rec["bound"] == math.inf
+
+
+def test_a_complex_operator_with_real_vectors_uses_the_complex_constant():
+    """The flag of the rounding term is complex when S is complex, also for real vectors (round 13, B F24-4)."""
+    X = np.eye(2)
+    S = sp.csr_matrix(np.array([[0.5, 0.25j], [-0.25j, -0.5]]))
+    ec = EigenspaceCertificate([0, 1], [0.0, 0.0], 1.0, 0.0, 0.0, 0.0, 0.0)
+    rec = certify_quantum_numbers(ec, X, S, "Q")
+    assert rec["bound"] == quantum_number_bound(0.0, 0.0, inf_norm_upper(S), 2, 2, 2, True)
 
 
 def test_quantum_number_bound_not_finite_gives_inf():
@@ -171,8 +277,9 @@ def _mps_state(seed):
 
 
 def test_a_float32_contraction_error_is_converted_before_lemma5():
-    """An np.float32 error is converted to binary64 first (exact): without it, NumPy 2 formed sub_down(xl, e) in binary32,
-    which rounds xl to binary32 and does not bound xl - e (finding of the independent re-derivation, Lemma V)."""
+    """An np.float32 error is converted to binary64 first (exact): without it, NumPy 2 formed sub_down(xl, e) in
+    binary32, which rounds xl to binary32 and does not bound xl - e (finding of the independent re-derivation,
+    Lemma V)."""
     H = build_bitwise(heisenberg_chain(8))
     st = _mps_state(7)
     xl = float(norm2_lower(st.vector))
@@ -201,17 +308,38 @@ def test_an_invalid_contraction_error_gives_no_bound_on_the_source(bad):
     rec = certify_variational(H, st)
     assert rec["state"]["contraction_error"] == math.inf
     assert rec["state"]["theta_source_vs_contracted"] == math.inf
-    assert "not a non-negative number" in rec["state"]["note"]
+    assert "not a non-negative real number" in rec["state"]["note"]
 
 
-def test_a_wider_contraction_error_is_stepped_up():
+@pytest.mark.parametrize("e", [F(1, 3), 2 ** 53 + 1, np.int64(2 ** 53 + 1), np.int64(2 ** 62 + 1),
+                               np.uint64(2 ** 64 - 1025), np.uint64(2 ** 53 + 1), np.longdouble(1) / 3,
+                               __import__("decimal").Decimal("0.1"), np.array(0.1), np.float32(0.1), np.float16(0.1),
+                               0.0, 7])
+def test_a_contraction_error_is_converted_upward(e):
+    """fp.upper_float through _contraction_error_upper: f >= e exactly, f = e when e is a binary64 number, and NumPy
+    integers above 2^53 are stepped up (compared as Python integers, not in binary64)."""
     from certify_ed.variational import _contraction_error_upper
-    e = F(1, 3)
     f, ok = _contraction_error_upper(e)
-    assert ok and F(f) >= e and float(e) <= f
-    assert _contraction_error_upper(np.float32(0.1)) == (float(np.float32(0.1)), True)
-    assert _contraction_error_upper(10 ** 400) == (math.inf, True)
-    assert _contraction_error_upper(0.0) == (0.0, True)
+    x = e[()] if isinstance(e, np.ndarray) else e
+    exact = F(int(x)) if isinstance(x, (int, np.integer)) else F(str(x)) if not isinstance(x, (float, np.floating)) \
+        else F(float(x)) if np.dtype(type(x)).itemsize <= 8 else None
+    assert ok and f >= 0
+    if exact is not None:
+        assert F(f) >= exact
+    else:
+        assert f >= x                                             # long double: compared in its own type
+    if isinstance(x, (float, np.float16, np.float32, np.float64)):
+        assert f == float(x)
+
+
+@pytest.mark.parametrize("e", [True, np.bool_(False), "1e-12", 1j, None, math.nan, -1e-300, 10 ** 400, -(10 ** 400)])
+def test_contraction_errors_outside_the_supported_values(e):
+    from certify_ed.variational import _contraction_error_upper
+    f, ok = _contraction_error_upper(e)
+    if type(e) is int and e > 0:
+        assert (f, ok) == (math.inf, True)                        # a vacuous but valid bound
+    else:
+        assert (f, ok) == (math.inf, False)
 
 
 def test_the_lemma5_denominator_is_bounded_below():

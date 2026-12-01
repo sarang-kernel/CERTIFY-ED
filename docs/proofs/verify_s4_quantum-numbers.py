@@ -32,8 +32,8 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
 from certify_ed.eigenspace import quantum_number_bound  # noqa: E402
-from certify_ed.fp import (U, add_down, add_up, div_up, gamma_dot, gamma_dot_up, mul_down, mul_up, norm2_lower,  # noqa: E402
-                           norm2_upper, sub_down)
+from certify_ed.fp import (U, add_down, add_up, div_up, gamma_dot, gamma_dot_up, mul_down,  # noqa: E402
+                           mul_up, norm2_lower, norm2_upper, sub_down)
 
 UF = F(1, 2 ** 53)
 GUARD = 1.0 + 8 * U
@@ -123,7 +123,7 @@ def eta_cases(rng, k):
                1.0 - 2.0 ** -53]
     special += [hi(x) for x in special if x < 1.0 - 2.0 ** -53]
     uni = rng.uniform(0.0, 1.0, k // 2).tolist()
-    logu = np.ldexp(rng.uniform(0.5, 1.0, k // 2), rng.integers(-1074, 0, k // 2)).tolist()
+    logu = np.ldexp(rng.uniform(0.5, 1.0, k // 2), rng.integers(-1074, 0, k // 2).astype(np.intc)).tolist()
     return [x for x in special + uni + logu if 0.0 <= x < 1.0]
 
 
@@ -260,7 +260,8 @@ def lemma_v(rng, k, T, mps_cases):
             cases += 1
     T.add("Lemma V replica >= the exact Lemma 5 expression", cases, bad)
     T.add("Lemma V replica without the final guard >= exact", cases, bad_ng)
-    T.add("control (d) 3.3.0 Lemma 5 term without guard: detected", cases, 0, f"below the exact value in {old_low} cases")
+    T.add("control (d) 3.3.0 Lemma 5 term without guard: detected", cases, 0,
+          f"below the exact value in {old_low} cases")
     # the library on MPS trial states
     from certify_ed.construct import build_bitwise
     from certify_ed.spec import heisenberg_chain
@@ -294,7 +295,17 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args(argv)
     rng = np.random.default_rng(a.seed)
-    print(f"numpy {np.__version__}; cases {a.cases}; seed {a.seed}")
+    import datetime
+    import platform
+    import subprocess
+    try:
+        rev = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                             cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip() or "unknown"
+    except OSError:
+        rev = "unknown"
+    print(f"python docs/proofs/verify_s4_quantum-numbers.py --cases {a.cases} --seed {a.seed}; "
+          f"{datetime.date.today().isoformat()}; commit {rev}; {platform.system()}; "
+          f"Python {platform.python_version()}; NumPy {np.__version__}")
     T = Tally()
     det = [lemma_n(rng, a.cases, T)]
     lemma_g(rng, T)
