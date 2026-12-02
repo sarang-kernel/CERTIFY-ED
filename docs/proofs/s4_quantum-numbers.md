@@ -61,9 +61,10 @@ arithmetic, is at least γ_m = mu/(1 − mu) (2γ_{n+4} for complex arithmetic),
     q ≥ η/(1 − η) = 2κ + κ²,    κ = (1 − η)^(−1/2) − 1.
 
 **Lemma C (the conversion).** For a real number x given as a Python int, float, Fraction or Decimal, a NumPy integer
-or floating scalar, or a 0-d array, `fp.upper_float(x)` returns (f, True) with f a binary64 number, f ≥ x, and f = x
-when x is a binary64 number (binary16 and binary32 values included); for nan, a bool, a string, a complex value or
-any other object it returns (+∞, False).
+or floating scalar, or a 0-d array, `fp.upper_float(x)` returns (f, True) with f the least binary64 number ≥ x (so
+f = x when x is a binary64 number, binary16 and binary32 values included), or f = +∞ above the binary64 range; for
+nan, a bool, a NumPy duration or date, a string, a complex value or any other object it returns (+∞, False), and with
+`nonnegative=True` also for x < 0 (tested on x itself, before any conversion).
 
 **Lemma E (the bound).** Let s, η, S and S_r be real numbers (S = ∞ and S_r = ∞ allowed), g, n, w ≥ 1 integers with
 g < 2²⁴ and (w + n + 8)u < 1/2, and c a flag for complex arithmetic. Then B = `quantum_number_bound(s, η, S, g, n, w,
@@ -71,9 +72,9 @@ c, S_round=S_r)` (S_r = S when it is not given) is +∞ or
 
     B ≥ E := 2s²S + η(1 + η)/(1 − η) · S + γ S_r(1 + η)g + 10g²u S_r(1 + η),
 
-with γ the exact constant of Lemma G for w + n + 4 (γ_{w+n+4} for real arithmetic, 2γ_{w+n+8} for complex
-arithmetic). The arguments are first converted by Lemma C; B = +∞ when a conversion fails, when s, S or S_r is
-negative, when η is outside [0, 1), when the computed sum is not finite (a term overflowed, or ∞ · 0 gave nan) or
+with γ the exact constant of Lemma G for w + n + 4 (γ_{w+n+4} for real arithmetic, 2γ_{w+n+8} for complex arithmetic).
+The arguments are first converted by Lemma C with the sign test; B = +∞ when a conversion fails, when s, η, S or S_r
+is negative, when η is outside [0, 1), when the computed sum is not finite (a term overflowed, or ∞ · 0 gave nan) or
 when it lies within eight ulps of Ω (the final guard overflows). The final guard `up` of the code is not used in the
 account.
 
@@ -84,16 +85,15 @@ derivation, E-07, uses ‖S‖_∞). `certify_quantum_numbers` checks that S equ
 sets c from the vectors and S, passes S_r = `inf_norm_upper(S)` ≥ ‖S‖_∞, and S = S_r or a norm given by the caller,
 which it records and refuses (NOT-CERTIFIED) when it fails Lemma C, is negative, or is below the largest component of
 an entry of S (a lower bound on ‖S‖₂). That a given norm bounds ‖S‖₂ remains a hypothesis; it is recorded
-(`S_norm_bound`, `S_norm_given`).
+(`S_norm_bound`, `S_norm_given`, and `S_inf_norm_bound` for the rounding term).
 
 **Lemma V (the Lemma 5 term).** Let r, x̄, x̲, e, H̄ and M be finite binary64 numbers with r, x̄, H̄, M ≥ 0 and e > 0
 (an infinite or nan one gives +∞ or nan, which the record stores as +∞). e is the binary64 number that
-`_contraction_error_upper` makes of the given contraction error ε by Lemma C, so that e ≥ ε (e = ε for a binary16,
-binary32 or binary64 value); an ε that Lemma C refuses or that is negative gives e = +∞, recorded with a note, and
-θ_d = +∞.
-With d = pred(fl(x̲ − e)) and, when d > 0, den = pred(fl(d · d)), the code returns θ_d = up(succ(fl(N / den))),
-N = succ(fl(succ(fl(succ(fl(2r · x̄)) · e)) + succ(fl(succ(fl(succ(fl(H̄ + M)) · e)) · e)))), when den > 0 and +∞
-otherwise. Then θ_d = +∞ or
+`_contraction_error_upper` makes of the given contraction error ε by Lemma C with the sign test, so that e ≥ ε (e = ε
+for a binary16, binary32 or binary64 value); an ε that Lemma C refuses or that is negative gives e = +∞, recorded with
+a note, and θ_d = +∞. With d = pred(fl(x̲ − e)) and, when d > 0, den = pred(fl(d · d)), the code returns θ_d =
+up(succ(fl(N / den))), N = succ(fl(succ(fl(succ(fl(2r · x̄)) · e)) + succ(fl(succ(fl(succ(fl(H̄ + M)) · e)) · e)))),
+when den > 0 and +∞ otherwise. Then θ_d = +∞ or
 
     θ_d ≥ (2 r x̄ e + (H̄ + M) e²) / (x̲ − e)²,
 
@@ -121,12 +121,14 @@ exact (Sterbenz), for η < 1/2 it exceeds 1/2; in both cases fl(1 − η) ≥ 2�
 > 0, and d ≤ 1 − η by Lemma N. Since η ≥ 0, η/d ≥ η/(1 − η), and q ≥ η/d by Lemma N. q is finite because η/d < 2⁵⁴.
 For the identity: (1 + κ)² = 1/(1 − η), so 2κ + κ² = (1 + κ)² − 1 = 1/(1 − η) − 1 = η/(1 − η). ∎
 
-**Lemma C.** A 0-d array is replaced by its element and a NumPy integer by the Python integer of the same value
-(exact). float(x) is exact for a binary64 value and for integers below 2⁵³; otherwise it is a binary64 number next
-to x or raises OverflowError (then x lies beyond the binary64 range, and +∞ is returned for x > 0, −Ω for x < 0).
-Python compares a float with an int, a Fraction or a Decimal exactly, and NumPy compares a float with a wider NumPy
-float in the wider type, which holds every binary64 number; so the test f < x is exact, and when it holds, succ(f)
-is the next binary64 number and is ≥ x. The other types are refused before any conversion. ∎
+**Lemma C.** A 0-d array is replaced by its element, a NumPy integer by the Python integer of the same value and a
+finite Decimal by the Fraction of the same value (all exact); the sign test, when asked for, is an exact comparison
+of that value with 0. float(x) is exact for a binary64 value and for integers below 2⁵³; otherwise it is the binary64
+number nearest to x or raises OverflowError (then x lies beyond the binary64 range, and +∞ is returned for x > 0,
+−Ω for x < 0). Python compares a float with an int or a Fraction exactly, and NumPy compares a float with a wider
+NumPy float in the wider type, which holds every binary64 number; so the test f < x is exact. If f ≥ x, f is the
+nearest binary64 number and lies above x, so no binary64 number lies in [x, f); if f < x, succ(f) is the next binary64
+number, ≥ x because f was nearest. The other types are refused before any conversion. ∎
 
 **Lemma E.** The code (section 3) converts s, η, S and S_r by Lemma C (so each converted value is at least the given
 one), returns +∞ in the cases of the statement, and otherwise forms, in this order,
@@ -170,15 +172,20 @@ in x̲ on x̲ > e; with r ≥ r(ψ̂) (the stored radius bounds the residual of 
 | Lemma E | `eigenspace.quantum_number_bound` (the order of section 2); `certify_quantum_numbers` calls it with ec.sin_theta, ec.eta, the norm (given or `inf_norm_upper(S)`), g, n, the largest row count of S, the complex flag of the vectors and S, and `S_round=inf_norm_upper(S)`, after `_is_hermitian(S)` and the check of a given norm (`_entry_bound_below`) |
 | Lemma V | `variational._contraction_error_upper` (e from the given error, Lemma C); `variational.certify_variational`, the block after `if e_up > 0` (`d = float(sub_down(xl, e))` to `dth = float(up(float(div_up(num, den))))`) |
 
-`tests/test_s4_quantum_numbers_fp.py` checks the five statements in exact rational arithmetic on random and chosen
-cases, and the conversion of an `np.float32`, a nan and a negative contraction error; `tests/test_e6_pins.py` writes
-the evaluation of Lemma E out with `numpy.nextafter` and pins the library to it bit for bit (so that a mutant of any
-step is seen); `tests/test_cluster_square.py` checks that `certify_quantum_numbers`, `quantum_number_bound` and
+`tests/test_s4_quantum_numbers_fp.py` checks the six statements in exact rational arithmetic on random and chosen
+cases (Lemma C on NumPy integers above 2⁵³, Fractions, Decimals, 0-d arrays, binary16 and binary32 values, negative
+values that round to −0.0 and the refused objects; the exact Hermitian test on sparse and dense S; the refusal of a
+given norm below a real or an imaginary entry), and pins the evaluation of Lemma E
+(`test_the_bound_is_pinned_step_by_step`, 400 seeded arguments in four regimes) and of Lemma V
+(`test_the_lemma5_term_is_pinned_step_by_step`) bit for bit against replicas written with `numpy.nextafter`, so that a
+step changed to rounding to nearest is seen; `tests/test_e6_pins.py` pins the bound on two planted cases;
+`tests/test_cluster_square.py` checks that `certify_quantum_numbers`, `quantum_number_bound` and
 `certify_variational` contain no library power of a computed value.
 
 ## 4 Computational verification
 
-`docs/proofs/verify_s4_quantum-numbers.py` checks every statement in exact rational arithmetic (`fractions.Fraction`,
+`docs/proofs/verify_s4_quantum-numbers.py` checks every statement except the corollary in exact rational arithmetic
+(Lemma C since review round 13b, and Lemma E with a separate S_r in half of its cases) (`fractions.Fraction`,
 no rounding in the checks) and runs four negative controls, each of which must be detected at least once. Run
 `python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7` (Windows workstation, Python 3.11, NumPy
 2.4.4; at 34eaf64 and again, with the same lines, at 96502f1; output with its header in
@@ -211,11 +218,13 @@ output in `docs/proofs/runs/adversarial_s4_quantum-numbers.txt`): 1 709 512 exac
 violations, eight negative controls detected. Outside the hypotheses it found an `np.float32` contraction error for
 which the 34eaf64 code formed x̲ − e in binary32 (θ_d below the right-hand side of Lemma V in 24 of 54 cases, 12 of
 them below the Lemma 5 bound at the exact quantities) and a nan error that left no term in the record; both are
-resolved by the conversion of Lemma V (`tests/test_s4_quantum_numbers_fp.py`). Rerun at 96502f1, after the
-conversion (`docs/proofs/runs/adversarial_s4_quantum-numbers_96502f1.txt`): the same 1 709 512 exact checks, 0
-violations, the controls detected, and the `np.float32` finding at 0 of 54. Lemma C was added in review round 13,
-after the independent re-derivation; `tests/test_s4_quantum_numbers_fp.py` checks it on the listed types (NumPy
-integers above 2⁵³, Fractions, Decimals, 0-d arrays, binary16 and binary32 values, and the refused objects).
+resolved by the conversion of Lemma V (`tests/test_s4_quantum_numbers_fp.py`). Rerun at 96502f1, after the conversion
+(`docs/proofs/runs/adversarial_s4_quantum-numbers_96502f1.txt`): the same 1 709 512 exact checks, 0 violations, the
+controls detected, and the `np.float32` finding at 0 of 54. Lemma C was added in review round 13, after the
+independent re-derivation; `tests/test_s4_quantum_numbers_fp.py` checks it on the listed types (NumPy integers above
+2⁵³, Fractions, Decimals, 0-d arrays, binary16 and binary32 values, and the refused objects). In the stored run of
+34eaf64 the third line names the repository and the commit where the script printed the host path of its clone; those
+words were put in after the run (the script prints the commit since 96502f1).
 
 ## 5 Analytic cross-check
 

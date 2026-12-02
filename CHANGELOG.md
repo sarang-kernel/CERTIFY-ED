@@ -48,7 +48,8 @@
   library power, under one `up` that covers about six roundings. Every product, sum and quotient of the bound now
   takes one step outward (`fp.mul_up`, `mul_down`, `div_up`, new, as `add_up` and `sub_down`), and the constant
   γ_{w+n+4} is bounded above (`fp.gamma_dot_up`). No wrong 3.3.0 bound is known: the rounding allowance carried the
-  shortfall. The S4 bound moves by up to about 3.5u‖S‖, mostly downward (the 3.3.0 κ was usually rounded up; smaller
+  shortfall. The S4 bound moves by up to about 3.5u‖S‖ (the κ term), or by a few ulps of the bound where it is large
+  (the outward steps), mostly downward (the 3.3.0 κ was usually rounded up; smaller
   by 0.012 to 0.97 per cent on 15 label records of three small models), so a label status can change in either
   direction where half the spacing or a distance to a label lies that close to the bound; expect the S4 bound leaves
   to differ from 3.3.0 in the next evidence comparison. `certify_quantum_numbers` now refuses an S that is not
@@ -67,6 +68,12 @@
   note. `tests/test_s4_quantum_numbers_fp.py` checks
   both evaluations in exact rational arithmetic; `docs/proofs/verify_s4_quantum-numbers.py` (200 000 cases per
   helper, four negative controls); the independent re-derivation is in `docs/proofs/independent/` and `VERDICTS.md`.
+- Review round 13b (branch `fix/s4-nits`): `fp.upper_float` takes a sign test (`nonnegative=True`, on the given value,
+  so that a negative Fraction or Decimal that rounds to -0.0 is refused), compares finite Decimals as Fractions (no
+  float operation under a trapping decimal context) and refuses NumPy durations and dates; the S4 record also holds
+  the infinity-norm bound of the rounding term (`S_inf_norm_bound`) and, for a non-Hermitian S, a reason that names
+  `construct.hermitian_part`; tests for the dense Hermitian test, an imaginary largest entry and the conversion of
+  the arguments; the verify script checks Lemma C and Lemma E with a separate infinity-norm bound.
 - The review nits of round 12e: the pin tests of `certify_low_energy` and `audit_label` have docstrings and an exact
   containment check, and the two lines of `tests/test_cluster_square.py` longer than 120 characters are wrapped.
 - The computational source hash changes (spectral_bounds.py, cli.py, enclosure.py, compose.py, sectors.py,
