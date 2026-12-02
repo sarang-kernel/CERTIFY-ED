@@ -1,0 +1,172 @@
+adversarial_c12_labels.py -- independent exact check of Lemma L, Lemma D and Corollary C12
+(independent re-derivation, rule D-12; UNVERIFIED (D-12); not a human check)
+code under test: certify_ed 3.3.1.dev0 at commit 086f09e
+host: Python 3.11.17, NumPy 2.4.4, SciPy 1.17.1, mpmath 1.4.1, Windows; scale 1, seed 20261202
+
+== 0. Environment ==
+  nextafter(+inf, -inf) == Omega                     True
+  nextafter(0, +inf) == 2^-1074                      True
+  nextafter(+inf, +inf) == +inf                      True
+  mpmath.mpf is registered as numbers.Real           True
+  np.longdouble wider than binary64 here             False
+  symmetry_label_bound with s = eta = 0 under numpy.errstate(under='raise'): FloatingPointError
+
+== 1. Lemma L (lower_float) and Lemma C (upper_float) against the exact floor and ceiling in F ==
+  L checked: 0-d array                                                                                 7
+  L checked: Decimal under a context trapping every signal                                             30281
+  L checked: Decimal: random, adjusted exponents -327..-321 and 305..310, huge exponents               30281
+  L checked: Fraction: near binary64 values, the subnormal grid, Omega                                 37813
+  L checked: NumPy float: float16, float32, float64, longdouble                                        275
+  L checked: NumPy integer: every type, extremes                                                       359
+  L checked: float: nan, +-inf (outside 'real')                                                        3
+  L checked: float: random bit patterns                                                                19987
+  L checked: float: special values                                                                     16
+  L checked: int: random and edges near 2^53, Omega, the overflow tie                                  20036
+  L checked: refused types                                                                             17
+  L observation: +-inf input (outside 'real'), returned (x, True)                                      65
+  L: inputs that are binary64 numbers (f = x)                                                          26700
+  mpf observation: accepted (not refused as 'any other object')                                        10
+  mpf observation: accepted and equal to the greatest element of F <= x                                9
+  mpf observation: nan refused                                                                         1
+  mpf observation: numbers.Real registered: True                                                       11
+
+== 2. Lemma D (symmetry_label_bound) against the exact D ==
+  D FINDING: statement says valid, code refuses (eta in (pred(1), 1) rounds up to 1)                   552
+  D bound = inf (a term not finite)                                                                    1643
+  D calls: Decimal huge exponents                                                                      1500
+  D calls: J far from 0, non-binary64                                                                  3000
+  D calls: J width 0                                                                                   1500
+  D calls: NumPy integer extremes                                                                      1500
+  D calls: eta near 1                                                                                  1500
+  D calls: infinite arguments (outside 'real')                                                         1500
+  D calls: integer parameters at the limits                                                            1500
+  D calls: negative arguments                                                                          1500
+  D calls: overflow                                                                                    3000
+  D calls: refused types                                                                               1500
+  D calls: sep near 0 and negative                                                                     3000
+  D calls: subnormal                                                                                   3000
+  D calls: typical                                                                                     9000
+  D exact checks                                                                                       23343
+  D finite bound compared with D                                                                       20182
+  D gamma_0 <= 0 (bound must be inf)                                                                   1518
+  D invalid (statement): a conversion fails                                                            1474
+  D invalid (statement): eta outside [0, 1)                                                            664
+  D invalid (statement): negative                                                                      1796
+  D observation: finite bound with an argument outside the hypotheses (J_L > J_U)                      80
+  D observation: finite bound with an argument outside the hypotheses (an infinite or huge argument)   836
+  D outside the hypotheses: J_L > J_U                                                                  1746
+  D outside the hypotheses: an infinite or huge argument                                               3425
+  D replica compared                                                                                   11000
+  example eta rounds to 1: ('Fraction(18014398509481983, 180143985094', False)
+  (bound/D - 1)/u for D >= 2^-1000: min 2.46, median 12.43, max 2.75e+279 (not pass/fail; 19874 cases)
+
+== 3. Negative controls of Lemmas L and D (each must be detected) ==
+  NC-D1 gamma_0 from the upper width: bound < D                                                        2647
+  NC-D1 gamma_0 from the upper width: checked                                                          23895
+  NC-D1 gamma_0 from the upper width: gamma_0 > sep + w/2                                              6186
+  NC-D2 gamma_0 to nearest: checked                                                                    23895
+  NC-D2 gamma_0 to nearest: gamma_0 > sep + w/2                                                        1003
+  NC-D3 to nearest, no outward steps: bound < D                                                        10811
+  NC-D3 to nearest, no outward steps: checked                                                          23895
+  NC-D3 to nearest, no outward steps: gamma_0 > sep + w/2                                              6351
+  NC-D4 the 3.3.0 evaluation: bound < D                                                                4417
+  NC-D4 the 3.3.0 evaluation: checked                                                                  23895
+  NC-D4 the 3.3.0 evaluation: gamma_0 > sep + w/2                                                      4799
+  NC-L1 checked                                                                                        54261
+  NC-L1 float(x) to nearest above x                                                                    19130
+  NC-L2 checked                                                                                        15270
+  NC-L2 unary minus on a Decimal: not the greatest element of F <= x                                   1237
+  OBS sep converted upward: checked                                                                    23895
+  OBS sep converted upward: gamma_0 > sep + w/2                                                        20
+  NC-D4 the 3.3.0 evaluation: bound < D in 4417 cases (observation)
+  observation: sep converted upward (all else unchanged) gives gamma_0 > sep + w/2 in 20 of 23895 cases
+
+== 4. Corollary C12: approximate_symmetry_label on constructed cases (exact eigenvalues of S) ==
+  C12 cases: Fourier S (complex)                                                                       60
+  C12 cases: Hadamard S                                                                                60
+  C12 cases: diagonal S                                                                                60
+  C12 exact label checks                                                                               379
+  C12 status CERTIFIED                                                                                 89
+  C12 status CERTIFIED-INTERVALS                                                                       61
+  C12 status INCONCLUSIVE                                                                              30
+  C12 tight cases (binary64)                                                                           40
+  C12 tight cases (complex)                                                                            40
+  C12 tight cases (fractions)                                                                          40
+  NC-C1 c halved: bound below the exact deviation                                                      120
+  NC-C1 c halved: checked                                                                              120
+  NC-C2 checked                                                                                        180
+  NC-C2 symmetry term removed: a label farther than geometric + rounding                               120
+  NC-C3 sep doubled: bound below the exact deviation                                                   120
+  NC-C3 sep doubled: checked                                                                           120
+  tight case: (bound - c')/c' in units of u: min 22.86, max 42 (not pass/fail)
+
+== 5. Subnormal S (S = lambda I, lambda <= 2^-1000; all hypotheses of the corollary hold exactly) ==
+  SUB cases                                                                                            196
+  SUB status INCONCLUSIVE                                                                              196
+  largest log2(lambda) with a violation: -inf; largest deviation / bound: 0.00
+  FINDING (Corollary C12 as stated; Lemma 5 (b) of E-07 is a standard-model bound without an underflow term): 0 of 196 cases violate the conclusion
+
+== 6. Records and refusals of approximate_symmetry_label ==
+  non-Hermitian dense S                                NOT-CERTIFIED (S not Hermitian)                                missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  non-Hermitian sparse S                               NOT-CERTIFIED (S not Hermitian)                                missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  complex S with S_01 = S_10 (not conjugate)           NOT-CERTIFIED (S not Hermitian)                                missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S with a nan entry                                   NOT-CERTIFIED (S not Hermitian)                                missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S_norm = -1                                          NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)     missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S_norm = nan                                         NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)     missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S_norm = '2'                                         NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)     missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S_norm = True                                        NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)     missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S_norm = Decimal('NaN')                              NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)     missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S_norm = 0.5 (below the largest entry 1)             NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)     missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S_norm = Fraction(1) (the largest entry)             CERTIFIED                                                      missing:- present:hypothesis,level_enclosure,gamma_0 D = 2.2204460492503214e-15
+  S_norm = pred(1) as a Fraction just below 1          CERTIFIED                                                      missing:- present:hypothesis,level_enclosure,gamma_0 D = 2.2204460492503214e-15
+  c = -1e-300                                          NOT-CERTIFIED (the commutator bound is not a non-negative real number) missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  c = -1/10^400 (rounds to -0.0)                       NOT-CERTIFIED (the commutator bound is not a non-negative real number) missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  c = nan                                              NOT-CERTIFIED (the commutator bound is not a non-negative real number) missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  c = 1j                                               NOT-CERTIFIED (the commutator bound is not a non-negative real number) missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  c = True                                             NOT-CERTIFIED (the commutator bound is not a non-negative real number) missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  c = timedelta64                                      NOT-CERTIFIED (the commutator bound is not a non-negative real number) missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  c = -0.0                                             CERTIFIED                                                      missing:- present:hypothesis,level_enclosure,gamma_0 D = 2.2204460492503214e-15
+  eta = 1                                              INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  eta = nan                                            INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  sin_theta = -1e-300                                  INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  separation = nan                                     INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  J reversed by 1 (J_L > J_U)                          INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  J = (nan, 0)                                         INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  separation 0, J of width 0                           INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  J as Fractions, separation as a Decimal              CERTIFIED                                                      missing:- present:hypothesis,level_enclosure,gamma_0 D = 0.40000000000000324
+  S with an inf diagonal entry (dense)                 INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S_norm = inf                                         INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  S_norm = inf, no lattice                             INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  c = inf, no lattice                                  INCONCLUSIVE                                                   missing:- present:hypothesis,level_enclosure,gamma_0 D = inf
+  R as described by the corollary                                                                      31
+  R non-Hermitian reason names construct.hermitian_part                                                4
+
+== 7. Call site: certify() on 6-site rings, J and sep from the cluster certificate (mpmath 40 digits) ==
+  CS J equals [a - eps, b + eps]                                                                       30
+  CS certify runs                                                                                      12
+  CS label checks                                                                                      216
+  CS records checked                                                                                   120
+  CS status CERTIFIED                                                                                  90
+  CS status CERTIFIED-INTERVALS                                                                        30
+  example D/gamma example Sz+1e-3 Sx0: 2.133e-03 (bound 1.460e-03, gamma_0 0.684742, sep 0.684742)
+  example D/gamma example Sz+0.05 Sx0: 1.066e-01 (bound 7.302e-02, gamma_0 0.684742, sep 0.684742)
+
+== 8. Expectations ==
+  [ok] Lemma L (and C): 0 violations in 139075 exact checks
+  [ok] Lemma D: 0 violations in 33000 calls (20182 exact comparisons with D)
+  [ok] Lemma D: the code equals the replica written from reading it (11000 of 11000)
+  [ok] negative control NC-L1 float(x) to nearest as the downward conversion detected (19130)
+  [ok] negative control NC-L2 unary minus on a Decimal (context rounding) detected (1237)
+  [ok] negative control NC-D1 gamma_0 from the upper width detected (6186)
+  [ok] negative control NC-D2 gamma_0 rounded to nearest detected (1003)
+  [ok] negative control NC-D3 to nearest without outward steps detected (10811)
+  [ok] negative control NC-D4 the 3.3.0 evaluation: gamma_0 above sep + w/2 detected (4799)
+  [ok] Corollary C12 (normal range): 0 violations in 379 exact label checks and 120 tight cases
+  [ok] Corollary C12: some cases CERTIFIED (89) and some INCONCLUSIVE (30)
+  [ok] negative control NC-C1 c halved in the tight case detected (120)
+  [ok] negative control NC-C3 separation doubled in the tight case detected (120)
+  [ok] negative control NC-C2 symmetry term removed detected (120)
+  [ok] records: every status as the corollary describes it (31 of 31)
+  [ok] call site: 0 violations (J contains the cluster, gamma_0 <= midpoint distance, labels within the bound) in 120 records
+
+violations of Lemma L, Lemma D and of Corollary C12 in the normal range: 0 (L 0, D 0, C12 0, call site 0); Corollary C12 with subnormal S: 0 of 196 cases; expectations not met: 0; wall time 100 s

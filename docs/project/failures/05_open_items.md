@@ -228,7 +228,13 @@ assumption on LAPACK. The labels of approximately conserved operators (C-12,
 in the rounding term, the exact Hermitian test, the record fields); their comparison with half the spacing and with
 |snapped - est| is the one described above and has the same limits. The commutator bound of `commutator_bound`
 (Lemma 5 (a) of E-07) keeps one guard over at most four rounded operations on non-negative quantities; in the
-subnormal range a product |H||S| loses its relative accuracy, which that guard does not cover.
+subnormal range a product |H||S| loses its relative accuracy, which that guard does not cover. Both label corollaries
+assume the part of the no-underflow hypothesis that the scan of S and the cluster vectors does not see (entries of S
+above 2⁻⁹⁰⁰ whose products with the vector entries underflow). Round 14 of the review (reviewer C) suggests that for
+the formation of M this part can be derived instead: with every nonzero entry of S at least 2⁻⁹⁰⁰ in modulus, an
+underflowing product adds at most 2⁻¹⁰⁷⁵ per operation, far below the part of the rounding term that the index shift
++4 leaves unused (in 598 exact cases the error of the computed M stayed below an eighth of it). Neither document has
+such a lemma yet; the eigensolver allowance and the commutator bound would remain hypotheses.
 
 The moments keep the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`). The scan of
 the bounds on ‖H‖ᵏ in M1 (3.3.0) is a partial proxy: in round 10 of the review, inputs that pass every scan (a small

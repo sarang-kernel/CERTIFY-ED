@@ -141,10 +141,11 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
   takes one step outward (`docs/proofs/c12_labels.md`, Lemma D); the function also tests S = S^H exactly, refuses a
   given norm below the largest entry component and a commutator bound that is not a non-negative real number, scans S
   and the cluster vectors for underflow (INT-01), and forms the rounding term with `inf_norm_upper(S)` (Corollary C12
-  there). `labels_hook` (330–348) is called from the S4 loop (certify.py line 1704) with the reference matrix (the
-  spec's, else the stored operator) and J = [a − ε, b + ε] (`J_c`), the interval from which sep is measured; without a
-  stored matrix the record is NOT-CHECKED (NEEDS_MATRIX). Records live in `quantum_numbers[name]` with
-  `approximate_symmetry: true` and `hypothesis.commutator_bound`.
+  there). `labels_hook` (330–349) is called from the S4 loop (certify.py line 1712) with the reference matrix (the
+  spec's, else the stored operator) and J = [a − ε, b + ε] with exact ends (`J_c`, line 1640, recorded with ε in the
+  cluster record), the interval from which sep is measured; without a stored matrix the record is NOT-CHECKED
+  (NEEDS_MATRIX). Records live in `quantum_numbers[name]` with `approximate_symmetry: true` and
+  `hypothesis.commutator_bound`.
 * Proposition 3 and Lemma 5 (c): `certified_fidelity` (249–283: e at 270, Ĉ's norm 271, rounding 272, projector term
   273, bound 274 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (294–311) reads the stored
   eigenvectors and the S4 cluster records (`sin_theta_bound`, `eta`) of two certificates.

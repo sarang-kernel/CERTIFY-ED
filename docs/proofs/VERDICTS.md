@@ -172,7 +172,7 @@ arguments outward (`fp.upper_float`, and `fp.lower_float` for the lower end of J
 the width of J above in the numerator and below in γ₀ = sep + w/2, and takes one step outward per operation (Lemma D);
 `approximate_symmetry_label` tests S = S^H exactly, refuses a given norm below the largest entry component and a
 commutator bound that is not a non-negative real number, and forms the rounding term with `inf_norm_upper(S)` (Corollary
-C12). Machine-checked by `verify_c12_labels.py` (37 701 + 50 000 cases, 0 violations; five negative controls detected,
+C12). Machine-checked by `verify_c12_labels.py` (37 701 + 55 000 cases, 0 violations; six negative controls detected,
 among them the 3.3.0 γ₀ above sep + w/2 in 701 of 40 000 cases and the 3.3.0 bound below the exact value only for
 ‖S‖ ≤ 5·10⁻²⁹⁴). Independent re-derivation: done 2026-12-02 (row c12_labels.md above; verdict GAP on the corollary,
 AGREES-WITH-REMARKS on Lemmas L and D): Lemma 5 (b) of E-07 has no underflow term, and an S of subnormal size gave a
@@ -182,8 +182,13 @@ hypothesis. The independent adversarial script, rerun at 97ded85 with two change
 counts as no violation in its subnormal section, and its wrapper of `labels_hook` passes `underflow_check`;
 `docs/proofs/runs/adversarial_c12_labels_97ded85.txt`), finds 0 violations of Lemmas L and D and of the corollary in the
 normal range, the subnormal case at 0 of 196 (INCONCLUSIVE), and J = [a − ε, b + ε] in 30 of 30 clusters; two records
-with an infinite bound are now INCONCLUSIVE, which the script, written for d7f445c, still expects as CERTIFIED-INTERVALS
-(its own remark asked for the change). Sarang's check (D-12): pending.
+with an infinite bound are now INCONCLUSIVE, which the script, written for d7f445c, still expected as
+CERTIFIED-INTERVALS. Review round 14: `certify` passes J with exact ends (Fractions), because sep is measured from the
+exact ends and ends rounded outward made γ₀ = sep + w/2 exceed what the other enclosures support (reviewer C; the
+reviewer's argument that the bound stayed valid is in section 5 of the document); the adversarial script, its records
+section expecting INCONCLUSIVE for an infinite bound and its call-site section reading exact ends, rerun at 086f09e
+(`docs/proofs/runs/adversarial_c12_labels_086f09e.txt`): 0 violations, the subnormal case at 0 of 196, 31 of 31 records
+as described. Sarang's check (D-12): pending.
 
 Review rounds of 2026-11-18 (an EGM review of `fp_modulus-up.md`, code reviews of the branch, the independent
 re-derivation, and a second round by three reviewers; UNVERIFIED, D-12). Resolved in the code: `modulus_up` rejects
