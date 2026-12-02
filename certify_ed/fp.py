@@ -25,6 +25,7 @@ from __future__ import annotations
 import decimal
 import math
 import numbers
+from fractions import Fraction
 import numpy as np
 import scipy.sparse as sp
 
@@ -165,29 +166,50 @@ def div_up(a, b):
     return np.nextafter(np.divide(a, b), np.inf)
 
 
-def upper_float(x):
+def upper_float(x, nonnegative: bool = False):
     """(f, ok): a binary64 number f >= x for a real number x given as a Python int, float, Fraction or Decimal, a
-    NumPy integer or floating scalar, or a 0-d array (docs/proofs/s4_quantum-numbers.md, Lemma V). float() is exact for
+    NumPy integer or floating scalar, or a 0-d array (docs/proofs/s4_quantum-numbers.md, Lemma C). float() is exact for
     binary16, binary32 and binary64 values and for integers below 2^53; otherwise f is stepped up once when it is below
-    x (the comparison is exact: NumPy integers are converted to Python integers first, and Python compares floats with
-    integers, Fractions and Decimals exactly, NumPy floats in the wider type). (inf, False) for nan, a bool, a string,
-    a complex value or any other object; (inf, True) for +inf or a value above the binary64 range."""
+    x (the comparison is exact: NumPy integers are converted to Python integers and finite Decimals to Fractions first,
+    and Python compares floats with integers and Fractions exactly, NumPy floats in the wider type). A nonzero Decimal
+    with |x| >= 10^309 or |x| < 10^-324 is decided from its adjusted exponent without the Fraction, whose size grows
+    with the exponent. (inf, False) for nan, a bool, a NumPy duration or date, a string, a complex value or any other
+    object, and with nonnegative=True for x < 0 (tested on the exact value before the conversion to binary64, so that a
+    negative value that rounds to -0.0 is refused); (inf, True) for +inf or a value above the binary64 range."""
     if isinstance(x, np.ndarray) and x.ndim == 0:
         x = x[()]
-    if isinstance(x, (bool, np.bool_)) or not isinstance(x, (numbers.Real, decimal.Decimal)):
-        return math.inf, False
-    if isinstance(x, np.integer):
-        x = int(x)
+    if (isinstance(x, (bool, np.bool_, np.timedelta64, np.datetime64))
+            or not isinstance(x, (numbers.Real, decimal.Decimal))):
+        return math.inf, False                         # a duration or a date is not a bound, though NumPy counts it
     try:
+        if isinstance(x, np.integer):
+            x = int(x)                                 # exact
+        if isinstance(x, decimal.Decimal):
+            if x.is_nan():
+                return math.inf, False
+            neg = x.is_signed() and not x.is_zero()
+            if nonnegative and neg:
+                return math.inf, False
+            if x.is_infinite():
+                x = -math.inf if neg else math.inf
+            elif not x.is_zero() and x.adjusted() > 308:          # |x| >= 10^309 > Omega
+                return (-float(np.finfo(np.float64).max), True) if neg else (math.inf, True)
+            elif not x.is_zero() and x.adjusted() < -324:         # 0 < |x| < 10^-324 < 2^-1074
+                return (-0.0, True) if neg else (math.ldexp(1.0, -1074), True)
+            else:
+                x = Fraction(x)                        # exact, and no float operation under a trapping context
+        if nonnegative and x < 0:
+            return math.inf, False
         f = float(x)
     except OverflowError:                              # an integer or a Fraction beyond the binary64 range
         return (math.inf, True) if x > 0 else (-float(np.finfo(np.float64).max), True)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, ArithmeticError):
         return math.inf, False
     if math.isnan(f):
         return math.inf, False
     if f < x:
-        f = float(np.nextafter(f, np.inf))
+        with np.errstate(over="ignore"):               # Omega < x: the step gives +inf, the intended value
+            f = float(np.nextafter(f, np.inf))
     return f, True
 
 

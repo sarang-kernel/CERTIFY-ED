@@ -229,7 +229,7 @@ def _contraction_error_upper(e):
     V). nan, a negative value, a bool, a string or another object that is not a real number gives (inf, False): a
     vacuous bound, recorded with a note. Without the conversion an np.float32 error made sub_down(xl, e) run in binary32
     under NumPy 2's promotion rules, which does not bound xl - e."""
-    f, ok = upper_float(e)
+    f, ok = upper_float(e, nonnegative=True)
     if not ok or not f >= 0.0:
         return math.inf, False
     return f, True
