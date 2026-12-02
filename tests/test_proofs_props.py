@@ -90,6 +90,33 @@ def test_verdicts_table_lists_every_document_with_its_status_line_verdict():
         assert os.path.exists(os.path.join(independent, "adversarial_" + name + ".py")), name
 
 
+def test_s4_quantum_numbers_document_has_the_format_and_its_independent_files():
+    """docs/proofs/s4_quantum-numbers.md (2026-12-01): the six sections, the UNVERIFIED (D-12) marking, the status line
+    with the independent re-derivation and its verdicts, Sarang's check pending, nowhere 'verified' in the status; the
+    independent derivation, its adversarial script and run, and one VERDICTS.md row with the verdict GAP."""
+    text = open(os.path.join(PROOFS, "s4_quantum-numbers.md"), encoding="utf-8").read()
+    for num, title in enumerate(("Statement", "Proof", "Where the code implements it", "Computational verification",
+                                 "Analytic cross-check", "Status"), start=1):
+        assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
+    assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
+    status = " ".join(text[text.index("Status", text.rindex("## 6")):].split())
+    assert status.startswith("Status Derived on 2026-12-01; machine-checked (")
+    assert ("independent re-derivation: done 2026-12-01 (written before the original proof was read, not a human "
+            "check; verdict GAP on Lemma V") in status
+    assert "docs/proofs/independent/s4_quantum-numbers.md, docs/proofs/VERDICTS.md)" in status
+    assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
+    cleaned = status.lower().replace("unverified", "").replace("machine-checked", "")
+    assert "verified" not in cleaned
+    independent = os.path.join(PROOFS, "independent")
+    for f in ("s4_quantum-numbers.md", "adversarial_s4_quantum-numbers.py"):
+        assert os.path.exists(os.path.join(independent, f)), f
+    assert os.path.exists(os.path.join(PROOFS, "runs", "adversarial_s4_quantum-numbers.txt"))
+    assert os.path.exists(os.path.join(PROOFS, "runs", "s4_quantum-numbers.txt"))
+    table = open(os.path.join(PROOFS, "VERDICTS.md"), encoding="utf-8").read()
+    rows = [line for line in table.splitlines() if line.startswith("| s4_quantum-numbers.md |")]
+    assert len(rows) == 1 and "| GAP |" in rows[0]
+
+
 def test_fp_modulus_up_document_has_the_format_and_its_independent_files():
     """docs/proofs/fp_modulus-up.md (2026-11-18): the six sections, the UNVERIFIED (D-12) marking, the status line
     ('Derived on', machine-checked, an independent re-derivation done on 2026-11-18 with its verdicts, Sarang's check

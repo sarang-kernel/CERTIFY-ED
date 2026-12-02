@@ -1,0 +1,201 @@
+adversarial_s4_quantum-numbers.py -- independent exact check of Lemmas N, G, Q, E, Corollary S4 and Lemma V
+(independent re-derivation, rule D-12; UNVERIFIED (D-12); not a human check)
+code under test: certify_ed 3.3.1.dev0 at commit 96502f1
+host: Python 3.11.17, NumPy 2.4.4, SciPy 1.17.1, mpmath 1.4.1, Windows-10-10.0.26200-SP0; scale 1, seed 20261201
+
+== 0. Environment named by the model (M-RN) ==
+  fp.probe_float_environment(): hypotheses hold = True; checks = ['blas_full_precision', 'gemm_full_precision', 'gradual_underflow', 'round_to_nearest_down', 'round_to_nearest_not_toward_zero_neg', 'round_to_nearest_not_toward_zero_pos', 'round_to_nearest_up', 'subnormal_operands', 'ties_to_even']
+  check named 'ops_full_range' present: False; 'gradual_underflow' present: True
+  nextafter(+inf, -inf) == Omega           True
+  nextafter(0, +inf) == 2^-1074            True
+  nextafter(-0, +inf) == 2^-1074           True
+  nextafter(+0, -inf) == -2^-1074          True
+  nextafter(+inf, +inf) == +inf            True
+  nextafter(-inf, +inf) == -Omega          True
+  NumPy promotion of a Python float with np.float32 (NEP 50): np.subtract(0.9, np.float32(0.1)).dtype = float32
+
+== 1. Lemma N: one outward step bounds +, -, *, / (exact integer comparison) ==
+  N1 random signs and exponents over the whole range: 40000 pairs
+  N2a products near the subnormal range and 2^-1075 (exponent sum -1130..-1018): 25000 pairs
+  N2b quotients near the subnormal range (exponent difference -1130..-1018): 25000 pairs
+  N3a products at the overflow border (exponent sum 1018..1026): 25000 pairs
+  N3b quotients at the overflow border (exponent difference 1018..1026): 25000 pairs
+  N3c sums at the overflow border (same sign, both in [2^1022, Omega]): 25000 pairs
+  N4a sums that are exact midpoints (a in [1, 2), b = odd 2^-53), scaled by 2^j: 25000 pairs
+  N4b products that are exact midpoints (54-bit odd mantissa products), scaled across the range: 23132 pairs
+  N4c quotients that are subnormal midpoints or round on the subnormal grid (odd k 2^-1074 / 2^j): 25000 pairs
+  N4d the overflow tie (2^27 - 1)(2^27 + 1) 2^970 = 2^1024 - 2^970 and neighbours: 4 pairs
+  N5 cancellation: b = a(1 +- 2^-k r), k = 1..60, every exponent (subnormal differences included): 25000 pairs
+  N6 special values, all ordered pairs (both signs, zeros of both signs): 3844 pairs
+  N7 division by subnormal and tiny numbers, and of tiny by huge: 50000 pairs
+  regions of the exact results reached:
+  add: 2^-1022 <= |z| <= Omega (normal)                                  313130
+  add: 2^-1075 < |z| < 2^-1022 (subnormal)                               710
+  add: Omega < |z| < 2^1024 - 2^970 (rounds to Omega)                    100
+  add: exact zero                                                        3002
+  add: |z| >= 2^1024 - 2^970 (overflow to inf)                           38
+  div: 0 < |z| < 2^-1075 (rounds to 0)                                   59865
+  div: 2^-1022 <= |z| <= Omega (normal)                                  194965
+  div: 2^-1075 < |z| < 2^-1022 (subnormal)                               21841
+  div: exact zero                                                        120
+  div: |z| = 2^-1075 (tie, rounds to 0)                                  16
+  div: |z| >= 2^1024 - 2^970 (overflow to inf)                           36579
+  mul: 0 < |z| < 2^-1075 (rounds to 0)                                   33097
+  mul: 2^-1022 <= |z| <= Omega (normal)                                  198656
+  mul: 2^-1075 < |z| < 2^-1022 (subnormal)                               29378
+  mul: exact zero                                                        3714
+  mul: |z| = 2^-1075 (tie, rounds to 0)                                  24
+  mul: |z| >= 2^1024 - 2^970 (overflow to inf)                           52111
+  sub: 2^-1022 <= |z| <= Omega (normal)                                  316013
+  sub: 2^-1075 < |z| < 2^-1022 (subnormal)                               755
+  sub: Omega < |z| < 2^1024 - 2^970 (rounds to Omega)                    100
+  sub: exact zero                                                        65
+  sub: |z| >= 2^1024 - 2^970 (overflow to inf)                           47
+  add_down:checked                                                       316980
+  add_up:checked                                                         316980
+  checked:add                                                            316980
+  checked:div                                                            313386
+  checked:mul                                                            316980
+  checked:sub                                                            316980
+  div_up:checked                                                         313386
+  mul_down:checked                                                       316980
+  mul_up:checked                                                         316980
+  sub_down:checked                                                       316980
+  sub_up:checked                                                         316980
+  negative control (the plain round-to-nearest result taken as the bound):
+  NC plain result above z:add                                            136633
+  NC plain result above z:div                                            153817
+  NC plain result above z:mul                                            155174
+  NC plain result above z:sub                                            136478
+  NC plain result below z:add                                            136694
+  NC plain result below z:div                                            154653
+  NC plain result below z:mul                                            130006
+  NC plain result below z:sub                                            136515
+  exact results:add                                                      43653
+  exact results:div                                                      4916
+  exact results:mul                                                      31800
+  exact results:sub                                                      43987
+
+== 2. Lemma G: gamma_dot_up(n, c) >= gamma_n (real), 2 gamma_{n+4} (complex) ==
+  G: checked                                                             93844
+  G: mu >= 1/2 raises ValueError (expected)                              8
+  G: n <= 0 treated as n = 1                                             4
+  NC gamma_dot (round to nearest) below the exact constant               47656
+  (G/gamma - 1)/u over the checked cases: min 1.5010, max 4.3236 (not pass/fail)
+
+== 3. Lemma Q: q = div_up(eta, sub_down(1, eta)) >= eta/(1 - eta) = 2 kappa + kappa^2, finite ==
+  0 < eta < 2^-54                                                                  78646
+  NC old kappa formula below eta/(1 - eta)                                         159831
+  NC old kappa formula below eta/(1 - eta), 0 < eta < 2^-54                        78646
+  NC q to nearest, no steps: below eta/(1 - eta)                                   163495
+  Q: checked                                                                       249525
+  Q: scalar call differs from array call                                           0
+  old kappa = 0 for 0 < eta < 2^-54                                                78646
+  (q (1 - eta)/eta - 1)/u over eta >= 2^-1000: min 1.0475, max 4.5200 (not pass/fail; below, the subnormal grid makes q up to twice eta/(1 - eta))
+  old kappa term (2 kappa + kappa^2)(1 + eta), S = 1: largest absolute shortfall for eta <= 1/2 10.1905 u at eta = 0x1.edd70ecb0e8f2p-2; largest relative shortfall 9007199254740992.0000 u at eta = 0x0.0000000000001p-1022 (not pass/fail)
+
+== 4. Lemma E: quantum_number_bound is +inf or >= E (exact Fractions) ==
+  E1 typical: s in [2^-60, 1/2) or 0, eta in [2^-80, 1/2) or 0, S in [2^-10, 2^10], g <= 64, n, w <= 2^20
+      cases 30000; exact checks 30000
+  E2 tiny eta (0, subnormal, 2^-1074..2^-54, 2^-54 +- 500 ulps), half of them with s = 0 and g = n = w = 1 (the smallest allowance)
+      cases 21010; exact checks 21010
+  E3 eta = 1 - k 2^-53, k log-uniform in [1, 2^52]
+      cases 8499; exact checks 8499
+  E4 tiny S (subnormal and [2^-1074, 2^-950]): products underflow; s and eta from 0 to 1
+      cases 20000; exact checks 20000
+  E5 the overflow edge: sums within a few ulps of Omega, and S in [2^1000, Omega]
+      B = inf 1613; B = inf while the sum before the guard is finite 883; cases 10725; exact checks 10725
+  E6 s with an underflowing or overflowing square; S = 0, tiny or moderate
+      B = inf 4903; cases 10000; exact checks 10000
+  E7 integer extremes: (w + n + 8) up to 2^52 - 1, g up to 2^24 - 1, real and complex
+      cases 576; exact checks 576
+  E8 special values: S in {0, -0, 2^-1074, 1, Omega, inf}, s in {0, 2^-1074, 1, 2^600, inf}
+      B = inf 168; cases 300; exact checks 200
+  B = inf                                                                          6684
+  B = inf while the sum before the guard is finite                                 883
+  cases                                                                            101110
+  eta outside [0, 1) or nan: B != inf                                              0
+  eta outside [0, 1) or nan: checked                                               21
+  exact checks                                                                     101010
+  nan s or S: B = inf                                                              2
+  outside (w + n + 8)u < 1/2: ValueError                                           3
+  code differs from up(sum) of the excerpt: 0
+  (B/E - 1)/u over finite B and E >= 2^-1000: min 10.4525, max 26.9002 (not pass/fail)
+  np.errstate(all='raise') around the call: {'FloatingPointError: underflow': 3, 'returns': 1}
+  example B inf, sum finite: ['[E5] S=0x1.ef2264d11c85fp+1020 s=0x0.0p+0 eta=0x1.a3aece5fedffap-1 g=1 n=1 w=1 c=False sum=0x1.ffffffffffffep+1023', '[E5] S=0x1.ef2264d11c85dp+1020 s=0x0.0p+0 eta=0x1.a3aece5fedffap-1 g=1 n=1 w=1 c=False sum=0x1.ffffffffffffcp+1023']
+  NC-E1 checked                                                                    101010
+  NC-E1 steps removed: B < E                                                       13874
+  NC-E2 checked                                                                    96071
+  NC-E2 old evaluation: B < E                                                      33587
+  NC-E2 old evaluation: kappa term below its exact value                           51515
+  NC-E2, eta <= 1/2 and S >= 2^-1000: largest (E - B_old)/(u S) where B_old < E: {'other': 3.4468, 'g = n = w = 1, real': 2.5953} (not pass/fail; E contains the allowance rnd, 16u(1 + eta)S for g = n = w = 1 real)
+  OBSERVATION (statement: 'B = +inf exactly when the computed sum is not finite'): B = +inf while the sum before the guard is finite in 883 cases
+
+== 5. Corollary S4: certify_quantum_numbers end to end (mpmath 50 digits for the exact quantities) ==
+  NC-S4 no kappa term: |m_j - q_j| > 2 s^2 S + rnd                                           66
+  S4 cases                                                                                   240
+  S4 cases with eta < 2^-54                                                                  10
+  S4 cases: complex                                                                          60
+  S4 cases: near threshold                                                                   60
+  S4 cases: rotated real                                                                     60
+  S4 cases: unit basis                                                                       60
+  S4 exact Lemma E checks                                                                    240
+  S4 status CERTIFIED                                                                        195
+  S4 status INCONCLUSIVE                                                                     45
+  smallest (B - Prop. 7 at the exact quantities - rnd)/B in units of u: 15.3250 (not pass/fail)
+
+== 6. Lemma V: theta_source_vs_contracted of certify_variational, MPS states, raised contraction error ==
+  FINDING: Lemma 5 chain checked                                                                       48
+  FINDING: cases                                                                                       54
+  FINDING: exact source MPS checked                                                                    27
+  FINDING: finite theta_d                                                                              48
+  FINDING: theta_d = inf                                                                               6
+  FINDING: worst-case perturbations checked exactly                                                    60
+  NC-V1 checked                                                                                        485
+  NC-V1 to nearest, no steps: below the exact right-hand side                                          249
+  NC-V2 checked                                                                                        588
+  NC-V2 denominator (xbar + e)^2: |theta(psi) - theta(psi_hat)| above it                               295
+  V special e = -1: term recorded as inf                                                               21
+  V special e = 0: no term recorded                                                                    21
+  V special e = inf: term recorded as inf                                                              21
+  V special e = nan: contraction_error in the record is nan                                            0
+  V special e = nan: term recorded as inf                                                              21
+  V: Lemma 5 chain checked                                                                             437
+  V: cases                                                                                             567
+  V: exact source MPS checked                                                                          204
+  V: finite theta_d                                                                                    437
+  V: no Rayleigh data (statements not checked)                                                         93
+  V: source MPS checked (info)                                                                         16
+  V: source MPS within the original contraction error (Lemma 4 of E-05, info)                          16
+  V: theta_d = inf                                                                                     130
+  V: worst-case perturbations checked exactly                                                          528
+  float32 rounding of xl: {'float32 rounding of xl not upward': 12, 'float32 rounding of xl upward': 12}
+  closest approach |theta(psi) - theta(psi_hat)| / theta_d (exact, binary64 e): 1.000000000 (1 - ratio = 136.40 u) at state 4 (xl 2^-60), e = 0x1.b1a99164c98cbp-59
+  FINDING (outside the statement's hypothesis 'e binary64'; the code accepts it): np.float32 contraction error, theta_d below the right-hand side of Lemma V in 0 of 54 cases (0 of them also below the Lemma 5 bound at the exact quantities); largest right-hand side / theta_d = 0.0000
+
+== 7. Expectations ==
+  [ok] Lemma N: 0 violations of the six library functions and of pred(zh) <= z <= succ(zh) (1264326 checks)
+  [ok] host: every numpy +, -, *, / result is a nearest value (M-RN), 0 deviations
+  [ok] negative control: plain round to nearest is below z somewhere for each of *, /, +, -
+  [ok] Lemma G: 0 violations in 93844 exact checks
+  [ok] Lemma G: mu >= 1/2 raises ValueError
+  [ok] negative control: gamma_dot (to nearest) is below the exact constant somewhere (47656)
+  [ok] Lemma Q: 0 violations and 0 non-finite q in 249525 exact checks
+  [ok] negative control: q to nearest without steps falls below eta/(1 - eta) (163495)
+  [ok] negative control: the old kappa formula falls below eta/(1 - eta), in particular for every 0 < eta < 2^-54 (78646 of 78646)
+  [ok] Lemma E: 0 violations (B < E, sum before the guard < E, finite B with infinite s or S) in 101010 exact checks
+  [ok] Lemma E: B is never nan; eta outside [0, 1) or nan gives +inf
+  [ok] Lemma E: the code equals up() of the excerpt's sum bit for bit
+  [ok] Lemma E: no finite B from a non-finite sum
+  [ok] negative control NC-E1 (outward steps removed, guard kept): B < E somewhere (13874)
+  [ok] negative control NC-E2 (evaluation before 3.3.1): kappa term below its exact value somewhere (51515)
+  [ok] Corollary S4: 0 violations (B >= E, B >= Prop. 7 + rnd, |m_j - q_j| <= B, no wrong CERTIFIED) in 240 cases
+  [ok] Corollary S4: some cases CERTIFIED (195) and some INCONCLUSIVE (45)
+  [ok] negative control NC-S4 (no kappa term): exact deviations exceed it (66)
+  [ok] Lemma V: 0 violations for binary64 e (theta_d >= RHS, xl > e when finite, Lemma 5 chain, final claim) in 567 cases
+  [ok] Lemma V: the code equals the statement's formula bit for bit (binary64 e)
+  [ok] Lemma V: the final claim was checked exactly (528 perturbations)
+  [ok] negative control NC-V1 (to nearest, no steps): below the exact right-hand side (249 of 485)
+  [ok] negative control NC-V2 (denominator (xbar + e)^2): exceeded by an exact perturbation (295 of 588)
+
+violations inside the hypotheses: 0 (Lemma N 0, G 0, Q 0, E 0, S4 0, V 0); exact checks: 1709512 (N 1264326, G 93844, Q 249525, E 101010, S4 240, V 567); findings outside the hypotheses: float32 e 0, B = inf with a finite sum 883; expectations not met: 0; wall time 112 s

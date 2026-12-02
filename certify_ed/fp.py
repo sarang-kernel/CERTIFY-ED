@@ -22,7 +22,9 @@ final operation cannot make the bound too small.
 
 from __future__ import annotations
 
+import decimal
 import math
+import numbers
 import numpy as np
 import scipy.sparse as sp
 
@@ -108,6 +110,18 @@ def gamma_dot(n: int, complex_arith: bool) -> float:
     return 2.0 * gamma(n + 4) if complex_arith else gamma(n)
 
 
+def gamma_dot_up(n: int, complex_arith: bool) -> float:
+    """An upper bound on the exact constant of gamma_dot (gamma_dot rounds 1 - n u and the quotient to nearest):
+    n u is exact, 1 - n u is bounded below and the quotient above, one step each (sub_down, div_up)."""
+    n = max(int(n), 1)
+    m = n + 4 if complex_arith else n
+    nu = m * U
+    if nu >= 0.5:
+        raise ValueError(f"gamma_{m} undefined: n*u = {nu} too large")
+    g = float(div_up(nu, sub_down(1.0, nu)))
+    return 2.0 * g if complex_arith else g
+
+
 # Directed rounding of one addition or subtraction. Under round-to-nearest the computed a +/- b is within
 # half an ulp of the exact value, so one step outward (nextafter) bounds the exact value. Interval
 # endpoints (mu - r, mu + r), shifts (sigma - beta) and separations are formed with these, so that a
@@ -130,6 +144,51 @@ def sub_up(a, b):
 def add_down(a, b):
     """Lower bound on the exact a + b."""
     return np.nextafter(np.add(a, b), -np.inf)
+
+
+# The same one step for a product and a quotient, which are correctly rounded as well (3.3.1.dev0,
+# docs/proofs/s4_quantum-numbers.md, Lemma N; UNVERIFIED until Sarang's check, D-12). A result that overflows to inf
+# or underflows to 0 is still bounded: the exact value lies beyond the largest finite number, or below half the
+# smallest subnormal, and the step reaches past it.
+def mul_up(a, b):
+    """Upper bound on the exact a * b (elementwise for arrays)."""
+    return np.nextafter(np.multiply(a, b), np.inf)
+
+
+def mul_down(a, b):
+    """Lower bound on the exact a * b."""
+    return np.nextafter(np.multiply(a, b), -np.inf)
+
+
+def div_up(a, b):
+    """Upper bound on the exact a / b (b != 0)."""
+    return np.nextafter(np.divide(a, b), np.inf)
+
+
+def upper_float(x):
+    """(f, ok): a binary64 number f >= x for a real number x given as a Python int, float, Fraction or Decimal, a
+    NumPy integer or floating scalar, or a 0-d array (docs/proofs/s4_quantum-numbers.md, Lemma V). float() is exact for
+    binary16, binary32 and binary64 values and for integers below 2^53; otherwise f is stepped up once when it is below
+    x (the comparison is exact: NumPy integers are converted to Python integers first, and Python compares floats with
+    integers, Fractions and Decimals exactly, NumPy floats in the wider type). (inf, False) for nan, a bool, a string,
+    a complex value or any other object; (inf, True) for +inf or a value above the binary64 range."""
+    if isinstance(x, np.ndarray) and x.ndim == 0:
+        x = x[()]
+    if isinstance(x, (bool, np.bool_)) or not isinstance(x, (numbers.Real, decimal.Decimal)):
+        return math.inf, False
+    if isinstance(x, np.integer):
+        x = int(x)
+    try:
+        f = float(x)
+    except OverflowError:                              # an integer or a Fraction beyond the binary64 range
+        return (math.inf, True) if x > 0 else (-float(np.finfo(np.float64).max), True)
+    except (TypeError, ValueError):
+        return math.inf, False
+    if math.isnan(f):
+        return math.inf, False
+    if f < x:
+        f = float(np.nextafter(f, np.inf))
+    return f, True
 
 
 def up(x: float) -> float:

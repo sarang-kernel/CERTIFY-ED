@@ -1,0 +1,24 @@
+python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7; 2026-12-02; commit 96502f1; Windows; Python 3.11.17; NumPy 2.4.4
+Lemma N mul_up                                             cases   200000  violations      0  
+Lemma N mul_down                                           cases   200000  violations      0  
+Lemma N div_up                                             cases   200000  violations      0  
+Lemma N add_up                                             cases   200000  violations      0  
+Lemma N add_down                                           cases   200000  violations      0  
+Lemma N sub_down                                           cases   200000  violations      0  
+control (a) product to nearest, no step: detected          cases   200000  violations      0  below the exact product in 87509 cases
+Lemma G gamma_dot_up >= gamma_m and > gamma_dot            cases    11998  violations      0  
+Lemma Q q >= eta/(1 - eta), q finite                       cases    20037  violations      0  largest relative excess 4.46 u (eta >= 2^-1000)
+control (b) 2 kappa + kappa^2 to nearest: detected         cases    20037  violations      0  below eta/(1 - eta) in 14687 cases
+Lemma E library >= E (or inf)                              cases    20037  violations      0  inf in 33 cases
+Lemma E replica equals the library bit for bit             cases    20037  violations      0  
+Lemma E replica >= E                                       cases    20037  violations      0  
+Lemma E replica without the final guard >= E               cases    20037  violations      0  
+Lemma E replica without guard and rounding terms >= E0     cases    20037  violations      0  
+control (c) 3.3.0 without rounding terms and guard: detected cases    20037  violations      0  below E0 in 12712 cases
+Lemma V replica >= the exact Lemma 5 expression            cases    20000  violations      0  
+Lemma V replica without the final guard >= exact           cases    20000  violations      0  
+control (d) 3.3.0 Lemma 5 term without guard: detected     cases    20000  violations      0  below the exact value in 9952 cases
+Lemma V library (MPS, 8 sites, D = 3) >= exact             cases      100  violations      0  
+Lemma V library equals the replica bit for bit             cases      100  violations      0  
+violations 0; controls detected [87509, 14687, 12712, 9952]
+OK

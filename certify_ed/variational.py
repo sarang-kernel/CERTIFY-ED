@@ -39,7 +39,8 @@ import scipy.sparse as sp
 
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
 from .enclosure import OperatorAdapter, rayleigh_interval
-from .fp import U, ULP_MIN, UNDERFLOW_THRESHOLD, add_up, gamma, modulus_up, norm2_upper, sub_down, underflow_scan, up
+from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, add_up, div_up, gamma, modulus_up, mul_down, mul_up, norm2_upper,
+                 sub_down, underflow_scan, up, upper_float)
 from .precision import _stored_values, binary64, summed, widening_record
 from .spec import ModelSpec, canonical_json
 
@@ -222,6 +223,18 @@ def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int) -> Dict[str, A
 
 # ------------------------------------------------------------------------------------------------ statements
 
+def _contraction_error_upper(e):
+    """(bound, valid): the contraction error as a binary64 upper bound (fp.upper_float: exact for binary16, binary32 and
+    binary64 values and integers below 2^53, a wider value stepped up once; docs/proofs/s4_quantum-numbers.md, Lemma
+    V). nan, a negative value, a bool, a string or another object that is not a real number gives (inf, False): a
+    vacuous bound, recorded with a note. Without the conversion an np.float32 error made sub_down(xl, e) run in binary32
+    under NumPy 2's promotion rules, which does not bound xl - e."""
+    f, ok = upper_float(e)
+    if not ok or not f >= 0.0:
+        return math.inf, False
+    return f, True
+
+
 def _vstmt(sid: str, status: str, summary: str, evidence: Optional[dict] = None, hypotheses: Optional[list] = None,
            assumptions: Optional[list] = None, reason_code: Optional[str] = None) -> dict:
     assert status in VARIATIONAL_STATUSES, status
@@ -318,8 +331,10 @@ def certify_variational(operator=None, psi=None, spec: Optional[ModelSpec] = Non
     if st is not None and st.vector is not None and st.vector.size != n:
         raise ValueError(f"the trial state has dimension {st.vector.size}, the operator {n}")
     state_rec = dict(st.record) if st is not None else {"form": None}
+    e_up, e_valid = 0.0, True
     if st is not None:
-        state_rec["contraction_error"] = float(st.contraction_error)
+        e_up, e_valid = _contraction_error_upper(st.contraction_error)
+        state_rec["contraction_error"] = e_up
         if st.vector is not None:
             state_rec["vector_sha256"] = array_sha256(st.vector)
     rec["state"] = state_rec
@@ -382,21 +397,31 @@ def certify_variational(operator=None, psi=None, spec: Optional[ModelSpec] = Non
                     if not math.isfinite(theta_rec[key]):
                         theta_rec[key] = math.inf
                 rec["theta"] = theta_rec
-                if st.contraction_error > 0:
+                if e_up > 0:
                     # Lemma 5: |theta(psi) - theta(psi_hat)| <= (2 r ||psi_hat|| e + (||H|| + |theta|) e^2) / (||psi_hat|| - e)^2
-                    e = st.contraction_error
+                    e = e_up                                   # a binary64 upper bound (inf for an invalid error)
                     xn = float(norm2_upper(x))
                     from .fp import norm2_lower
                     xl = float(norm2_lower(x))
                     Hn = adapter.norm_upper() or float("inf")
-                    if xl > e:
-                        dth = up((2 * r_stored * xn * e + (Hn + max(abs(th_lo), abs(th_hi))) * e * e) / ((xl - e) ** 2))
+                    # evaluated upward, one step per operation (fp.mul_up, add_up, div_up), the denominator below
+                    # (sub_down, mul_down) (docs/proofs/s4_quantum-numbers.md, Lemma V; UNVERIFIED, D-12)
+                    d = float(sub_down(xl, e))
+                    den = float(mul_down(d, d)) if d > 0 else 0.0
+                    if den > 0:
+                        num = add_up(mul_up(mul_up(2.0 * r_stored, xn), e),
+                                     mul_up(mul_up(add_up(Hn, max(abs(th_lo), abs(th_hi))), e), e))
+                        dth = float(up(float(div_up(num, den))))
                     else:
                         dth = float("inf")
                     rec["state"]["theta_source_vs_contracted"] = float(dth) if math.isfinite(dth) else math.inf
                     rec["state"]["note"] = ("the statements are about the contracted vector psi_hat as stored; the source "
                                             "MPS psi has ||psi_hat - psi|| <= contraction_error and a Rayleigh quotient "
                                             "within theta_source_vs_contracted of theta(psi_hat) (Lemma 5)")
+                    if not e_valid:
+                        rec["state"]["note"] += ("; the given contraction error is not a non-negative real number "
+                                                 "(nan, negative, a bool, a string or another object) and is "
+                                                 "recorded as inf: nothing is said about the source")
                 if not all(math.isfinite(v) for v in (th_lo, th_hi, r, upper)):
                     # a bound of the accounting is inf or nan (a product, a sum or a modulus overflowed; inf * 0 =
                     # nan in a product): no statement rests on it

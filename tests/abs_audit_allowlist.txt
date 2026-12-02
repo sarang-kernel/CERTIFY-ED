@@ -75,6 +75,8 @@ certify_ed/degeneracy.py	degeneracy_counts	np.abs(enc.mu)	real data only
 certify_ed/eigenspace.py	certify_quantum_numbers	np.abs(est[:, None] - av[None, :])	real data only
 certify_ed/eigenspace.py	certify_quantum_numbers	np.abs(snapped - est)	real data only
 certify_ed/eigenspace.py	certify_quantum_numbers	np.abs(snapped - est)	real data only
+certify_ed/eigenspace.py	_entry_bound_below	np.abs(d.real)	real data only (components)
+certify_ed/eigenspace.py	_entry_bound_below	np.abs(d.imag)	real data only (components)
 certify_ed/enclosure.py	_rounding_bound	np.abs(mu)	real data only
 certify_ed/enclosure.py	_cluster_bound	np.abs(mu[idx])	real data only
 certify_ed/enclosure.py	rayleigh_interval	abs(lo)	real data only
