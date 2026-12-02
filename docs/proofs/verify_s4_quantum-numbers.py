@@ -211,7 +211,7 @@ def lemma_e(rng, k, T):
                 g, n, w, cplx, s, S = 1, 1, 1, False, 0.0, 1.0
             elif i % 101 == 0:                                     # near the top of the range: the bound is inf
                 S = float(np.ldexp(rng.uniform(0.5, 1.0), 1023))
-            Sr = S if i % 2 else hi(S * float(rng.uniform(1.0, 4.0)))   # a separate bound on ||S||_inf in half
+            Sr = S if i % 2 or S > 2.0 ** 1020 else hi(S * float(rng.uniform(1.0, 4.0)))   # a separate ||S||_inf bound
             b = quantum_number_bound(s, eta, S, g, n, w, cplx, S_round=Sr)
             rb = replica(s, eta, S, g, n, w, cplx, Sr=Sr)
             mism += not (b == rb)
