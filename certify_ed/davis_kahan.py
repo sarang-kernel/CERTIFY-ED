@@ -37,7 +37,7 @@ import scipy.sparse as sp
 
 from .eigenspace import EigenspaceCertificate, _entry_bound_below, _is_hermitian
 from .fp import (U, abs_up, add_down, add_up, div_up, fro_upper, gamma, gamma_dot, gamma_dot_up, inf_norm_upper,
-                 lower_float, mul_down, mul_up, sub_down, sub_up, up, upper_float)
+                 lower_float, mul_down, mul_up, sub_down, sub_up, underflow_scan, up, upper_float)
 from .precision import binary64, summed
 
 __all__ = ["sin_theta_davis_kahan", "commutator_bound", "symmetry_label_bound", "approximate_symmetry_label",
@@ -143,21 +143,24 @@ def symmetry_label_bound(s, eta, S_norm, c, JL, JU, sep, g: int, n: int, width: 
 
 def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name: str, c: float,
                                J: Sequence[float], S_norm: Optional[float] = None, lattice: Optional[float] = None,
-                               allowed_values: Optional[Sequence[float]] = None, c_record: Optional[dict] = None) -> dict:
+                               allowed_values: Optional[Sequence[float]] = None, c_record: Optional[dict] = None,
+                               underflow_check: bool = True) -> dict:
     """Labels of an approximately conserved Hermitian S on a certified cluster (C-12).
 
-    Hypothesis recorded: ||[A, S]||_2 <= c. With J = [J_L, J_U] the cluster's level enclosure (contains the g
-    eigenvalues), w = J_U - J_L, gamma_0 = sep + w/2 (sep = ec.separation), s = ec.sin_theta, eta = ec.eta: every sorted
-    eigenvalue of fl(X^H S X) is within
+    Hypothesis recorded: ||[A, S]||_2 <= c. With J = [J_L, J_U] an interval that contains the g cluster eigenvalues and
+    from which sep = ec.separation is measured, w = J_U - J_L, gamma_0 = sep + w/2, s = ec.sin_theta, eta = ec.eta:
+    every sorted eigenvalue of fl(X^H S X) is within
         D = (2 s + 2 s^2 + eta) ||S|| + rnd + (c + ||S|| w/2) / gamma_0
     of an eigenvalue of S (docs/proofs/E-07_davis_kahan.md, Proposition 2), evaluated upward by symmetry_label_bound
     (docs/proofs/c12_labels.md). S must equal its conjugate transpose exactly (checked; otherwise NOT-CERTIFIED with a
     reason). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused when it is not a non-negative
     real number or lies below the largest component of an entry of S); the rounding term always uses
-    inf_norm_upper(S) >= ||S||_inf. A commutator bound c that is not a non-negative real number is refused. When D <
+    inf_norm_upper(S) >= ||S||_inf. A commutator bound c that is not a non-negative real number is refused. The
+    rounding term has no underflow term: with underflow_check (default) a nonzero entry of S or of the cluster vectors
+    below 2^-900 (fp.underflow_scan, INT-01) makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK. When D <
     half the spacing of the declared lattice (or of the allowed values), the labels snap and the record is CERTIFIED
     (under the recorded hypothesis); otherwise CERTIFIED-INTERVALS (each computed value has an S-eigenvalue within
-    D)."""
+    D), or INCONCLUSIVE when D is not finite."""
     Xg = binary64(np.asarray(X)[:, ec.members], "eigenvectors")    # exact for narrower formats (precision.py)
     S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)
     g = len(ec.members)
@@ -172,9 +175,15 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     c_up, ok_c = upper_float(c, nonnegative=True)
     hermitian = _is_hermitian(S)
     width_S = n if not sp.issparse(S) else int(np.diff(sp.csr_matrix(S).indptr).max())
-    base = {"estimates": est.tolist(), "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf,
-            "S_norm_given": bool(given), "S_inf_norm_bound": S_inf if math.isfinite(S_inf) else math.inf,
-            "S_hermitian": bool(hermitian)}
+    t = symmetry_label_bound(ec.sin_theta, ec.eta, S_2, c_up, J[0], J[1], ec.separation, g, n, width_S, cplx,
+                             S_round=S_inf)
+    JL, JU = lower_float(J[0])[0], upper_float(J[1])[0]
+    rec = {"estimates": est.tolist(), "bound": math.inf,
+           "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),
+           "S_inf_norm_bound": S_inf if math.isfinite(S_inf) else math.inf, "S_hermitian": bool(hermitian),
+           "hypothesis": {"commutator_bound": float(c_up) if ok_c else None, "statement": "||[H, S]||_2 <= c",
+                          "record": c_record},
+           "level_enclosure": [JL, JU], "gamma_0": t["gamma_0"]}
     refused = None
     if not hermitian:
         refused = "NOT-CERTIFIED (S not Hermitian)"
@@ -182,31 +191,29 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
         refused = "NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)"
     elif not ok_c:
         refused = "NOT-CERTIFIED (the commutator bound is not a non-negative real number)"
+    uf = underflow_scan([(name, S), ("eigenvectors", Xg)]) if underflow_check and not refused else []
     if refused:
-        rec = dict(base, status=refused, bound=math.inf,
-                   hypothesis={"commutator_bound": float(c_up) if ok_c else None, "statement": "||[H, S]||_2 <= c",
-                               "record": c_record})
+        rec["status"] = refused
         if not hermitian:
             rec["reason"] = ("S differs from S^H in some entry; Proposition 2 of E-07 needs a Hermitian S, and "
                              "construct.hermitian_part gives one, (S + S^H)/2 with one rounding per entry, which "
                              "differs from S by half of S^H - S in each entry plus that rounding")
-        ec.quantum_numbers[name] = rec
-        return rec
-    t = symmetry_label_bound(ec.sin_theta, ec.eta, S_2, c_up, J[0], J[1], ec.separation, g, n, width_S, cplx,
-                             S_round=S_inf)
-    JL, JU = lower_float(J[0])[0], upper_float(J[1])[0]
-    if not t["valid"] or not t["gamma_0"] > 0:
-        rec = dict(base, status="INCONCLUSIVE", bound=math.inf,
+    elif uf:
+        rec.update(status="INCONCLUSIVE", reason_code="UNDERFLOW_RISK", underflow={"findings": uf},
+                   reason=("a nonzero entry of S or of the cluster vectors lies below 2^-900; the rounding term of the "
+                           "bound has no underflow term (no-underflow hypothesis INT-01)"))
+    elif not t["valid"] or not t["gamma_0"] > 0:
+        rec.update(status="INCONCLUSIVE",
                    reason=("no positive distance from the level to the rest of the spectrum" if t["valid"] else
                            "sin_theta, eta, the level enclosure J or the separation is not a valid argument of the "
                            "bound"))
+    elif not math.isfinite(t["bound"]):
+        rec.update(status="INCONCLUSIVE", reason="the bound is not finite")
+    if "status" in rec:
         ec.quantum_numbers[name] = rec
         return rec
     D = t["bound"]
-    rec = dict(base, bound=D, hypothesis={"commutator_bound": float(c_up), "statement": "||[H, S]||_2 <= c",
-                                          "record": c_record},
-               terms={"geometric": t["geometric"], "rounding": t["rounding"], "symmetry": t["symmetry"]},
-               level_enclosure=[JL, JU], gamma_0=t["gamma_0"],
+    rec.update(bound=D, terms={"geometric": t["geometric"], "rounding": t["rounding"], "symmetry": t["symmetry"]},
                basis=("eigenvalues of X^H S X vs Q^H S Q: Ostrowski + alignment ||Qhat - Q U|| <= s + s^2; Q^H S Q "
                       "eigenvalues vs eigenvalues of S: Theorem 1 for S with residual (c + ||S|| w/2)/gamma_0 "
                       "(docs/proofs/E-07_davis_kahan.md, Proposition 2)"))
@@ -320,7 +327,8 @@ def _entry_parts(name, ent):
         raise ValueError(f"options.approximate_symmetries[{name}] must be (S, lattice[, allowed_values])") from None
 
 
-def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref, J: Sequence[float]) -> List[str]:
+def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref, J: Sequence[float],
+                underflow_check: bool = True) -> List[str]:
     """S4 hook for Options.approximate_symmetries = {name: (S, lattice_or_None) | (S, lattice, allowed_values)}:
     computes the commutator bound against the reference operator H_ref and writes ec.quantum_numbers[name]. Returns
     the names processed. Without a stored reference matrix the records are NOT-CHECKED."""
@@ -334,7 +342,8 @@ def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref
         S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)   # exact; summed (precision.py)
         Sm = sp.diags(S) if np.ndim(S) == 1 else sp.csr_matrix(S)
         cb = commutator_bound(H_ref, Sm)
-        approximate_symmetry_label(ec, X, Sm, name, cb["bound"], J, lattice=lattice, allowed_values=allowed, c_record=cb)
+        approximate_symmetry_label(ec, X, Sm, name, cb["bound"], J, lattice=lattice, allowed_values=allowed,
+                                   c_record=cb, underflow_check=underflow_check)
         ec.quantum_numbers[name]["approximate_symmetry"] = True
         done.append(name)
     return done

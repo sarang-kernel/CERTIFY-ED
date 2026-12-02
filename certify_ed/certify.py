@@ -1683,22 +1683,25 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     # a mapping {0: S, 1: lattice} (the private copy keeps its keys) is read as the pair it holds
                     sdiag, lattice = _symmetry_pair(name, ent)
                     if isinstance(sdiag, str) and sdiag == "su2":
-                        _total_spin(ec, X, name, spec, claim, rec)
+                        _total_spin(ec, X, name, spec, claim, rec, underflow_check=opts.underflow_check)
                         continue
                     # [A, S] = 0 is needed for the operator the statement refers to: the reference built
                     # from the spec when there is one, else the operator used for the bounds
                     comm_op = Href if Href is not None else (op if is_matrix(op) else None)
                     okc = commutes_diagonal(comm_op, sdiag) if comm_op is not None else False
                     certify_quantum_numbers(ec, X, sp.diags(sdiag), name, lattice=lattice,
-                                            commutation_certified=okc)
+                                            commutation_certified=okc, underflow_check=opts.underflow_check)
                     ec.quantum_numbers[name]["commutation_checked_on"] = (
                         "reference matrix built from the spec" if Href is not None else
                         "operator used for the bounds" if comm_op is not None else "not checked")
                 if opts.approximate_symmetries:
                     # C-12: labels of approximately conserved operators, hypothesis ||[H, S]|| <= c recorded (davis_kahan.py)
                     from .davis_kahan import labels_hook
-                    labels_hook(ec, X, opts.approximate_symmetries, Href if Href is not None else (op if is_matrix(op) else None),
-                                (JL, JU))
+                    # J = [a - eps, b + eps]: it contains the cluster eigenvalues (Theorem 4) and sep is measured from
+                    # it, as Proposition 2 of E-07 needs (the hull (JL, JU) may be wider; docs/proofs/c12_labels.md)
+                    ref = Href if Href is not None else (op if is_matrix(op) else None)
+                    J_c = (float(sub_down(a_, eps)), float(add_up(b_, eps)))
+                    labels_hook(ec, X, opts.approximate_symmetries, ref, J_c, underflow_check=opts.underflow_check)
                 r = ec.to_dict()
                 r["splitting"] = rec["splitting"]
                 r["status"] = "CERTIFIED"
@@ -2034,7 +2037,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     return Certificate(body, arrays)
 
 
-def _total_spin(ec, X, name, spec, claim, rec):
+def _total_spin(ec, X, name, spec, claim, rec, underflow_check=True):
     """Certified total-spin content of a cluster: eigenvalues of X^+ S^2 X snapped to S(S+1).
     [H, S^2] = 0 for the declared model is established structurally (certify_ed.su2)."""
     from .su2 import allowed_casimir_values, casimir_spec, su2_structural
@@ -2049,7 +2052,8 @@ def _total_spin(ec, X, name, spec, claim, rec):
     states = claim.states if claim.states is not None else full_state_set(spec)
     S2 = build_bitwise(casimir_spec(spec), states)
     av = allowed_casimir_values(spec)
-    r = certify_quantum_numbers(ec, X, S2, name, commutation_certified=True, allowed_values=av)
+    r = certify_quantum_numbers(ec, X, S2, name, commutation_certified=True, allowed_values=av,
+                                underflow_check=underflow_check)
     r["commutation_checked_on"] = "structural SU(2) invariance of the specification: " + why
     if "certified_values" in r:
         r["total_spin"] = [float((-1 + np.sqrt(1 + 4 * v)) / 2) for v in r["certified_values"]]

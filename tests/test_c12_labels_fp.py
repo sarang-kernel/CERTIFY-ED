@@ -258,3 +258,49 @@ def test_a_level_enclosure_that_is_not_binary64_is_widened(J):
     assert F(rec["gamma_0"]) <= F(1, 3) + (JU - JL) / 2
     assert F(rec["level_enclosure"][0]) <= JL and F(rec["level_enclosure"][1]) >= JU
     assert rec["status"] == "CERTIFIED"
+
+
+def _subnormal_case():
+    """S = 5000 2^-1074 I on 256 sites and the uniform unit vector: every product x_k S_kk x_k = 19.53 2^-1074 rounds
+    to 20 2^-1074, so the computed label is 5120 2^-1074 while the eigenvalue of S is 5000 2^-1074 (the counterexample
+    of the independent re-derivation to the corollary without the no-underflow hypothesis)."""
+    n = 256
+    S = sp.diags(np.full(n, 5000 * TINY)).tocsr()
+    X = np.full((n, 1), 1.0 / 16)
+    ec = EigenspaceCertificate([0], [1.0], 1.0, 0.0, 0.0, 0.0, 0.0)
+    return ec, X, S
+
+
+def test_a_subnormal_operator_is_inconclusive_under_the_no_underflow_check():
+    ec, X, S = _subnormal_case()
+    rec = approximate_symmetry_label(ec, X, S, "S", 0.0, [1.0, 1.0], allowed_values=[5000 * TINY, 5120 * TINY])
+    assert rec["status"] == "INCONCLUSIVE" and rec["reason_code"] == "UNDERFLOW_RISK" and rec["bound"] == math.inf
+    assert rec["underflow"]["findings"][0]["where"] == "S"
+    ec, X, S = _subnormal_case()
+    rec = approximate_symmetry_label(ec, X, S, "S", 0.0, [1.0, 1.0], allowed_values=[5000 * TINY, 5120 * TINY],
+                                     underflow_check=False)                 # the hypothesis assumed: the gap shows
+    assert rec["estimates"] == [5120 * TINY] and rec["bound"] < 120 * TINY
+    assert rec["status"] == "CERTIFIED" and rec["certified_values"] == [5120 * TINY]   # wrong: S has only 5000 2^-1074
+    from certify_ed.eigenspace import certify_quantum_numbers
+    ec, X, S = _subnormal_case()
+    rec = certify_quantum_numbers(ec, X, S, "S", allowed_values=[5000 * TINY, 5120 * TINY], commutation_certified=True)
+    assert rec["status"] == "INCONCLUSIVE" and rec["reason_code"] == "UNDERFLOW_RISK" and rec["bound"] == math.inf
+
+
+def test_every_record_holds_the_hypothesis_the_enclosure_and_gamma_0():
+    """Refused, inconclusive and certified records carry the commutator bound used (None when refused), the converted
+    level enclosure and gamma_0; an infinite bound is INCONCLUSIVE, not CERTIFIED-INTERVALS."""
+    X = np.eye(2)
+    S = np.diag([1.0, -1.0])
+    recs = [approximate_symmetry_label(_ec(), X, S, "Z", -1.0, [0.0, 0.0]),
+            approximate_symmetry_label(_ec(sep=0.0), X, S, "Z", 0.0, [0.0, 0.0]),
+            approximate_symmetry_label(_ec(), X, S, "Z", 0.0, [0.0, 0.0], S_norm=math.inf),
+            approximate_symmetry_label(_ec(), X, S, "Z", 1e-9, [0.0, 0.0], lattice=1.0)]
+    for rec in recs:
+        assert {"hypothesis", "level_enclosure", "gamma_0", "S_norm_given", "S_inf_norm_bound"} <= set(rec), rec
+    assert recs[0]["hypothesis"]["commutator_bound"] is None and recs[3]["hypothesis"]["commutator_bound"] == 1e-9
+    assert recs[2]["status"] == "INCONCLUSIVE" and recs[2]["reason"] == "the bound is not finite"
+    assert recs[3]["status"] == "CERTIFIED" and recs[3]["certified_values"] == [-1.0, 1.0]
+    from certify_ed.eigenspace import certify_quantum_numbers
+    rec = certify_quantum_numbers(_ec(), X, S, "Z", S_norm=math.inf, commutation_certified=True)
+    assert rec["status"] == "INCONCLUSIVE" and rec["reason"] == "the bound is not finite"
