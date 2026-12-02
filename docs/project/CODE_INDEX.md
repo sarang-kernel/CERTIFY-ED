@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `11d254b` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 415 files ending in `.py`, `.c` or `.sh`, with 93365 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `2786145` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 415 files ending in `.py`, `.c` or `.sh`, with 93366 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -25,7 +25,7 @@ Of these program files, 96 count in the source fingerprint, 38 are excluded by t
 
 | Group | Files | Lines |
 |---|---|---|
-| The package `certify_ed/` | 83 | 26390 |
+| The package `certify_ed/` | 83 | 26391 |
 | Experiments `experiments/` | 51 | 9051 |
 | Tests `tests/` | 109 | 24521 |
 | Verifier, corpus and conformance | 10 | 3010 |
@@ -72,7 +72,7 @@ The library itself: the statements, the arithmetic they rest on, the importers, 
 | `certify_ed/davis_kahan.py` | 269 | Davis-Kahan sin(Theta) statements (roadmap C-12, C-13, E-07): a residual-based alternative to the Theorem 6 eigenspace bound, approximate-symmetry labels, and overlaps (fidelities) between certified eigenspaces. | defines `sin_theta_davis_kahan`, `commutator_bound`, `approximate_symmetry_label`, `certified_fidelity`, `fidelity_from_certificates`, `labels_hook`; imports `crossings`, `eigenspace`, `fp`, `precision`; imported by 11 files; names S2, S4 | source |
 | `certify_ed/degeneracy.py` | 107 | S8: the number of eigenvalues in each certified cluster, by bracketing inertia counts (Proposition 14). | defines `degeneracy_counts`; imports `fp`, `inertia`; imported by 5 files; names S8 | source |
 | `certify_ed/diagnostics.py` | 337 | Explanatory diagnostics: a concrete `next_action` for every statement that is not CERTIFIED or FAILED. | defines `next_action`, `annotate_next_actions`, `entanglement_next_action`, `record_next_action`, `annotate_record`; imports `scope`; imported by 10 files | excluded |
-| `certify_ed/eigenspace.py` | 273 | Basis-independent certification of (quasi-)degenerate eigenspaces. | defines `commutes_diagonal`, `commutes_signed_permutation`, `EigenspaceCertificate`, `certify_eigenspace`, `certify_observable`, `quantum_number_bound`, `certify_quantum_numbers`, `rotation_spread`; imports `fp`, `precision`; imported by 24 files | source |
+| `certify_ed/eigenspace.py` | 274 | Basis-independent certification of (quasi-)degenerate eigenspaces. | defines `commutes_diagonal`, `commutes_signed_permutation`, `EigenspaceCertificate`, `certify_eigenspace`, `certify_observable`, `quantum_number_bound`, `certify_quantum_numbers`, `rotation_spread`; imports `fp`, `precision`; imported by 24 files | source |
 | `certify_ed/enclosure.py` | 883 | Eigenvalue enclosures for claimed eigenpairs of a Hermitian operator. | defines `OperatorAdapter`, `StreamedColumns`, `is_streamed`, `column_blocks`, `read_columns`, `ResidualReport`, `residuals`, `Group` (+6); imports `fp`, `gpu`, `precision`; imported by 50 files | source |
 | `certify_ed/entanglement.py` | 414 | S4 extension (roadmap C-03): entanglement entropy and entanglement spectrum of a certified eigenvector or, for a cluster, of the normalised projector of the certified eigenspace. | defines `bipartition_indices`, `reduced_density_exact`, `enclose_psd_eigenvalues`, `entropy_interval`, `binary_entropy_upper`, `fannes_audenaert_bound`, `certify_entanglement`, `entanglement_records`; imports `construct`, `diagnostics`, `eigenspace`, `ivl`, `precision`; imported by 5 files; names S4 | source |
 | `certify_ed/exact_degeneracy.py` | 263 | C-16: exact eigenvalue counts and multiplicities in a rational bracket, with no floating-point assumption. | defines `have_flint`, `exact_charpoly`, `sector_charpoly`, `sturm_sequence`, `sturm_count`, `roots_in_bracket`, `exact_bracket`, `exact_brackets_for_clusters`; imports `checker`; imported by 5 files | source |
