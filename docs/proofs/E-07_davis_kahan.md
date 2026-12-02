@@ -173,15 +173,16 @@ binary64 output is compared). Run of 2026-10-30:
 | E | Proposition 3 with exact projectors of random subspaces, claimed vectors rotated by up to 0.5 rad and scaled | 79 | 0 |
 | F | Lemma 5 (a), (c): the code's commutator bound against the exact ‖[H,S]‖_∞ of random sparse real/complex H, S (scales 10⁻³…10³); the fidelity value against the exact trace, within the rounding term | 60 | 0 |
 
-Total: 553 cases, 0 violations. Tests `tests/test_davis_kahan.py` (9; the two added in review round 14 check the
-interval `certify` passes to the labels and the hand-over of `underflow_check`): on the 8-site Heisenberg ring both
-bounds are recorded and s_DK < s₆ for the singlet and the triplet (used: davis_kahan); the function bounds the exact sin
-θ on 40 planted matrices and the planted-gap negative control breaks it; approximate-symmetry labels for the exact
-S^z_total (c = rounding, 4·10⁻¹⁴), for S^z_total + 10⁻³S^x₀ and with declared allowed values (all snap to the exact
-labels), the hypothesis c covers the exact commutator norm, a 0.05 perturbation stays CERTIFIED with every label within
-D of an eigenvalue of S, a 0.6 perturbation is INCONCLUSIVE (D ≥ 1/2), no reference matrix → NOT-CHECKED; fidelity of
-the ground states at J2 = 0 and 0.1 contains |⟨ψ₁|ψ₂⟩|² (bound < 10⁻¹¹), the triplet subspaces' overlap contains
-tr(P₁P₂), shape and missing-vector errors, and 20 planted rotations.
+Total: 553 cases, 0 violations. Tests `tests/test_davis_kahan.py` (10; the three added in review round 14 check the
+interval `certify` passes to the labels, the record for a cluster bound that is not finite, and the hand-over of
+`underflow_check`): on the 8-site Heisenberg ring both bounds are recorded and s_DK < s₆ for the singlet and the triplet
+(used: davis_kahan); the function bounds the exact sin θ on 40 planted matrices and the planted-gap negative control
+breaks it; approximate-symmetry labels for the exact S^z_total (c = rounding, 4·10⁻¹⁴), for S^z_total + 10⁻³S^x₀ and
+with declared allowed values (all snap to the exact labels), the hypothesis c covers the exact commutator norm, a 0.05
+perturbation stays CERTIFIED with every label within D of an eigenvalue of S, a 0.6 perturbation is INCONCLUSIVE
+(D ≥ 1/2), no reference matrix → NOT-CHECKED; fidelity of the ground states at J2 = 0 and 0.1 contains |⟨ψ₁|ψ₂⟩|²
+(bound < 10⁻¹¹), the triplet subspaces' overlap contains tr(P₁P₂), shape and missing-vector errors, and 20 planted
+rotations.
 
 ## 5 Analytic cross-check
 
