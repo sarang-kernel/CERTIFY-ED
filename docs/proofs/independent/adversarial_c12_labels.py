@@ -7,6 +7,9 @@ C12 of docs/proofs/c12_labels.md (the C-12 label bound, evaluated upward, and th
 labels). Written on 2026-12-02 from the header, 'Context' and section 1 ('Statement') of that document and the code
 of branch fix/c12-labels at d7f445c, before the original proof (sections 2 to 6), its verify script, its run record
 and its tests were read. Independent derivation: docs/proofs/independent/c12_labels.md.
+Changed after it was written, for the code that followed: at 97ded85 an infinite bound counts as no violation in
+the subnormal section and the wrapper of labels_hook passes underflow_check; later the records section expects
+INCONCLUSIVE for the two records with an infinite bound.
 UNVERIFIED (D-12): this script is one leg of D-12 (an independent re-derivation); it is not a human check.
 
 Code under test (this repository): certify_ed.fp (lower_float, upper_float), certify_ed.davis_kahan
@@ -1112,8 +1115,9 @@ def run_records():
          "CERTIFIED"),
         ("S with an inf diagonal entry (dense)", dict(S=Sinf), "any"),
         ("S_norm = inf", dict(S_norm=INF), "INCONCLUSIVE"),
-        ("S_norm = inf, no lattice", dict(S_norm=INF, lattice=None), "CERTIFIED-INTERVALS"),
-        ("c = inf, no lattice", dict(c=INF, lattice=None), "CERTIFIED-INTERVALS"),
+        # INCONCLUSIVE since 97ded85 (an infinite bound, as the remark of this check asked); expected so since round 14
+        ("S_norm = inf, no lattice", dict(S_norm=INF, lattice=None), "INCONCLUSIVE"),
+        ("c = inf, no lattice", dict(c=INF, lattice=None), "INCONCLUSIVE"),
     ]
     keys_full = ("S_norm_bound", "S_norm_given", "S_inf_norm_bound", "S_hermitian")
     for name, kw, expect in tests:
