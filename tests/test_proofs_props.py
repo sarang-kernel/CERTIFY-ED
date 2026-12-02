@@ -117,6 +117,32 @@ def test_s4_quantum_numbers_document_has_the_format_and_its_independent_files():
     assert len(rows) == 1 and "| GAP |" in rows[0]
 
 
+def test_c12_labels_document_has_the_format_and_its_independent_files():
+    """docs/proofs/c12_labels.md (2026-12-02): the six sections, the UNVERIFIED (D-12) marking, the status line
+    with the independent re-derivation and its verdicts, Sarang's check pending, nowhere 'verified' in the status; the
+    independent derivation, its adversarial script and run, and one VERDICTS.md row with the verdict GAP."""
+    text = open(os.path.join(PROOFS, "c12_labels.md"), encoding="utf-8").read()
+    for num, title in enumerate(("Statement", "Proof", "Where the code implements it", "Computational verification",
+                                 "Analytic cross-check", "Status"), start=1):
+        assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
+    assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
+    status = " ".join(text[text.index("Status", text.rindex("## 6")):].split())
+    assert status.startswith("Status Derived on 2026-12-02; machine-checked (")
+    assert ("independent re-derivation: done 2026-12-02 (written before the original proof was read, not a human "
+            "check; verdict GAP on Corollary C12") in status
+    assert "docs/proofs/independent/c12_labels.md, docs/proofs/VERDICTS.md)" in status
+    assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
+    cleaned = status.lower().replace("unverified", "").replace("machine-checked", "")
+    assert "verified" not in cleaned
+    independent = os.path.join(PROOFS, "independent")
+    for f in ("c12_labels.md", "adversarial_c12_labels.py"):
+        assert os.path.exists(os.path.join(independent, f)), f
+    assert os.path.exists(os.path.join(PROOFS, "runs", "adversarial_c12_labels.txt"))
+    assert os.path.exists(os.path.join(PROOFS, "runs", "c12_labels.txt"))
+    table = open(os.path.join(PROOFS, "VERDICTS.md"), encoding="utf-8").read()
+    rows = [line for line in table.splitlines() if line.startswith("| c12_labels.md |")]
+    assert len(rows) == 1 and "| GAP |" in rows[0]
+
 def test_fp_modulus_up_document_has_the_format_and_its_independent_files():
     """docs/proofs/fp_modulus-up.md (2026-11-18): the six sections, the UNVERIFIED (D-12) marking, the status line
     ('Derived on', machine-checked, an independent re-derivation done on 2026-11-18 with its verdicts, Sarang's check
@@ -231,3 +257,11 @@ def test_p14_harness_detects_a_wrong_count():
     assert n_in <= nu_hi - nu_lo <= v14._in_closed(lam, s_lo - b, s_hi + b)
     assert not (n_in <= (nu_hi - 1) - nu_lo)            # an undercount breaks (b)
     assert math.isfinite(float(b))
+
+
+@pytest.mark.parametrize("script,cases", [("verify_c12_labels", 8000), ("verify_s4_quantum-numbers", 4000)])
+def test_the_label_verify_scripts_pass_at_reduced_size(script, cases, capsys):
+    """verify_c12_labels.py and verify_s4_quantum-numbers.py at reduced size (the documents record the full runs):
+    0 violations and every negative control detected."""
+    assert _load(script).main(["--cases", str(cases), "--seed", "7"]) == 0
+    assert capsys.readouterr().out.rstrip().endswith("OK")

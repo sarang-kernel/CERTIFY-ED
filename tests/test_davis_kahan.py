@@ -151,6 +151,103 @@ def test_approximate_symmetry_bound_contains_an_eigenvalue_of_S_and_fails_safely
     assert ec.quantum_numbers["S"]["status"] == "NOT-CHECKED" and ec.quantum_numbers["S"]["reason_code"] == "NEEDS_MATRIX"
 
 
+def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch):
+    """certify() hands labels_hook J = [a - eps, b + eps] of Theorem 4 with exact ends, the interval sep is measured
+    from, and records eps and J rounded outward; not the hull of the members' S2 intervals, nor ends rounded outward
+    (then gamma_0 = sep + w/2 would exceed what the other enclosures support). The cluster bound eps is made smaller
+    than the S2 radii here, so that the hull is wider (the bounds of this run are not valid; only the interval passed
+    and gamma_0 are checked)."""
+    import sys
+    from fractions import Fraction as F
+
+    from certify_ed.fp import lower_float, upper_float
+    cm = sys.modules["certify_ed.certify"]
+    spec, H, w, V = ring8
+    Sz = sum(site_operator(spec, "z", (i,)) for i in range(8)).tocsr()
+    seen, encs = [], []
+    hook, cluster_bound, enclose = dk.labels_hook, cm._cluster_bound, cm.enclose
+
+    def spy(ec, X, req, ref, J, underflow_check=True):
+        seen.append(tuple(J))
+        return hook(ec, X, req, ref, J, underflow_check=underflow_check)
+
+    def smaller(*a, **k):
+        r = cluster_bound(*a, **k)
+        return r if r is None else (r[0] * 1e-9,) + tuple(r[1:])
+    def keep(*a, **k):
+        encs.append(enclose(*a, **k))
+        return encs[-1]
+    monkeypatch.setattr(dk, "labels_hook", spy)
+    monkeypatch.setattr(cm, "_cluster_bound", smaller)
+    monkeypatch.setattr(cm, "enclose", keep)
+    Vp = V[:, :4] + 1e-5 * np.random.default_rng(1).standard_normal((V.shape[0], 4))
+    cert = ce.certify(ce.Claim(w[:4], Vp, kind="lowest"), spec,
+                      ce.Options(eigenspaces="all", approximate_symmetries={"Sz": (Sz, 1.0)}))
+    clusters = _s4(cert)["evidence"]["clusters"]
+    assert len(seen) == len(clusters) == 2
+    for cl, J in zip(clusters, seen):
+        a, b, e = min(cl["claimed"]), max(cl["claimed"]), cl["eigenvalue_bound"]
+        assert J == (F(a) - F(e), F(b) + F(e)) and all(isinstance(x, F) for x in J)
+        q = cl["quantum_numbers"]["Sz"]
+        assert cl["eigenvalue_enclosure"] == q["level_enclosure"] == [lower_float(J[0])[0], upper_float(J[1])[0]]
+        assert F(q["gamma_0"]) <= F(cl["separation_lower_bound"]) + (J[1] - J[0]) / 2
+        # sep is measured from J: at most the distance from J to the S2 interval of every other claimed pair (taken
+        # without the model shift, which only narrows it, so this is a necessary condition)
+        enc = encs[-1]
+        for i in set(range(enc.mu.size)) - set(cl["members"]):
+            lo, hi = F(enc.mu[i]) - F(enc.radius[i]), F(enc.mu[i]) + F(enc.radius[i])
+            assert F(cl["separation_lower_bound"]) <= max(lo - J[1], J[0] - hi), (cl["members"], i)
+
+
+def test_a_cluster_bound_that_is_not_finite_gives_no_finite_enclosure(ring8, monkeypatch):
+    """eps = inf or nan from the cluster bound: no Fraction is formed, the cluster record is INCONCLUSIVE and records
+    eigenvalue_bound inf and eigenvalue_enclosure [-inf, inf]."""
+    import sys
+    cm = sys.modules["certify_ed.certify"]
+    spec, H, w, V = ring8
+    cluster_bound = cm._cluster_bound
+    for bad in (math.inf, math.nan):
+        monkeypatch.setattr(cm, "_cluster_bound", lambda *a, _b=bad, **k: (_b,) + tuple(cluster_bound(*a, **k)[1:]))
+        cert = ce.certify(ce.Claim(w[:4], V[:, :4], kind="lowest"), spec, ce.Options(eigenspaces="all"))
+        clusters = cert.statement("S4.eigenspaces")["evidence"]["clusters"]
+        assert len(clusters) == 2
+        for cl in clusters:
+            assert cl["status"] == "INCONCLUSIVE" and cl["eigenvalue_bound"] == math.inf, (bad, cl)
+            assert cl["eigenvalue_enclosure"] == [-math.inf, math.inf]
+
+
+def test_the_underflow_switch_reaches_every_label_function(ring8, monkeypatch):
+    """Options.underflow_check reaches certify_quantum_numbers (diagonal symmetries and the total spin) and
+    approximate_symmetry_label through labels_hook; with the default a label operator of size 1e-300 is INCONCLUSIVE
+    with UNDERFLOW_RISK, with underflow_check=False it is not refused for that reason."""
+    import sys
+    cm = sys.modules["certify_ed.certify"]
+    spec, H, w, V = ring8
+    Sz = sum(site_operator(spec, "z", (i,)) for i in range(8)).tocsr()
+    calls = []
+    qn, asl = cm.certify_quantum_numbers, dk.approximate_symmetry_label
+
+    def spy_qn(*a, underflow_check=True, **k):
+        calls.append((a[3], underflow_check))
+        return qn(*a, underflow_check=underflow_check, **k)
+
+    def spy_asl(*a, underflow_check=True, **k):
+        calls.append((a[3], underflow_check))
+        return asl(*a, underflow_check=underflow_check, **k)
+    monkeypatch.setattr(cm, "certify_quantum_numbers", spy_qn)
+    monkeypatch.setattr(dk, "approximate_symmetry_label", spy_asl)
+    for flag in (True, False):
+        calls.clear()
+        opts = ce.Options(eigenspaces="all", underflow_check=flag,
+                          symmetries={"Sz": (1e-300 * Sz.diagonal(), 1.0), "S": ("su2", None)},
+                          approximate_symmetries={"Sz_t": ((1e-300 * Sz).tocsr(), None)})
+        cert = ce.certify(ce.Claim(w[:4], V[:, :4], kind="lowest"), spec, opts)
+        assert sorted(calls) == sorted([(n, flag) for n in ("Sz", "S", "Sz_t")] * 2), calls
+        for cl in _s4(cert)["evidence"]["clusters"]:
+            for name in ("Sz", "Sz_t"):
+                assert (cl["quantum_numbers"][name].get("reason_code") == "UNDERFLOW_RISK") is flag, (flag, name)
+
+
 # ------------------------------------------------------------------------------------------------ C-13
 def test_fidelity_between_ground_states_at_two_couplings(ring8):
     spec, H, w, V = ring8

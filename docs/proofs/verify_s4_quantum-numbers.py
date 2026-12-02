@@ -263,7 +263,8 @@ def lemma_c(rng, k, T):
             F(1, 2 ** 1074) - F(1, 2 ** 1200), F(1, 2 ** 1075), F(1, 2 ** 1075) + F(1, 2 ** 1200), F(3, 2 ** 1076)]
     edge += [decimal.Decimal(d) for d in ("1E+308", "1.8E+308", "1.7976931348623157E+308", "1.7976931348623159E+308",
                                           "9.9E+308", "1E+309", "1E+400", "4.9E-324", "2.5E-324", "2.4E-324",
-                                          "1E-324", "9.9E-325", "1E-325", "1E-400")]
+                                          "1E-324", "9.9E-325", "1E-325", "1E-400", "5E-324", "9E-324",
+                                          "1E-323", "0E+400", "0E-400", "-0")]
     vals += edge + [-x for x in edge]
     bad = minimal_bad = exact_bad = 0
     for x in vals:
@@ -284,7 +285,7 @@ def lemma_c(rng, k, T):
         bad += not (ok and ge_)
         minimal_bad += not lt_
     refused = [True, np.bool_(True), "1e-3", b"1", None, 1j, [1.0], np.array([1.0, 2.0]), math.nan, np.float32("nan"),
-               decimal.Decimal("NaN"), np.timedelta64(5), np.datetime64("2026-12-01"), object()]
+               decimal.Decimal("NaN"), np.timedelta64(5, "s"), np.datetime64("2026-12-01"), object()]
     ref_bad = sum(upper_float(x) != (math.inf, False) for x in refused)
     neg = [-1e-300, F(-1, 10 ** 400), decimal.Decimal("-1E-400"), np.int64(-1), -(10 ** 400)]
     neg_bad = sum(upper_float(x, nonnegative=True) != (math.inf, False) for x in neg)

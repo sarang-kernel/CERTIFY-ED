@@ -33,6 +33,7 @@ certificate's `scope` block lists the decision (scope.py, docs/presets.md, docs/
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 import sys
 import time
 from dataclasses import dataclass, field, replace
@@ -52,7 +53,8 @@ from .eigenspace import (certify_eigenspace, certify_quantum_numbers,
 from .enclosure import (OperatorAdapter, StreamedColumns, enclose, kato_temple, _cluster_bound, cluster_groups,
                         is_streamed, nonfinite_columns, read_columns)
 from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, GuardRangeError, add_up, float_env_record,
-                 guard_range_findings, inf_norm_upper, probe_float_environment, sub_down, underflow_scan, up)
+                 guard_range_findings, inf_norm_upper, lower_float, probe_float_environment, sub_down,
+                 underflow_scan, up, upper_float)
 from .inertia import inertia as inertia_count
 from .invariants import compare_invariants, matrix_invariants, spec_invariants
 from .precision import binary64, check_values, claimed_reals, dropped_imaginary_parts, summed, widening_record
@@ -1633,6 +1635,12 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     rho = up(rho + 2.5 * eps_s3)
                     eps = up(eps + lip * eps_s3)
                 rad_m = add_up(rad, eps_s3)
+                # Theorem 4: the cluster's eigenvalues lie in J_c = [a - eps, b + eps], with exact ends (Fractions), the
+                # interval sep is measured from below; recorded rounded outward (fp.lower_float, upper_float)
+                J_c = ((Fraction(a_) - Fraction(eps), Fraction(b_) + Fraction(eps)) if math.isfinite(eps)
+                       else (-math.inf, math.inf))                       # no finite bound (inf or nan): no finite end
+                rec.update(eigenvalue_bound=float(eps) if math.isfinite(eps) else math.inf,
+                           eigenvalue_enclosure=[lower_float(J_c[0])[0], upper_float(J_c[1])[0]])
                 JL = min(sub_down(a_, eps), min(sub_down(enc.mu[i], rad_m[i]) for i in C))
                 JU = max(add_up(b_, eps), max(add_up(enc.mu[i], rad_m[i]) for i in C))
                 # the other claimed pairs' outward-rounded endpoints, as arrays (C-17: the per-pair Python loops of
@@ -1683,24 +1691,28 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     # a mapping {0: S, 1: lattice} (the private copy keeps its keys) is read as the pair it holds
                     sdiag, lattice = _symmetry_pair(name, ent)
                     if isinstance(sdiag, str) and sdiag == "su2":
-                        _total_spin(ec, X, name, spec, claim, rec)
+                        _total_spin(ec, X, name, spec, claim, rec, underflow_check=opts.underflow_check)
                         continue
                     # [A, S] = 0 is needed for the operator the statement refers to: the reference built
                     # from the spec when there is one, else the operator used for the bounds
                     comm_op = Href if Href is not None else (op if is_matrix(op) else None)
                     okc = commutes_diagonal(comm_op, sdiag) if comm_op is not None else False
                     certify_quantum_numbers(ec, X, sp.diags(sdiag), name, lattice=lattice,
-                                            commutation_certified=okc)
+                                            commutation_certified=okc, underflow_check=opts.underflow_check)
                     ec.quantum_numbers[name]["commutation_checked_on"] = (
                         "reference matrix built from the spec" if Href is not None else
                         "operator used for the bounds" if comm_op is not None else "not checked")
                 if opts.approximate_symmetries:
                     # C-12: labels of approximately conserved operators, hypothesis ||[H, S]|| <= c recorded (davis_kahan.py)
                     from .davis_kahan import labels_hook
-                    labels_hook(ec, X, opts.approximate_symmetries, Href if Href is not None else (op if is_matrix(op) else None),
-                                (JL, JU))
+                    # J = [a - eps, b + eps] with exact ends: it contains the cluster eigenvalues (Theorem 4) and sep is
+                    # measured from it, as Proposition 2 of E-07 needs (the hull (JL, JU) may be wider, and ends rounded
+                    # outward would make gamma_0 = sep + w/2 too large; docs/proofs/c12_labels.md)
+                    ref = Href if Href is not None else (op if is_matrix(op) else None)
+                    labels_hook(ec, X, opts.approximate_symmetries, ref, J_c, underflow_check=opts.underflow_check)
                 r = ec.to_dict()
                 r["splitting"] = rec["splitting"]
+                r["eigenvalue_bound"], r["eigenvalue_enclosure"] = rec["eigenvalue_bound"], rec["eigenvalue_enclosure"]
                 r["status"] = "CERTIFIED"
                 if corr_recs:
                     r["correlations"] = corr_recs
@@ -2034,7 +2046,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     return Certificate(body, arrays)
 
 
-def _total_spin(ec, X, name, spec, claim, rec):
+def _total_spin(ec, X, name, spec, claim, rec, underflow_check=True):
     """Certified total-spin content of a cluster: eigenvalues of X^+ S^2 X snapped to S(S+1).
     [H, S^2] = 0 for the declared model is established structurally (certify_ed.su2)."""
     from .su2 import allowed_casimir_values, casimir_spec, su2_structural
@@ -2049,7 +2061,8 @@ def _total_spin(ec, X, name, spec, claim, rec):
     states = claim.states if claim.states is not None else full_state_set(spec)
     S2 = build_bitwise(casimir_spec(spec), states)
     av = allowed_casimir_values(spec)
-    r = certify_quantum_numbers(ec, X, S2, name, commutation_certified=True, allowed_values=av)
+    r = certify_quantum_numbers(ec, X, S2, name, commutation_certified=True, allowed_values=av,
+                                underflow_check=underflow_check)
     r["commutation_checked_on"] = "structural SU(2) invariance of the specification: " + why
     if "certified_values" in r:
         r["total_spin"] = [float((-1 + np.sqrt(1 + 4 * v)) / 2) for v in r["certified_values"]]

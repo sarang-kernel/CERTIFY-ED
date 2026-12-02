@@ -39,7 +39,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from .fp import (U, abs_up, add_up, div_up, gamma_dot, gamma_dot_up, inf_norm_upper, modulus_up, mul_up, sub_down,
-                 up, upper_float)
+                 underflow_scan, up, upper_float)
 from .precision import binary64, is_narrow_float, needs_summing, summed
 
 
@@ -195,12 +195,15 @@ def _entry_bound_below(S) -> float:
 
 def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: str,
                             lattice: Optional[float] = None, S_norm: Optional[float] = None,
-                            commutation_certified: bool = False, allowed_values=None) -> dict:
+                            commutation_certified: bool = False, allowed_values=None,
+                            underflow_check: bool = True) -> dict:
     """Certified multiset of S-eigenvalues on the cluster (requires exact [A,S]=0 and S Hermitian). Data in a narrower
     format than binary64 are converted exactly first (precision.py). S must equal its conjugate transpose exactly
     (checked; otherwise NOT-CERTIFIED). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused
     when below the largest component of an entry of S); the rounding term always uses inf_norm_upper(S) >= ||S||_inf
-    (docs/proofs/s4_quantum-numbers.md, Corollary S4)."""
+    (docs/proofs/s4_quantum-numbers.md, Corollary S4). The rounding term has no underflow term: with underflow_check
+    (default) a nonzero entry of S or of the cluster vectors below 2^-900 (fp.underflow_scan, the no-underflow
+    hypothesis INT-01) makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK; False assumes the hypothesis."""
     X = binary64(X, "eigenvectors", stream=True)
     S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)   # repeated entries summed first
     Xg = X[:, ec.members]
@@ -219,8 +222,9 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
         refused = "NOT-CERTIFIED (S not Hermitian)"
     elif given and not (ok and S_2 >= _entry_bound_below(S)):
         refused = "NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)"
-    bound = math.inf if refused else quantum_number_bound(ec.sin_theta, ec.eta, S_2, len(ec.members), n, width, cplx,
-                                                          S_round=S_inf)
+    uf = underflow_scan([(name, S), ("eigenvectors", Xg)]) if underflow_check and not refused else []
+    bound = math.inf if refused or uf else quantum_number_bound(ec.sin_theta, ec.eta, S_2, len(ec.members), n, width,
+                                                                cplx, S_round=S_inf)
     rec = {"estimates": est.tolist(), "bound": float(bound),
            "commutation_certified": bool(commutation_certified),
            "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),
@@ -233,6 +237,12 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
                              "Hermitian matrix, (S + S^H)/2 with one rounding per entry, and a certificate is then "
                              "about that matrix, which differs from S by half of S^H - S in each entry plus that "
                              "rounding")
+    elif uf:
+        rec.update(status="INCONCLUSIVE", reason_code="UNDERFLOW_RISK", underflow={"findings": uf},
+                   reason=("a nonzero entry of S or of the cluster vectors lies below 2^-900; the rounding term of the "
+                           "bound has no underflow term (no-underflow hypothesis INT-01)"))
+    elif commutation_certified and not math.isfinite(bound):
+        rec.update(status="INCONCLUSIVE", reason="the bound is not finite")
     elif commutation_certified and allowed_values is not None:
         av = np.asarray(allowed_values, dtype=float)
         idx = np.argmin(np.abs(est[:, None] - av[None, :]), axis=1)

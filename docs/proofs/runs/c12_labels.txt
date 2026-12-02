@@ -1,0 +1,19 @@
+python docs/proofs/verify_c12_labels.py --cases 200000 --seed 7; 2026-12-02; commit ef6fde8; Windows; Python 3.11.17; NumPy 2.4.4
+Lemma L f <= x (Python, NumPy, Fraction, Decimal, 0-d)     cases    37690  violations      0  
+Lemma L f is the greatest binary64 number <= x             cases    37690  violations      0  
+Lemma L f = x for binary64 values                          cases    37690  violations      0  
+Lemma L refused objects give (-inf, False)                 cases       11  violations      0  
+Lemma D bound >= D or +inf (five regimes)                  cases    50000  violations      0  inf in 10527 cases
+Lemma D gamma_0 <= sep + w/2                               cases    50000  violations      0  
+Lemma D width >= JU - JL                                   cases    50000  violations      0  
+Lemma D replica equals the library in every term           cases    40000  violations      0  
+control (a) 3.3.0 gamma_0 above sep + w/2: detected        cases    40000  violations      0  in 701 cases
+control (b) D rounded to nearest below D: detected         cases    40000  violations      0  in 14904 cases
+control (d) 3.3.0 rounding term with the 2-norm: detected  cases    40000  violations      0  in 8523 cases
+control (e) 3.3.0 bound below D with S_r = S: detected     cases    40000  violations      0  in 135 cases, largest S 4.99e-294
+control (c) float() above a Fraction lower end: detected   cases     5000  violations      0  in 2482 cases
+Lemma D bound >= D, the rounding term deciding             cases     5000  violations      0  rounding term above half the bound in 5000
+Lemma D replica equals the library in every term (same)    cases     5000  violations      0  
+control (f) without (1 + 4u) the bound changes: detected   cases     5000  violations      0  in 5000 cases
+violations 0; controls detected [701, 14904, 2482, 8523, 135, 5000]
+OK

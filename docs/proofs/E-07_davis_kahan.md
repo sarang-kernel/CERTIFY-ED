@@ -124,25 +124,30 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
 `certify_ed/davis_kahan.py`, `certify_ed/eigenspace.py`, `certify_ed/enclosure.py`, `certify_ed/certify.py`
 (branch `track/new-statements`):
 
-* Proposition 1: `sin_theta_davis_kahan` (davis_kahan.py 47–69). Inputs from `enclosure._cluster_bound`, which now
+* Proposition 1: `sin_theta_davis_kahan` (davis_kahan.py 50–70). Inputs from `enclosure._cluster_bound`, which now
   exports its upper bounds `R_fro` (= Rg_fro ≥ ‖R‖_F, a Frobenius sum of the per-column residual bounds), `XR`
-  (≥ ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 57–58 add √(1+η)σ to ‖R‖_F
+  (≥ ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 60–61 add √(1+η)σ to ‖R‖_F
   and (1+η)σ to ‖XᴴR‖₂ (the replacement of the operator by the declared model changes R by at most σ‖X‖₂ ≤ σ√(1+η)
-  and XᴴR by at most σ‖X‖₂² ≤ σ(1+η)). w′ at line 61 (`up`), the gap dist − w′ at 62 (`sub_down`), s_DK at 65 (`up`).
-  The hook: `certify.py` S4 loop, `dist` (line 1326, the outward-rounded distance of [a, b] to the other claimed
+  and XᴴR by at most σ‖X‖₂² ≤ σ(1+η)). w′ at line 64 (`up`), the gap dist − w′ at 65 (`sub_down`), s_DK at 68 (`up`).
+  The hook: `certify.py` S4 loop, `dist` (line 1663, the outward-rounded distance of [a, b] to the other claimed
   enclosures and the window edges — S3's certified window is what makes dist a bound for *every* other eigenvalue),
-  `s_dk` (1332) and `certify_eigenspace(..., sin_theta_alt=s_dk)` (1334). `eigenspace.certify_eigenspace`
-  (90–111): s₆ at line 98, s = min(s₆, s_DK) at 102, `used` at 105; both bounds and the Davis–Kahan record are
+  `s_dk` (1669) and `certify_eigenspace(..., sin_theta_alt=s_dk)` (1671). `eigenspace.certify_eigenspace`
+  (98–120): s₆ at line 106, s = min(s₆, s_DK) at 110, `used` at 113; both bounds and the Davis–Kahan record are
   stored in `sin_theta_bounds` of the cluster record. A cluster with s₆ ≥ 1 but s_DK < 1 is now certified (the
   statement rests on Proposition 1 alone); every downstream quantity uses s.
-* Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (72–92: E at 87, `inf_norm_upper(|C| + E)` at 91, guarded);
-  `approximate_symmetry_label` (95–165: rounding 121–122, w rounded up 124, γ₀ = sep + w/2 rounded down 125, the
-  three terms 130–131, D at 132 with `add_up`). `labels_hook` (232–250) is called from the S4 loop (certify.py
-  line 1368) with the reference matrix (the spec's, else the stored operator) and J = (JL, JU), the cluster's level
-  enclosure; without a stored matrix the record is NOT-CHECKED (NEEDS_MATRIX). Records live in
-  `quantum_numbers[name]` with `approximate_symmetry: true` and `hypothesis.commutator_bound`.
-* Proposition 3 and Lemma 5 (c): `certified_fidelity` (168–201: e at 188, Ĉ's norm 189, rounding 190, projector term
-  191, bound 192 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (212–229) reads the stored
+* Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (75–96: E at 91, `inf_norm_upper(|C| + E)` at 95, guarded);
+  `approximate_symmetry_label` (145–246) with the bound D of `symmetry_label_bound` (99–142): since 3.3.1.dev0 the
+  arguments are converted outward, w is bounded above in the numerator and below in γ₀ = sep + w/2, and every operation
+  takes one step outward (`docs/proofs/c12_labels.md`, Lemma D); the function also tests S = S^H exactly, refuses a
+  given norm below the largest entry component and a commutator bound that is not a non-negative real number, scans S
+  and the cluster vectors for underflow (INT-01), and forms the rounding term with `inf_norm_upper(S)` (Corollary C12
+  there). `labels_hook` (332–352) is called from the S4 loop (certify.py line 1712) with the reference matrix (the
+  spec's, else the stored operator) and J = [a − ε, b + ε] with exact ends (`J_c`, line 1640, recorded with ε in the
+  cluster record), the interval from which sep is measured; without a stored matrix the record is NOT-CHECKED
+  (NEEDS_MATRIX). Records live in `quantum_numbers[name]` with `approximate_symmetry: true` and
+  `hypothesis.commutator_bound`.
+* Proposition 3 and Lemma 5 (c): `certified_fidelity` (251–285: e at 272, Ĉ's norm 273, rounding 274, projector term
+  275, bound 276 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (296–313) reads the stored
   eigenvectors and the S4 cluster records (`sin_theta_bound`, `eta`) of two certificates.
 
 Rounding directions: every bound is rounded up (`up`, `add_up`, index shifts), gaps and γ₀ down (`sub_down`).
@@ -168,14 +173,16 @@ binary64 output is compared). Run of 2026-10-30:
 | E | Proposition 3 with exact projectors of random subspaces, claimed vectors rotated by up to 0.5 rad and scaled | 79 | 0 |
 | F | Lemma 5 (a), (c): the code's commutator bound against the exact ‖[H,S]‖_∞ of random sparse real/complex H, S (scales 10⁻³…10³); the fidelity value against the exact trace, within the rounding term | 60 | 0 |
 
-Total: 553 cases, 0 violations. Tests `tests/test_davis_kahan.py` (7): on the 8-site Heisenberg ring both bounds
-are recorded and s_DK < s₆ for the singlet and the triplet (used: davis_kahan); the function bounds the exact
-sin θ on 40 planted matrices and the planted-gap negative control breaks it; approximate-symmetry labels for the
-exact S^z_total (c = rounding, 4·10⁻¹⁴), for S^z_total + 10⁻³S^x₀ and with declared allowed values (all snap to the
-exact labels), the hypothesis c covers the exact commutator norm, a 0.05 perturbation stays CERTIFIED with every
-label within D of an eigenvalue of S, a 0.6 perturbation is INCONCLUSIVE (D ≥ 1/2), no reference matrix →
-NOT-CHECKED; fidelity of the ground states at J2 = 0 and 0.1 contains |⟨ψ₁|ψ₂⟩|² (bound < 10⁻¹¹), the triplet
-subspaces' overlap contains tr(P₁P₂), shape and missing-vector errors, and 20 planted rotations.
+Total: 553 cases, 0 violations. Tests `tests/test_davis_kahan.py` (10; the three added in review round 14 check the
+interval `certify` passes to the labels, the record for a cluster bound that is not finite, and the hand-over of
+`underflow_check`): on the 8-site Heisenberg ring both bounds are recorded and s_DK < s₆ for the singlet and the triplet
+(used: davis_kahan); the function bounds the exact sin θ on 40 planted matrices and the planted-gap negative control
+breaks it; approximate-symmetry labels for the exact S^z_total (c = rounding, 4·10⁻¹⁴), for S^z_total + 10⁻³S^x₀ and
+with declared allowed values (all snap to the exact labels), the hypothesis c covers the exact commutator norm, a 0.05
+perturbation stays CERTIFIED with every label within D of an eigenvalue of S, a 0.6 perturbation is INCONCLUSIVE
+(D ≥ 1/2), no reference matrix → NOT-CHECKED; fidelity of the ground states at J2 = 0 and 0.1 contains |⟨ψ₁|ψ₂⟩|²
+(bound < 10⁻¹¹), the triplet subspaces' overlap contains tr(P₁P₂), shape and missing-vector errors, and 20 planted
+rotations.
 
 ## 5 Analytic cross-check
 
