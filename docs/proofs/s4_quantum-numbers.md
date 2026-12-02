@@ -200,7 +200,7 @@ output with its header in `docs/proofs/runs/s4_quantum-numbers.txt`; the counts 
   log-uniform down to 2⁻¹⁰⁷⁴): 0 violations; largest relative excess of q over η/(1 − η) 4.46u (η ≥ 2⁻¹⁰⁰⁰).
 * Lemma E: 20 037 cases (η as for Lemma Q; s = 0 or log-uniform in [2⁻⁶⁰¹, 1); S log-uniform in [2⁻⁵⁰¹, 2⁵⁰⁰), every
   101st near 2¹⁰²³; g ≤ 64, n < 10⁶, w ≤ n, real and complex; the first 40 the case g = n = w = 1, s = 0, S = 1; in
-  every other case a separate bound S_r on ‖S‖_∞ between S and 4S, except near the top of the range): the library ≥ E or
+  every second case a separate bound S_r on ‖S‖_∞ between S and 4S, except near the top of the range): the library ≥ E or
   +∞ in every case (+∞ in 33, all near the top of the range); a replica of the evaluation equals the library bit for bit
   in every case; the replica without the final guard ≥ E, and without the guard and the rounding
   terms ≥ E₀ = 2s²S + η(1 + η)/(1 − η)S, in every case.
