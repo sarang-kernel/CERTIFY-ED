@@ -117,7 +117,8 @@
   cent where the width of J is the main part of the symmetry term (about 1 per cent for levels near 1000 with a width of
   10⁻¹¹), and rise by about ulp(level)/γ₀ relative elsewhere; γ₀ is lower by a few ulps of the level, and the recorded
   level enclosure is tighter by an ulp at one or both ends in part of the records. No label status changed, on the
-  records of the test suite or in 100 C-12 records of six certify runs (review round 14b); the library's operators have
+  records of the test suite or in 100 C-12 records of six certify runs (measured by a reviewer in round 14b, not
+  reproduced by a script in the repository); the library's operators have
   entries far above 2⁻⁹⁰⁰. Tests pin the interval `certify` passes and the separation measured from it, the record for a
   cluster bound that is not finite, the hand-over of `underflow_check` to every label function, the scan of the cluster
   vectors, the downward conversion of sep and of the lower end of J, and each term of D (with a regime in which the

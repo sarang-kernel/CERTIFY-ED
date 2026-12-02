@@ -221,10 +221,10 @@ normal range (call site 0 in 120 records), the subnormal case at 0 of 196, J wit
   are gone and every operation takes one step. A given norm smaller than `inf_norm_upper(S)` now enlarges the rounding
   term to its infinity-norm value. A label status can change only where half the spacing or a distance to a label lies
   within that change of the bound; none changed on the records of the test suite. The exact ends of J (review round 14)
-  change the arguments, not only the evaluation: in 100 C-12 records of six certify runs (reviewer C) the bound falls by
-  up to 0.13 per cent where the width of J is the main part of the symmetry term (by up to 1.1 per cent for levels near
-  1000 and 10⁶) and rises by up to about ulp(level)/γ₀ relative elsewhere, γ₀ is lower by a few ulps of the level, and
-  no status or certified value changed.
+  change the arguments, not only the evaluation: in 100 C-12 records of six certify runs (measured by reviewer C, not
+  reproduced by a script in the repository) the bound falls by up to 0.13 per cent where the width of J is the main part
+  of the symmetry term (by up to 1.1 per cent for levels near 1000 and 10⁶) and rises by up to about ulp(level)/γ₀
+  relative elsewhere, γ₀ is lower by a few ulps of the level, and no status or certified value changed.
 * The 3.3.0 γ₀ exceeds the exact sep + w/2 in the cases of control (a) of section 4, by less than one ulp of γ₀. The
   3.3.0 bound with its own norm falls below the exact D only for S ≤ 5.0·10⁻²⁹⁴ (control (e); in a separate sample
   of 100 000 argument sets, 319 of 73 718 finite cases, all in the mixed regime, the largest S 1.4·10⁻²⁹²), where the

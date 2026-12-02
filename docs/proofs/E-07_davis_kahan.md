@@ -126,7 +126,7 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
 
 * Proposition 1: `sin_theta_davis_kahan` (davis_kahan.py 50–70). Inputs from `enclosure._cluster_bound`, which now
   exports its upper bounds `R_fro` (= Rg_fro ≥ ‖R‖_F, a Frobenius sum of the per-column residual bounds), `XR`
-  (≥ ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 57–58 add √(1+η)σ to ‖R‖_F
+  (≥ ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 60–61 add √(1+η)σ to ‖R‖_F
   and (1+η)σ to ‖XᴴR‖₂ (the replacement of the operator by the declared model changes R by at most σ‖X‖₂ ≤ σ√(1+η)
   and XᴴR by at most σ‖X‖₂² ≤ σ(1+η)). w′ at line 64 (`up`), the gap dist − w′ at 65 (`sub_down`), s_DK at 68 (`up`).
   The hook: `certify.py` S4 loop, `dist` (line 1663, the outward-rounded distance of [a, b] to the other claimed
