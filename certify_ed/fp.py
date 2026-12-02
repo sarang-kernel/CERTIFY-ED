@@ -208,7 +208,7 @@ def upper_float(x, nonnegative: bool = False):
     if math.isnan(f):
         return math.inf, False
     if f < x:
-        with np.errstate(over="ignore"):               # Omega < x: the step gives +inf, the intended value
+        with np.errstate(over="ignore", under="ignore"):   # the steps to +inf and to 2^-1074 are the intended values
             f = float(np.nextafter(f, np.inf))
     return f, True
 

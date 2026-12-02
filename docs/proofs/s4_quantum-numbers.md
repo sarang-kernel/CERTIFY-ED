@@ -36,15 +36,15 @@ Lemma 5 of E-05 (`docs/proofs/E-05_variational.md`), IEEE Std 754-2019 (sections
 
 ## 1 Statement
 
-**Model (M-RN).** Binary64 arithmetic with rounding to nearest, ties to even, and gradual underflow (subnormal
-numbers are produced and read, no flush to zero); +, −, ×, / and √ return the correctly rounded value of the exact
-result (IEEE 754-2019, 5.4.1). `numpy.nextafter(x, ±∞)` returns the neighbour of x in the direction given (the
-largest finite number Ω for nextafter(+∞, −∞), 2⁻¹⁰⁷⁴ for nextafter(0, +∞)), and NumPy's default handling of
-floating-point exceptions is in force (overflow and underflow warn or pass; under `numpy.errstate(under="raise")` a
-step from 0 raises). `fp.probe_float_environment` checks part of this at run time (the rounding direction, ties to
-even, gradual underflow and subnormal operands); the correct rounding of × and / over the whole range and nextafter
-are assumed from IEEE 754 and are not checked. Write F for the binary64 numbers with ±∞, succ and pred for nextafter
-towards +∞ and −∞, and u = 2⁻⁵³.
+**Model (M-RN).** Binary64 arithmetic with rounding to nearest, ties to even, and gradual underflow (subnormal numbers
+are produced and read, no flush to zero); +, −, ×, / and √ return the correctly rounded value of the exact result
+(IEEE 754-2019, 5.4.1). `numpy.nextafter(x, ±∞)` returns the neighbour of x in the direction given (the largest finite
+number Ω for nextafter(+∞, −∞), 2⁻¹⁰⁷⁴ for nextafter(0, +∞)), and NumPy's default handling of floating-point exceptions
+is in force (overflow and underflow warn or pass; under `numpy.errstate(under="raise")` a step from 0 raises, except the
+one step of `fp.upper_float`, which runs with overflow and underflow ignored). `fp.probe_float_environment` checks part
+of this at run time (the rounding direction, ties to even, gradual underflow and subnormal operands); the correct
+rounding of × and / over the whole range and nextafter are assumed from IEEE 754 and are not checked. Write F for the
+binary64 numbers with ±∞, succ and pred for nextafter towards +∞ and −∞, and u = 2⁻⁵³.
 
 **Lemma N (one step).** Let z be the exact real result of a + b, a − b, a · b or a / b (b ≠ 0) for finite binary64 a
 and b, and ẑ ∈ F the result in (M-RN). Then pred(ẑ) ≤ z ≤ succ(ẑ) (the proof needs only that ẑ is one of the two

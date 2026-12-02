@@ -281,17 +281,21 @@ def test_upper_float_refuses_what_it_cannot_bound():
 
     from certify_ed.fp import upper_float
     assert upper_float(math.nan) == (math.inf, False)
-    assert upper_float(np.timedelta64(5)) == (math.inf, False)
+    assert upper_float(np.timedelta64(5, "s")) == (math.inf, False)
     assert upper_float(decimal.Decimal("NaN")) == (math.inf, False)
     assert upper_float(F(-1, 10 ** 400), nonnegative=True) == (math.inf, False)
     assert upper_float(decimal.Decimal("-1E-400"), nonnegative=True) == (math.inf, False)
     assert upper_float(F(-1, 10 ** 400)) == (-0.0, True)                # without the sign test: an upper bound
-    with np.errstate(all="raise"):                                     # the step above Omega to +inf is intended
+    with np.errstate(all="raise"):                    # the steps from Omega to +inf and from 0 to 2^-1074 are intended
         assert upper_float(int(OMEGA) + 1) == (math.inf, True) and upper_float(F(OMEGA) + 1) == (math.inf, True)
+        assert upper_float(F(1, 10 ** 400)) == (TINY, True) and upper_float(decimal.Decimal("1E-324")) == (TINY, True)
+    for d in ("0E+400", "0E-400", "-0E+400", "-0", "0E+999999999999999999"):   # zeros stay out of the shortcut
+        assert upper_float(decimal.Decimal(d)) == upper_float(decimal.Decimal(d), nonnegative=True) == (0.0, True)
     assert upper_float(decimal.Decimal("Infinity")) == (math.inf, True)
     assert upper_float(decimal.Decimal("-Infinity")) == (-math.inf, True)
     assert upper_float(decimal.Decimal("-Infinity"), nonnegative=True) == (math.inf, False)
-    for d in ("1.8E+308", "1E+308", "1.7976931348623157E+308", "1E-324", "1E-325", "-1E-325"):   # near the edges
+    for d in ("1.8E+308", "1E+308", "1.7976931348623157E+308", "1E-324", "1E-325", "-1E-325", "5E-324", "9E-324",
+              "-5E-324", "1E-323"):                                                  # near the edges, both sides
         f, ok = upper_float(decimal.Decimal(d))
         assert ok and (F(f) >= F(d) if math.isfinite(f) else F(d) > F(OMEGA))   # f >= x
         assert float(np.nextafter(f, -np.inf)) < F(d)                            # and f is the least such number
