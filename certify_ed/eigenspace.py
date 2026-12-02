@@ -160,10 +160,10 @@ def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, wi
     the exact value of the expression at the given bounds; the arguments are converted to binary64 upward first
     (fp.upper_float). The final up() is a guard that the account does not use. inf when s, S_norm or S_round is
     negative or not a number, when eta is not in [0, 1), or when a term is not finite."""
-    s, ok_s = upper_float(s)
-    eta, ok_e = upper_float(eta)
-    S_norm, ok_n = upper_float(S_norm)
-    S_round, ok_r = (S_norm, True) if S_round is None else upper_float(S_round)
+    s, ok_s = upper_float(s, nonnegative=True)
+    eta, ok_e = upper_float(eta, nonnegative=True)
+    S_norm, ok_n = upper_float(S_norm, nonnegative=True)
+    S_round, ok_r = (S_norm, True) if S_round is None else upper_float(S_round, nonnegative=True)
     if not (ok_s and ok_e and ok_n and ok_r and s >= 0.0 and S_norm >= 0.0 and S_round >= 0.0 and 0.0 <= eta < 1.0):
         return math.inf
     q = div_up(eta, sub_down(1.0, eta))                                     # 2 kappa + kappa^2 = eta / (1 - eta)
@@ -209,7 +209,7 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     est = np.sort(np.linalg.eigvalsh(M))
     S_inf = float(inf_norm_upper(S))
     given = S_norm is not None
-    S_2, ok = upper_float(S_norm) if given else (S_inf, True)
+    S_2, ok = upper_float(S_norm, nonnegative=True) if given else (S_inf, True)
     hermitian = _is_hermitian(S)
     n = Xg.shape[0]
     width = n if not sp.issparse(S) else int(np.diff(sp.csr_matrix(S).indptr).max())
@@ -224,9 +224,13 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     rec = {"estimates": est.tolist(), "bound": float(bound),
            "commutation_certified": bool(commutation_certified),
            "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),
-           "S_hermitian": bool(hermitian)}
+           "S_inf_norm_bound": S_inf if math.isfinite(S_inf) else math.inf, "S_hermitian": bool(hermitian)}
     if refused:
         rec["status"] = refused
+        if not hermitian:
+            rec["reason"] = ("S differs from S^H in some entry; an operator built with irrational amplitudes can differ "
+                             "from its adjoint in the last bit, and construct.hermitian_part gives an exactly Hermitian "
+                             "matrix")
     elif commutation_certified and allowed_values is not None:
         av = np.asarray(allowed_values, dtype=float)
         idx = np.argmin(np.abs(est[:, None] - av[None, :]), axis=1)

@@ -232,6 +232,62 @@ def test_a_complex_operator_with_real_vectors_uses_the_complex_constant():
     assert rec["bound"] == quantum_number_bound(0.0, 0.0, inf_norm_upper(S), 2, 2, 2, True)
 
 
+def test_a_dense_operator_is_checked_for_hermiticity():
+    """The dense branch of the exact test: a dense non-Hermitian S is refused with a reason, a dense complex Hermitian S
+    is accepted (round 13b, B F25-1)."""
+    X = np.eye(3)[:, :2]
+    ec = EigenspaceCertificate([0, 1], [0.0, 0.0], 1.0, 0.0, 0.0, 0.0, 0.0)
+    bad = np.array([[0.5, 1e-3, 0.0], [0.0, -0.5, 0.0], [0.0, 0.0, 1.0]])
+    rec = certify_quantum_numbers(ec, X, bad, "Q", lattice=0.5, commutation_certified=True)
+    assert rec["status"] == "NOT-CERTIFIED (S not Hermitian)" and "hermitian_part" in rec["reason"]
+    good = np.array([[0.5, 0.0, 0.25j], [0.0, -0.5, 0.0], [-0.25j, 0.0, 1.0]])
+    rec = certify_quantum_numbers(ec, X, good, "Q")
+    assert rec["S_hermitian"] and math.isfinite(rec["bound"])
+
+
+def test_a_given_norm_below_an_imaginary_entry_is_refused():
+    """2 sigma_y: the largest component of an entry is imaginary (2), so S_norm = 1 is refused and 2 accepted."""
+    X = np.eye(2)
+    S = sp.csr_matrix(np.array([[0.0, -2j], [2j, 0.0]]))
+    ec = EigenspaceCertificate([0, 1], [0.0, 0.0], 1.0, 0.0, 0.0, 0.0, 0.0)
+    assert certify_quantum_numbers(ec, X, S, "Y", S_norm=1.0)["status"].startswith("NOT-CERTIFIED")
+    rec = certify_quantum_numbers(ec, X, S, "Y", S_norm=2.0)
+    assert rec["status"] == "NOT-CERTIFIED (commutation unverified)" and math.isfinite(rec["bound"])
+    assert rec["S_inf_norm_bound"] == inf_norm_upper(S)
+
+
+def test_the_arguments_of_the_bound_are_converted_upward():
+    """A Fraction norm and an np.float32 s: the bound is at least the exact expression at the given values; a negative
+    s, S_norm or S_round, also one that rounds to -0.0, gives inf (round 13b, B F25-1, C F25-2, C F25-5)."""
+    s, Sr = np.float32(0.1), F(10, 3)
+    b = quantum_number_bound(s, 1e-12, 1.0, 2, 10, 3, False, S_round=Sr)
+    m = 3 + 10 + 4
+    gam = F(m) * UF / (1 - F(m) * UF)
+    e = F(1e-12)
+    exact = 2 * F(float(s)) ** 2 + e * (1 + e) / (1 - e) + gam * Sr * (1 + e) * 2 + 10 * 4 * UF * Sr * (1 + e)
+    assert F(b) >= exact
+    tiny_neg = F(-1, 10 ** 400)
+    for args in ((-1e-300, 0.0, 1.0, None), (0.0, 0.0, -1.0, None), (0.0, 0.0, 1.0, -1.0), (tiny_neg, 0.0, 1.0, None),
+                 (0.0, tiny_neg, 1.0, None), (0.0, 0.0, tiny_neg, None)):
+        assert quantum_number_bound(args[0], args[1], args[2], 1, 1, 1, False, S_round=args[3]) == math.inf
+
+
+def test_upper_float_refuses_what_it_cannot_bound():
+    import decimal
+
+    from certify_ed.fp import upper_float
+    assert upper_float(math.nan) == (math.inf, False)
+    assert upper_float(np.timedelta64(5)) == (math.inf, False)
+    assert upper_float(decimal.Decimal("NaN")) == (math.inf, False)
+    assert upper_float(F(-1, 10 ** 400), nonnegative=True) == (math.inf, False)
+    assert upper_float(decimal.Decimal("-1E-400"), nonnegative=True) == (math.inf, False)
+    assert upper_float(F(-1, 10 ** 400)) == (-0.0, True)                # without the sign test: an upper bound
+    with decimal.localcontext() as ctx:
+        ctx.traps[decimal.FloatOperation] = True
+        f, ok = upper_float(decimal.Decimal("0.1"))
+    assert ok and F(f) >= F(1, 10) and float(np.nextafter(f, -np.inf)) < 0.1 <= f
+
+
 def test_quantum_number_bound_not_finite_gives_inf():
     assert quantum_number_bound(0.0, 0.0, math.inf, 1, 1, 1, False) == math.inf
     assert quantum_number_bound(0.0, 0.0, math.nan, 1, 1, 1, False) == math.inf

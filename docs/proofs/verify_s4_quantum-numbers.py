@@ -6,8 +6,12 @@ Checked, with no rounding anywhere in the checks:
            so that results underflow and overflow);
   Lemma G  fp.gamma_dot_up(n, c) >= the exact gamma_m (2 gamma_{n+4} for complex arithmetic) and > fp.gamma_dot;
   Lemma Q  q = div_up(eta, sub_down(1, eta)) >= eta / (1 - eta) = 2 kappa + kappa^2, and q is finite, for 0 <= eta < 1;
-  Lemma E  eigenspace.quantum_number_bound(s, eta, S, g, n, w, c) >= E = 2 s^2 S + eta (1 + eta)/(1 - eta) S
-           + gamma S (1 + eta) g + 10 g^2 u S (1 + eta), or = inf; a replica of the evaluation must agree with the
+  Lemma C  fp.upper_float(x) is the least binary64 number >= x for Python, NumPy, Fraction, Decimal, 0-d and wide
+           values, x itself for binary64 values; refused objects and (with nonnegative=True) negatives give
+           (inf, False);
+  Lemma E  eigenspace.quantum_number_bound(s, eta, S, g, n, w, c, S_round=Sr) >= E = 2 s^2 S
+           + eta (1 + eta)/(1 - eta) S + gamma Sr (1 + eta) g + 10 g^2 u Sr (1 + eta), or = inf (Sr a separate bound in
+           half of the cases); a replica of the evaluation must agree with the
            library bit for bit, and the replica must satisfy the lemma without its final guard up() and without the
            rounding terms (so that the kappa and s terms are checked without the slack of rnd);
   Lemma V  the Lemma 5 term of variational.certify_variational (replica on random arguments, and the library on MPS
@@ -149,7 +153,8 @@ def lemma_q(rng, k, T):
 
 # ------------------------------------------------------------------------------------------------ Lemma E
 
-def replica(s, eta, S, g, n, w, cplx, with_rnd=True, guard=True):
+def replica(s, eta, S, g, n, w, cplx, with_rnd=True, guard=True, Sr=None):
+    Sr = S if Sr is None else Sr
     if not 0.0 <= eta < 1.0:
         return math.inf
     q = hi(eta / lo(1.0 - eta))
@@ -161,8 +166,8 @@ def replica(s, eta, S, g, n, w, cplx, with_rnd=True, guard=True):
         m = w + n + 4 + (4 if cplx else 0)
         nu = m * U
         gam = hi(nu / lo(1.0 - nu)) * (2.0 if cplx else 1.0)
-        r1 = hi(hi(hi(gam * S) * one) * float(g))
-        r2 = hi(hi(10.0 * g * g * U * S) * one)
+        r1 = hi(hi(hi(gam * Sr) * one) * float(g))
+        r2 = hi(hi(10.0 * g * g * U * Sr) * one)
         tot = hi(tot + hi(r1 + r2))
     b = float(tot) * GUARD + 0.0 if guard else tot
     return b if math.isfinite(b) else math.inf
@@ -178,13 +183,14 @@ def old_330(s, eta, S, g, n, w, cplx, with_rnd=False, guard=False):
     return x * GUARD + 0.0 if guard else x
 
 
-def exact_e(s, eta, S, g, n, w, cplx, with_rnd=True):
+def exact_e(s, eta, S, g, n, w, cplx, with_rnd=True, Sr=None):
     s, e, S_ = F(s), F(eta), F(S)
+    Sr_ = S_ if Sr is None else F(Sr)
     out = 2 * s * s * S_ + e * (1 + e) / (1 - e) * S_
     if with_rnd:
         m = w + n + 4 + (4 if cplx else 0)
         gam = F(m) * UF / (1 - F(m) * UF) * (2 if cplx else 1)
-        out += gam * S_ * (1 + e) * g + 10 * g * g * UF * S_ * (1 + e)
+        out += gam * Sr_ * (1 + e) * g + 10 * g * g * UF * Sr_ * (1 + e)
     return out
 
 
@@ -205,15 +211,16 @@ def lemma_e(rng, k, T):
                 g, n, w, cplx, s, S = 1, 1, 1, False, 0.0, 1.0
             elif i % 101 == 0:                                     # near the top of the range: the bound is inf
                 S = float(np.ldexp(rng.uniform(0.5, 1.0), 1023))
-            b = quantum_number_bound(s, eta, S, g, n, w, cplx)
-            rb = replica(s, eta, S, g, n, w, cplx)
+            Sr = S if i % 2 else hi(S * float(rng.uniform(1.0, 4.0)))   # a separate bound on ||S||_inf in half
+            b = quantum_number_bound(s, eta, S, g, n, w, cplx, S_round=Sr)
+            rb = replica(s, eta, S, g, n, w, cplx, Sr=Sr)
             mism += not (b == rb)
-            E = exact_e(s, eta, S, g, n, w, cplx)
+            E = exact_e(s, eta, S, g, n, w, cplx, Sr=Sr)
             if b == math.inf:
                 infs += 1
             bad_lib += not le(b, E)
             bad_rep += not le(rb, E)
-            bad_noguard += not le(replica(s, eta, S, g, n, w, cplx, guard=False), E)
+            bad_noguard += not le(replica(s, eta, S, g, n, w, cplx, guard=False, Sr=Sr), E)
             E0 = exact_e(s, eta, S, g, n, w, cplx, with_rnd=False)
             bad_nornd += not le(replica(s, eta, S, g, n, w, cplx, with_rnd=False, guard=False), E0)
             o = old_330(s, eta, S, g, n, w, cplx)
@@ -226,6 +233,54 @@ def lemma_e(rng, k, T):
     T.add("Lemma E replica without guard and rounding terms >= E0", cases, bad_nornd)
     T.add("control (c) 3.3.0 without rounding terms and guard: detected", cases, 0, f"below E0 in {old_low} cases")
     return old_low
+
+
+# ------------------------------------------------------------------------------------------------ Lemma C
+
+def lemma_c(rng, k, T):
+    """fp.upper_float: f >= x exactly, f the least binary64 number >= x (pred(f) < x), f = x for binary64 values; the
+    refused objects give (inf, False); with nonnegative=True a negative value is refused."""
+    import decimal
+
+    from certify_ed.fp import upper_float
+    vals = []
+    vals += [int(v) for v in rng.integers(-2 ** 62, 2 ** 62, k // 8, dtype=np.int64)]
+    vals += [int(rng.integers(0, 2 ** 62)) * 2 ** int(rng.integers(0, 40)) + int(rng.integers(0, 2 ** 20))
+             for _ in range(k // 8)]
+    vals += [np.int64(v) for v in rng.integers(-2 ** 63, 2 ** 63 - 1, k // 8, dtype=np.int64)]
+    vals += [np.uint64(v) for v in rng.integers(0, 2 ** 64 - 1, k // 8, dtype=np.uint64)]
+    vals += [F(int(rng.integers(-2 ** 62, 2 ** 62)), int(rng.integers(1, 2 ** 62))) for _ in range(k // 8)]
+    vals += [decimal.Decimal(f"{int(rng.integers(-10 ** 15, 10 ** 15))}E{int(rng.integers(-330, 300))}")
+             for _ in range(k // 8)]
+    fl = finite_bits(rng, k // 8)
+    vals += [float(v) for v in fl] + [np.float32(v) for v in fl[: k // 16] if abs(v) < 3e38]
+    vals += [np.array(v) for v in fl[: k // 32]]
+    vals += [np.longdouble(1) / int(rng.integers(3, 10 ** 6)) for _ in range(k // 32)]
+    bad = minimal_bad = exact_bad = 0
+    for x in vals:
+        f, ok = upper_float(x)
+        xv = x[()] if isinstance(x, np.ndarray) else x
+        if isinstance(xv, np.longdouble) and np.finfo(np.longdouble).nmant > 52:
+            ge_ = f >= xv
+            lt_ = float(np.nextafter(f, -np.inf)) < xv
+        else:
+            xf = F(int(xv)) if isinstance(xv, (int, np.integer)) else F(xv) if not isinstance(xv, np.floating) \
+                else F(float(xv))
+            ge_ = f == math.inf or F(f) >= xf
+            lt_ = f == math.inf or F(float(np.nextafter(f, -np.inf))) < xf
+            if isinstance(xv, (float, np.float16, np.float32, np.float64)):
+                exact_bad += not (f == float(xv))
+        bad += not (ok and ge_)
+        minimal_bad += not lt_
+    refused = [True, np.bool_(True), "1e-3", b"1", None, 1j, [1.0], np.array([1.0, 2.0]), math.nan, np.float32("nan"),
+               decimal.Decimal("NaN"), np.timedelta64(5), np.datetime64("2026-12-01"), object()]
+    ref_bad = sum(upper_float(x) != (math.inf, False) for x in refused)
+    neg = [-1e-300, F(-1, 10 ** 400), decimal.Decimal("-1E-400"), np.int64(-1), -(10 ** 400)]
+    neg_bad = sum(upper_float(x, nonnegative=True) != (math.inf, False) for x in neg)
+    T.add("Lemma C f >= x (Python, NumPy, Fraction, Decimal, 0-d, wide)", len(vals), bad)
+    T.add("Lemma C f is the least binary64 number >= x", len(vals), minimal_bad)
+    T.add("Lemma C f = x for binary64 values", len(vals), exact_bad)
+    T.add("Lemma C refused objects and negatives give (inf, False)", len(refused) + len(neg), ref_bad + neg_bad)
 
 
 # ------------------------------------------------------------------------------------------------ Lemma V
@@ -312,6 +367,7 @@ def main(argv=None):
     det.append(lemma_q(rng, a.cases // 10, T))
     det.append(lemma_e(rng, a.cases // 10, T))
     det.append(lemma_v(rng, a.cases // 10, T, mps_cases=max(20, a.cases // 2000)))
+    lemma_c(rng, a.cases // 5, T)
     total = sum(r[2] for r in T.rows)
     print(f"violations {total}; controls detected {det}")
     if total or not all(det):
