@@ -267,7 +267,8 @@ def lemma_c(rng, k, T):
             xf = F(int(xv)) if isinstance(xv, (int, np.integer)) else F(xv) if not isinstance(xv, np.floating) \
                 else F(float(xv))
             ge_ = f == math.inf or F(f) >= xf
-            p = float(np.nextafter(f, -np.inf))
+            with np.errstate(over="ignore"):
+                p = float(np.nextafter(f, -np.inf))
             lt_ = f == math.inf or p == -math.inf or F(p) < xf
             if isinstance(xv, (float, np.float16, np.float32, np.float64)):
                 exact_bad += not (f == float(xv))
