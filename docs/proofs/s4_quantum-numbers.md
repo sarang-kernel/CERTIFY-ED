@@ -188,30 +188,33 @@ step changed to rounding to nearest is seen; `tests/test_e6_pins.py` pins the bo
 (Lemma C since review round 13b, and Lemma E with a separate S_r in half of its cases) (`fractions.Fraction`,
 no rounding in the checks) and runs four negative controls, each of which must be detected at least once. Run
 `python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7` (Windows workstation, Python 3.11, NumPy
-2.4.4; at 34eaf64 and again, with the same lines, at 96502f1; output with its header in
-`docs/proofs/runs/s4_quantum-numbers.txt`):
+2.4.4; at 34eaf64, again with the same lines at 96502f1, and at 9551ef7 with Lemma C and the second norm added;
+output with its header in `docs/proofs/runs/s4_quantum-numbers.txt`; the counts below are those of 9551ef7):
 
-* Lemma N: 200 000 random pairs of finite binary64 operands (both signs, subnormal and huge values, so that
-  products and quotients underflow and overflow) for each of `mul_up`, `mul_down`, `div_up`, `add_up`, `add_down`
-  and `sub_down`: 0 violations.
-* Lemma G: 11 998 cases (n = 1 to 1 999 and 4 000 random n below 2⁵⁰, real and complex, those with mu < 1/2):
-  `gamma_dot_up` ≥ γ_m and > `gamma_dot` in every case.
-* Lemma Q: 20 037 values of η (chosen values near 0, 2⁻⁵⁴, 1/2 and 1 − 2⁻⁵³ with their successors, uniform and
-  log-uniform down to 2⁻¹⁰⁷⁴): 0 violations; largest relative excess of q over η/(1 − η) 4.46u (η ≥ 2⁻¹⁰⁰⁰).
-* Lemma E: 20 037 cases (η as for Lemma Q; s = 0 or log-uniform in [2⁻⁶⁰¹, 1); S log-uniform in [2⁻⁵⁰¹, 2⁵⁰⁰),
-  every 101st near 2¹⁰²³; g ≤ 64, n < 10⁶, w ≤ n, real and complex; the first 40 the case g = n = w = 1, s = 0,
-  S = 1): the library ≥ E or +∞ in every case (+∞ in 33, all near the top of the range); a replica of the evaluation
-  equals the library bit for bit in every case; the replica without the final guard ≥ E, and without the guard and
-  the rounding terms ≥ E₀ = 2s²S + η(1 + η)/(1 − η)S, in every case.
-* Lemma V: 20 000 random arguments of the replica, with and without the final guard: 0 violations; the library on
-  100 MPS trial states (eight sites, bond dimension 3, contraction errors raised to random values in [10⁻¹⁴, 10⁻¹])
-  ≥ the exact expression and equal to the replica bit for bit in every case.
-* Negative controls, all detected: (a) the product rounded to nearest without the step is below the exact product
-  in 87 509 of 200 000 cases; (b) 2κ + κ² from κ = 1/√(1 − η) − 1 rounded to nearest is below η/(1 − η) in
-  14 687 of 20 037 cases; (c) the 3.3.0 evaluation of the bound without its rounding terms and its guard is below E₀
-  in 12 712 of 20 037 cases; (d) the 3.3.0 evaluation of the Lemma 5 term without its guard is below the exact value
-  in 9 952 of 20 000 cases. Controls (c) and (d) remove terms that the 3.3.0 code had (rnd and the guard), so they
-  show that those terms carried the account, not that the 3.3.0 bounds were wrong; no wrong 3.3.0 bound is known.
+* Lemma N: 200 000 random pairs of finite binary64 operands (both signs, subnormal and huge values, so that products
+and quotients underflow and overflow) for each of `mul_up`, `mul_down`, `div_up`, `add_up`, `add_down` and `sub_down`:
+0 violations. * Lemma G: 11 998 cases (n = 1 to 1 999 and 4 000 random n below 2⁵⁰, real and complex, those with mu <
+1/2): `gamma_dot_up` ≥ γ_m and > `gamma_dot` in every case. * Lemma Q: 20 037 values of η (chosen values near 0, 2⁻⁵⁴,
+1/2 and 1 − 2⁻⁵³ with their successors, uniform and log-uniform down to 2⁻¹⁰⁷⁴): 0 violations; largest relative excess
+of q over η/(1 − η) 4.46u (η ≥ 2⁻¹⁰⁰⁰). * Lemma E: 20 037 cases (η as for Lemma Q; s = 0 or log-uniform in [2⁻⁶⁰¹, 1);
+S log-uniform in [2⁻⁵⁰¹, 2⁵⁰⁰), every 101st near 2¹⁰²³; g ≤ 64, n < 10⁶, w ≤ n, real and complex; the first 40 the
+case g = n = w = 1, s = 0, S = 1; in every other case a separate bound S_r on ‖S‖_∞ between S and 4S, except near the
+top of the range): the library ≥ E or +∞ in every case (+∞ in 33, all near the top of the range); a replica of the
+evaluation equals the library bit for bit in every case; the replica without the final guard ≥ E, and without the
+guard and the rounding terms ≥ E₀ = 2s²S + η(1 + η)/(1 − η)S, in every case. * Lemma V: 20 000 random arguments of the
+replica, with and without the final guard: 0 violations; the library on 100 MPS trial states (eight sites, bond
+dimension 3, contraction errors raised to random values in [10⁻¹⁴, 10⁻¹]) ≥ the exact expression and equal to the
+replica bit for bit in every case. * Lemma C: 38 897 values (Python integers to 2⁶², and multiples of them by powers
+of two up to 2⁴⁰ plus a remainder, NumPy int64 and uint64 over their whole ranges, Fractions, Decimals with exponents
+−330 to 300, binary64 values of every exponent, binary32 values, 0-d arrays and long doubles): f ≥ x, f the least
+binary64 number ≥ x, and f = x for binary64 values, in every case; 19 refused objects and negative values with the
+sign test give (+∞, False). * Negative controls, all detected: (a) the product rounded to nearest without the step is
+below the exact product in 87 509 of 200 000 cases; (b) 2κ + κ² from κ = 1/√(1 − η) − 1 rounded to nearest is below
+η/(1 − η) in 14 687 of 20 037 cases; (c) the 3.3.0 evaluation of the bound without its rounding terms and its guard is
+below E₀ in 12 674 of 20 037 cases; (d) the 3.3.0 evaluation of the Lemma 5 term without its guard is below the exact
+value in 9 994 of 20 000 cases (at 34eaf64 and 96502f1, without the second norm: 12 712 and 9 952). Controls (c) and
+(d) remove terms that the 3.3.0 code had (rnd and the guard), so they show that those terms carried the account, not
+that the 3.3.0 bounds were wrong; no wrong 3.3.0 bound is known.
 
 The independent re-derivation ran its own exact search (`docs/proofs/independent/adversarial_s4_quantum-numbers.py`,
 output in `docs/proofs/runs/adversarial_s4_quantum-numbers.txt`): 1 709 512 exact checks inside the hypotheses, 0
@@ -246,14 +249,14 @@ words were put in after the run (the script prints the commit since 96502f1).
 ## 6 Status
 
 Derived on 2026-12-01; machine-checked (sampled, exact rational checks: 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100
-cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-01 (written
-before the original proof was read, not a human check; verdict GAP on Lemma V, AGREES-WITH-REMARKS on Lemmas N and E
-and the corollary, AGREES on Lemmas G and Q, docs/proofs/independent/s4_quantum-numbers.md, docs/proofs/VERDICTS.md);
-resolved 2026-12-01 by converting the contraction error upward before Lemma V (`_contraction_error_upper`; a nan,
-negative or non-numeric error is recorded as inf with a note) and by the corrections of section 1 (the checks of the
-probe named and the rest assumed, NumPy's default error handling, faithful rounding, the overflow of the guard, the
-hypotheses of the corollary) and of the proof of Lemma V (r ≥ r(ψ̂), the overflow of 2r); review round 13 (three
-reviewers) added Lemma C, the exact Hermitian test, the record and the refusal of a given norm, the infinity norm of
-the rounding term and the complex flag from S, which the independent re-derivation did not cover;
-Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check. Proposition 7 itself, the rounding term rnd and its
-eigensolver allowance are outside this document and keep their status.
++ 38 916 cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-01
+(written before the original proof was read, not a human check; verdict GAP on Lemma V, AGREES-WITH-REMARKS on Lemmas
+N and E and the corollary, AGREES on Lemmas G and Q, docs/proofs/independent/s4_quantum-numbers.md,
+docs/proofs/VERDICTS.md); resolved 2026-12-01 by converting the contraction error upward before Lemma V
+(`_contraction_error_upper`; a nan, negative or non-numeric error is recorded as inf with a note) and by the
+corrections of section 1 (the checks of the probe named and the rest assumed, NumPy's default error handling, faithful
+rounding, the overflow of the guard, the hypotheses of the corollary) and of the proof of Lemma V (r ≥ r(ψ̂), the
+overflow of 2r); review round 13 (three reviewers) added Lemma C, the exact Hermitian test, the record and the refusal
+of a given norm, the infinity norm of the rounding term and the complex flag from S, which the independent
+re-derivation did not cover; Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check. Proposition 7 itself,
+the rounding term rnd and its eigensolver allowance are outside this document and keep their status.
