@@ -734,6 +734,8 @@ EXEMPT = {
     "certify_ed.correlations.q_chain": "an integer",
     # davis_kahan
     "certify_ed.davis_kahan.sin_theta_davis_kahan": "scalars",
+    "certify_ed.davis_kahan.symmetry_label_bound": "scalars and integers (approximate_symmetry_label converts its data "
+                                                  "to binary64 before)",
     "certify_ed.davis_kahan.fidelity_from_certificates": "takes certificates (stored vectors: binary64, or integers "
                                                          "as given, converted by certified_fidelity)",
     # eigenspace
@@ -770,6 +772,8 @@ EXEMPT = {
     "certify_ed.fp.div_up": "directed rounding by nextafter in the operands' own format (see sub_down)",
     "certify_ed.fp.gamma_dot_up": "a scalar",
     "certify_ed.fp.upper_float": "a scalar: an upward conversion to binary64 of any real number (exact for narrower "
+                                 "formats)",
+    "certify_ed.fp.lower_float": "a scalar: a downward conversion to binary64 of any real number (exact for narrower "
                                  "formats)",
     "certify_ed.fp.modulus_up": "an upper modulus in any IEEE format: the absolute value in the data's own type for "
                                 "real data (exact), binary64 for complex data (Lemma M); callers pass binary64 data",

@@ -35,12 +35,13 @@ from typing import Dict, List, Optional, Sequence
 import numpy as np
 import scipy.sparse as sp
 
-from .eigenspace import EigenspaceCertificate
-from .fp import U, abs_up, add_up, fro_upper, gamma, gamma_dot, inf_norm_upper, sub_down, up
+from .eigenspace import EigenspaceCertificate, _entry_bound_below, _is_hermitian
+from .fp import (U, abs_up, add_down, add_up, div_up, fro_upper, gamma, gamma_dot, gamma_dot_up, inf_norm_upper,
+                 lower_float, mul_down, mul_up, sub_down, sub_up, up, upper_float)
 from .precision import binary64, summed
 
-__all__ = ["sin_theta_davis_kahan", "commutator_bound", "approximate_symmetry_label", "certified_fidelity",
-           "fidelity_from_certificates"]
+__all__ = ["sin_theta_davis_kahan", "commutator_bound", "symmetry_label_bound", "approximate_symmetry_label",
+           "certified_fidelity", "fidelity_from_certificates"]
 
 
 # ------------------------------------------------------------------------------------------------ E-07
@@ -94,6 +95,52 @@ def commutator_bound(H, S) -> Dict[str, float]:
     return {"bound": float(up(total)), "computed_inf_norm": comp, "rounding_entrywise_inf_norm": float(inf_norm_upper(E))}
 
 
+def symmetry_label_bound(s, eta, S_norm, c, JL, JU, sep, g: int, n: int, width: int, cplx: bool,
+                         S_round=None) -> Dict[str, float]:
+    """The bound D of approximate_symmetry_label (C-12; docs/proofs/E-07_davis_kahan.md, Proposition 2 and Lemma 5 (b)),
+    D = (2 s + 2 s^2 + eta) ||S|| + rnd + (c + ||S|| w/2) / gamma_0 with w = JU - JL, gamma_0 = sep + w/2 and
+    rnd = gamma ||S||_r (1 + eta) g (1 + 4u) + 10 g^2 u ||S||_r (1 + eta), gamma = gamma_{w_S+n+4} for real arithmetic
+    and 2 gamma_{w_S+n+8} for complex arithmetic. S_norm bounds ||S||_2, S_round (default: S_norm) bounds ||S||_inf.
+    Evaluated upward (docs/proofs/c12_labels.md, Lemma D; UNVERIFIED until Sarang's check, D-12): the arguments are
+    converted to binary64 upward (s, eta, S_norm, S_round, c; fp.upper_float) or downward (sep; fp.lower_float), JL and
+    JU both ways, so that w is bounded above in the numerator and below in gamma_0 (JL <= JU is a hypothesis), and every
+    product, sum and quotient takes one step outward (fp.mul_up, add_up, div_up, sub_up, add_down, mul_down, sub_down;
+    gamma_dot_up). Returns {'bound', 'geometric', 'rounding', 'symmetry', 'gamma_0', 'width', 'valid'}; bound inf when
+    an argument is refused or negative where it must not be, when eta is not in [0, 1) or the converted JL exceeds the
+    converted JU (then valid is False), when gamma_0 is not positive, and when a term is not finite."""
+    s, ok_s = upper_float(s, nonnegative=True)
+    eta, ok_e = upper_float(eta, nonnegative=True)
+    S_norm, ok_n = upper_float(S_norm, nonnegative=True)
+    S_round, ok_r = (S_norm, True) if S_round is None else upper_float(S_round, nonnegative=True)
+    c, ok_c = upper_float(c, nonnegative=True)
+    JL_dn, ok_l = lower_float(JL)
+    JL_up, _ = upper_float(JL)
+    JU_dn, _ = lower_float(JU)
+    JU_up, ok_u = upper_float(JU)
+    sep, ok_p = lower_float(sep)
+    out = {"bound": math.inf, "geometric": math.inf, "rounding": math.inf, "symmetry": math.inf, "gamma_0": -math.inf,
+           "width": math.inf, "valid": False}
+    if not (ok_s and ok_e and ok_n and ok_r and ok_c and ok_l and ok_u and ok_p and 0.0 <= eta < 1.0
+            and JL_dn <= JU_up):
+        return out
+    out["valid"] = True
+    w_hi = float(sub_up(JU_up, JL_dn))                               # >= JU - JL, the width w of the given J
+    w_lo = max(float(sub_down(JU_dn, JL_up)), 0.0)                    # <= w (JL <= JU is a hypothesis)
+    gamma_0 = float(add_down(sep, mul_down(w_lo, 0.5)))              # <= sep + w/2
+    out["gamma_0"], out["width"] = gamma_0, w_hi
+    if not gamma_0 > 0.0:
+        return out
+    one_eta = float(add_up(1.0, eta))
+    geom = mul_up(add_up(add_up(2.0 * s, mul_up(2.0 * s, s)), eta), S_norm)          # (2 s + 2 s^2 + eta) ||S||
+    rnd = mul_up(mul_up(mul_up(mul_up(gamma_dot_up(width + n + 4, cplx), S_round), one_eta), float(g)), 1.0 + 4 * U)
+    rnd = add_up(rnd, mul_up(mul_up(10.0 * g * g * U, S_round), one_eta))            # eigvalsh, assumed 10 g^2 u ||M||
+    sym = div_up(add_up(c, mul_up(S_norm, mul_up(w_hi, 0.5))), gamma_0)             # (c + ||S|| w/2) / gamma_0
+    bound = float(add_up(add_up(geom, rnd), sym))
+    out.update(geometric=float(geom), rounding=float(rnd), symmetry=float(sym),
+               bound=bound if math.isfinite(bound) else math.inf)
+    return out
+
+
 def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name: str, c: float,
                                J: Sequence[float], S_norm: Optional[float] = None, lattice: Optional[float] = None,
                                allowed_values: Optional[Sequence[float]] = None, c_record: Optional[dict] = None) -> dict:
@@ -103,43 +150,66 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     eigenvalues), w = J_U - J_L, gamma_0 = sep + w/2 (sep = ec.separation), s = ec.sin_theta, eta = ec.eta: every sorted
     eigenvalue of fl(X^H S X) is within
         D = (2 s + 2 s^2 + eta) ||S|| + rnd + (c + ||S|| w/2) / gamma_0
-    of an eigenvalue of S (docs/proofs/E-07_davis_kahan.md, Proposition 2). When D < half the spacing of the
-    declared lattice (or of the allowed values), the labels snap and the record is CERTIFIED (under the recorded
-    hypothesis); otherwise CERTIFIED-INTERVALS (each computed value has an S-eigenvalue within D)."""
+    of an eigenvalue of S (docs/proofs/E-07_davis_kahan.md, Proposition 2), evaluated upward by symmetry_label_bound
+    (docs/proofs/c12_labels.md). S must equal its conjugate transpose exactly (checked; otherwise NOT-CERTIFIED with a
+    reason). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused when it is not a non-negative
+    real number or lies below the largest component of an entry of S); the rounding term always uses
+    inf_norm_upper(S) >= ||S||_inf. A commutator bound c that is not a non-negative real number is refused. When D <
+    half the spacing of the declared lattice (or of the allowed values), the labels snap and the record is CERTIFIED
+    (under the recorded hypothesis); otherwise CERTIFIED-INTERVALS (each computed value has an S-eigenvalue within
+    D)."""
     Xg = binary64(np.asarray(X)[:, ec.members], "eigenvectors")    # exact for narrower formats (precision.py)
     S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)
     g = len(ec.members)
     n = Xg.shape[0]
-    cplx = np.iscomplexobj(Xg) or (np.iscomplexobj(S.data) if sp.issparse(S) else np.iscomplexobj(S))
+    cplx = bool(np.iscomplexobj(Xg) or (np.iscomplexobj(S.data) if sp.issparse(S) else np.iscomplexobj(S)))
     M = Xg.conj().T @ (S @ Xg)
     M = (M + M.conj().T) / 2
     est = np.sort(np.linalg.eigvalsh(M))
-    if S_norm is None:
-        S_norm = inf_norm_upper(S)
-    S_norm = float(S_norm)
-    s, eta = float(ec.sin_theta), float(ec.eta)
+    S_inf = float(inf_norm_upper(S))
+    given = S_norm is not None
+    S_2, ok_n = upper_float(S_norm, nonnegative=True) if given else (S_inf, True)
+    c_up, ok_c = upper_float(c, nonnegative=True)
+    hermitian = _is_hermitian(S)
     width_S = n if not sp.issparse(S) else int(np.diff(sp.csr_matrix(S).indptr).max())
-    # rounding of fl(X^H S X) (two inner products, <= w_S + n terms) and of its Hermitian part, Frobenius norm bound
-    # gamma ||X||_F^2 ||S||_inf with ||X||_F^2 <= g (1 + eta); eigvalsh backward error p(g) u ||M|| with p(g) <= 10 g^2 (LAPACK)
-    rnd = gamma_dot(width_S + n + 4, cplx) * S_norm * (1 + eta) * g * (1 + 4 * U)
-    rnd += 10 * g ** 2 * U * S_norm * (1 + eta)
-    JL, JU = float(J[0]), float(J[1])
-    w = float(np.nextafter(JU - JL, np.inf))
-    gamma_0 = float(sub_down(ec.separation, -w / 2))           # sep + w/2, rounded down
-    if not gamma_0 > 0:
-        rec = {"status": "INCONCLUSIVE", "reason": "no positive distance from the level to the rest of the spectrum"}
+    base = {"estimates": est.tolist(), "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf,
+            "S_norm_given": bool(given), "S_inf_norm_bound": S_inf if math.isfinite(S_inf) else math.inf,
+            "S_hermitian": bool(hermitian)}
+    refused = None
+    if not hermitian:
+        refused = "NOT-CERTIFIED (S not Hermitian)"
+    elif given and not (ok_n and S_2 >= _entry_bound_below(S)):
+        refused = "NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)"
+    elif not ok_c:
+        refused = "NOT-CERTIFIED (the commutator bound is not a non-negative real number)"
+    if refused:
+        rec = dict(base, status=refused, bound=math.inf,
+                   hypothesis={"commutator_bound": float(c_up) if ok_c else None, "statement": "||[H, S]||_2 <= c",
+                               "record": c_record})
+        if not hermitian:
+            rec["reason"] = ("S differs from S^H in some entry; Proposition 2 of E-07 needs a Hermitian S, and "
+                             "construct.hermitian_part gives one, (S + S^H)/2 with one rounding per entry, which "
+                             "differs from S by half of S^H - S in each entry plus that rounding")
         ec.quantum_numbers[name] = rec
         return rec
-    geom = up((2 * s + 2 * s * s + eta) * S_norm)
-    sym = up((c + S_norm * w / 2) / gamma_0)
-    D = float(add_up(add_up(geom, up(rnd)), sym))
-    rec = {"estimates": est.tolist(), "bound": D, "hypothesis": {"commutator_bound": float(c), "statement": "||[H, S]||_2 <= c",
-                                                                  "record": c_record},
-           "terms": {"geometric": float(geom), "rounding": float(up(rnd)), "symmetry": float(sym)},
-           "S_norm_bound": S_norm, "level_enclosure": [JL, JU], "gamma_0": gamma_0,
-           "basis": ("eigenvalues of X^H S X vs Q^H S Q: Ostrowski + alignment ||Qhat - Q U|| <= s + s^2; Q^H S Q eigenvalues "
-                     "vs eigenvalues of S: Theorem 1 for S with residual (c + ||S|| w/2)/gamma_0 "
-                     "(docs/proofs/E-07_davis_kahan.md, Proposition 2)")}
+    t = symmetry_label_bound(ec.sin_theta, ec.eta, S_2, c_up, J[0], J[1], ec.separation, g, n, width_S, cplx,
+                             S_round=S_inf)
+    JL, JU = lower_float(J[0])[0], upper_float(J[1])[0]
+    if not t["valid"] or not t["gamma_0"] > 0:
+        rec = dict(base, status="INCONCLUSIVE", bound=math.inf,
+                   reason=("no positive distance from the level to the rest of the spectrum" if t["valid"] else
+                           "sin_theta, eta, the level enclosure J or the separation is not a valid argument of the "
+                           "bound"))
+        ec.quantum_numbers[name] = rec
+        return rec
+    D = t["bound"]
+    rec = dict(base, bound=D, hypothesis={"commutator_bound": float(c_up), "statement": "||[H, S]||_2 <= c",
+                                          "record": c_record},
+               terms={"geometric": t["geometric"], "rounding": t["rounding"], "symmetry": t["symmetry"]},
+               level_enclosure=[JL, JU], gamma_0=t["gamma_0"],
+               basis=("eigenvalues of X^H S X vs Q^H S Q: Ostrowski + alignment ||Qhat - Q U|| <= s + s^2; Q^H S Q "
+                      "eigenvalues vs eigenvalues of S: Theorem 1 for S with residual (c + ||S|| w/2)/gamma_0 "
+                      "(docs/proofs/E-07_davis_kahan.md, Proposition 2)"))
     av = None if allowed_values is None else np.sort(np.asarray(allowed_values, dtype=float))
     if av is not None:
         idx = np.argmin(np.abs(est[:, None] - av[None, :]), axis=1)
@@ -154,14 +224,15 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     if snapped is not None and ok:
         rec["certified_values"] = snapped.tolist()
         rec["status"] = "CERTIFIED"
-        rec["statement"] = (f"under ||[H, S]|| <= {c:.3e}, the eigenvalues of S closest to the computed labels are "
-                            f"{snapped.tolist()} (each computed label within {D:.3e} of an eigenvalue of S, below half the spacing)")
+        rec["statement"] = (f"under ||[H, S]|| <= {c_up:.3e}, the eigenvalues of S closest to the computed labels are "
+                            f"{snapped.tolist()} (each computed label within {D:.3e} of an eigenvalue of S, below half "
+                            f"the spacing)")
     elif snapped is not None:
         rec["status"] = "INCONCLUSIVE"
         rec["statement"] = f"deviation bound {D:.3e} not below half the spacing of the declared values"
     else:
         rec["status"] = "CERTIFIED-INTERVALS"
-        rec["statement"] = f"under ||[H, S]|| <= {c:.3e}, each computed label has an eigenvalue of S within {D:.3e}"
+        rec["statement"] = f"under ||[H, S]|| <= {c_up:.3e}, each computed label has an eigenvalue of S within {D:.3e}"
     ec.quantum_numbers[name] = rec
     return rec
 
