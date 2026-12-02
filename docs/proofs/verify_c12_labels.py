@@ -11,7 +11,8 @@ Checked, with no rounding anywhere in the checks:
 Negative controls (each must be detected at least once, or the run fails): (a) gamma_0 of the 3.3.0 code, formed from
 the upper bound of the width, exceeds the exact sep + w/2; (b) the evaluation of D rounded to nearest without the steps
 is below the exact D; (c) float() of a Fraction lower end of J exceeds it; (d) the 3.3.0 rounding term formed with the
-given bound on ||S||_2 instead of the bound on ||S||_inf is below the exact D.
+given bound on ||S||_2 instead of the bound on ||S||_inf is below the exact D; (e) the 3.3.0 evaluation with S_r = S
+(the library's own norm) is below the exact D (the largest S of those cases is printed).
 
 Usage: python docs/proofs/verify_c12_labels.py [--cases 200000] [--seed 7]
 """
@@ -189,7 +190,8 @@ def draw(rng, regime):
 
 def lemma_d(rng, k, T):
     bad = bad_g0 = bad_w = mism = infs = 0
-    ctl_g0 = ctl_near = ctl_norm = 0
+    ctl_g0 = ctl_near = ctl_norm = ctl_old = 0
+    old_max_S = 0.0
     cases = 0
     for i in range(k):
         regime = i % 5
@@ -213,6 +215,10 @@ def lemma_d(rng, k, T):
                 ctl_norm += o != math.inf and F(o) < D            # control (d)
             o, og0 = old_330(s, eta, S, c, JL, JU, sep, g, n, w, cplx)
             ctl_g0 += og0 > 0 and F(og0) > g0                      # control (a)
+            D_own = exact_d(s, eta, S, S, c, JL, JU, sep, g, n, w, cplx)[0]
+            if D_own is not None and o != math.inf and F(o) < D_own:
+                ctl_old += 1                                        # control (e): 3.3.0 below D with its own norm
+                old_max_S = max(old_max_S, S)
         if D is None:
             bad += not (t["bound"] == math.inf)
             continue
@@ -227,12 +233,14 @@ def lemma_d(rng, k, T):
     T.add("control (a) 3.3.0 gamma_0 above sep + w/2: detected", cases - cases // 5, 0, f"in {ctl_g0} cases")
     T.add("control (b) D rounded to nearest below D: detected", cases - cases // 5, 0, f"in {ctl_near} cases")
     T.add("control (d) 3.3.0 rounding term with the 2-norm: detected", cases - cases // 5, 0, f"in {ctl_norm} cases")
+    T.add("control (e) 3.3.0 bound below D with S_r = S: detected", cases - cases // 5, 0,
+          f"in {ctl_old} cases, largest S {old_max_S:.3g}")
     above = 0
     for _ in range(k // 10):                        # control (c): float() of a Fraction lower end rounds upward
         x = F(int(rng.integers(-10 ** 15, 10 ** 15)), int(rng.integers(3, 10 ** 15)))
         above += F(float(x)) > x
     T.add("control (c) float() above a Fraction lower end: detected", k // 10, 0, f"in {above} cases")
-    return [ctl_g0, ctl_near, above, ctl_norm]
+    return [ctl_g0, ctl_near, above, ctl_norm, ctl_old]
 
 
 def main(argv=None):
