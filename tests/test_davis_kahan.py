@@ -152,11 +152,15 @@ def test_approximate_symmetry_bound_contains_an_eigenvalue_of_S_and_fails_safely
 
 
 def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch):
-    """certify() hands labels_hook J = [a - eps, b + eps] of Theorem 4, the interval sep is measured from, and records
-    it with eps; not the hull of the members' S2 intervals. The cluster bound eps is made smaller than the S2 radii
-    here, so that the hull is wider (the bounds of this run are not valid; only the interval passed is checked)."""
+    """certify() hands labels_hook J = [a - eps, b + eps] of Theorem 4 with exact ends, the interval sep is measured
+    from, and records eps and J rounded outward; not the hull of the members' S2 intervals, nor ends rounded outward
+    (then gamma_0 = sep + w/2 would exceed what the other enclosures support). The cluster bound eps is made smaller
+    than the S2 radii here, so that the hull is wider (the bounds of this run are not valid; only the interval passed
+    and gamma_0 are checked)."""
     import sys
-    from certify_ed.fp import add_up, sub_down
+    from fractions import Fraction as F
+
+    from certify_ed.fp import lower_float, upper_float
     cm = sys.modules["certify_ed.certify"]
     spec, H, w, V = ring8
     Sz = sum(site_operator(spec, "z", (i,)) for i in range(8)).tocsr()
@@ -179,8 +183,10 @@ def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch)
     assert len(seen) == len(clusters) == 2
     for cl, J in zip(clusters, seen):
         a, b, e = min(cl["claimed"]), max(cl["claimed"]), cl["eigenvalue_bound"]
-        assert J == (float(sub_down(a, e)), float(add_up(b, e))) and list(J) == cl["eigenvalue_enclosure"]
-        assert cl["quantum_numbers"]["Sz"]["level_enclosure"] == list(J)
+        assert J == (F(a) - F(e), F(b) + F(e)) and all(isinstance(x, F) for x in J)
+        q = cl["quantum_numbers"]["Sz"]
+        assert cl["eigenvalue_enclosure"] == q["level_enclosure"] == [lower_float(J[0])[0], upper_float(J[1])[0]]
+        assert F(q["gamma_0"]) <= F(cl["separation_lower_bound"]) + (J[1] - J[0]) / 2
 
 
 def test_the_underflow_switch_reaches_every_label_function(ring8, monkeypatch):

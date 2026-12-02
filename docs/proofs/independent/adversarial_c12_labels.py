@@ -9,7 +9,7 @@ of branch fix/c12-labels at d7f445c, before the original proof (sections 2 to 6)
 and its tests were read. Independent derivation: docs/proofs/independent/c12_labels.md.
 Changed after it was written, for the code that followed: at 97ded85 an infinite bound counts as no violation in
 the subnormal section and the wrapper of labels_hook passes underflow_check; later the records section expects
-INCONCLUSIVE for the two records with an infinite bound.
+INCONCLUSIVE for the two records with an infinite bound, and the call-site section reads J with exact ends.
 UNVERIFIED (D-12): this script is one leg of D-12 (an independent re-derivation); it is not a human check.
 
 Code under test (this repository): certify_ed.fp (lower_float, upper_float), certify_ed.davis_kahan
@@ -1260,11 +1260,15 @@ def run_call_site(rng, scale):
                             lip = max(3.5, math.sqrt((1 + eta_c) / (1 - eta_c)) + (1 + eta_c) / (1 - eta_c))
                             eps = fp.up(eps + lip * shift)
                         a_, b_ = min(mu_[i] for i in idx), max(mu_[i] for i in idx)
-                        inner = (float(J[0]) == float(fp.sub_down(a_, eps))
-                                 and float(J[1]) == float(fp.add_up(b_, eps)))
+                        if isinstance(J[0], F):                     # exact ends (Fractions), since round 14
+                            inner = J[0] == F(a_) - F(eps) and J[1] == F(b_) + F(eps)
+                        else:
+                            inner = (float(J[0]) == float(fp.sub_down(a_, eps))
+                                     and float(J[1]) == float(fp.add_up(b_, eps)))
                         C["CS J equals [a - eps, b + eps]" if inner else "CS J extends beyond [a - eps, b + eps]"] += 1
                         with mp.workdps(40):
-                            JL, JU = mp.mpf(float(J[0])), mp.mpf(float(J[1]))
+                            JL, JU = ((mp.mpf(x.numerator) / x.denominator) if isinstance(x, F) else mp.mpf(float(x))
+                                      for x in J)
                             mid = (JL + JU) / 2
                             if not all(JL <= v <= JU for v in lam_c):
                                 C["CS viol: J does not contain the cluster eigenvalues"] += 1

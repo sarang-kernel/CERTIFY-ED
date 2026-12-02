@@ -33,6 +33,7 @@ certificate's `scope` block lists the decision (scope.py, docs/presets.md, docs/
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 import sys
 import time
 from dataclasses import dataclass, field, replace
@@ -52,7 +53,8 @@ from .eigenspace import (certify_eigenspace, certify_quantum_numbers,
 from .enclosure import (OperatorAdapter, StreamedColumns, enclose, kato_temple, _cluster_bound, cluster_groups,
                         is_streamed, nonfinite_columns, read_columns)
 from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, GuardRangeError, add_up, float_env_record,
-                 guard_range_findings, inf_norm_upper, probe_float_environment, sub_down, underflow_scan, up)
+                 guard_range_findings, inf_norm_upper, lower_float, probe_float_environment, sub_down,
+                 underflow_scan, up, upper_float)
 from .inertia import inertia as inertia_count
 from .invariants import compare_invariants, matrix_invariants, spec_invariants
 from .precision import binary64, check_values, claimed_reals, dropped_imaginary_parts, summed, widening_record
@@ -1633,9 +1635,12 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     rho = up(rho + 2.5 * eps_s3)
                     eps = up(eps + lip * eps_s3)
                 rad_m = add_up(rad, eps_s3)
-                # Theorem 4: the cluster's eigenvalues lie in J_c = [a - eps, b + eps] (recorded; C-12 labels use it)
-                J_c = (float(sub_down(a_, eps)), float(add_up(b_, eps)))
-                rec.update(eigenvalue_bound=float(eps), eigenvalue_enclosure=list(J_c))
+                # Theorem 4: the cluster's eigenvalues lie in J_c = [a - eps, b + eps], with exact ends (Fractions), the
+                # interval sep is measured from below; recorded rounded outward (fp.lower_float, upper_float)
+                J_c = ((Fraction(a_) - Fraction(eps), Fraction(b_) + Fraction(eps)) if math.isfinite(eps)
+                       else (float(sub_down(a_, eps)), float(add_up(b_, eps))))           # inf: no finite end
+                rec.update(eigenvalue_bound=float(eps),
+                           eigenvalue_enclosure=[lower_float(J_c[0])[0], upper_float(J_c[1])[0]])
                 JL = min(sub_down(a_, eps), min(sub_down(enc.mu[i], rad_m[i]) for i in C))
                 JU = max(add_up(b_, eps), max(add_up(enc.mu[i], rad_m[i]) for i in C))
                 # the other claimed pairs' outward-rounded endpoints, as arrays (C-17: the per-pair Python loops of
@@ -1700,8 +1705,9 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 if opts.approximate_symmetries:
                     # C-12: labels of approximately conserved operators, hypothesis ||[H, S]|| <= c recorded (davis_kahan.py)
                     from .davis_kahan import labels_hook
-                    # J = [a - eps, b + eps]: it contains the cluster eigenvalues (Theorem 4) and sep is measured from
-                    # it, as Proposition 2 of E-07 needs (the hull (JL, JU) may be wider; docs/proofs/c12_labels.md)
+                    # J = [a - eps, b + eps] with exact ends: it contains the cluster eigenvalues (Theorem 4) and sep is
+                    # measured from it, as Proposition 2 of E-07 needs (the hull (JL, JU) may be wider, and ends rounded
+                    # outward would make gamma_0 = sep + w/2 too large; docs/proofs/c12_labels.md)
                     ref = Href if Href is not None else (op if is_matrix(op) else None)
                     labels_hook(ec, X, opts.approximate_symmetries, ref, J_c, underflow_check=opts.underflow_check)
                 r = ec.to_dict()
