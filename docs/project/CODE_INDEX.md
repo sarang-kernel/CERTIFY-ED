@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `5b29ac4` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 418 files ending in `.py`, `.c` or `.sh`, with 95743 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `f02a26f` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 418 files ending in `.py`, `.c` or `.sh`, with 95775 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -25,9 +25,9 @@ Of these program files, 96 count in the source fingerprint, 38 are excluded by t
 
 | Group | Files | Lines |
 |---|---|---|
-| The package `certify_ed/` | 83 | 26510 |
+| The package `certify_ed/` | 83 | 26513 |
 | Experiments `experiments/` | 51 | 9051 |
-| Tests `tests/` | 110 | 24997 |
+| Tests `tests/` | 110 | 25026 |
 | Verifier, corpus and conformance | 10 | 3010 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 70 | 17550 |
@@ -69,7 +69,7 @@ The library itself: the statements, the arithmetic they rest on, the importers, 
 | `certify_ed/corroborate.py` | 166 | Optional recomputation by algorithmically distinct eigensolvers (statement S5). | defines `jacobi_eigvalsh`, `run_oracle`, `corroborate`; imports `_linalg`, `precision`; imported by 5 files; names S2, S4, S5 | source |
 | `certify_ed/cost.py` | 618 | Advisory cost model: wall seconds of S1+S2+S3 against the dimension of the claim. | defines `estimate_seconds`, `auto_budget`, `resolve_budget_seconds`, `sparse_fill_estimate`, `dense_inertia_mb`, `residual_threads`, `sparse_residual_mb`, `sparse_inertia_mb` (+12); reads files; imports `enclosure`, `ldl_residual`, `precision`, `presets`; imported by 15 files; names S1, S2, S3 | source |
 | `certify_ed/crossings.py` | 185 | Certified crossings (roadmap C-11): is lambda_level of certificate A below or above that of certificate B? | defines `certificate_hash`, `level_interval`, `certified_crossing`, `format_crossing`, `crossing_main`; writes files; imports `certificate_v2`, `fp`, `gaps`; imported by 10 files; names S2, S3 | source |
-| `certify_ed/davis_kahan.py` | 349 | Davis-Kahan sin(Theta) statements (roadmap C-12, C-13, E-07): a residual-based alternative to the Theorem 6 eigenspace bound, approximate-symmetry labels, and overlaps (fidelities) between certified eigenspaces. | defines `sin_theta_davis_kahan`, `commutator_bound`, `symmetry_label_bound`, `approximate_symmetry_label`, `certified_fidelity`, `fidelity_from_certificates`, `labels_hook`; imports `crossings`, `eigenspace`, `fp`, `precision`; imported by 14 files; names S2, S4 | source |
+| `certify_ed/davis_kahan.py` | 352 | Davis-Kahan sin(Theta) statements (roadmap C-12, C-13, E-07): a residual-based alternative to the Theorem 6 eigenspace bound, approximate-symmetry labels, and overlaps (fidelities) between certified eigenspaces. | defines `sin_theta_davis_kahan`, `commutator_bound`, `symmetry_label_bound`, `approximate_symmetry_label`, `certified_fidelity`, `fidelity_from_certificates`, `labels_hook`; imports `crossings`, `eigenspace`, `fp`, `precision`; imported by 14 files; names S2, S4 | source |
 | `certify_ed/degeneracy.py` | 107 | S8: the number of eigenvalues in each certified cluster, by bracketing inertia counts (Proposition 14). | defines `degeneracy_counts`; imports `fp`, `inertia`; imported by 5 files; names S8 | source |
 | `certify_ed/diagnostics.py` | 337 | Explanatory diagnostics: a concrete `next_action` for every statement that is not CERTIFIED or FAILED. | defines `next_action`, `annotate_next_actions`, `entanglement_next_action`, `record_next_action`, `annotate_record`; imports `scope`; imported by 10 files | excluded |
 | `certify_ed/eigenspace.py` | 284 | Basis-independent certification of (quasi-)degenerate eigenspaces. | defines `commutes_diagonal`, `commutes_signed_permutation`, `EigenspaceCertificate`, `certify_eigenspace`, `certify_observable`, `quantum_number_bound`, `certify_quantum_numbers`, `rotation_spread`; imports `fp`, `precision`; imported by 26 files | source |
@@ -200,7 +200,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_apps_applications_next.py` | 158 | N-11 (nine-coupling crown of Kranitz & Penc) and N-12 (cost plan of an AKLT eta certificate) on small instances. | 8 test functions; imports `apps.aklt.estimate`, `apps.aklt.lattices`, `apps.pyrochlore.model`, `apps.pyrochlore.nine_coupling`, `basis`, `construct` (+1) | tests |
 | `tests/test_backlog_proofs.py` | 410 | Tests of track/backlog-proofs: the implemented bounds pinned to the derived formulas of docs/proofs/ (Theorem 2 with Kahan's constant rho, Theorem 2', Corollary 5, Theorem 8, Appendix A, the Theorem 1 accounting), the INT-05 underflow terms (radii never shrink; tiny inputs), and the mutation survivors of RESULT_integration_3.2.md (sectors.py:240, certify.py Kato-Temple neighbour, checker.py mantissa scale). | 20 test functions; imports `basis`, `certify`, `certify_ed`, `checker`, `compose`, `construct` (+3) | tests |
 | `tests/test_bounds.py` | 130 | Validate the verifier: certified statements must hold against independent references. | 8 test functions; imports `construct`, `corroborate`, `enclosure`, `fp`, `inertia`, `rigorous` (+1) | tests |
-| `tests/test_c12_labels_fp.py` | 363 | The C-12 label bound evaluated upward and the checks of approximate_symmetry_label (3.3.1.dev0; docs/proofs/c12_labels.md, UNVERIFIED until Sarang's check, D-12). | 12 test functions; imports `davis_kahan`, `eigenspace`, `fp` | tests |
+| `tests/test_c12_labels_fp.py` | 366 | The C-12 label bound evaluated upward and the checks of approximate_symmetry_label (3.3.1.dev0; docs/proofs/c12_labels.md, UNVERIFIED until Sarang's check, D-12). | 12 test functions; imports `davis_kahan`, `eigenspace`, `fp` | tests |
 | `tests/test_certify.py` | 414 | End-to-end statements on realistic claims, including injected failures. | 24 test functions; reads files; writes files; imports `basis`, `certificate_v2`, `certify_ed`, `compose`, `construct`, `inertia` | tests |
 | `tests/test_cluster_square.py` | 161 | Squares of norm bounds under an upward rounding are products, not library powers (3.3.1.dev0). | 6 test functions; imports `certify_ed`, `compose`, `construct`, `eigenspace`, `enclosure`, `fp` (+2); names S4 | tests |
 | `tests/test_compare_runs.py` | 40 | The classes that absorb run-stack differences must not absorb a changed statement. | 3 test functions | tests |
@@ -212,7 +212,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_correlations.py` | 148 | S4 extensions (Proposition 15, UNVERIFIED): batches of observables, two-point functions and structure factors, checked on small exactly solvable models. | 8 test functions; imports `certify_ed`, `correlations`, `eigenspace`; names S4 | tests |
 | `tests/test_cost.py` | 118 | A-05: the advisory cost model, budget_seconds='auto' and Options.progress. | 6 test functions; writes files; imports `certify_ed`, `cli`, `cost` | tests |
 | `tests/test_d04_experiment.py` | 51 | The comparison of experiments/d04_speedup.py: the fields that record time are matched by exact path, everything else of the certificate body and arrays is compared, and a changed bit makes two certificates differ. | 2 test functions; imports `certify_ed`, `parallel` | tests |
-| `tests/test_davis_kahan.py` | 264 | C-12, C-13, E-07 (3.2): Davis-Kahan sin(Theta) alternative for S4, approximate-symmetry labels, fidelities (certify_ed.davis_kahan; docs/proofs/E-07_davis_kahan.md). | 9 test functions; imports `certify_ed`, `correlations`, `davis_kahan`, `eigenspace`, `fp`; names S4 | tests |
+| `tests/test_davis_kahan.py` | 291 | C-12, C-13, E-07 (3.2): Davis-Kahan sin(Theta) alternative for S4, approximate-symmetry labels, fidelities (certify_ed.davis_kahan; docs/proofs/E-07_davis_kahan.md). | 10 test functions; imports `certify_ed`, `correlations`, `davis_kahan`, `eigenspace`, `fp`; names S4 | tests |
 | `tests/test_degeneracy.py` | 112 | S8 degeneracy counts by bracketing inertia (Proposition 14, UNVERIFIED): the implementation against the statement. | 7 test functions; imports `certify_ed`, `degeneracy`, `enclosure`; names S8 | tests |
 | `tests/test_diagnostics.py` | 336 | A-09: every INCONCLUSIVE / NOT_CHECKED statement carries a non-empty, specific `next_action`. | 7 test functions; writes files; imports `certify_ed`, `diagnostics`, `importers`, `presets`, `scope`; names S6 | tests |
 | `tests/test_directed_rounding.py` | 54 | Interval endpoints are rounded outward: a reported endpoint is on the safe side of the exact one. | 4 test functions; imports `enclosure`, `fp`, `spectrum` | tests |
@@ -276,7 +276,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_precision_registry.py` | 1055 | Registry of every public function of the modules that take stored matrices or vectors (the methods record's entry-point table, kept here as code). | 6 test functions; reads `H.h5`; writes `ev.npy`, `X.npy`, `H_rcd.npz`; imports `certificate_v2`, `certify`, `certify_ed`, `compat.symveig`, `compose`, `correlations` (+21) | tests |
 | `tests/test_presets_scope.py` | 247 | Presets, statement selection, budgets and the scope block (docs/presets.md, docs/SCOPE_MATRIX.md). | 13 test functions; reads files; writes files; imports `certificate_v2`, `certify_ed`, `cli`, `presets`, `scope` | tests |
 | `tests/test_process_words.py` | 48 | No tracked text file names a product or tool of the writing process: the digests of tools/lint_docs.py are applied to every tracked text file, apart from the third-party survey data. | 2 test functions; reads files | tests |
-| `tests/test_proofs_props.py` | 268 | Pinning tests for the derivations in docs/proofs (D-59): Lemma 17, Propositions 14, 15, 16, and the status lines / VERDICTS.md of all 17 derivation documents (independent re-derivation, D-12). | 16 test functions; reads `VERDICTS.md`, `s4_quantum-numbers.md`, `c12_labels.md`, `fp_modulus-up.md`; imports `correlations`, `degeneracy`, `enclosure`, `ivl`, `thermo`; names S8 | tests |
+| `tests/test_proofs_props.py` | 267 | Pinning tests for the derivations in docs/proofs (D-59): Lemma 17, Propositions 14, 15, 16, and the status lines / VERDICTS.md of all 17 derivation documents (independent re-derivation, D-12). | 16 test functions; reads `VERDICTS.md`, `s4_quantum-numbers.md`, `c12_labels.md`, `fp_modulus-up.md`; imports `correlations`, `degeneracy`, `enclosure`, `ivl`, `thermo`; names S8 | tests |
 | `tests/test_properties_fp.py` | 315 | Property-based tests of fp.py and enclosure.py against exact rational arithmetic (roadmap H-02, 3.2.2). | 9 test functions; imports `enclosure`, `fp` | tests |
 | `tests/test_recorder.py` | 251 | A-07: the producer record hook `with certify_ed.record(spec, path) as rec:` and the decorator `recorded`. | 15 test functions; reads `meta.json`, `spec.json`; imports `certify_ed`, `conformance`, `io.formats`, `schema` | tests |
 | `tests/test_report.py` | 188 | A-02: the methods paragraph. | 6 test functions; reads files; imports `certificate_v2`, `certify_ed`, `cli`, `report` | tests |
