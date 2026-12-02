@@ -1,0 +1,177 @@
+# The C-12 label bound, evaluated upward, and the checks of the approximate-symmetry labels
+
+Derivation document in the D-59 format (the six sections of `docs/proofs/`; `docs/theory.md`, section 10). Implements
+`certify_ed/fp.py` (`lower_float`) and `certify_ed/davis_kahan.py` (`symmetry_label_bound`, used by
+`approximate_symmetry_label`).
+**UNVERIFIED (D-12):** new mathematics of 2026-12-02; it is not checked by Sarang, and nothing below says it is.
+
+**Context.** C-12 labels the eigenvalues of an operator S that commutes with H only approximately. Proposition 2 of
+E-07 (`docs/proofs/E-07_davis_kahan.md`) gives, for a Hermitian S with ‖[A, S]‖₂ ≤ c, an interval J = [J_L, J_U] of
+width w that contains the g cluster eigenvalues, γ₀ ≥ sep + w/2 the distance from the midpoint of J to every other
+eigenvalue, s ≥ ‖Q̂Q̂^H − P‖₂ and η ≥ ‖X^H X − I‖₂, that every eigenvalue of X^H S X lies within
+
+    (2s + 2s² + η)‖S‖₂ + (c + ‖S‖₂ w/2)/γ₀
+
+of an eigenvalue of S; Lemma 5 (b) there adds the rounding of the computed M = X^H S X and an allowance for the
+eigensolver, γ̇_{w_S+n}‖X‖_F²‖S‖_∞ with ‖X‖_F² ≤ g(1 + η), and 10g²u‖M‖ (an assumption on LAPACK, as for S4). This
+document does not re-derive Proposition 2 or Lemma 5; it is about the evaluation of the sum in binary64 and about
+the arguments.
+
+Until 3.3.1.dev0 `approximate_symmetry_label` formed the three terms with library operations under one guard `up`
+each (factor 1 + 8u), converted a given norm and the commutator bound with float(), used a given bound on ‖S‖₂ in the
+rounding term, whose derivation needs ‖S‖_∞, did not test that S is Hermitian, and formed γ₀ = sep + w/2 from the
+upper bound of w, which can exceed the exact sep + w/2 by a fraction of an ulp. Review round 13 (finding A F25-4,
+2 December 2026) recorded these differences from the S4 path as an open item. Since 3.3.1.dev0 the bound is evaluated
+with one directed step per operation, the arguments are converted outward, and the label function checks S and its
+arguments as `certify_quantum_numbers` does.
+
+References: `docs/proofs/s4_quantum-numbers.md` (the model M-RN and Lemmas N, G and C, used here as stated there),
+`docs/proofs/E-07_davis_kahan.md` (Proposition 2, Lemma 5), IEEE Std 754-2019 (sections 4.3 and 5.4), and N. J.
+Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, 2002 (Lemma 3.1 for γ_n).
+
+## 1 Statement
+
+The floating-point model is M-RN of `s4_quantum-numbers.md`, section 1, and Lemmas N (one step: `add_up`, `sub_up`,
+`mul_up`, `div_up` return upper bounds and `add_down`, `sub_down`, `mul_down` lower bounds on the exact results of
+finite binary64 operands, subnormal and overflowing results included), G (`gamma_dot_up(m, c)` ≥ the exact γ_m, or
+2γ_{m+4} for complex arithmetic) and C (`upper_float(x)` is the least binary64 number ≥ x) are used as stated there.
+F denotes the binary64 numbers with ±∞, succ and pred the neighbours towards +∞ and −∞, Ω the largest finite binary64
+number, and u = 2⁻⁵³.
+
+**Lemma L (the downward conversion).** For a real number x given as a Python int, float, Fraction or Decimal, a NumPy
+integer or floating scalar, or a 0-d array, `fp.lower_float(x)` returns (f, True) with f the greatest element of F
+that is ≤ x (so f = x when x is a binary64 number, f = −∞ for x < −Ω and f = Ω for a finite x > Ω); for nan, a bool,
+a NumPy duration or date, a string, a complex value or any other object it returns (−∞, False).
+
+**Lemma D (the bound).** Let s, η, S, S_r, c and sep be real numbers, J_L ≤ J_U real numbers, g, n and w_S ≥ 1
+integers with g < 2²⁴ and (w_S + n + 8)u < 1/2, and k a flag for complex arithmetic. Write w = J_U − J_L, γ₀ =
+sep + w/2 and γ for the exact constant of Lemma G for w_S + n + 4 (γ_{w_S+n+4} for real arithmetic, 2γ_{w_S+n+8} for
+complex arithmetic). Let t = `symmetry_label_bound(s, η, S, c, J_L, J_U, sep, g, n, w_S, k, S_round=S_r)` (S_r = S
+when it is not given). Then t['valid'] is False and t['bound'] = +∞ when a conversion of Lemma C or L fails, when s,
+η, S, S_r or c is negative (tested on the exact value), when η is outside [0, 1), or when the downward conversion of
+J_L exceeds the upward conversion of J_U. Otherwise t['valid'] is True, t['width'] ≥ w, t['gamma_0'] ≤ γ₀, and
+t['bound'] is +∞ (when t['gamma_0'] ≤ 0 or the computed sum is not finite) or
+
+    t['bound'] ≥ D := (2s + 2s² + η)S + γ S_r(1 + η)g(1 + 4u) + 10g²u S_r(1 + η) + (c + S w/2)/γ₀.
+
+**Corollary C12.** If moreover S (the matrix) is Hermitian, ‖[A, S]‖₂ ≤ c, S ≥ ‖S‖₂ and S_r ≥ ‖S‖_∞, J contains the g
+cluster eigenvalues, the distance from the midpoint of J to every other eigenvalue of A is at least γ₀ (sep is the
+separation of J from the rest of the spectrum), s ≥ ‖Q̂Q̂^H − P‖₂ and η ≥ ‖X^H X − I‖₂, and the eigensolver allowance
+of Lemma 5 (b) of E-07 holds, then every sorted eigenvalue of the computed Hermitian part of fl(X^H S X) has an
+eigenvalue of S within t['bound']. `approximate_symmetry_label` checks that S equals S^H exactly (otherwise
+NOT-CERTIFIED, with a reason that names `construct.hermitian_part`), sets k from the vectors and S, passes
+S_r = `inf_norm_upper(S)` ≥ ‖S‖_∞ and S = S_r or a norm given by the caller, which it records and refuses
+(NOT-CERTIFIED) when it fails Lemma C, is negative, or lies below the largest component of an entry of S (a lower
+bound on ‖S‖₂), refuses (NOT-CERTIFIED) a commutator bound c that fails Lemma C or is negative, and records an
+invalid argument or t['gamma_0'] ≤ 0 as INCONCLUSIVE with its reason. That a given norm bounds ‖S‖₂, that c bounds
+the commutator (it comes from `commutator_bound`, Lemma 5 (a) of E-07, which is not changed here) and that J and sep
+come from the cluster certificate remain hypotheses; the record holds `S_norm_bound`, `S_norm_given`,
+`S_inf_norm_bound`, `S_hermitian`, the commutator bound used, the converted level enclosure and t['gamma_0'].
+
+## 2 Proof
+
+**Lemma L.** F is symmetric under negation, so for every real y the least element of F that is ≥ −y is the negative
+of the greatest element of F that is ≤ y. The code forms y = −x exactly: a 0-d array is replaced by its element, a
+NumPy integer by the Python integer of the same value (so that the least np.int64 does not overflow), a Decimal is
+negated by `copy_negate`, which changes the sign without the context (no rounding and no trap), and the negation of a
+Python int, a Fraction or a NumPy float is exact. By Lemma C, `upper_float(y)` returns the least element f′ of F with
+f′ ≥ y, and −f′ is the greatest element of F that is ≤ x. The refused types are tested before the negation as in
+Lemma C (a bool is refused before −True could become the integer −1), and nan stays nan under negation and is refused
+by Lemma C. ∎
+
+**Lemma D.** By Lemma C (with the sign test) and Lemma L each converted argument lies on its side of the given one:
+ŝ ≥ s, η̂ ≥ η, Ŝ ≥ S, Ŝ_r ≥ S_r, ĉ ≥ c, all ≥ 0, and ŝep ≤ sep, Ĵ_L⁻ ≤ J_L ≤ Ĵ_L⁺, Ĵ_U⁻ ≤ J_U ≤ Ĵ_U⁺ (− for the
+downward, + for the upward conversion). The refusals of the statement are the tests of the code, in which η is
+compared with 0 and 1 after the upward conversion (η̂ < 1 implies η < 1, and η ≥ 0 holds by the sign test).
+
+Width: ŵ = succ(fl(Ĵ_U⁺ − Ĵ_L⁻)) ≥ Ĵ_U⁺ − Ĵ_L⁻ ≥ J_U − J_L = w (Lemma N), and ŵ ≥ 0. Gap: w_lo = max(pred(fl(Ĵ_U⁻ −
+Ĵ_L⁺)), 0) ≤ max(Ĵ_U⁻ − Ĵ_L⁺, 0) ≤ max(w, 0) = w by Lemma N and J_L ≤ J_U; then pred(fl(w_lo · 0.5)) ≤ w_lo/2 ≤ w/2 and
+γ̂₀ = pred(fl(ŝep + pred(fl(w_lo · 0.5)))) ≤ ŝep + w/2 ≤ γ₀ (Lemma N twice). If γ̂₀ ≤ 0 the code returns +∞.
+
+Terms, for γ̂₀ > 0: every operand below is ≥ 0, so each exact operation is non-decreasing in each operand, and one
+step up (Lemma N) bounds its result; by induction each computed quantity is at least the exact expression at the
+given arguments. 2ŝ is exact (a power of two; an overflow gives +∞, which propagates). Geometric term:
+succ(fl(succ(fl(succ(fl(2ŝ + succ(fl(2ŝ · ŝ)))) + η̂)) · Ŝ)) ≥ (2s + 2s² + η)S. Rounding term: γ̂ = `gamma_dot_up` ≥ γ
+(Lemma G), 1 + η̂ is bounded above by one step, g and 1 + 4u = 1 + 2⁻⁵¹ are exact binary64 numbers, and 10g²u is exact
+(10g² < 2⁵³ for g < 2²⁴, scaled by a power of two); the two products and their sum are taken upward, so the computed
+term is ≥ γS_r(1 + η)g(1 + 4u) + 10g²uS_r(1 + η). Symmetry term: the numerator succ(fl(ĉ + succ(fl(Ŝ ·
+succ(fl(ŵ · 0.5)))))) ≥ c + S w/2 ≥ 0, and since 0 < γ̂₀ ≤ γ₀, the quotient by γ̂₀ is ≥ (c + S w/2)/γ₀, and the step up
+bounds the computed quotient. The two sums are taken upward. If a term overflows to +∞ or an operation gives nan (∞ ·
+0), the computed sum is not finite and the code returns +∞. ∎
+
+**Corollary C12.** Under its hypotheses Proposition 2 of E-07 and Lemma 5 (b) give, for each sorted eigenvalue m̂_i
+of the computed matrix, an eigenvalue of S within (2s + 2s² + η)‖S‖₂ + (c + ‖S‖₂ w/2)/γ_true + γS_r(1 + η)g(1 + 4u) +
+10g²uS_r(1 + η) with γ_true ≥ γ₀ the distance of the midpoint of J to the rest of the spectrum. This expression is
+non-decreasing in ‖S‖₂ and decreasing in γ_true, so it is at most D at S ≥ ‖S‖₂ and γ₀ ≤ γ_true, and D ≤ t['bound']
+by Lemma D. The checks listed in the statement are the tests of the code (section 3). ∎
+
+**What is not claimed.** The comparison of the bound with half the spacing of the declared values and with
+|snapped − est| uses binary64 differences and np.round, as for S4 (`docs/project/failures/05_open_items.md`); it is
+exact for the lattices 1/2 and 1 and the values the library passes, not for a general lattice. The commutator bound c
+of `commutator_bound` keeps its accounting (an infinity norm bounded upward and one guard over at most four rounded
+operations on non-negative quantities); in the subnormal range a product |H||S| can lose its relative accuracy, and
+this document does not change or re-derive it.
+
+## 3 Where the code implements it
+
+| Statement | Code |
+|---|---|
+| Lemma L | `fp.lower_float` |
+| Lemma D | `davis_kahan.symmetry_label_bound` (the conversions, `w_hi`, `w_lo`, `gamma_0`, then `geom`, `rnd`, `sym` and the two sums with `add_up`) |
+| Corollary C12 | `davis_kahan.approximate_symmetry_label`: `_is_hermitian(S)` and `_entry_bound_below(S)` of `eigenspace.py`, the refusals, `S_round=inf_norm_upper(S)`, the complex flag from X and S, the record fields; called by `labels_hook` with the commutator bound of `commutator_bound` and the level enclosure of the S4 cluster |
+
+`tests/test_c12_labels_fp.py` checks Lemma D in exact rational arithmetic on 400 seeded argument sets in four regimes
+and pins the evaluation bit for bit against a replica written with `numpy.nextafter`
+(`test_the_bound_is_at_least_the_exact_expression_and_pinned_step_by_step`), checks the conversions with Fractions
+and Decimals that float() rounds the wrong way and the refusals of every argument
+(`test_the_arguments_are_converted_outward`), Lemma L on the types of Lemma C, the least np.int64 and a Decimal under
+a trapping context (`test_lower_float_is_the_greatest_binary64_number_below`), and the record of
+`approximate_symmetry_label`: a dense and a sparse non-Hermitian S, a given norm below an imaginary entry, the rounding
+term with the infinity norm, the refused commutator bounds, the invalid arguments and a zero gap, the complex
+constant for real vectors, and a level enclosure that is not binary64. `tests/test_davis_kahan.py` checks the labels
+end to end on the chain of eight sites (exact and perturbed symmetry).
+
+## 4 Computational verification
+
+`docs/proofs/verify_c12_labels.py` checks Lemmas L and D in exact rational arithmetic (`fractions.Fraction`, no
+rounding in the checks) and runs five negative controls, each of which must be detected at least once. Run
+`python docs/proofs/verify_c12_labels.py --cases 200000 --seed 7` (Windows workstation, Python 3.11, NumPy 2.4.4;
+output with its header in `docs/proofs/runs/c12_labels.txt`):
+
+* Lemma L: 37 690 values (Python integers to 2⁶², and multiples of them by powers of two up to 2⁴⁰ minus a remainder,
+  NumPy int64 over its whole range with its least value, uint64, Fractions, Decimals with exponents −340 to 320,
+  binary64 values of every exponent and both signs, binary32 values, 0-d arrays, and 14 values near the ends of the
+  range with their negatives): f ≤ x, f the greatest element of F that is ≤ x, and f = x for binary64 values, in every
+  case; 11 refused objects give (−∞, False).
+* Lemma D: 50 000 argument sets in five regimes of 10 000 (ordinary; tiny, with subnormal products; huge, near the top
+  of the range; mixed, with s = 0, η = pred(1), c = 0 and J of width 0 or one ulp; Fractions and Decimals for s, η, S,
+  S_r, c, J and sep), g ≤ 64, n < 10⁶, w_S ≤ n, real and complex, S_r = S or a separate bound between S and 4S: the
+  library ≥ D or +∞ in every case (+∞ in 10 527: 10 450 where a term overflows, in the huge and mixed regimes, and 77
+  where γ̂₀ ≤ 0 because sep lies within a few subnormal steps of 0), γ̂₀ ≤ sep + w/2 and ŵ ≥ w in every case; a replica
+  of the evaluation equals the library bit for bit in the 40 000 binary64 cases.
+* Negative controls, all detected: (a) the 3.3.0 γ₀, formed from the upper bound of w, exceeds the exact sep + w/2 in
+  701 of 40 000 cases; (b) the evaluation rounded to nearest without the steps is below D in 14 904; (c) float() of a
+  Fraction exceeds it in 2 482 of 5 000; (d) the 3.3.0 rounding term with a given bound S < S_r on ‖S‖₂ is below D
+  (with S_r) in 8 523; (e) the 3.3.0 evaluation with its own norm (S_r = S) is below D in 135 cases, all with S ≤
+  5.0·10⁻²⁹⁴, where products underflow and the relative guards of 3.3.0 do not cover their absolute errors.
+
+## 5 Analytic cross-check
+
+* For an exact symmetry with a single level (c from rounding only, w = 0) D reduces to (2s + 2s² + η)S + rnd + c/sep,
+  the form of Proposition 2 with the geometric term of first order that E-07 compares with Proposition 7.
+* The bound moves, against the 3.3.0 evaluation at the same arguments and the library's own norm (S_r = S), by −7 to
+  +5 ulps on 20 000 ordinary argument sets (median −3 ulps, upward in 1.2 per cent of them): the three guards `up` of
+  3.3.0 are gone and every operation takes one step. A given norm smaller than `inf_norm_upper(S)` now enlarges the
+  rounding term to its infinity-norm value. A label status can change only where half the spacing or a distance to a
+  label lies within that change of the bound; none changed on the records of the test suite.
+* The 3.3.0 γ₀ exceeds the exact sep + w/2 in the cases of control (a) of section 4, by less than one ulp of γ₀. The
+  3.3.0 bound with its own norm falls below the exact D only for S ≤ 5.0·10⁻²⁹⁴ (control (e); in a separate sample
+  of 100 000 argument sets, 319 of 73 718 finite cases, all in the mixed regime, the largest S 1.4·10⁻²⁹²), where the
+  products underflow; no 3.3.0 bound for an operator of ordinary size is known to be wrong.
+
+## 6 Status
+
+Derived on 2026-12-02; machine-checked (sampled, exact rational checks: 37 701 + 50 000 cases, 0 violations; five
+negative controls detected, section 4); independent re-derivation: pending; Sarang's check (D-12): pending.
+UNVERIFIED (D-12) until that check.
+Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance are outside this document and keep their status.
