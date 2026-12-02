@@ -189,12 +189,13 @@ contain no library power of a computed value.
 ## 4 Computational verification
 
 `docs/proofs/verify_s4_quantum-numbers.py` checks every statement except the corollary in exact rational arithmetic
-(Lemma C since review round 13b, and Lemma E with a separate S_r in half of its cases) (`fractions.Fraction`,
-no rounding in the checks) and runs four negative controls, each of which must be detected at least once. Run
+(Lemma C since review round 13b, and Lemma E with a separate S_r in half of its cases) (`fractions.Fraction`, no
+rounding in the checks) and runs four negative controls, each of which must be detected at least once. Run
 `python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7` (Windows workstation, Python 3.11, NumPy
-2.4.4; at 34eaf64, again with the same lines at 96502f1, at 9551ef7 with Lemma C and the second norm added, and at
-476d38d with 52 values near the ends of the range added to Lemma C; output with its header in
-`docs/proofs/runs/s4_quantum-numbers.txt`; the counts below are those of 476d38d):
+2.4.4; at 34eaf64, again with the same lines at 96502f1, at 9551ef7 with Lemma C and the second norm added, at 476d38d
+with 52 values near the ends of the range added to Lemma C, and at 487645f with 12 more (5E-324, 9E-324, 1E-323 and
+three zeros, with their negatives); output with its header in `docs/proofs/runs/s4_quantum-numbers.txt`; the counts
+below are those of 487645f):
 
 * Lemma N: 200 000 random pairs of finite binary64 operands (both signs, subnormal and huge values, so that products and
   quotients underflow and overflow) for each of `mul_up`, `mul_down`, `div_up`, `add_up`, `add_down` and `sub_down`: 0
@@ -212,9 +213,9 @@ no rounding in the checks) and runs four negative controls, each of which must b
 * Lemma V: 20 000 random arguments of the replica, with and without the final guard: 0 violations; the library on 100
   MPS trial states (eight sites, bond dimension 3, contraction errors raised to random values in [10⁻¹⁴, 10⁻¹]) ≥ the
   exact expression and equal to the replica bit for bit in every case.
-* Lemma C: 38 949 values (Python integers to 2⁶², and multiples of them by powers of two up to 2⁴⁰ plus a remainder,
+* Lemma C: 38 961 values (Python integers to 2⁶², and multiples of them by powers of two up to 2⁴⁰ plus a remainder,
   NumPy int64 and uint64 over their whole ranges, Fractions, Decimals with exponents −330 to 300, binary64 values of
-  every exponent, binary32 values, 0-d arrays, long doubles, and 26 values near the top and the bottom of the range with
+  every exponent, binary32 values, 0-d arrays, long doubles, and 32 values near the top and the bottom of the range with
   their negatives): f ≥ x, f the least binary64 number ≥ x (+∞ only for x > Ω), and f = x for binary64 values, in every
   case; 19 refused objects and negative values with the sign test give (+∞, False).
 * Negative controls, all detected: (a) the product rounded to nearest without the step is below the exact product in
@@ -259,7 +260,7 @@ words were put in after the run (the script prints the commit since 96502f1).
 ## 6 Status
 
 Derived on 2026-12-01; machine-checked (sampled, exact rational checks: 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100
-+ 38 968 cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-01
++ 38 980 cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-01
 (written before the original proof was read, not a human check; verdict GAP on Lemma V, AGREES-WITH-REMARKS on Lemmas
 N and E and the corollary, AGREES on Lemmas G and Q, docs/proofs/independent/s4_quantum-numbers.md,
 docs/proofs/VERDICTS.md); resolved 2026-12-01 by converting the contraction error upward before Lemma V

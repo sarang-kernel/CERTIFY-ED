@@ -223,11 +223,12 @@ nearest; this is exact for the lattices 1/2 and 1 and the S(S+1) values the libr
 differences are exact by Sterbenz where the test can pass), but not for a general lattice or general allowed values
 given by a caller, which are taken as exact binary64 numbers. The eigensolver allowance 10 g^2 u ||S|| stays an
 assumption on LAPACK. The labels of approximately conserved operators (C-12,
-`davis_kahan.approximate_symmetry_label`, reached through `labels_hook`) write the same records but keep what round 13
-changed for S4: a given norm is converted with float() and used in the rounding term, where E-07 needs a bound on
-||S||_inf, and S is not tested for Hermiticity. The library's own path passes no norm; a follow-up should give C-12
-the same treatment (`fp.upper_float`, the infinity norm in the rounding term, the exact Hermitian test, the record
-fields).
+`davis_kahan.approximate_symmetry_label`, reached through `labels_hook`) have had the same treatment since
+3.3.1.dev0 (`docs/proofs/c12_labels.md`: the bound evaluated upward, the arguments converted outward, the infinity norm
+in the rounding term, the exact Hermitian test, the record fields); their comparison with half the spacing and with
+|snapped - est| is the one described above and has the same limits. The commutator bound of `commutator_bound`
+(Lemma 5 (a) of E-07) keeps one guard over at most four rounded operations on non-negative quantities; in the
+subnormal range a product |H||S| loses its relative accuracy, which that guard does not cover.
 
 The moments keep the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`). The scan of
 the bounds on ‖H‖ᵏ in M1 (3.3.0) is a partial proxy: in round 10 of the review, inputs that pass every scan (a small

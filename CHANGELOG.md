@@ -80,6 +80,23 @@
   that a certificate of `construct.hermitian_part(S)` is about that matrix; tests pin the refusal of a norm below an
   imaginary entry, the conversion and sign test of `S_round` and of the contraction error, and the Decimal shortcut;
   the verify script checks that +inf is returned only above Omega.
+- The labels of approximately conserved operators (C-12, `davis_kahan.approximate_symmetry_label`) take what review
+  round 13 gave the S4 labels (open item A F25-4). The bound D is evaluated by the new
+  `davis_kahan.symmetry_label_bound` with one outward step per operation (`docs/proofs/c12_labels.md`, Lemma D;
+  UNVERIFIED, D-12), where 3.3.0 used one guard `up` per term over library operations; the arguments are converted
+  outward (`fp.upper_float`, and the new `fp.lower_float` for the lower end of J and the separation), and the width
+  of J is bounded above in the numerator and below in γ₀ = sep + w/2, which 3.3.0 formed from the upper bound of the
+  width (above the exact value by less than one ulp in 701 of 40 000 checked cases). The function now refuses an S that
+  is not exactly Hermitian (NOT-CERTIFIED, with a reason that names `construct.hermitian_part`), a given norm that is
+  not a non-negative real number or lies below the largest component of an entry of S, and a commutator bound that is
+  not a non-negative real number; it forms the rounding term with `inf_norm_upper(S)` whatever norm is given, records
+  `S_norm_given`, `S_inf_norm_bound`, `S_hermitian`, the converted level enclosure and γ₀, and reports an invalid
+  argument as INCONCLUSIVE with its reason. The bound moves by −7 to +5 ulps on ordinary arguments (median −3); the
+  3.3.0 evaluation fell below the exact D only for norms of S below about 10⁻²⁹², where products underflow.
+  `tests/test_c12_labels_fp.py` checks the evaluation in exact rational arithmetic and pins it bit for bit;
+  `docs/proofs/verify_c12_labels.py` (50 000 argument sets in five regimes, five negative controls). The nits of
+  round 13d: the step of `upper_float` runs without NumPy's overflow and underflow flags, the edges of its Decimal
+  shortcut are tested from both sides, its zeros are pinned, and the tests use a NumPy duration with a unit.
 - The review nits of round 12e: the pin tests of `certify_low_energy` and `audit_label` have docstrings and an exact
   containment check, and the two lines of `tests/test_cluster_square.py` longer than 120 characters are wrapped.
 - The computational source hash changes (spectral_bounds.py, cli.py, enclosure.py, compose.py, sectors.py,

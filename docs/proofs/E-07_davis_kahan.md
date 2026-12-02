@@ -135,14 +135,17 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
   (90–111): s₆ at line 98, s = min(s₆, s_DK) at 102, `used` at 105; both bounds and the Davis–Kahan record are
   stored in `sin_theta_bounds` of the cluster record. A cluster with s₆ ≥ 1 but s_DK < 1 is now certified (the
   statement rests on Proposition 1 alone); every downstream quantity uses s.
-* Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (72–92: E at 87, `inf_norm_upper(|C| + E)` at 91, guarded);
-  `approximate_symmetry_label` (95–165: rounding 121–122, w rounded up 124, γ₀ = sep + w/2 rounded down 125, the
-  three terms 130–131, D at 132 with `add_up`). `labels_hook` (232–250) is called from the S4 loop (certify.py
-  line 1368) with the reference matrix (the spec's, else the stored operator) and J = (JL, JU), the cluster's level
-  enclosure; without a stored matrix the record is NOT-CHECKED (NEEDS_MATRIX). Records live in
+* Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (74–95: E at 90, `inf_norm_upper(|C| + E)` at 94, guarded);
+  `approximate_symmetry_label` (144–237) with the bound D of `symmetry_label_bound` (98–141): since 3.3.1.dev0 the
+  arguments are converted outward, w is bounded above in the numerator and below in γ₀ = sep + w/2, and every operation
+  takes one step outward (`docs/proofs/c12_labels.md`, Lemma D); the function also tests S = S^H exactly, refuses a
+  given norm below the largest entry component and a commutator bound that is not a non-negative real number, and
+  forms the rounding term with `inf_norm_upper(S)` (Corollary C12 there). `labels_hook` (323–339) is called from the
+  S4 loop (certify.py line 1700) with the reference matrix (the spec's, else the stored operator) and J = (JL, JU), the
+  cluster's level enclosure; without a stored matrix the record is NOT-CHECKED (NEEDS_MATRIX). Records live in
   `quantum_numbers[name]` with `approximate_symmetry: true` and `hypothesis.commutator_bound`.
-* Proposition 3 and Lemma 5 (c): `certified_fidelity` (168–201: e at 188, Ĉ's norm 189, rounding 190, projector term
-  191, bound 192 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (212–229) reads the stored
+* Proposition 3 and Lemma 5 (c): `certified_fidelity` (242–276: e at 263, Ĉ's norm 264, rounding 265, projector term
+  266, bound 267 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (287–304) reads the stored
   eigenvectors and the S4 cluster records (`sin_theta_bound`, `eta`) of two certificates.
 
 Rounding directions: every bound is rounded up (`up`, `add_up`, index shifts), gaps and γ₀ down (`sub_down`).
