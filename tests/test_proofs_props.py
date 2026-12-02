@@ -257,3 +257,12 @@ def test_p14_harness_detects_a_wrong_count():
     assert n_in <= nu_hi - nu_lo <= v14._in_closed(lam, s_lo - b, s_hi + b)
     assert not (n_in <= (nu_hi - 1) - nu_lo)            # an undercount breaks (b)
     assert math.isfinite(float(b))
+
+
+@pytest.mark.parametrize("script,cases", [("verify_c12_labels", 8000), ("verify_s4_quantum-numbers", 4000)])
+def test_the_label_verify_scripts_pass_at_reduced_size(script, cases, capsys):
+    """verify_c12_labels.py and verify_s4_quantum-numbers.py at reduced size (the documents record the full runs):
+    0 violations and every negative control detected; among the checks are those the unit tests do not decide (the
+    downward conversion of sep and of the lower end of J, the rounding term term by term)."""
+    assert _load(script).main(["--cases", str(cases), "--seed", "7"]) == 0
+    assert capsys.readouterr().out.rstrip().endswith("OK")

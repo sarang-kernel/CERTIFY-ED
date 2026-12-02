@@ -216,7 +216,8 @@ def lower_float(x):
     """(f, ok): the greatest binary64 number f <= x for a real number x of the types upper_float takes
     (docs/proofs/c12_labels.md, Lemma L), as -upper_float(-x) with -x formed exactly: a NumPy integer is converted to a
     Python integer first, a Decimal is negated by copy_negate, which uses no context. (-inf, False) for what
-    upper_float refuses; (-inf, True) for -inf or a value below -Omega, (Omega, True) for a finite value above Omega."""
+    upper_float refuses; (-inf, True) for -inf or a value below -Omega, (Omega, True) for a finite value above Omega.
+    A zero of any type gives +0.0 (the negation of upper_float(0) would be -0.0 for a zero that is not a float)."""
     if isinstance(x, np.ndarray) and x.ndim == 0:
         x = x[()]
     if (isinstance(x, (bool, np.bool_, np.timedelta64, np.datetime64))
@@ -225,7 +226,7 @@ def lower_float(x):
     if isinstance(x, np.integer):
         x = int(x)                                     # exact; the negation of the least np.int64 would overflow
     f, ok = upper_float(x.copy_negate() if isinstance(x, decimal.Decimal) else -x)
-    return -f, ok
+    return -f + 0.0, ok                               # -0.0 + 0.0 = +0.0; every other value unchanged
 
 
 def up(x: float) -> float:

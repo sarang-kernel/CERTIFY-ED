@@ -7,6 +7,7 @@ step bit for bit; the record of approximate_symmetry_label (the exact Hermitian 
 of a commutator bound, the infinity norm in the rounding term, the record fields).
 """
 import decimal
+import json
 import math
 from fractions import Fraction as F
 
@@ -33,13 +34,16 @@ def _lo(v):
 
 
 def _replica(s, eta, S, Sr, c, JL, JU, sep, g, n, w, cplx):
-    """The evaluation of Lemma D for binary64 arguments, one numpy.nextafter per operation."""
+    """The evaluation of Lemma D for binary64 arguments, one numpy.nextafter per operation; returns the terms as
+    symmetry_label_bound names them (geometric, rounding, symmetry, gamma_0, width, bound)."""
     with np.errstate(over="ignore", invalid="ignore", under="ignore"):
         w_hi = _hi(JU - JL)
         w_lo = max(_lo(JU - JL), 0.0)
         g0 = _lo(sep + _lo(w_lo * 0.5))
+        out = {"geometric": math.inf, "rounding": math.inf, "symmetry": math.inf, "gamma_0": g0, "width": w_hi,
+               "bound": math.inf}
         if not g0 > 0:
-            return math.inf, g0
+            return out
         one = _hi(1.0 + eta)
         geom = _hi(_hi(_hi(2.0 * s + _hi(2.0 * s * s)) + eta) * S)
         m = w + n + 4 + (4 if cplx else 0)
@@ -48,7 +52,8 @@ def _replica(s, eta, S, Sr, c, JL, JU, sep, g, n, w, cplx):
         rnd = _hi(rnd + _hi(_hi(10.0 * g * g * U * Sr) * one))
         sym = _hi(_hi(c + _hi(S * _hi(w_hi * 0.5))) / g0)
         D = _hi(_hi(geom + rnd) + sym)
-    return (D if math.isfinite(D) else math.inf), g0
+    out.update(geometric=geom, rounding=rnd, symmetry=sym, bound=D if math.isfinite(D) else math.inf)
+    return out
 
 
 def _exact(s, eta, S, Sr, c, JL, JU, sep, g, n, w, cplx):
@@ -66,7 +71,8 @@ def _exact(s, eta, S, Sr, c, JL, JU, sep, g, n, w, cplx):
 
 
 def _args(rng, regime):
-    """One argument set in one of four regimes: ordinary, tiny (subnormal products), huge (near the top), mixed."""
+    """One argument set in one of five regimes: ordinary, tiny (subnormal products), huge (near the top), mixed, and
+    one in which the rounding term decides the bound (s = eta = c = 0, J of width 0, S_r above S)."""
     g = int(rng.integers(1, 9))
     n = int(rng.integers(g, 5000))
     w = int(rng.integers(1, n + 1))
@@ -92,7 +98,7 @@ def _args(rng, regime):
         JL = -float(np.ldexp(rng.uniform(0.5, 1), int(rng.integers(0, 1022))))
         JU = float(np.ldexp(rng.uniform(0.5, 1), int(rng.integers(0, 1022))))
         sep = float(np.ldexp(rng.uniform(0.5, 1), int(rng.integers(-1074, 1022))))
-    else:
+    elif regime == 3:
         s = 0.0 if rng.integers(0, 2) else rng.uniform(0, 1)
         eta = float(np.nextafter(1.0, 0.0)) if rng.integers(0, 4) == 0 else rng.uniform(0, 1)
         S = float(np.ldexp(rng.uniform(0.5, 1), int(rng.integers(-1074, 1023))))
@@ -100,22 +106,36 @@ def _args(rng, regime):
         JL = rng.uniform(-1, 1)
         JU = JL if rng.integers(0, 3) == 0 else float(np.nextafter(JL, np.inf))
         sep = float(np.ldexp(rng.uniform(0.5, 1), int(rng.integers(-1074, 10))))
+    else:                                                  # the rounding term decides the bound
+        g = int(rng.integers(1, 65))
+        n = int(rng.integers(g, 10 ** 6))
+        w = int(rng.integers(1, n + 1))
+        s = eta = c = 0.0
+        S = rng.uniform(0.1, 10.0)
+        JL = JU = rng.uniform(-5, 5)
+        sep = rng.uniform(0.5, 1e3)
+        return s, eta, S, _hi(S * rng.uniform(1.0, 4.0)), c, JL, JU, sep, g, n, w, cplx
     Sr = S if rng.integers(0, 2) else _hi(S * rng.uniform(1.0, 4.0)) if S < 2.0 ** 1020 else S
     return s, eta, S, Sr, c, JL, JU, sep, g, n, w, cplx
 
 
 def test_the_bound_is_at_least_the_exact_expression_and_pinned_step_by_step():
-    """Lemma D on 400 seeded argument sets in four regimes: the library equals the replica bit for bit, and is +inf or
-    at least the exact D (gamma_0 exact, not the computed one); its gamma_0 is at most the exact sep + w/2."""
+    """Lemma D on 500 seeded argument sets in five regimes: every term of the library (geometric, rounding, symmetry,
+    gamma_0, width and the bound) equals the replica's bit for bit, and the bound is +inf or at least the exact D
+    (gamma_0 exact, not the computed one); its gamma_0 is at most the exact sep + w/2. In the fifth regime the rounding
+    term is most of the bound, so a change to it reaches the sum."""
     rng = np.random.default_rng(12)
-    infs = 0
-    for k in range(400):
-        a = _args(rng, k % 4)
+    infs = decided = 0
+    for k in range(500):
+        a = _args(rng, k % 5)
         s, eta, S, Sr, c, JL, JU, sep, g, n, w, cplx = a
         with np.errstate(over="ignore", invalid="ignore"):          # the huge regime overflows to +inf (M-RN)
             t = symmetry_label_bound(s, eta, S, c, JL, JU, sep, g, n, w, cplx, S_round=Sr)
-        rep, g0 = _replica(*a)
-        assert t["bound"] == rep, (k, a, t, rep)
+        rep = _replica(*a)
+        for key in ("geometric", "rounding", "symmetry", "gamma_0", "width", "bound"):
+            assert t[key] == rep[key] or (math.isnan(t[key]) and math.isnan(rep[key])), (k, key, a, t, rep)
+        if k % 5 == 4:
+            decided += t["rounding"] > 0.5 * t["bound"]
         ex = _exact(*a)
         if ex is None:
             assert t["bound"] == math.inf
@@ -124,17 +144,27 @@ def test_the_bound_is_at_least_the_exact_expression_and_pinned_step_by_step():
             assert F(t["gamma_0"]) <= F(sep) + (F(JU) - F(JL)) / 2
         infs += t["bound"] == math.inf
         assert t["bound"] == math.inf or F(t["bound"]) >= ex, (k, a)
-    assert infs < 200
+    assert infs < 200 and decided == 100
 
 
 def test_the_arguments_are_converted_outward():
     """Fractions and Decimals that float() rounds the wrong way: s, eta, S, c, the upper end of J upward; the lower end
-    of J and sep downward; the bound is at least the exact D at the given values."""
+    of J and sep downward; the bound is at least the exact D at the given values. A sep and a lower end of J just
+    beside a binary64 number, where float() rounds the wrong way: gamma_0 <= sep + w/2 and the width >= JU - JL."""
     s, eta, S, Sr, c = F(1, 10), F(1, 10 ** 13), F(7, 5), F(10, 3), F(1, 10 ** 9)
     JL, JU, sep = F(-7, 5), decimal.Decimal("-1.3999999"), F(1, 3)
     t = symmetry_label_bound(s, eta, S, c, JL, JU, sep, 2, 40, 3, False, S_round=Sr)
     assert t["valid"] and F(t["bound"]) >= _exact(s, eta, S, Sr, c, JL, JU, sep, 2, 40, 3, False)
     assert F(t["gamma_0"]) <= sep + (F(JU) - JL) / 2 and F(t["width"]) >= F(JU) - JL
+    y = 1 / 3                                                        # binary64, ulp 2^-54
+    sep = F(y) + F(y) / 2 ** 80                                      # an upward conversion gives succ(y)
+    JU = 5 * 2.0 ** -56                                              # w/2 = 0.625 ulp: succ(y) + w/2 rounds up
+    t = symmetry_label_bound(0.0, 0.0, 1.0, 0.0, 0.0, JU, sep, 1, 1, 1, False)
+    assert F(t["gamma_0"]) <= sep + F(JU) / 2 < F(float(np.nextafter(y, 1.0)))
+    JL = F(y) - F(1, 2 ** 82)                                        # float() rounds it up to y
+    JU = float(np.nextafter(y, 1.0))
+    t = symmetry_label_bound(0.0, 0.0, 1.0, 0.0, JL, JU, 1.0, 1, 1, 1, False)
+    assert float(JL) > JL and F(t["width"]) >= F(JU) - JL
     tiny_neg = F(-1, 10 ** 400)
     for k in range(5):                                               # s, eta, S, S_round, c negative (also tiny)
         for bad in (-1e-300, tiny_neg, math.nan, "1"):
@@ -194,6 +224,19 @@ def test_lower_float_is_the_greatest_binary64_number_below():
 
 def _ec(sep=1.0, s=0.0, eta=0.0):
     return EigenspaceCertificate([0, 1], [0.0, 0.0], sep, 0.0, eta, s, 0.0)
+
+
+def test_a_zero_of_any_type_gives_positive_zero():
+    """lower_float of a zero is +0.0 whatever its type, so a recorded level enclosure does not depend on it."""
+    for z in (0, F(0), decimal.Decimal(0), decimal.Decimal("-0"), np.int64(0), np.uint64(0), 0.0, -0.0,
+              np.float32(0.0), np.float32(-0.0), np.array(0.0), np.array(-0.0)):
+        f, ok = lower_float(z)
+        assert ok and f == 0.0 and math.copysign(1.0, f) == 1.0, z
+    X = np.eye(2)
+    S = np.diag([1.0, -1.0])
+    recs = [approximate_symmetry_label(_ec(), X, S, "Z", 1e-9, J, lattice=1.0)
+            for J in ([0, 0], [0.0, 0.0], [F(0), decimal.Decimal(0)])]
+    assert [json.dumps(r["level_enclosure"]) for r in recs] == ["[0.0, 0.0]"] * 3
 
 
 def test_a_non_hermitian_s_is_refused_with_a_reason():
@@ -304,3 +347,17 @@ def test_every_record_holds_the_hypothesis_the_enclosure_and_gamma_0():
     from certify_ed.eigenspace import certify_quantum_numbers
     rec = certify_quantum_numbers(_ec(), X, S, "Z", S_norm=math.inf, commutation_certified=True)
     assert rec["status"] == "INCONCLUSIVE" and rec["reason"] == "the bound is not finite"
+
+
+def test_a_subnormal_cluster_vector_entry_is_inconclusive_in_both_label_functions():
+    """The scan covers the cluster vectors as well as S: an entry 1e-310 of a vector, S of ordinary size."""
+    from certify_ed.eigenspace import certify_quantum_numbers
+    X = np.eye(2)
+    X[1, 0] = 1e-310
+    S = np.diag([0.5, -0.5])
+    for rec in (approximate_symmetry_label(_ec(), X, S, "Z", 0.0, [0.0, 0.0], lattice=0.5),
+                certify_quantum_numbers(_ec(), X, sp.diags([0.5, -0.5]), "Z", lattice=0.5, commutation_certified=True)):
+        assert rec["status"] == "INCONCLUSIVE" and rec["reason_code"] == "UNDERFLOW_RISK", rec
+        assert rec["underflow"]["findings"][0]["where"] == "eigenvectors"
+    assert approximate_symmetry_label(_ec(), X, S, "Z", 0.0, [0.0, 0.0], lattice=0.5,
+                                      underflow_check=False).get("reason_code") != "UNDERFLOW_RISK"

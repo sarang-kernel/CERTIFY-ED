@@ -1633,6 +1633,9 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     rho = up(rho + 2.5 * eps_s3)
                     eps = up(eps + lip * eps_s3)
                 rad_m = add_up(rad, eps_s3)
+                # Theorem 4: the cluster's eigenvalues lie in J_c = [a - eps, b + eps] (recorded; C-12 labels use it)
+                J_c = (float(sub_down(a_, eps)), float(add_up(b_, eps)))
+                rec.update(eigenvalue_bound=float(eps), eigenvalue_enclosure=list(J_c))
                 JL = min(sub_down(a_, eps), min(sub_down(enc.mu[i], rad_m[i]) for i in C))
                 JU = max(add_up(b_, eps), max(add_up(enc.mu[i], rad_m[i]) for i in C))
                 # the other claimed pairs' outward-rounded endpoints, as arrays (C-17: the per-pair Python loops of
@@ -1700,10 +1703,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     # J = [a - eps, b + eps]: it contains the cluster eigenvalues (Theorem 4) and sep is measured from
                     # it, as Proposition 2 of E-07 needs (the hull (JL, JU) may be wider; docs/proofs/c12_labels.md)
                     ref = Href if Href is not None else (op if is_matrix(op) else None)
-                    J_c = (float(sub_down(a_, eps)), float(add_up(b_, eps)))
                     labels_hook(ec, X, opts.approximate_symmetries, ref, J_c, underflow_check=opts.underflow_check)
                 r = ec.to_dict()
                 r["splitting"] = rec["splitting"]
+                r["eigenvalue_bound"], r["eigenvalue_enclosure"] = rec["eigenvalue_bound"], rec["eigenvalue_enclosure"]
                 r["status"] = "CERTIFIED"
                 if corr_recs:
                     r["correlations"] = corr_recs
