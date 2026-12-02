@@ -250,7 +250,8 @@ def test_a_given_norm_below_an_imaginary_entry_is_refused():
     X = np.eye(2)
     S = sp.csr_matrix(np.array([[0.0, -2j], [2j, 0.0]]))
     ec = EigenspaceCertificate([0, 1], [0.0, 0.0], 1.0, 0.0, 0.0, 0.0, 0.0)
-    assert certify_quantum_numbers(ec, X, S, "Y", S_norm=1.0)["status"].startswith("NOT-CERTIFIED")
+    rec = certify_quantum_numbers(ec, X, S, "Y", lattice=1.0, S_norm=1.0, commutation_certified=True)
+    assert rec["status"] == "NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)" and rec["bound"] == math.inf
     rec = certify_quantum_numbers(ec, X, S, "Y", S_norm=2.0)
     assert rec["status"] == "NOT-CERTIFIED (commutation unverified)" and math.isfinite(rec["bound"])
     assert rec["S_inf_norm_bound"] == inf_norm_upper(S)
@@ -266,9 +267,12 @@ def test_the_arguments_of_the_bound_are_converted_upward():
     e = F(1e-12)
     exact = 2 * F(float(s)) ** 2 + e * (1 + e) / (1 - e) + gam * Sr * (1 + e) * 2 + 10 * 4 * UF * Sr * (1 + e)
     assert F(b) >= exact
+    for args in ((0.0, 0.0, 1.0, 1, 1, 1, False), (0.0, 0.0, 1.0, 64, 1000, 64, True)):   # 7/5 rounds down in float()
+        up_ = quantum_number_bound(*args, S_round=float(np.nextafter(1.4, np.inf)))
+        assert quantum_number_bound(*args, S_round=F(7, 5)) == up_ != quantum_number_bound(*args, S_round=1.4)
     tiny_neg = F(-1, 10 ** 400)
     for args in ((-1e-300, 0.0, 1.0, None), (0.0, 0.0, -1.0, None), (0.0, 0.0, 1.0, -1.0), (tiny_neg, 0.0, 1.0, None),
-                 (0.0, tiny_neg, 1.0, None), (0.0, 0.0, tiny_neg, None)):
+                 (0.0, tiny_neg, 1.0, None), (0.0, 0.0, tiny_neg, None), (0.0, 0.0, 1.0, tiny_neg)):
         assert quantum_number_bound(args[0], args[1], args[2], 1, 1, 1, False, S_round=args[3]) == math.inf
 
 
@@ -282,10 +286,39 @@ def test_upper_float_refuses_what_it_cannot_bound():
     assert upper_float(F(-1, 10 ** 400), nonnegative=True) == (math.inf, False)
     assert upper_float(decimal.Decimal("-1E-400"), nonnegative=True) == (math.inf, False)
     assert upper_float(F(-1, 10 ** 400)) == (-0.0, True)                # without the sign test: an upper bound
+    with np.errstate(all="raise"):                                     # the step above Omega to +inf is intended
+        assert upper_float(int(OMEGA) + 1) == (math.inf, True) and upper_float(F(OMEGA) + 1) == (math.inf, True)
+    assert upper_float(decimal.Decimal("Infinity")) == (math.inf, True)
+    assert upper_float(decimal.Decimal("-Infinity")) == (-math.inf, True)
+    assert upper_float(decimal.Decimal("-Infinity"), nonnegative=True) == (math.inf, False)
+    for d in ("1.8E+308", "1E+308", "1.7976931348623157E+308", "1E-324", "1E-325", "-1E-325"):   # near the edges
+        f, ok = upper_float(decimal.Decimal(d))
+        assert ok and (F(f) >= F(d) if math.isfinite(f) else F(d) > F(OMEGA))   # f >= x
+        assert float(np.nextafter(f, -np.inf)) < F(d)                            # and f is the least such number
     with decimal.localcontext() as ctx:
         ctx.traps[decimal.FloatOperation] = True
         f, ok = upper_float(decimal.Decimal("0.1"))
     assert ok and F(f) >= F(1, 10) and float(np.nextafter(f, -np.inf)) < 0.1 <= f
+
+
+def test_a_decimal_with_a_large_exponent_is_decided_without_a_fraction(monkeypatch):
+    """A Fraction of Decimal('1E+999999999999999999') would need 10^(10^18); the adjusted exponent decides such values
+    at once (round 13c, A F26-2, B F26-4, C F26-1)."""
+    import decimal
+
+    import certify_ed.fp as fp
+
+    def no_fraction(*args):
+        raise AssertionError("a Fraction was formed")
+    monkeypatch.setattr(fp, "Fraction", no_fraction)
+    for d, want, want_nonneg in (("1E+999999999999999999", (math.inf, True), (math.inf, True)),
+                                 ("-1E+999999999999999999", (-OMEGA, True), (math.inf, False)),
+                                 ("9.9E+309", (math.inf, True), (math.inf, True)),
+                                 ("1E-999999999999999999", (TINY, True), (TINY, True)),
+                                 ("-1E-999999999999999999", (-0.0, True), (math.inf, False)),
+                                 ("-9.9E-326", (-0.0, True), (math.inf, False))):
+        assert fp.upper_float(decimal.Decimal(d)) == want
+        assert fp.upper_float(decimal.Decimal(d), nonnegative=True) == want_nonneg
 
 
 def test_quantum_number_bound_not_finite_gives_inf():
@@ -354,7 +387,7 @@ def test_a_float32_contraction_error_is_converted_before_lemma5():
     assert dth == math.inf or F(dth) >= exact
 
 
-@pytest.mark.parametrize("bad", [math.nan, -1e-12, "1e-12"])
+@pytest.mark.parametrize("bad", [math.nan, -1e-12, "1e-12", F(-1, 10 ** 400), __import__("decimal").Decimal("-1E-400")])
 def test_an_invalid_contraction_error_gives_no_bound_on_the_source(bad):
     """A nan, negative or non-numeric contraction error is recorded as inf with a note, and the Lemma 5 term is inf
     (before: a nan error left no term and the record held nan)."""

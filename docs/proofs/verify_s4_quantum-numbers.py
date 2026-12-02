@@ -41,6 +41,7 @@ from certify_ed.fp import (U, add_down, add_up, div_up, gamma_dot, gamma_dot_up,
 
 UF = F(1, 2 ** 53)
 GUARD = 1.0 + 8 * U
+OMEGA = float(np.finfo(np.float64).max)
 
 
 def hi(v):
@@ -256,6 +257,14 @@ def lemma_c(rng, k, T):
     vals += [float(v) for v in fl] + [np.float32(v) for v in fl[: k // 16] if abs(v) < 3e38]
     vals += [np.array(v) for v in fl[: k // 32]]
     vals += [np.longdouble(1) / int(rng.integers(3, 10 ** 6)) for _ in range(k // 32)]
+    om = int(OMEGA)                                  # near the top and the bottom of the range, both signs
+    half_ulp = 2 ** 970
+    edge = [om, om - 1, om + 1, om + half_ulp - 1, om + half_ulp, om + half_ulp + 1, F(om) + F(1, 3), F(om) - F(1, 3),
+            F(1, 2 ** 1074) - F(1, 2 ** 1200), F(1, 2 ** 1075), F(1, 2 ** 1075) + F(1, 2 ** 1200), F(3, 2 ** 1076)]
+    edge += [decimal.Decimal(d) for d in ("1E+308", "1.8E+308", "1.7976931348623157E+308", "1.7976931348623159E+308",
+                                          "9.9E+308", "1E+309", "1E+400", "4.9E-324", "2.5E-324", "2.4E-324",
+                                          "1E-324", "9.9E-325", "1E-325", "1E-400")]
+    vals += edge + [-x for x in edge]
     bad = minimal_bad = exact_bad = 0
     for x in vals:
         f, ok = upper_float(x)
@@ -269,7 +278,7 @@ def lemma_c(rng, k, T):
             ge_ = f == math.inf or F(f) >= xf
             with np.errstate(over="ignore"):
                 p = float(np.nextafter(f, -np.inf))
-            lt_ = f == math.inf or p == -math.inf or F(p) < xf
+            lt_ = F(OMEGA) < xf if f == math.inf else (p == -math.inf or F(p) < xf)   # +inf is least only above Omega
             if isinstance(xv, (float, np.float16, np.float32, np.float64)):
                 exact_bad += not (f == float(xv))
         bad += not (ok and ge_)

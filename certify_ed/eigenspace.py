@@ -228,9 +228,10 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     if refused:
         rec["status"] = refused
         if not hermitian:
-            rec["reason"] = ("S differs from S^H in some entry; an operator built with irrational amplitudes can differ "
-                             "from its adjoint in the last bit, and construct.hermitian_part gives an exactly Hermitian "
-                             "matrix")
+            rec["reason"] = ("S differs from S^H in some entry; an operator built with irrational amplitudes can "
+                             "differ from its adjoint in the last bit. construct.hermitian_part gives an exactly "
+                             "Hermitian matrix, and a certificate is then about that matrix, which differs from S by "
+                             "up to one rounding per entry")
     elif commutation_certified and allowed_values is not None:
         av = np.asarray(allowed_values, dtype=float)
         idx = np.argmin(np.abs(est[:, None] - av[None, :]), axis=1)
