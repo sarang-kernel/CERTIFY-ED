@@ -85,7 +85,13 @@ derivation, E-07, uses ‖S‖_∞). `certify_quantum_numbers` checks that S equ
 sets c from the vectors and S, passes S_r = `inf_norm_upper(S)` ≥ ‖S‖_∞, and S = S_r or a norm given by the caller,
 which it records and refuses (NOT-CERTIFIED) when it fails Lemma C, is negative, or is below the largest component of
 an entry of S (a lower bound on ‖S‖₂). That a given norm bounds ‖S‖₂ remains a hypothesis; it is recorded
-(`S_norm_bound`, `S_norm_given`, and `S_inf_norm_bound` for the rounding term).
+(`S_norm_bound`, `S_norm_given`, and `S_inf_norm_bound` for the rounding term). The rounding term covers the formation
+of M only under the no-underflow hypothesis INT-01 (its relative bound does not hold for products in the subnormal
+range; found by the independent re-derivation of `docs/proofs/c12_labels.md`, 2026-12-02), and its eigensolver part
+is the allowance 10g²u(1 + η)S_r assumed for LAPACK; `certify_quantum_numbers` checks the hypothesis in part by
+`fp.underflow_scan` of S and of the cluster vectors (a nonzero entry below 2⁻⁹⁰⁰ makes the record INCONCLUSIVE with
+reason code UNDERFLOW_RISK; `underflow_check=False` assumes it) and records a bound that is not finite as
+INCONCLUSIVE.
 
 **Lemma V (the Lemma 5 term).** Let r, x̄, x̲, e, H̄ and M be finite binary64 numbers with r, x̄, H̄, M ≥ 0 and e > 0
 (an infinite or nan one gives +∞ or nan, which the record stores as +∞). e is the binary64 number that
@@ -259,15 +265,17 @@ words were put in after the run (the script prints the commit since 96502f1).
 
 ## 6 Status
 
-Derived on 2026-12-01; machine-checked (sampled, exact rational checks: 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100
-+ 38 980 cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-01
-(written before the original proof was read, not a human check; verdict GAP on Lemma V, AGREES-WITH-REMARKS on Lemmas
-N and E and the corollary, AGREES on Lemmas G and Q, docs/proofs/independent/s4_quantum-numbers.md,
-docs/proofs/VERDICTS.md); resolved 2026-12-01 by converting the contraction error upward before Lemma V
-(`_contraction_error_upper`; a nan, negative or non-numeric error is recorded as inf with a note) and by the
-corrections of section 1 (the checks of the probe named and the rest assumed, NumPy's default error handling, faithful
-rounding, the overflow of the guard, the hypotheses of the corollary) and of the proof of Lemma V (r ≥ r(ψ̂), the
-overflow of 2r); review round 13 (three reviewers) added Lemma C, the exact Hermitian test, the record and the refusal
-of a given norm, the infinity norm of the rounding term and the complex flag from S, which the independent
-re-derivation did not cover; Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check. Proposition 7 itself,
-the rounding term rnd and its eigensolver allowance are outside this document and keep their status.
+Derived on 2026-12-01; machine-checked (sampled, exact rational checks:
+1 200 000 + 11 998 + 20 037 + 20 037 + 20 100 + 38 980 cases, 0 violations; four negative controls detected, section 4);
+independent re-derivation: done 2026-12-01 (written before the original proof was read, not a human check; verdict GAP
+on Lemma V, AGREES-WITH-REMARKS on Lemmas N and E and the corollary, AGREES on Lemmas G and Q,
+docs/proofs/independent/s4_quantum-numbers.md, docs/proofs/VERDICTS.md); resolved 2026-12-01 by converting the
+contraction error upward before Lemma V (`_contraction_error_upper`; a nan, negative or non-numeric error is recorded as
+inf with a note) and by the corrections of section 1 (the checks of the probe named and the rest assumed, NumPy's
+default error handling, faithful rounding, the overflow of the guard, the hypotheses of the corollary) and of the proof
+of Lemma V (r ≥ r(ψ̂), the overflow of 2r); review round 13 (three reviewers) added Lemma C, the exact Hermitian test,
+the record and the refusal of a given norm, the infinity norm of the rounding term and the complex flag from S, which
+the independent re-derivation did not cover; the independent re-derivation of C-12 (2026-12-02) found that the rounding
+term needs the no-underflow hypothesis, which the corollary now names and a scan checks in part; Sarang's check (D-12):
+pending. UNVERIFIED (D-12) until that check. Proposition 7 itself, the rounding term rnd and its eigensolver allowance
+are outside this document and keep their status.

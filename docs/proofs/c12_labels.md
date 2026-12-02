@@ -39,34 +39,46 @@ F denotes the binary64 numbers with ±∞, succ and pred the neighbours towards 
 number, and u = 2⁻⁵³.
 
 **Lemma L (the downward conversion).** For a real number x given as a Python int, float, Fraction or Decimal, a NumPy
-integer or floating scalar, or a 0-d array, `fp.lower_float(x)` returns (f, True) with f the greatest element of F
-that is ≤ x (so f = x when x is a binary64 number, f = −∞ for x < −Ω and f = Ω for a finite x > Ω); for nan, a bool,
-a NumPy duration or date, a string, a complex value or any other object it returns (−∞, False).
+integer or floating scalar, or a 0-d array, `fp.lower_float(x)` returns (f, True) with f the greatest element of F that
+is ≤ x (so f = x when x is a binary64 number, f = −∞ for x < −Ω and f = Ω for a finite x > Ω); for nan, a bool, a NumPy
+duration or date, a string, a complex value or any other object it returns (−∞, False). For x = ±∞ it returns (±∞,
+True). Another type registered as numbers.Real is converted through its own float() and its own comparison with a float
+(as in Lemma C); the lemma covers it only where float() returns one of the two binary64 neighbours of x and that
+comparison is exact.
 
 **Lemma D (the bound).** Let s, η, S, S_r, c and sep be real numbers, J_L ≤ J_U real numbers, g, n and w_S ≥ 1
 integers with g < 2²⁴ and (w_S + n + 8)u < 1/2, and k a flag for complex arithmetic. Write w = J_U − J_L, γ₀ =
 sep + w/2 and γ for the exact constant of Lemma G for w_S + n + 4 (γ_{w_S+n+4} for real arithmetic, 2γ_{w_S+n+8} for
-complex arithmetic). Let t = `symmetry_label_bound(s, η, S, c, J_L, J_U, sep, g, n, w_S, k, S_round=S_r)` (S_r = S
-when it is not given). Then t['valid'] is False and t['bound'] = +∞ when a conversion of Lemma C or L fails, when s,
-η, S, S_r or c is negative (tested on the exact value), when η is outside [0, 1), or when the downward conversion of
-J_L exceeds the upward conversion of J_U. Otherwise t['valid'] is True, t['width'] ≥ w, t['gamma_0'] ≤ γ₀, and
-t['bound'] is +∞ (when t['gamma_0'] ≤ 0 or the computed sum is not finite) or
+complex arithmetic). Let t = `symmetry_label_bound(s, η, S, c, J_L, J_U, sep, g, n, w_S, k, S_round=S_r)` (S_r = S when
+it is not given). Then t['valid'] is False and t['bound'] = +∞ when a conversion of Lemma C or L fails, when s, η, S,
+S_r or c is negative (tested on the exact value), when the upward conversion of η is outside [0, 1), or when the
+downward conversion of J_L exceeds the upward conversion of J_U. Otherwise t['valid'] is True, t['width'] ≥ w,
+t['gamma_0'] ≤ γ₀, and t['bound'] is +∞ (when t['gamma_0'] ≤ 0 or the computed sum is not finite) or
 
     t['bound'] ≥ D := (2s + 2s² + η)S + γ S_r(1 + η)g(1 + 4u) + 10g²u S_r(1 + η) + (c + S w/2)/γ₀.
 
-**Corollary C12.** If moreover S (the matrix) is Hermitian, ‖[A, S]‖₂ ≤ c, S ≥ ‖S‖₂ and S_r ≥ ‖S‖_∞, J contains the g
-cluster eigenvalues, the distance from the midpoint of J to every other eigenvalue of A is at least γ₀ (sep is the
-separation of J from the rest of the spectrum), s ≥ ‖Q̂Q̂^H − P‖₂ and η ≥ ‖X^H X − I‖₂, and the eigensolver allowance
-of Lemma 5 (b) of E-07 holds, then every sorted eigenvalue of the computed Hermitian part of fl(X^H S X) has an
+**Corollary C12.** If moreover S (the matrix) is Hermitian, ‖[A, S]‖₂ ≤ c, S ≥ ‖S‖₂ and S_r ≥ ‖S‖_∞, J contains
+the g cluster eigenvalues and sep is the distance from J itself to the rest of the spectrum (so the distance from the
+midpoint of J to every other eigenvalue of A is at least γ₀), s ≥ ‖Q̂Q̂^H − P‖₂ and η ≥ ‖X^H X − I‖₂, the computed
+eigenvalues of M̂ (the computed Hermitian part of fl(X^H S X)) lie within 10g²u(1 + η)S_r of its exact eigenvalues
+(the eigensolver allowance of Lemma 5 (b) of E-07, an assumption on LAPACK, here stated for the value the bound
+uses), and the formation of M̂ meets the no-underflow hypothesis INT-01 (no product of the formation has a result in
+the subnormal range, where the relative bound of Lemma 5 (b) does not hold), then every sorted eigenvalue of M̂ has an
 eigenvalue of S within t['bound']. `approximate_symmetry_label` checks that S equals S^H exactly (otherwise
 NOT-CERTIFIED, with a reason that names `construct.hermitian_part`), sets k from the vectors and S, passes
 S_r = `inf_norm_upper(S)` ≥ ‖S‖_∞ and S = S_r or a norm given by the caller, which it records and refuses
 (NOT-CERTIFIED) when it fails Lemma C, is negative, or lies below the largest component of an entry of S (a lower
-bound on ‖S‖₂), refuses (NOT-CERTIFIED) a commutator bound c that fails Lemma C or is negative, and records an
-invalid argument or t['gamma_0'] ≤ 0 as INCONCLUSIVE with its reason. That a given norm bounds ‖S‖₂, that c bounds
-the commutator (it comes from `commutator_bound`, Lemma 5 (a) of E-07, which is not changed here) and that J and sep
-come from the cluster certificate remain hypotheses; the record holds `S_norm_bound`, `S_norm_given`,
-`S_inf_norm_bound`, `S_hermitian`, the commutator bound used, the converted level enclosure and t['gamma_0'].
+bound on ‖S‖₂), refuses (NOT-CERTIFIED) a commutator bound c that fails Lemma C or is negative, checks the
+no-underflow hypothesis in part by `fp.underflow_scan` of S and of the cluster vectors (a nonzero entry below 2⁻⁹⁰⁰
+makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK; `underflow_check=False`, and
+`Options(underflow_check=False)` in `certify`, assume the hypothesis), and records an invalid argument,
+t['gamma_0'] ≤ 0 or a bound that is not finite as INCONCLUSIVE with its reason. `certify` passes J = [a − ε, b + ε]
+(the claimed values of the cluster widened by the bound of Theorem 4, which contains the cluster eigenvalues) and the
+sep measured from that interval. That a given norm bounds ‖S‖₂, that c bounds the commutator (it comes from
+`commutator_bound`, Lemma 5 (a) of E-07, which is not changed here), the eigensolver allowance and the part of the
+no-underflow hypothesis that the scan does not see (entries above 2⁻⁹⁰⁰ whose products still underflow) remain
+hypotheses. Every record holds `S_norm_bound`, `S_norm_given`, `S_inf_norm_bound`, `S_hermitian`, the commutator
+bound used (None when it was refused), the converted level enclosure and t['gamma_0'].
 
 ## 2 Proof
 
@@ -84,9 +96,11 @@ by Lemma C. ∎
 downward, + for the upward conversion). The refusals of the statement are the tests of the code, in which η is
 compared with 0 and 1 after the upward conversion (η̂ < 1 implies η < 1, and η ≥ 0 holds by the sign test).
 
-Width: ŵ = succ(fl(Ĵ_U⁺ − Ĵ_L⁻)) ≥ Ĵ_U⁺ − Ĵ_L⁻ ≥ J_U − J_L = w (Lemma N), and ŵ ≥ 0. Gap: w_lo = max(pred(fl(Ĵ_U⁻ −
-Ĵ_L⁺)), 0) ≤ max(Ĵ_U⁻ − Ĵ_L⁺, 0) ≤ max(w, 0) = w by Lemma N and J_L ≤ J_U; then pred(fl(w_lo · 0.5)) ≤ w_lo/2 ≤ w/2 and
-γ̂₀ = pred(fl(ŝep + pred(fl(w_lo · 0.5)))) ≤ ŝep + w/2 ≤ γ₀ (Lemma N twice). If γ̂₀ ≤ 0 the code returns +∞.
+Width: ŵ = succ(fl(Ĵ_U⁺ − Ĵ_L⁻)) ≥ Ĵ_U⁺ − Ĵ_L⁻ ≥ J_U − J_L = w (Lemma N), and ŵ ≥ 0; if a conversion of J gives ±∞ (an
+end beyond the binary64 range), ŵ = +∞ and the bound below is +∞ or nan, which the code returns as +∞. Gap:
+w_lo = max(pred(fl(Ĵ_U⁻ − Ĵ_L⁺)), 0) ≤ max(Ĵ_U⁻ − Ĵ_L⁺, 0) ≤ max(w, 0) = w by Lemma N and J_L ≤ J_U; then pred(fl(w_lo ·
+0.5)) ≤ w_lo/2 ≤ w/2 and γ̂₀ = pred(fl(ŝep + pred(fl(w_lo · 0.5)))) ≤ ŝep + w/2 ≤ γ₀ (Lemma N twice). If γ̂₀ ≤ 0 the
+code returns +∞.
 
 Terms, for γ̂₀ > 0: every operand below is ≥ 0, so each exact operation is non-decreasing in each operand, and one
 step up (Lemma N) bounds its result; by induction each computed quantity is at least the exact expression at the
@@ -101,9 +115,14 @@ bounds the computed quotient. The two sums are taken upward. If a term overflows
 
 **Corollary C12.** Under its hypotheses Proposition 2 of E-07 and Lemma 5 (b) give, for each sorted eigenvalue m̂_i
 of the computed matrix, an eigenvalue of S within (2s + 2s² + η)‖S‖₂ + (c + ‖S‖₂ w/2)/γ_true + γS_r(1 + η)g(1 + 4u) +
-10g²uS_r(1 + η) with γ_true ≥ γ₀ the distance of the midpoint of J to the rest of the spectrum. This expression is
-non-decreasing in ‖S‖₂ and decreasing in γ_true, so it is at most D at S ≥ ‖S‖₂ and γ₀ ≤ γ_true, and D ≤ t['bound']
-by Lemma D. The checks listed in the statement are the tests of the code (section 3). ∎
+10g²uS_r(1 + η) with γ_true ≥ γ₀ the distance of the midpoint of J to the rest of the spectrum: the no-underflow
+hypothesis is what lets the relative bound of Lemma 5 (b) cover the formation of M̂, and the eigensolver term is the
+assumption as stated. Part (b) of Proposition 2 is proved in E-07 for s < 1 (Lemma 3 there); for s ≥ 1 it holds
+because |m̂_i − m_i| ≤ ‖X^H S X‖₂ + ‖Q^H S Q‖₂ ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂. The expression is non-decreasing in
+‖S‖₂ and decreasing in γ_true, so it is at most D at S ≥ ‖S‖₂ and γ₀ ≤ γ_true, and D ≤ t['bound'] by Lemma D. For the
+interval that `certify` passes, J = [a − ε, b + ε] contains the cluster eigenvalues by Theorem 4 and sep = dist − ε is
+the distance from J to the claimed enclosures of the other eigenvalues and the window edges, so γ_true ≥ sep + w/2.
+The checks listed in the statement are the tests of the code (section 3). ∎
 
 **What is not claimed.** The comparison of the bound with half the spacing of the declared values and with
 |snapped − est| uses binary64 differences and np.round, as for S4 (`docs/project/failures/05_open_items.md`); it is
@@ -118,7 +137,7 @@ this document does not change or re-derive it.
 |---|---|
 | Lemma L | `fp.lower_float` |
 | Lemma D | `davis_kahan.symmetry_label_bound` (the conversions, `w_hi`, `w_lo`, `gamma_0`, then `geom`, `rnd`, `sym` and the two sums with `add_up`) |
-| Corollary C12 | `davis_kahan.approximate_symmetry_label`: `_is_hermitian(S)` and `_entry_bound_below(S)` of `eigenspace.py`, the refusals, `S_round=inf_norm_upper(S)`, the complex flag from X and S, the record fields; called by `labels_hook` with the commutator bound of `commutator_bound` and the level enclosure of the S4 cluster |
+| Corollary C12 | `davis_kahan.approximate_symmetry_label`: `_is_hermitian(S)` and `_entry_bound_below(S)` of `eigenspace.py`, the refusals, `fp.underflow_scan` of S and the cluster vectors (`underflow_check`), `S_round=inf_norm_upper(S)`, the complex flag from X and S, the record fields; called by `labels_hook` with the commutator bound of `commutator_bound`, from the S4 loop of `certify.py` with J = [a − ε, b + ε] (`J_c`) and `underflow_check=opts.underflow_check` |
 
 `tests/test_c12_labels_fp.py` checks Lemma D in exact rational arithmetic on 400 seeded argument sets in four regimes
 and pins the evaluation bit for bit against a replica written with `numpy.nextafter`
@@ -128,15 +147,19 @@ and Decimals that float() rounds the wrong way and the refusals of every argumen
 a trapping context (`test_lower_float_is_the_greatest_binary64_number_below`), and the record of
 `approximate_symmetry_label`: a dense and a sparse non-Hermitian S, a given norm below an imaginary entry, the rounding
 term with the infinity norm, the refused commutator bounds, the invalid arguments and a zero gap, the complex
-constant for real vectors, and a level enclosure that is not binary64. `tests/test_davis_kahan.py` checks the labels
-end to end on the chain of eight sites (exact and perturbed symmetry).
+constant for real vectors, a level enclosure that is not binary64, the fields of every kind of record and an infinite
+bound (INCONCLUSIVE), and the subnormal operator of the independent re-derivation
+(`test_a_subnormal_operator_is_inconclusive_under_the_no_underflow_check`: INCONCLUSIVE with UNDERFLOW_RISK, here and
+in `certify_quantum_numbers`; with `underflow_check=False` the wrong CERTIFIED label shows what the hypothesis
+excludes). `tests/test_davis_kahan.py` checks the labels end to end on the ring of eight sites (exact and perturbed
+symmetry).
 
 ## 4 Computational verification
 
-`docs/proofs/verify_c12_labels.py` checks Lemmas L and D in exact rational arithmetic (`fractions.Fraction`, no
-rounding in the checks) and runs five negative controls, each of which must be detected at least once. Run
-`python docs/proofs/verify_c12_labels.py --cases 200000 --seed 7` (Windows workstation, Python 3.11, NumPy 2.4.4;
-output with its header in `docs/proofs/runs/c12_labels.txt`):
+`docs/proofs/verify_c12_labels.py` checks Lemmas L and D in exact rational arithmetic (`fractions.Fraction`, no rounding
+in the checks) and runs five negative controls, each of which must be detected at least once. Run
+`python docs/proofs/verify_c12_labels.py --cases 200000 --seed 7` (Windows workstation, Python 3.11, NumPy 2.4.4; output
+with its header in `docs/proofs/runs/c12_labels.txt`; the functions it checks are unchanged since):
 
 * Lemma L: 37 690 values (Python integers to 2⁶², and multiples of them by powers of two up to 2⁴⁰ minus a remainder,
   NumPy int64 over its whole range with its least value, uint64, Fractions, Decimals with exponents −340 to 320,
@@ -155,6 +178,17 @@ output with its header in `docs/proofs/runs/c12_labels.txt`):
   (with S_r) in 8 523; (e) the 3.3.0 evaluation with its own norm (S_r = S) is below D in 135 cases, all with S ≤
   5.0·10⁻²⁹⁴, where products underflow and the relative guards of 3.3.0 do not cover their absolute errors.
 
+The independent re-derivation ran its own exact search (`docs/proofs/independent/adversarial_c12_labels.py`, output in
+`docs/proofs/runs/adversarial_c12_labels.txt`, at d7f445c): 163 133 exact checks inside the hypotheses, 0 violations of
+Lemmas L and D and of the corollary in the normal range, nine negative controls detected; outside the stated hypotheses
+it found the subnormal case of section 5 (61 of 196) and a Fraction or Decimal η in (pred(1), 1) refused by the upward
+conversion (552). The independent adversarial script, rerun at 97ded85 with two changes for the new code (an infinite
+bound counts as no violation in its subnormal section, and its wrapper of `labels_hook` passes `underflow_check`;
+`docs/proofs/runs/adversarial_c12_labels_97ded85.txt`), finds 0 violations of Lemmas L and D and of the corollary in the
+normal range, the subnormal case at 0 of 196 (INCONCLUSIVE), and J = [a − ε, b + ε] in 30 of 30 clusters; two records
+with an infinite bound are now INCONCLUSIVE, which the script, written for d7f445c, still expects as CERTIFIED-INTERVALS
+(its own remark asked for the change).
+
 ## 5 Analytic cross-check
 
 * For an exact symmetry with a single level (c from rounding only, w = 0) D reduces to (2s + 2s² + η)S + rnd + c/sep,
@@ -168,10 +202,22 @@ output with its header in `docs/proofs/runs/c12_labels.txt`):
   3.3.0 bound with its own norm falls below the exact D only for S ≤ 5.0·10⁻²⁹⁴ (control (e); in a separate sample
   of 100 000 argument sets, 319 of 73 718 finite cases, all in the mixed regime, the largest S 1.4·10⁻²⁹²), where the
   products underflow; no 3.3.0 bound for an operator of ordinary size is known to be wrong.
+* The independent re-derivation found that the corollary needs the no-underflow hypothesis: for S = 5000·2⁻¹⁰⁷⁴ I on
+  256 sites and the uniform unit vector every product x_k S_kk x_k = 19.53·2⁻¹⁰⁷⁴ rounds to 20·2⁻¹⁰⁷⁴, the computed
+  label is 5120·2⁻¹⁰⁷⁴ and the bound 13·2⁻¹⁰⁷⁴, and with declared values {5000, 5120}·2⁻¹⁰⁷⁴ the code before the scan
+  (d7f445c) certified the wrong value (61 of 196 subnormal cases there). The relative bound of Lemma 5 (b) holds for
+  products whose results are normal numbers; the scan makes this case INCONCLUSIVE. The same holds for
+  `certify_quantum_numbers` (S4), which now runs the same scan.
 
 ## 6 Status
 
 Derived on 2026-12-02; machine-checked (sampled, exact rational checks: 37 701 + 50 000 cases, 0 violations; five
-negative controls detected, section 4); independent re-derivation: pending; Sarang's check (D-12): pending.
-UNVERIFIED (D-12) until that check.
+negative controls detected, section 4); independent re-derivation: done 2026-12-02 (written before the original proof
+was read, not a human check; verdict GAP on Corollary C12, AGREES-WITH-REMARKS on Lemmas L and D,
+docs/proofs/independent/c12_labels.md, docs/proofs/VERDICTS.md); resolved 2026-12-02 by the no-underflow hypothesis in
+the corollary and the scan of S and the cluster vectors (INCONCLUSIVE, UNDERFLOW_RISK; also in
+`certify_quantum_numbers`), the eigensolver allowance stated for the value used, J = [a − ε, b + ε] at the call site
+of `certify`, an infinite bound reported as INCONCLUSIVE, the record fields in every record, and the corrections of
+section 1 (η tested after its conversion, ±∞ and other real types in Lemma L) and of the proofs (s ≥ 1 in Proposition
+2 (b), an infinite conversion of J); Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
 Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance are outside this document and keep their status.

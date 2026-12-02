@@ -97,6 +97,17 @@
   `docs/proofs/verify_c12_labels.py` (50 000 argument sets in five regimes, five negative controls). The nits of
   round 13d: the step of `upper_float` runs without NumPy's overflow and underflow flags, the edges of its Decimal
   shortcut are tested from both sides, its zeros are pinned, and the tests use a NumPy duration with a unit.
+- The independent re-derivation of `docs/proofs/c12_labels.md` found that the rounding term of the C-12 and S4 labels
+  (Lemma 5 (b) of E-07) has no underflow term: an S of subnormal size (5000·2⁻¹⁰⁷⁴ I on 256 sites) gave a computed label
+  120·2⁻¹⁰⁷⁴ from the eigenvalue of S with a bound of 13·2⁻¹⁰⁷⁴, and a wrong CERTIFIED value with declared values.
+  `approximate_symmetry_label` and `certify_quantum_numbers` now scan S and the cluster vectors (`fp.underflow_scan`,
+  the no-underflow hypothesis INT-01): a nonzero entry below 2⁻⁹⁰⁰ makes the record INCONCLUSIVE with reason code
+  UNDERFLOW_RISK; `underflow_check=False`, passed from `Options(underflow_check=False)`, assumes the hypothesis. Both
+  corollaries name it, and the eigensolver allowance is stated for the value 10g²u(1 + η)S_r the bound uses. A bound
+  that is not finite is INCONCLUSIVE (it was CERTIFIED-INTERVALS with an infinite bound); every C-12 record holds the
+  commutator bound, the level enclosure and γ₀. `certify` passes the C-12 labels J = [a − ε, b + ε], from which the
+  separation is measured (it passed the hull with the members' Theorem 1 intervals, equal to it on the clusters
+  observed). No in-repo record changes: the library's operators have entries far above 2⁻⁹⁰⁰.
 - The review nits of round 12e: the pin tests of `certify_low_energy` and `audit_label` have docstrings and an exact
   containment check, and the two lines of `tests/test_cluster_square.py` longer than 120 characters are wrapped.
 - The computational source hash changes (spectral_bounds.py, cli.py, enclosure.py, compose.py, sectors.py,

@@ -1038,7 +1038,7 @@ def run_subnormal(rng, scale):
         C["SUB status " + rec["status"]] += 1
         est, D = rec["estimates"][0], rec["bound"]
         dev = abs(F(est) - F(lam))
-        if dev > F(D):
+        if D != INF and dev > F(D):                              # an INCONCLUSIVE record has bound +inf
             C["SUB violation: the computed label is farther than the bound from the only eigenvalue of S"] += 1
             largest = max(largest, math.log2(lam))
             worst = max(worst, float(dev / F(D)))
@@ -1200,8 +1200,8 @@ def run_call_site(rng, scale):
         cap["shift"] = float(kw.get("model_shift", 0.0))
         return orig_dk(*args, **kw)
 
-    def hook_wrap(ec, X, req, Href, J):
-        out = orig_hook(ec, X, req, Href, J)
+    def hook_wrap(ec, X, req, Href, J, **kw):                      # kw: underflow_check (since 97ded85)
+        out = orig_hook(ec, X, req, Href, J, **kw)
         hooks.append((ec, np.array(X), (J[0], J[1]), cap.get("cb"), cap.get("shift", 0.0)))
         return out
 

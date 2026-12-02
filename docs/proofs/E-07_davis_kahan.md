@@ -136,16 +136,17 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
   stored in `sin_theta_bounds` of the cluster record. A cluster with s₆ ≥ 1 but s_DK < 1 is now certified (the
   statement rests on Proposition 1 alone); every downstream quantity uses s.
 * Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (74–95: E at 90, `inf_norm_upper(|C| + E)` at 94, guarded);
-  `approximate_symmetry_label` (144–237) with the bound D of `symmetry_label_bound` (98–141): since 3.3.1.dev0 the
+  `approximate_symmetry_label` (144–244) with the bound D of `symmetry_label_bound` (98–141): since 3.3.1.dev0 the
   arguments are converted outward, w is bounded above in the numerator and below in γ₀ = sep + w/2, and every operation
   takes one step outward (`docs/proofs/c12_labels.md`, Lemma D); the function also tests S = S^H exactly, refuses a
-  given norm below the largest entry component and a commutator bound that is not a non-negative real number, and
-  forms the rounding term with `inf_norm_upper(S)` (Corollary C12 there). `labels_hook` (323–339) is called from the
-  S4 loop (certify.py line 1700) with the reference matrix (the spec's, else the stored operator) and J = (JL, JU), the
-  cluster's level enclosure; without a stored matrix the record is NOT-CHECKED (NEEDS_MATRIX). Records live in
-  `quantum_numbers[name]` with `approximate_symmetry: true` and `hypothesis.commutator_bound`.
-* Proposition 3 and Lemma 5 (c): `certified_fidelity` (242–276: e at 263, Ĉ's norm 264, rounding 265, projector term
-  266, bound 267 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (287–304) reads the stored
+  given norm below the largest entry component and a commutator bound that is not a non-negative real number, scans S
+  and the cluster vectors for underflow (INT-01), and forms the rounding term with `inf_norm_upper(S)` (Corollary C12
+  there). `labels_hook` (330–348) is called from the S4 loop (certify.py line 1704) with the reference matrix (the
+  spec's, else the stored operator) and J = [a − ε, b + ε] (`J_c`), the interval from which sep is measured; without a
+  stored matrix the record is NOT-CHECKED (NEEDS_MATRIX). Records live in `quantum_numbers[name]` with
+  `approximate_symmetry: true` and `hypothesis.commutator_bound`.
+* Proposition 3 and Lemma 5 (c): `certified_fidelity` (249–283: e at 270, Ĉ's norm 271, rounding 272, projector term
+  273, bound 274 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (294–311) reads the stored
   eigenvectors and the S4 cluster records (`sin_theta_bound`, `eta`) of two certificates.
 
 Rounding directions: every bound is rounded up (`up`, `add_up`, index shifts), gaps and γ₀ down (`sub_down`).
