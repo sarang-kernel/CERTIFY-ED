@@ -82,14 +82,15 @@ used (None when it was refused), the converted level enclosure and t['gamma_0'].
 
 ## 2 Proof
 
-**Lemma L.** F is symmetric under negation, so for every real y the least element of F that is ≥ −y is the negative
-of the greatest element of F that is ≤ y. The code forms y = −x exactly: a 0-d array is replaced by its element, a
-NumPy integer by the Python integer of the same value (so that the least np.int64 does not overflow), a Decimal is
-negated by `copy_negate`, which changes the sign without the context (no rounding and no trap), and the negation of a
-Python int, a Fraction or a NumPy float is exact. By Lemma C, `upper_float(y)` returns the least element f′ of F with
-f′ ≥ y, and −f′ is the greatest element of F that is ≤ x. The refused types are tested before the negation as in
-Lemma C (a bool is refused before −True could become the integer −1), and nan stays nan under negation and is refused
-by Lemma C. ∎
+**Lemma L.** F is symmetric under negation, so for every real y the least element of F that is ≥ −y is the negative of
+the greatest element of F that is ≤ y. The code forms y = −x exactly: a 0-d array is replaced by its element, a NumPy
+integer by the Python integer of the same value (so that the least np.int64 does not overflow), a Decimal is negated by
+`copy_negate`, which changes the sign without the context (no rounding and no trap), and the negation of a Python int, a
+Fraction or a NumPy float is exact. By Lemma C, `upper_float(y)` returns the least element f′ of F with f′ ≥ y, and −f′
+is the greatest element of F that is ≤ x. The refused types are tested before the negation as in Lemma C (a bool is
+refused before −True could become the integer −1), and nan stays nan under negation and is refused by Lemma C. The code
+returns −f′ + 0.0, which under rounding to nearest changes no value and turns −0 into +0, so a zero of any type gives
++0.0. ∎
 
 **Lemma D.** By Lemma C (with the sign test) and Lemma L each converted argument lies on its side of the given one:
 ŝ ≥ s, η̂ ≥ η, Ŝ ≥ S, Ŝ_r ≥ S_r, ĉ ≥ c, all ≥ 0, and ŝep ≤ sep, Ĵ_L⁻ ≤ J_L ≤ Ĵ_L⁺, Ĵ_U⁻ ≤ J_U ≤ Ĵ_U⁺ (− for the
@@ -147,20 +148,22 @@ this document does not change or re-derive it.
 (geometric, rounding, symmetry, γ₀, the width and the bound) bit for bit against a replica written with
 `numpy.nextafter` (`test_the_bound_is_at_least_the_exact_expression_and_pinned_step_by_step`), checks the conversions
 with Fractions and Decimals that float() rounds the wrong way, a sep and a lower end of J just beside a binary64 number
-where an upward conversion would show, and the refusals of every argument (`test_the_arguments_are_converted_outward`),
-Lemma L on the types of Lemma C, the least np.int64 and a Decimal under a trapping context
-(`test_lower_float_is_the_greatest_binary64_number_below`), +0.0 for a zero of any type, and the record of
-`approximate_symmetry_label`: a dense and a sparse non-Hermitian S, a given norm below an imaginary entry, the rounding
-term with the infinity norm, the refused commutator bounds, the invalid arguments and a zero gap, the complex constant
-for real vectors, a level enclosure that is not binary64, the fields of every kind of record and an infinite bound
-(INCONCLUSIVE), the subnormal operator of the independent re-derivation
+where an upward conversion would show, a sum that is nan (0 · ∞) returned as +∞, and the refusals of every argument
+(`test_the_arguments_are_converted_outward`), Lemma L on the types of Lemma C, the least np.int64 and a Decimal under a
+trapping context (`test_lower_float_is_the_greatest_binary64_number_below`), +0.0 for a zero of any type, and the record
+of `approximate_symmetry_label`: a dense and a sparse non-Hermitian S, a given norm below an imaginary entry, the
+rounding term with the infinity norm, the refused commutator bounds, the invalid arguments and a zero gap, the complex
+constant for real vectors, a level enclosure that is not binary64, the fields of every kind of record and an infinite
+bound (INCONCLUSIVE), the subnormal operator of the independent re-derivation
 (`test_a_subnormal_operator_is_inconclusive_under_the_no_underflow_check`: INCONCLUSIVE with UNDERFLOW_RISK, here and in
 `certify_quantum_numbers`; with `underflow_check=False` the wrong CERTIFIED label shows what the hypothesis excludes),
 and a subnormal entry of a cluster vector in both functions. `tests/test_davis_kahan.py` checks the labels end to end on
-the ring of eight sites (exact and perturbed symmetry), that `certify` passes J with exact ends, records it with ε, and
-gives γ₀ ≤ sep + w/2 for it (`test_the_labels_receive_the_cluster_eigenvalue_enclosure`, with ε made smaller than the S2
-radii so that the hull differs), and that `Options.underflow_check` reaches the diagonal symmetries, the total spin and
-the approximate symmetries (`test_the_underflow_switch_reaches_every_label_function`). `tests/test_proofs_props.py` runs
+the ring of eight sites (exact and perturbed symmetry), that `certify` passes J with exact ends, records it with ε,
+gives γ₀ ≤ sep + w/2 for it and a sep no larger than the distance from it to the other pairs' S2 intervals
+(`test_the_labels_receive_the_cluster_eigenvalue_enclosure`, with ε made smaller than the S2 radii so that the hull
+differs), and that `Options.underflow_check` reaches the diagonal symmetries, the total spin and the approximate
+symmetries (`test_the_underflow_switch_reaches_every_label_function`); a cluster bound that is not finite (+∞ or nan)
+gives an INCONCLUSIVE cluster record with ε = +∞ and the enclosure [−∞, +∞]. `tests/test_proofs_props.py` runs
 `verify_c12_labels.py` and `verify_s4_quantum-numbers.py` at reduced size.
 
 ## 4 Computational verification
@@ -183,8 +186,10 @@ with its header in `docs/proofs/runs/c12_labels.txt`; the functions it checks ar
   of the evaluation equals the library bit for bit in every term (geometric, rounding, symmetry, γ₀, width, bound) in
   the 40 000 binary64 cases.
 * Lemma D with the rounding term deciding: 5 000 argument sets with s = η = c = 0, J of width 0, sep in [0.5, 1000], S
-  in [0.1, 10] and S_r between S and 4S: the library ≥ D in every case, the rounding term above half the bound in all
-  5 000, and the replica equal to the library in every term.
+  in [0.1, 10] and S_r between S and 4S: the library ≥ D in every case, and the replica equal to the library in every
+  term. The geometric and symmetry terms are zero or subnormal there, so the bound is the rounding term (the script's
+  count of the rounding term above half the bound, 5 000, holds by construction); the set pins that term and its factors
+  (control (f)).
 * Negative controls, all detected: (a) the 3.3.0 γ₀, formed from the upper bound of w, exceeds the exact sep + w/2 in
   701 of 40 000 cases; (b) the evaluation rounded to nearest without the steps is below D in 14 904; (c) float() of a
   Fraction exceeds it in 2 482 of 5 000; (d) the 3.3.0 rounding term with a given bound S < S_r on ‖S‖₂ is below D (with
@@ -211,11 +216,15 @@ normal range (call site 0 in 120 records), the subnormal case at 0 of 196, J wit
 
 * For an exact symmetry with a single level (c from rounding only, w = 0) D reduces to (2s + 2s² + η)S + rnd + c/sep,
   the form of Proposition 2 with the geometric term of first order that E-07 compares with Proposition 7.
-* The bound moves, against the 3.3.0 evaluation at the same arguments and the library's own norm (S_r = S), by −7 to
-  +5 ulps on 20 000 ordinary argument sets (median −3 ulps, upward in 1.2 per cent of them): the three guards `up` of
-  3.3.0 are gone and every operation takes one step. A given norm smaller than `inf_norm_upper(S)` now enlarges the
-  rounding term to its infinity-norm value. A label status can change only where half the spacing or a distance to a
-  label lies within that change of the bound; none changed on the records of the test suite.
+* The bound moves, against the 3.3.0 evaluation at the same arguments and the library's own norm (S_r = S), by −7 to +5
+  ulps on 20 000 ordinary argument sets (median −3 ulps, upward in 1.2 per cent of them): the three guards `up` of 3.3.0
+  are gone and every operation takes one step. A given norm smaller than `inf_norm_upper(S)` now enlarges the rounding
+  term to its infinity-norm value. A label status can change only where half the spacing or a distance to a label lies
+  within that change of the bound; none changed on the records of the test suite. The exact ends of J (review round 14)
+  change the arguments, not only the evaluation: in 100 C-12 records of six certify runs (reviewer C) the bound falls by
+  up to 0.13 per cent where the width of J is the main part of the symmetry term (by up to 1.1 per cent for levels near
+  1000 and 10⁶) and rises by up to about ulp(level)/γ₀ relative elsewhere, γ₀ is lower by a few ulps of the level, and
+  no status or certified value changed.
 * The 3.3.0 γ₀ exceeds the exact sep + w/2 in the cases of control (a) of section 4, by less than one ulp of γ₀. The
   3.3.0 bound with its own norm falls below the exact D only for S ≤ 5.0·10⁻²⁹⁴ (control (e); in a separate sample
   of 100 000 argument sets, 319 of 73 718 finite cases, all in the mixed regime, the largest S 1.4·10⁻²⁹²), where the

@@ -178,6 +178,9 @@ def test_the_arguments_are_converted_outward():
     assert not symmetry_label_bound(0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1, 1, 1, False)["valid"]    # eta = 1
     t = symmetry_label_bound(0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 1, 1, 1, False)           # sep + w/2 < 0
     assert t["valid"] and t["bound"] == math.inf and t["gamma_0"] < 0
+    with np.errstate(invalid="ignore"):                                                    # 0 * inf: a nan sum
+        t = symmetry_label_bound(0.0, 0.0, 0.0, 0.0, -math.inf, 1.0, 1.0, 1, 1, 1, False)
+    assert t["valid"] and math.isnan(t["symmetry"]) and t["bound"] == math.inf
 
 
 def test_lower_float_is_the_greatest_binary64_number_below():

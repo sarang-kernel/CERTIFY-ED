@@ -1638,8 +1638,8 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 # Theorem 4: the cluster's eigenvalues lie in J_c = [a - eps, b + eps], with exact ends (Fractions), the
                 # interval sep is measured from below; recorded rounded outward (fp.lower_float, upper_float)
                 J_c = ((Fraction(a_) - Fraction(eps), Fraction(b_) + Fraction(eps)) if math.isfinite(eps)
-                       else (float(sub_down(a_, eps)), float(add_up(b_, eps))))           # inf: no finite end
-                rec.update(eigenvalue_bound=float(eps),
+                       else (-math.inf, math.inf))                       # no finite bound (inf or nan): no finite end
+                rec.update(eigenvalue_bound=float(eps) if math.isfinite(eps) else math.inf,
                            eigenvalue_enclosure=[lower_float(J_c[0])[0], upper_float(J_c[1])[0]])
                 JL = min(sub_down(a_, eps), min(sub_down(enc.mu[i], rad_m[i]) for i in C))
                 JU = max(add_up(b_, eps), max(add_up(enc.mu[i], rad_m[i]) for i in C))

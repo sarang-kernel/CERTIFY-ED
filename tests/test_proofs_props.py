@@ -262,7 +262,6 @@ def test_p14_harness_detects_a_wrong_count():
 @pytest.mark.parametrize("script,cases", [("verify_c12_labels", 8000), ("verify_s4_quantum-numbers", 4000)])
 def test_the_label_verify_scripts_pass_at_reduced_size(script, cases, capsys):
     """verify_c12_labels.py and verify_s4_quantum-numbers.py at reduced size (the documents record the full runs):
-    0 violations and every negative control detected; among the checks are those the unit tests do not decide (the
-    downward conversion of sep and of the lower end of J, the rounding term term by term)."""
+    0 violations and every negative control detected."""
     assert _load(script).main(["--cases", str(cases), "--seed", "7"]) == 0
     assert capsys.readouterr().out.rstrip().endswith("OK")

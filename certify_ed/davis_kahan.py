@@ -30,6 +30,7 @@ and tr(X_1 X_1^H X_2 X_2^H) = ||X_1^H X_2||_F^2 carries its rounding bound; for 
 from __future__ import annotations
 
 import math
+from numbers import Real
 from typing import Dict, List, Optional, Sequence
 
 import numpy as np
@@ -142,13 +143,14 @@ def symmetry_label_bound(s, eta, S_norm, c, JL, JU, sep, g: int, n: int, width: 
 
 
 def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name: str, c: float,
-                               J: Sequence[float], S_norm: Optional[float] = None, lattice: Optional[float] = None,
+                               J: Sequence[Real], S_norm: Optional[float] = None, lattice: Optional[float] = None,
                                allowed_values: Optional[Sequence[float]] = None, c_record: Optional[dict] = None,
                                underflow_check: bool = True) -> dict:
     """Labels of an approximately conserved Hermitian S on a certified cluster (C-12).
 
     Hypothesis recorded: ||[A, S]||_2 <= c. With J = [J_L, J_U] an interval that contains the g cluster eigenvalues and
-    from which sep = ec.separation is measured, w = J_U - J_L, gamma_0 = sep + w/2, s = ec.sin_theta, eta = ec.eta:
+    from which sep = ec.separation is measured (its ends may be exact, as Fractions, which is how certify passes them;
+    symmetry_label_bound converts them outward), w = J_U - J_L, gamma_0 = sep + w/2, s = ec.sin_theta, eta = ec.eta:
     every sorted eigenvalue of fl(X^H S X) is within
         D = (2 s + 2 s^2 + eta) ||S|| + rnd + (c + ||S|| w/2) / gamma_0
     of an eigenvalue of S (docs/proofs/E-07_davis_kahan.md, Proposition 2), evaluated upward by symmetry_label_bound
@@ -327,10 +329,11 @@ def _entry_parts(name, ent):
         raise ValueError(f"options.approximate_symmetries[{name}] must be (S, lattice[, allowed_values])") from None
 
 
-def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref, J: Sequence[float],
+def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref, J: Sequence[Real],
                 underflow_check: bool = True) -> List[str]:
     """S4 hook for Options.approximate_symmetries = {name: (S, lattice_or_None) | (S, lattice, allowed_values)}:
-    computes the commutator bound against the reference operator H_ref and writes ec.quantum_numbers[name]. Returns
+    computes the commutator bound against the reference operator H_ref and writes ec.quantum_numbers[name]. J is the
+    interval of approximate_symmetry_label (certify passes [a - eps, b + eps] with exact ends, as Fractions). Returns
     the names processed. Without a stored reference matrix the records are NOT-CHECKED."""
     done = []
     for name, spec_ in requests.items():

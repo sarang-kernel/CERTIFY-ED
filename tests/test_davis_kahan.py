@@ -164,8 +164,8 @@ def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch)
     cm = sys.modules["certify_ed.certify"]
     spec, H, w, V = ring8
     Sz = sum(site_operator(spec, "z", (i,)) for i in range(8)).tocsr()
-    seen = []
-    hook, cluster_bound = dk.labels_hook, cm._cluster_bound
+    seen, encs = [], []
+    hook, cluster_bound, enclose = dk.labels_hook, cm._cluster_bound, cm.enclose
 
     def spy(ec, X, req, ref, J, underflow_check=True):
         seen.append(tuple(J))
@@ -174,8 +174,12 @@ def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch)
     def smaller(*a, **k):
         r = cluster_bound(*a, **k)
         return r if r is None else (r[0] * 1e-9,) + tuple(r[1:])
+    def keep(*a, **k):
+        encs.append(enclose(*a, **k))
+        return encs[-1]
     monkeypatch.setattr(dk, "labels_hook", spy)
     monkeypatch.setattr(cm, "_cluster_bound", smaller)
+    monkeypatch.setattr(cm, "enclose", keep)
     Vp = V[:, :4] + 1e-5 * np.random.default_rng(1).standard_normal((V.shape[0], 4))
     cert = ce.certify(ce.Claim(w[:4], Vp, kind="lowest"), spec,
                       ce.Options(eigenspaces="all", approximate_symmetries={"Sz": (Sz, 1.0)}))
@@ -187,6 +191,29 @@ def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch)
         q = cl["quantum_numbers"]["Sz"]
         assert cl["eigenvalue_enclosure"] == q["level_enclosure"] == [lower_float(J[0])[0], upper_float(J[1])[0]]
         assert F(q["gamma_0"]) <= F(cl["separation_lower_bound"]) + (J[1] - J[0]) / 2
+        # sep is measured from J: at most the distance from J to the S2 interval of every other claimed pair (taken
+        # without the model shift, which only narrows it, so this is a necessary condition)
+        enc = encs[-1]
+        for i in set(range(enc.mu.size)) - set(cl["members"]):
+            lo, hi = F(enc.mu[i]) - F(enc.radius[i]), F(enc.mu[i]) + F(enc.radius[i])
+            assert F(cl["separation_lower_bound"]) <= max(lo - J[1], J[0] - hi), (cl["members"], i)
+
+
+def test_a_cluster_bound_that_is_not_finite_gives_no_finite_enclosure(ring8, monkeypatch):
+    """eps = inf or nan from the cluster bound: no Fraction is formed, the cluster record is INCONCLUSIVE and records
+    eigenvalue_bound inf and eigenvalue_enclosure [-inf, inf]."""
+    import sys
+    cm = sys.modules["certify_ed.certify"]
+    spec, H, w, V = ring8
+    cluster_bound = cm._cluster_bound
+    for bad in (math.inf, math.nan):
+        monkeypatch.setattr(cm, "_cluster_bound", lambda *a, _b=bad, **k: (_b,) + tuple(cluster_bound(*a, **k)[1:]))
+        cert = ce.certify(ce.Claim(w[:4], V[:, :4], kind="lowest"), spec, ce.Options(eigenspaces="all"))
+        clusters = cert.statement("S4.eigenspaces")["evidence"]["clusters"]
+        assert len(clusters) == 2
+        for cl in clusters:
+            assert cl["status"] == "INCONCLUSIVE" and cl["eigenvalue_bound"] == math.inf, (bad, cl)
+            assert cl["eigenvalue_enclosure"] == [-math.inf, math.inf]
 
 
 def test_the_underflow_switch_reaches_every_label_function(ring8, monkeypatch):
