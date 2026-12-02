@@ -64,7 +64,7 @@ arithmetic, is at least γ_m = mu/(1 − mu) (2γ_{n+4} for complex arithmetic),
 or floating scalar, or a 0-d array, `fp.upper_float(x)` returns (f, True) with f the least binary64 number ≥ x (so
 f = x when x is a binary64 number, binary16 and binary32 values included), or f = +∞ above the binary64 range; for
 nan, a bool, a NumPy duration or date, a string, a complex value or any other object it returns (+∞, False), and with
-`nonnegative=True` also for x < 0 (tested on x itself, before any conversion).
+`nonnegative=True` also for x < 0 (tested on the exact value of x, before the conversion to binary64).
 
 **Lemma E (the bound).** Let s, η, S and S_r be real numbers (S = ∞ and S_r = ∞ allowed), g, n, w ≥ 1 integers with
 g < 2²⁴ and (w + n + 8)u < 1/2, and c a flag for complex arithmetic. Then B = `quantum_number_bound(s, η, S, g, n, w,
@@ -128,7 +128,11 @@ number nearest to x or raises OverflowError (then x lies beyond the binary64 ran
 −Ω for x < 0). Python compares a float with an int or a Fraction exactly, and NumPy compares a float with a wider
 NumPy float in the wider type, which holds every binary64 number; so the test f < x is exact. If f ≥ x, f is the
 nearest binary64 number and lies above x, so no binary64 number lies in [x, f); if f < x, succ(f) is the next binary64
-number, ≥ x because f was nearest. The other types are refused before any conversion. ∎
+number, ≥ x because f was nearest. A nonzero finite Decimal with adjusted exponent a has 10^a ≤ |x| < 10^(a+1) and
+its sign in its sign bit; for a > 308, |x| ≥ 10³⁰⁹ > Ω, and +∞ (x > 0) or −Ω (x < 0) is returned without the
+Fraction, for a < −324, |x| < 10⁻³²⁴ < 2⁻¹⁰⁷⁴, and 2⁻¹⁰⁷⁴ (x > 0) or −0 (x < 0) is returned; in each case this is
+the least binary64 number ≥ x, as the conversion would give, and the sign test is the sign bit of a nonzero value.
+The other types are refused before any conversion. ∎
 
 **Lemma E.** The code (section 3) converts s, η, S and S_r by Lemma C (so each converted value is at least the given
 one), returns +∞ in the cases of the statement, and otherwise forms, in this order,
@@ -172,15 +176,15 @@ in x̲ on x̲ > e; with r ≥ r(ψ̂) (the stored radius bounds the residual of 
 | Lemma E | `eigenspace.quantum_number_bound` (the order of section 2); `certify_quantum_numbers` calls it with ec.sin_theta, ec.eta, the norm (given or `inf_norm_upper(S)`), g, n, the largest row count of S, the complex flag of the vectors and S, and `S_round=inf_norm_upper(S)`, after `_is_hermitian(S)` and the check of a given norm (`_entry_bound_below`) |
 | Lemma V | `variational._contraction_error_upper` (e from the given error, Lemma C); `variational.certify_variational`, the block after `if e_up > 0` (`d = float(sub_down(xl, e))` to `dth = float(up(float(div_up(num, den))))`) |
 
-`tests/test_s4_quantum_numbers_fp.py` checks the six statements in exact rational arithmetic on random and chosen
-cases (Lemma C on NumPy integers above 2⁵³, Fractions, Decimals, 0-d arrays, binary16 and binary32 values, negative
-values that round to −0.0 and the refused objects; the exact Hermitian test on sparse and dense S; the refusal of a
-given norm below a real or an imaginary entry), and pins the evaluation of Lemma E
-(`test_the_bound_is_pinned_step_by_step`, 400 seeded arguments in four regimes) and of Lemma V
+`tests/test_s4_quantum_numbers_fp.py` checks the six statements in exact rational arithmetic on random and chosen cases
+(Lemma C on NumPy integers above 2⁵³, Fractions, Decimals, 0-d arrays, binary16 and binary32 values, negative values
+that round to −0.0, Decimals beyond the binary64 range, decided without a Fraction, and the refused objects; the exact
+Hermitian test on sparse and dense S; the refusal of a given norm below a real or an imaginary entry), and pins the
+evaluation of Lemma E (`test_the_bound_is_pinned_step_by_step`, 400 seeded arguments in four regimes) and of Lemma V
 (`test_the_lemma5_term_is_pinned_step_by_step`) bit for bit against replicas written with `numpy.nextafter`, so that a
 step changed to rounding to nearest is seen; `tests/test_e6_pins.py` pins the bound on two planted cases;
-`tests/test_cluster_square.py` checks that `certify_quantum_numbers`, `quantum_number_bound` and
-`certify_variational` contain no library power of a computed value.
+`tests/test_cluster_square.py` checks that `certify_quantum_numbers`, `quantum_number_bound` and `certify_variational`
+contain no library power of a computed value.
 
 ## 4 Computational verification
 
@@ -188,8 +192,9 @@ step changed to rounding to nearest is seen; `tests/test_e6_pins.py` pins the bo
 (Lemma C since review round 13b, and Lemma E with a separate S_r in half of its cases) (`fractions.Fraction`,
 no rounding in the checks) and runs four negative controls, each of which must be detected at least once. Run
 `python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7` (Windows workstation, Python 3.11, NumPy
-2.4.4; at 34eaf64, again with the same lines at 96502f1, and at 9551ef7 with Lemma C and the second norm added;
-output with its header in `docs/proofs/runs/s4_quantum-numbers.txt`; the counts below are those of 9551ef7):
+2.4.4; at 34eaf64, again with the same lines at 96502f1, at 9551ef7 with Lemma C and the second norm added, and at
+476d38d with 52 values near the ends of the range added to Lemma C; output with its header in
+`docs/proofs/runs/s4_quantum-numbers.txt`; the counts below are those of 476d38d):
 
 * Lemma N: 200 000 random pairs of finite binary64 operands (both signs, subnormal and huge values, so that products and
   quotients underflow and overflow) for each of `mul_up`, `mul_down`, `div_up`, `add_up`, `add_down` and `sub_down`: 0
@@ -200,17 +205,18 @@ output with its header in `docs/proofs/runs/s4_quantum-numbers.txt`; the counts 
   log-uniform down to 2⁻¹⁰⁷⁴): 0 violations; largest relative excess of q over η/(1 − η) 4.46u (η ≥ 2⁻¹⁰⁰⁰).
 * Lemma E: 20 037 cases (η as for Lemma Q; s = 0 or log-uniform in [2⁻⁶⁰¹, 1); S log-uniform in [2⁻⁵⁰¹, 2⁵⁰⁰), every
   101st near 2¹⁰²³; g ≤ 64, n < 10⁶, w ≤ n, real and complex; the first 40 the case g = n = w = 1, s = 0, S = 1; in
-  every second case a separate bound S_r on ‖S‖_∞ between S and 4S, except near the top of the range): the library ≥ E or
-  +∞ in every case (+∞ in 33, all near the top of the range); a replica of the evaluation equals the library bit for bit
-  in every case; the replica without the final guard ≥ E, and without the guard and the rounding
+  every second case a separate bound S_r on ‖S‖_∞ between S and 4S, except near the top of the range): the library ≥ E
+  or +∞ in every case (+∞ in 33, all near the top of the range); a replica of the evaluation equals the library bit for
+  bit in every case; the replica without the final guard ≥ E, and without the guard and the rounding
   terms ≥ E₀ = 2s²S + η(1 + η)/(1 − η)S, in every case.
 * Lemma V: 20 000 random arguments of the replica, with and without the final guard: 0 violations; the library on 100
   MPS trial states (eight sites, bond dimension 3, contraction errors raised to random values in [10⁻¹⁴, 10⁻¹]) ≥ the
   exact expression and equal to the replica bit for bit in every case.
-* Lemma C: 38 897 values (Python integers to 2⁶², and multiples of them by powers of two up to 2⁴⁰ plus a remainder,
+* Lemma C: 38 949 values (Python integers to 2⁶², and multiples of them by powers of two up to 2⁴⁰ plus a remainder,
   NumPy int64 and uint64 over their whole ranges, Fractions, Decimals with exponents −330 to 300, binary64 values of
-  every exponent, binary32 values, 0-d arrays and long doubles): f ≥ x, f the least binary64 number ≥ x, and f = x for
-  binary64 values, in every case; 19 refused objects and negative values with the sign test give (+∞, False).
+  every exponent, binary32 values, 0-d arrays, long doubles, and 26 values near the top and the bottom of the range with
+  their negatives): f ≥ x, f the least binary64 number ≥ x (+∞ only for x > Ω), and f = x for binary64 values, in every
+  case; 19 refused objects and negative values with the sign test give (+∞, False).
 * Negative controls, all detected: (a) the product rounded to nearest without the step is below the exact product in
   87 509 of 200 000 cases; (b) 2κ + κ² from κ = 1/√(1 − η) − 1 rounded to nearest is below η/(1 − η) in 14 687 of 20 037
   cases; (c) the 3.3.0 evaluation of the bound without its rounding terms and its guard is below E₀ in 12 674 of 20 037
@@ -239,12 +245,13 @@ words were put in after the run (the script prints the commit since 96502f1).
   term.
 * The relative excess of q over η/(1 − η) is at most about 6u to first order (u from rounding 1 − η, 2u from the step
   down, u from the quotient, 2u from the step up); the run measures the largest excess (section 4).
-* The bound moves by up to about 3.5u‖S‖ against the value the 3.3.0 code computed, mostly downward: the 3.3.0 κ
-  was a difference of two numbers near 1, so a multiple of 2u that was usually rounded up. On 15 label records of
-  three small models (review round 13) every bound was smaller, by 0.012 to 0.97 per cent; on 40 000 ordinary
-  arguments the change ranged from −6.8 to +1.7 per cent, −3.50 to +3.42 in units of u‖S‖. A label status can
-  change in either direction when half the spacing, or a distance |snapped − est|, lies within that distance of the
-  bound; none changed on the records of the test suite.
+* The bound moves by up to about 3.5u‖S‖ (the κ term), or by up to about ten ulps of the bound where the bound is large
+  (the outward steps; at η = 0.9988 and s = 0.879, where the bound is about 1.7·10³‖S‖, it rises by 7 to 10 ulps, review
+  round 13c), against the value the 3.3.0 code computed, mostly downward: the 3.3.0 κ was a difference of two numbers
+  near 1, so a multiple of 2u that was usually rounded up. On 15 label records of three small models (review round 13)
+  every bound was smaller, by 0.012 to 0.97 per cent; on 40 000 ordinary arguments the change ranged from −6.8 to +1.7
+  per cent, −3.50 to +3.42 in units of u‖S‖. A label status can change in either direction when half the spacing, or a
+  distance |snapped − est|, lies within that distance of the bound; none changed on the records of the test suite.
 * For g = n = w = 1, s = 0 and η = 2⁻⁶⁰ (the smallest case of round 12b) the κ term is η(1 + η)/(1 − η)S ≈ 2⁻⁶⁰S;
   the 3.3.0 code computed 0 for it, and the evaluation of Lemma E keeps it (`tests/test_s4_quantum_numbers_fp.py`,
   `test_kappa_rounded_to_nearest_loses_the_term_below_2_to_minus_54`).
@@ -252,7 +259,7 @@ words were put in after the run (the script prints the commit since 96502f1).
 ## 6 Status
 
 Derived on 2026-12-01; machine-checked (sampled, exact rational checks: 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100
-+ 38 916 cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-01
++ 38 968 cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-01
 (written before the original proof was read, not a human check; verdict GAP on Lemma V, AGREES-WITH-REMARKS on Lemmas
 N and E and the corollary, AGREES on Lemmas G and Q, docs/proofs/independent/s4_quantum-numbers.md,
 docs/proofs/VERDICTS.md); resolved 2026-12-01 by converting the contraction error upward before Lemma V

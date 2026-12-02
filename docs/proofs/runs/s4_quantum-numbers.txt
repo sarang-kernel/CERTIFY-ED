@@ -1,4 +1,4 @@
-python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7; 2026-12-02; commit 9551ef7; Windows; Python 3.11.17; NumPy 2.4.4
+python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7; 2026-12-02; commit 476d38d; Windows; Python 3.11.17; NumPy 2.4.4
 Lemma N mul_up                                             cases   200000  violations      0  
 Lemma N mul_down                                           cases   200000  violations      0  
 Lemma N div_up                                             cases   200000  violations      0  
@@ -20,9 +20,9 @@ Lemma V replica without the final guard >= exact           cases    20000  viola
 control (d) 3.3.0 Lemma 5 term without guard: detected     cases    20000  violations      0  below the exact value in 9994 cases
 Lemma V library (MPS, 8 sites, D = 3) >= exact             cases      100  violations      0  
 Lemma V library equals the replica bit for bit             cases      100  violations      0  
-Lemma C f >= x (Python, NumPy, Fraction, Decimal, 0-d, wide) cases    38897  violations      0  
-Lemma C f is the least binary64 number >= x                cases    38897  violations      0  
-Lemma C f = x for binary64 values                          cases    38897  violations      0  
+Lemma C f >= x (Python, NumPy, Fraction, Decimal, 0-d, wide) cases    38949  violations      0  
+Lemma C f is the least binary64 number >= x                cases    38949  violations      0  
+Lemma C f = x for binary64 values                          cases    38949  violations      0  
 Lemma C refused objects and negatives give (inf, False)    cases       19  violations      0  
 violations 0; controls detected [87509, 14687, 12674, 9994]
 OK
