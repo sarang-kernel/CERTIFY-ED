@@ -900,8 +900,8 @@ A certifier is itself code. Mutation analysis measures how many deliberate fault
 suite detects: a mutant is a copy of the code with one changed arithmetic operator, comparison, boolean operator, sign
 or constant; \MutN{} mutants are sampled with a fixed seed from the mutation sites of the core modules, and a mutant is
 killed if any test fails (\code{docs/project/experiments/E6\_mutation.md}). Table~\ref{tab:e6} gives the runs. In the
-cited run, with \MutSites{} mutation sites, \MutKilled{} of \MutN{} mutants were killed, \MutTimeouts{} of them by a
-time-out. Of the \MutSurvived{} survivors, which a rule assigns to classes before a person inspects them,
+cited run, with \MutSites{} mutation sites, \MutKilled{} of \MutN{} mutants were killed (time-outs:
+\MutTimeouts). Of the \MutSurvived{} survivors, which a rule assigns to classes before a person inspects them,
 \MutSurvivorClasses. Survivors of earlier runs were turned into the test files \code{test\_gaps\_from\_mutation} and
 its continuations.
 
@@ -1609,6 +1609,7 @@ M5 and M6 & \code{C-07b\_spectral\_bounds.md} & \code{verify\_C-07b.py} & no \\
 \bottomrule
 \end{tabular}
 \end{table}
+\clearpage
 
 \bibliographystyle{unsrtnat}
 \bibliography{certify_ed_refs}
