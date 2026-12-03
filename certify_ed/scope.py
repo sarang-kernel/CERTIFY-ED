@@ -55,6 +55,9 @@ REASON_CODES: Dict[str, str] = {
     "UNRESOLVED_VECTOR_NORM": ("the 2-norm of a nonzero claimed vector is not resolvable in binary64: its squared "
                                "norm underflows or overflows, so the norm's lower bound is 0 and no Theorem 1 radius "
                                "is formed; no statement rests on the pair (3.3.0.dev0)"),
+    "NONFINITE_CLAIM": ("a claimed value (its real or imaginary part) or an entry of a claimed eigenvector is NaN or "
+                        "infinite: no enclosure is formed, and no statement that rests on the claimed pairs is checked "
+                        "(3.4.0; schema 2.2)"),
     "DECLARED_ESTIMATE": ("a producer-declared stochastic estimate (an energy or a variance from samples): recorded as "
                           "DECLARED, never certified; no statement rests on it (variational records, E-05)"),
 }

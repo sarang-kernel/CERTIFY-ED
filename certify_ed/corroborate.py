@@ -133,7 +133,7 @@ def _corroborate(A, claimed, enc, oracles) -> dict:
         # recomputation 'agreed' (CORROBORATED), with a nan every comparison failed silently; the tolerance is nan
         # (none applies), the value a nan claim gave before, which the schema's number_or_special form accepts
         return {"oracles": {}, "independence": {o: ORACLES[o] for o in oracles}, "tolerance": float("nan"),
-                "non_finite_values": bad[:8].tolist(), "status": "INCONCLUSIVE",
+                "non_finite_values": bad[:8].tolist(), "status": "INCONCLUSIVE", "reason_code": "NONFINITE_CLAIM",
                 "summary": f"claim contains non-finite values (indices {bad[:8].tolist()}): nothing is compared",
                 "note": "corroboration only: agreement is evidence, not a certified statement"}
     claimed = np.sort(vals)

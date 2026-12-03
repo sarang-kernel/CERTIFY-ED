@@ -14,7 +14,7 @@ will meet, what each means and the next action. The examples at the end were run
 | `each claimed value has an eigenvalue within its Theorem-1 radius ... but the cluster radius ... exceeds it` | the claim is accurate (existence radii meet the target) but the vectors are not orthonormal enough to certify *distinct* eigenvalues at that accuracy (orthonormality defect η named) | orthonormalize the degenerate level's vectors; or state the existence radii only |
 | `residuals computed but rounding not boundable for this operator (estimates only)` | a matrix-free producer without a spec | declare a `ModelSpec` so that S1 can tie the matvec to it by probes ([matrix-free](cookbook/matrix_free.md)) |
 | `certified radius of pair i is not finite` | a zero (or all-zero) claimed eigenvector | fix the producer's output |
-| `claim contains non-finite values` | NaN or inf in the eigenvalues (also in the imaginary part of one) or eigenvectors | fix the producer's output; nothing is enclosed. Such a certificate is read with `Certificate.load(path, validate_schema=False)`, and for a claim with eigenvectors S3, S4 and S8 say `NEEDS_EIGENVECTORS` (an open item, [open items](project/failures/05_open_items.md)) |
+| `claim contains non-finite values` | NaN or inf in the eigenvalues (also in the imaginary part of one) or eigenvectors | fix the producer's output; nothing is enclosed. Since 3.4.0 the statement carries the reason code `NONFINITE_CLAIM`, S4, S8 and S7 are NOT_CHECKED with it (before: `NEEDS_EIGENVECTORS` and `NEEDS_WHOLE_SPECTRUM`), and the certificate loads under the default schema validation (schema 2.2, the value is written `"nan"`, `"inf"` or `"-inf"`) |
 | `no-underflow hypothesis not established: nonzero magnitudes below 2^-900 in ...` (`UNDERFLOW_RISK`) | an input or a reported radius is below 2⁻⁹⁰⁰ in magnitude; the floating-point model does not cover it | look at the named location (`evidence.underflow.findings`): a planted or garbage entry should be removed, a genuinely tiny scale rescaled; or pass `Options(underflow_check=False)` to assume the hypothesis, which the certificate records |
 | `outside the range of the floating-point guards: n = ... exceeds 2^26` (`FP_GUARD_RANGE`) | the dimension or the row width bound of the operator is above 2^26, where the guards of Theorem 1 are not established (since 3.2.2) | certify a smaller block (a symmetry sector), or with a spec pass `Options(matrix_free=True)`, whose row width counts the monomials per row |
 | `the floating-point environment of this process violates the standard model (failed probes: ...)` | a library switched on flush-to-zero / denormals-are-zero, or changed the rounding mode | run in a clean process (import order matters; `-ffast-math` binaries are the usual cause); `certify-ed env` shows the probe |
@@ -50,6 +50,7 @@ will meet, what each means and the next action. The examples at the end were run
 | `DEFAULT_SELECTION` | S5, S6, S7 run only when asked | `Options(corroborate=(...))`, `exact_recheck=True`, `temperatures=(...)`, or `--preset full` |
 | `DEPENDENCY_NARROWED` | a statement it needs (S2 for S3, S3 for S4) was excluded | include the dependency |
 | `NEEDS_EIGENVECTORS` | an eigenvalue-only claim | pass the eigenvectors |
+| `NONFINITE_CLAIM` | the claim holds NaN or inf (a value, its imaginary part or an eigenvector entry), so no enclosure exists (S4, S7, S8; since 3.4.0) | fix the producer's output: S2's evidence lists the indices |
 | `NEEDS_SPEC` | no `ModelSpec` | declare the model ([quickstart](quickstart.md) §2) |
 | `NEEDS_MATRIX` | matrix-free producer without a reference matrix | declare a spec (S1 by probes); S3/S8 then factorize the spec's matrix when it fits |
 | `NEEDS_WHOLE_SPECTRUM` | S4 needs a certified complete window (S3); S7 needs `kind="all"` | make the completeness claim (`kind="lowest"` with S3 CERTIFIED, or `kind="all"`) |
@@ -60,7 +61,7 @@ will meet, what each means and the next action. The examples at the end were run
 | `BUDGET_TIME`, `BUDGET_MEMORY` | the budget was spent or the estimate exceeds it | raise the budget or narrow the scope deliberately |
 | `UNSUPPORTED_CLAIM`, `UNSUPPORTED_MODEL`, `NOT_APPLICABLE` | not implemented for this claim kind / sector form / model | see the [scope matrix](SCOPE_MATRIX.md) |
 
-`UNDERFLOW_RISK` and, since 3.2.2, `FP_GUARD_RANGE` are the reason codes attached to an INCONCLUSIVE statement rather than a NOT_CHECKED one.
+`UNDERFLOW_RISK` and, since 3.2.2, `FP_GUARD_RANGE` are the reason codes attached to an INCONCLUSIVE statement rather than a NOT_CHECKED one; `NONFINITE_CLAIM` (3.4.0) is attached to both (INCONCLUSIVE S2, S3 and S6, NOT_CHECKED S4, S7 and S8).
 
 ## Examples
 

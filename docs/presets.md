@@ -116,6 +116,7 @@ Used in `statements[].evidence.reason_code` and in `scope.out_of_scope[].reason_
 | `OUT_OF_SCOPE_EXTRAPOLATION` | finite-size extrapolation and phase boundaries are not statements about any finite matrix |
 | `NOT_APPLICABLE` | the statement does not apply to this input |
 | `FP_GUARD_RANGE` | n, a row width or the length of a normed vector exceeds 2^26, the range of the floating-point guards (since 3.2.2; INCONCLUSIVE, not NOT_CHECKED) |
+| `NONFINITE_CLAIM` | a claimed value or eigenvector entry is NaN or infinite: no enclosure is formed (since 3.4.0; S2, S3, S6 INCONCLUSIVE; S4, S7, S8 NOT_CHECKED) |
 
 ## The scope block
 
