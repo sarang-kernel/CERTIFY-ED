@@ -439,6 +439,15 @@ def _bundle_schema() -> dict:
             "producer": {"type": "object", "properties": {"name": {"type": "string"}, "version": {"type": "string"}}},
             "keys": {"type": "object", "properties": {k: {"type": "string"} for k in ("eigenvalues", "eigenvectors", "operator", "basis")}},
             "complex_pairs": {"type": "object", "additionalProperties": {"type": "boolean"}},
+            # since 3.4.0 (docs/rfcs/0001-schema-2.2.md): written by write_bundle when the values it was given were
+            # complex with finite nonzero imaginary parts (the bundle holds the real parts); read_bundle passes it on
+            "dropped_imaginary_parts": {
+                "type": "object", "required": ["count", "max_abs"],
+                "properties": {"count": {"type": "integer", "minimum": 1},
+                               "max_abs": {"type": "number", "exclusiveMinimum": 0}},
+                "description": ("the finite nonzero imaginary parts the writer dropped from the claimed values: how "
+                                "many, and the largest magnitude of one; the bundle and the statements concern the "
+                                "real parts")},
             "eigenvectors_layout": {"enum": ["columns", "rows"]},
             "layout": {"type": "object", "properties": {"operator": {"enum": ["auto", "coo", "dense", "csr"]}}},
             "operator_shape": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 2, "maxItems": 2},

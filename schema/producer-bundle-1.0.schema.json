@@ -65,6 +65,24 @@
         "type": "boolean"
       }
     },
+    "dropped_imaginary_parts": {
+      "type": "object",
+      "required": [
+        "count",
+        "max_abs"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_abs": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "description": "the finite nonzero imaginary parts the writer dropped from the claimed values: how many, and the largest magnitude of one; the bundle and the statements concern the real parts"
+    },
     "eigenvectors_layout": {
       "enum": [
         "columns",

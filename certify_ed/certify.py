@@ -83,6 +83,9 @@ class Claim:
       block expressed in the spec's integer encoding (e.g. QuSpin basis.states).
     sector_isometry: for symmetry-adapted blocks (momentum, parity, ...), the
       producer's isometry V (rows in the spec's full-space encoding).
+    dropped_imaginary_parts: {'count', 'max_abs'} of finite nonzero imaginary parts that the producer's writer
+      dropped before the values reached this claim (read_bundle sets it from meta.json, since 3.4.0); certify writes
+      it into the claim record when the values given here are real.
     """
     eigenvalues: Sequence[float]
     eigenvectors: Optional[np.ndarray] = None
@@ -94,10 +97,13 @@ class Claim:
     producer: Dict[str, Any] = field(default_factory=dict)
     accuracy_target: Optional[float] = None   # None -> default 1e-8*max(1,||H||); inf -> no target
     description: str = ""
+    dropped_imaginary_parts: Optional[Dict[str, Any]] = None
 
     def __post_init__(self):
         if self.kind not in CLAIM_KINDS:
             raise ValueError(f"claim kind must be one of {', '.join(CLAIM_KINDS)} (got {self.kind!r})")
+        if self.dropped_imaginary_parts is not None:
+            self.dropped_imaginary_parts = _declared_drop(self.dropped_imaginary_parts)
         if self.window is not None:
             self.window = parse_window(self.window)
         if self.kind == "window" and self.window is None:
@@ -106,6 +112,20 @@ class Claim:
 
 
 CLAIM_KINDS = ("subset", "lowest", "window", "all")
+
+
+def _declared_drop(rec) -> Dict[str, Any]:
+    """A declared record of dropped imaginary parts ({'count': int >= 1, 'max_abs': finite > 0}), as a new dict; a
+    ValueError names what is wrong (a bundle's meta.json is checked with it, io.bundle.read_bundle)."""
+    if not isinstance(rec, dict):
+        raise ValueError(f"dropped_imaginary_parts must be a dict with 'count' and 'max_abs' (got {type(rec).__name__})")
+    count, mx = rec.get("count"), rec.get("max_abs")
+    if isinstance(count, bool) or not isinstance(count, (int, np.integer)) or int(count) < 1:
+        raise ValueError(f"dropped_imaginary_parts['count'] must be an integer >= 1 (got {count!r})")
+    if isinstance(mx, bool) or not isinstance(mx, (int, float, np.integer, np.floating)) or \
+            not (math.isfinite(float(mx)) and float(mx) > 0):
+        raise ValueError(f"dropped_imaginary_parts['max_abs'] must be a finite number > 0 (got {mx!r})")
+    return {"count": int(count), "max_abs": float(mx)}
 
 
 def parse_window(value) -> Tuple[float, float]:
@@ -1979,6 +1999,9 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                  "eigenvalues": mu.tolist(),
                  "eigenvectors_sha256": array_sha256(X) if X is not None else None}
     dropped = dropped_imaginary_parts(claim.eigenvalues)
+    if dropped is None and claim.dropped_imaginary_parts is not None:
+        # 3.4.0: dropped before the values reached the claim (a producer bundle's meta.json): recorded as declared
+        dropped = dict(claim.dropped_imaginary_parts, source="declared by the producer (Claim.dropped_imaginary_parts)")
     if dropped is not None:                      # the statements concern the real parts (as in 3.x): say what was dropped
         claim_rec["dropped_imaginary_parts"] = dropped
     not_verified = [
