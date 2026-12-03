@@ -39,7 +39,7 @@ print("no spec  S2 summary:", cert2.statements[1]["summary"])
 Output (certify-ed 3.2.0.dev0, Python 3.11, numpy 2.4.4, scipy 1.17.1; Windows):
 
 ```text
-CERTIFY-ED certificate (certify-ed/certificate/2.1)
+CERTIFY-ED certificate (certify-ed/certificate/2.2)
   subject : heisenberg_chain
   claim   : lowest claim, 4 eigenvalues
   [   CERTIFIED] S1.model_fidelity: matrix-free producer agrees with the spec on 3 random vectors (max rel. diff 0.0e+00)

@@ -47,7 +47,7 @@ Output (certify-ed 3.2.0.dev0, Python 3.11, numpy 2.4.4, scipy 1.17.1; Windows):
   "version": "0.1"
  }
 }
-CERTIFY-ED certificate (certify-ed/certificate/2.1)
+CERTIFY-ED certificate (certify-ed/certificate/2.2)
   subject : spinless_fermion_chain
   claim   : spinless fermions L=6, three lowest
   [   CERTIFIED] S1.model_fidelity: producer matrix equals the spec matrix entrywise (max |diff| 0.0e+00 <= 9.6e-14)

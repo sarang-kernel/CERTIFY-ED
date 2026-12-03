@@ -3,6 +3,8 @@
 The schemas are defined here, as data, so that the enumerations (statement ids, statuses, reason codes,
 claim kinds) are the ones the code uses; `schema/*.schema.json` in the repository root are rendered from
 these definitions (`python -m certify_ed.schema --write schema/`) and a test checks that they are in sync.
+The certificate is written as schema 2.2 since 3.4.0; the 2.1 file is rendered from the same definitions without
+what 2.2 adds (`_certificate_schema(1)`) and does not change. A body of either version is validated under 2.2.
 
 Validation needs the optional `jsonschema` package (extra `schema`). `validate_certificate_body(body)`
 raises `SchemaValidationError` when the body does not conform; when `jsonschema` is not installed it
@@ -19,12 +21,12 @@ import json
 import os
 from typing import Any, Dict, List, Optional
 
-from .certificate_v2 import CERT_SCHEMA, STATEMENT_IDS, STATUSES
+from .certificate_v2 import CERT_SCHEMA, CERT_SCHEMA_2_1, READABLE_CERT_SCHEMAS, STATEMENT_IDS, STATUSES
 from .io.bundle import META_SCHEMA
 from .scope import REASON_CODES, SCOPE_SCHEMA
 from .spec import SPEC_SCHEMA
 
-__all__ = ["CERTIFICATE_SCHEMA", "PRODUCER_BUNDLE_SCHEMA", "STATEMENT_RECORD_SCHEMA", "SCHEMA_FILES",
+__all__ = ["CERTIFICATE_SCHEMA", "CERTIFICATE_SCHEMA_2_1", "PRODUCER_BUNDLE_SCHEMA", "STATEMENT_RECORD_SCHEMA", "SCHEMA_FILES",
            "SchemaValidationError", "have_jsonschema", "validate_certificate_body", "validate_bundle_meta",
            "validate_record", "structural_check", "schema_errors", "write_schema_files", "render"]
 
@@ -51,6 +53,11 @@ CLAIM_KINDS = ("subset", "lowest", "window", "all")
 NARROWING_BY = ("default", "dependency", "only", "skip", "preset")
 OPERATOR_KINDS = ("matrix", "spec", "blackbox", "stable")
 STATEMENT_STATUSES = STATUSES + ("CORROBORATED",)
+# schema 2.2 (docs/rfcs/0001-schema-2.2.md): what it adds to 2.1. The 2.1 file (schema/certificate-2.1.schema.json) is
+# rendered from the same definitions without these and stays byte for byte the file of 3.3.1.dev0.
+ENCLOSURE_METHODS_2_1 = ("single", "cluster", "residual interval")
+ENCLOSURE_METHODS = ENCLOSURE_METHODS_2_1 + ("existence-only", "estimate")
+REASON_CODES_ADDED_2_2 = ("NONFINITE_CLAIM",)
 
 
 class SchemaValidationError(ValueError):
@@ -132,8 +139,13 @@ def _statement_evidence_defs() -> Dict[str, dict]:
     }
 
 
-def _certificate_schema() -> dict:
+def _certificate_schema(minor: int = 2) -> dict:
+    """The certificate schema 2.<minor>: 2 is the current one; 1 renders the frozen 2.1 file (without the values of
+    REASON_CODES_ADDED_2_2, ENCLOSURE_METHODS and the non-finite claim numbers that 2.2 adds)."""
+    assert minor in (1, 2), minor
     num = _number_or_special()
+    version = f"certify-ed/certificate/2.{minor}"
+    codes = sorted(REASON_CODES) if minor == 2 else sorted(c for c in REASON_CODES if c not in REASON_CODES_ADDED_2_2)
     ev_defs = _statement_evidence_defs()
     statement_rules: List[dict] = []
     for sid, ev in ev_defs.items():
@@ -145,17 +157,21 @@ def _certificate_schema() -> dict:
         "else": {"properties": {"status": {"enum": ["CORROBORATED", "FAILED", "INCONCLUSIVE", "NOT_CHECKED"]}}}})
     return {
         "$schema": DRAFT,
-        "$id": "urn:certify-ed:schema:certificate:2.1",
-        "title": "CERTIFY-ED certificate body, schema 2.1",
-        "description": ("The JSON body written by certify_ed.Certificate.save (certify-ed/certificate/2.1). "
+        "$id": f"urn:certify-ed:schema:certificate:2.{minor}",
+        "title": f"CERTIFY-ED certificate body, schema 2.{minor}",
+        "description": (f"The JSON body written by certify_ed.Certificate.save ({version}). "
                         "Arrays live in the NPZ sidecar named in `arrays.sidecar`; their SHA-256 hashes are in the body. "
                         "Unknown top-level and evidence fields are allowed (a 2.x writer may add fields; none is removed "
                         "within a major version). Enumerations (statuses, statement ids, reason codes, claim kinds) are "
-                        "closed. docs/schema.md describes every field."),
+                        "closed. docs/schema.md describes every field." +
+                        ("" if minor == 1 else " A 2.1 body is valid under 2.2 when it is valid under 2.1: 2.2 only adds "
+                         "values (docs/rfcs/0001-schema-2.2.md).")),
         "type": "object",
         "required": ["schema", "subject", "claim", "statements", "scope", "integrity", "environment"],
         "properties": {
-            "schema": {"const": CERT_SCHEMA},
+            "schema": ({"const": CERT_SCHEMA_2_1} if minor == 1 else
+                       {"enum": list(READABLE_CERT_SCHEMAS),
+                        "description": "2.2 is written; a 2.1 body is read under these (2.2) rules"}),
             "subject": {"$ref": "#/$defs/subject"},
             "claim": {"$ref": "#/$defs/claim"},
             "statements": {"type": "array", "items": {"$ref": "#/$defs/statement"},
@@ -192,7 +208,7 @@ def _certificate_schema() -> dict:
             "statement_id": {"enum": list(STATEMENT_IDS)},
             "status": {"enum": list(STATEMENT_STATUSES),
                        "description": "CORROBORATED is valid for S5.corroboration only (evidence, not a certified statement)"},
-            "reason_code": {"enum": sorted(REASON_CODES),
+            "reason_code": {"enum": codes,
                             "description": "certify_ed.scope.REASON_CODES; documented in docs/SCOPE_MATRIX.md"},
             "claim_kind": {"enum": list(CLAIM_KINDS)},
             "budget_record": {"type": "object", "properties": {
@@ -232,7 +248,10 @@ def _certificate_schema() -> dict:
                         "kind": {"enum": list(OPERATOR_KINDS)},
                         "dimension": {"type": "integer", "minimum": 1},
                         "matrix_sha256": NULLABLE_SHA256,
-                        "norm_upper_bound": num}},
+                        "norm_upper_bound": (num if minor == 1 else
+                                             {"oneOf": [num, {"type": "null"}],
+                                              "description": "null when the operator gives no bound (a black-box "
+                                                             "operator)"})}},
                     "sector": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["isometry_sha256", "dimension"],
                                                             "properties": {"isometry_sha256": SHA256,
                                                                            "dimension": {"type": "integer", "minimum": 1},
@@ -247,9 +266,15 @@ def _certificate_schema() -> dict:
                     "has_eigenvectors": {"type": "boolean"},
                     "producer": {"type": "object",
                                  "description": "free-form producer record (name, version, bundle path, files)"},
-                    "accuracy_target": {"type": ["number", "null"]},
-                    "eigenvalues": {"type": "array", "items": {"type": "number"},
-                                    "description": "the claimed eigenvalues in the claim's order (finite)"},
+                    "accuracy_target": ({"type": ["number", "null"]} if minor == 1 else
+                                        {"oneOf": [num, {"type": "null"}],
+                                         "description": "'inf' when the producer stated no target (Claim docstring)"}),
+                    "eigenvalues": ({"type": "array", "items": {"type": "number"},
+                                     "description": "the claimed eigenvalues in the claim's order (finite)"} if minor == 1
+                                    else {"type": "array", "items": num,
+                                          "description": ("the claimed values in the claim's order; a non-finite value "
+                                                          "(S2 INCONCLUSIVE, reason code NONFINITE_CLAIM) is written "
+                                                          "as 'nan', 'inf' or '-inf', as every number of the body")}),
                     "eigenvectors_sha256": NULLABLE_SHA256,
                     "dropped_imaginary_parts": {
                         "type": "object", "required": ["count", "max_abs"],
@@ -275,7 +300,7 @@ def _certificate_schema() -> dict:
                     "index": {"type": "integer", "minimum": 0}, "claimed": {"type": "number"},
                     "lower": num, "upper": num, "radius": num, "existence_radius": num,
                     "residual_bound": num, "residual_computed": num,
-                    "method": {"enum": ["single", "cluster", "residual interval"]},
+                    "method": {"enum": list(ENCLOSURE_METHODS_2_1 if minor == 1 else ENCLOSURE_METHODS)},
                     "group": {"type": "integer", "minimum": 0}, "group_size": {"type": "integer", "minimum": 1},
                     "distinct": {"type": "boolean"}}},
             "kato_temple_record": {
@@ -485,10 +510,12 @@ def _record_schema() -> dict:
     }
 
 
-CERTIFICATE_SCHEMA: dict = _certificate_schema()
+CERTIFICATE_SCHEMA: dict = _certificate_schema(2)
+CERTIFICATE_SCHEMA_2_1: dict = _certificate_schema(1)     # frozen: the 2.1 file, for writers that still target 2.1
 PRODUCER_BUNDLE_SCHEMA: dict = _bundle_schema()
 STATEMENT_RECORD_SCHEMA: dict = _record_schema()
-SCHEMA_FILES = {"certificate-2.1.schema.json": CERTIFICATE_SCHEMA,
+SCHEMA_FILES = {"certificate-2.1.schema.json": CERTIFICATE_SCHEMA_2_1,
+                "certificate-2.2.schema.json": CERTIFICATE_SCHEMA,
                 "producer-bundle-1.0.schema.json": PRODUCER_BUNDLE_SCHEMA,
                 "statement-record-1.0.schema.json": STATEMENT_RECORD_SCHEMA}
 
@@ -594,7 +621,9 @@ def validate_certificate_body(body: dict, require: bool = False, structural: boo
     if structural:
         errs = errs + structural_check(body)
     if errs:
-        raise SchemaValidationError(f"certificate does not conform to {CERT_SCHEMA}: " + "; ".join(errs[:8]) +
+        read = body.get("schema") if body.get("schema") in READABLE_CERT_SCHEMAS else CERT_SCHEMA
+        raise SchemaValidationError(f"certificate does not conform to {read} (read under {CERT_SCHEMA}): " +
+                                    "; ".join(errs[:8]) +
                                     (f" (+{len(errs) - 8} more)" if len(errs) > 8 else ""))
     return True
 
@@ -648,7 +677,8 @@ def validate_record(rec: dict, require: bool = False) -> Optional[bool]:
 def main(argv=None) -> int:
     import argparse
     p = argparse.ArgumentParser(prog="python -m certify_ed.schema", description="render or check the JSON Schema files")
-    p.add_argument("--write", metavar="DIR", help="write certificate-2.1.schema.json and producer-bundle-1.0.schema.json")
+    p.add_argument("--write", metavar="DIR", help="write the schema files (certificate 2.1 and 2.2, producer bundle 1.0, "
+                                                 "statement record 1.0)")
     p.add_argument("--check", metavar="DIR", help="exit 1 when the files in DIR differ from the definitions")
     p.add_argument("certificates", nargs="*", help="certificate JSON files to validate")
     a = p.parse_args(argv)

@@ -1,4 +1,4 @@
-"""JSON Schema of the certificate (schema/certificate-2.1.schema.json), validation at load, the producer-bundle
+"""JSON Schema of the certificate (schema/certificate-2.2.schema.json), validation at load, the producer-bundle
 schema, and the conformance check of the reference bundles (B-02, F-09).
 
 Soundness note: nothing here changes a status. The negative controls show that a certificate carrying an
@@ -76,7 +76,8 @@ def test_schema_enumerations_match_the_code():
     assert defs["statement_id"]["enum"] == list(STATEMENT_IDS)
     assert set(defs["reason_code"]["enum"]) == set(REASON_CODES)
     assert set(defs["status"]["enum"]) == {"CERTIFIED", "FAILED", "INCONCLUSIVE", "NOT_CHECKED", "CORROBORATED"}
-    assert CERTIFICATE_SCHEMA["properties"]["schema"]["const"] == "certify-ed/certificate/2.1"
+    assert CERTIFICATE_SCHEMA["properties"]["schema"]["enum"] == ["certify-ed/certificate/2.1",
+                                                                  "certify-ed/certificate/2.2"]    # 2.2 since 3.4.0
     assert PRODUCER_BUNDLE_SCHEMA["properties"]["schema"]["const"] == "certify-ed/producer-bundle/1.0"
 
 
