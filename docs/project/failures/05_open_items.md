@@ -231,8 +231,8 @@ in exact rational arithmetic for any lattice or values (Lemma X; the records of 
 unchanged, except that a label 0 is written as 0.0 where 3.3.1 wrote -0.0),
 `commutator_bound` is evaluated upward with an additive term per product and is +∞ for inputs that are not
 exactly Hermitian or products that are not finite (Lemma K), and the formation lemma suggested by reviewer C in round
-14 is proved (Lemma F: with every nonzero entry of S at least 2⁻⁹⁰⁰ in modulus and M̂ finite, the unused part of the
-rounding term covers the products that underflow, for vectors of any magnitude; the cluster vectors are no longer
+14 is proved (Lemma F: with every nonzero component of S at least 2⁻⁹⁰⁰ in modulus and M̂ finite, the unused part of
+the rounding term covers the products that underflow, for vectors of any magnitude; the cluster vectors are no longer
 scanned). The eigensolver allowance 10 g^2 u ||S|| stays an assumption on LAPACK.
 
 Open (found by the independent re-derivation of `labels_underflow.md`): the complex constant 2γ_{k+4} of `gamma_dot`

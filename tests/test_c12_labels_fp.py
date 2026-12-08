@@ -353,9 +353,9 @@ def test_every_record_holds_the_hypothesis_the_enclosure_and_gamma_0():
 
 
 def test_a_subnormal_cluster_vector_entry_is_covered_by_the_rounding_term_in_both_label_functions():
-    """Since 3.4.0.dev0 the scan covers S only: with every nonzero entry of S at least 2^-900, the rounding term covers
-    the formation of X^H S X for vectors of any magnitude (docs/proofs/labels_underflow.md, Lemma F). An entry 1e-310
-    of a vector, S of ordinary size: CERTIFIED with the right labels, no underflow finding."""
+    """Since 3.4.0.dev0 the scan covers S only: with every nonzero component of S at least 2^-900, the rounding term
+    covers the formation of X^H S X for vectors of any magnitude (docs/proofs/labels_underflow.md, Lemma F). An entry
+    1e-310 of a vector, S of ordinary size: CERTIFIED with the right labels, no underflow finding."""
     from certify_ed.eigenspace import certify_quantum_numbers
     X = np.eye(2)
     X[1, 0] = 1e-310

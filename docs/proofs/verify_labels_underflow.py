@@ -10,7 +10,7 @@ Checked, with no rounding anywhere in the checks:
   Lemma A  fp.umin_term(c) >= c 2^-1075 for integers and floats over the whole range;
   Lemma I  fp.inf_norm_upper(W) >= ||W||_inf for real and complex W with entries in and below the normal range;
   Lemma K  davis_kahan.commutator_bound(H, S)['bound'] >= ||HS - SH||_inf for random sparse Hermitian H, S, real and
-           complex, at scales whose products underflow (2^-500 to 2^-620) and of ordinary size, and for the 2 x 2 case
+           complex, at scales whose products underflow (2^-480 to 2^-559) and of ordinary size, and for the 2 x 2 case
            H = [[0, a], [a, 0]], S = diag(b, -b) with ab near 2^-1076;
   Lemma F  the formation of X^H S X as the label functions do it: ||M_hat - X^H S X||_F <= gamma S_r (1 + eta) g with
            eta >= ||X^H X - I||_F, for S with every nonzero component at least 2^-900 and vectors with entries whose

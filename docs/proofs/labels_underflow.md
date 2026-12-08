@@ -18,8 +18,8 @@ roundings by one guard over relative errors, which does not cover a product |H||
 corollaries assumed that the formation of M = X^H S X meets the no-underflow hypothesis INT-01, of which the scan of S
 and the cluster vectors checks only a part. This document makes the decision exact (Lemma X), gives the commutator bound
 an additive term per product as INT-05 does for the Theorem 1 radius (Lemmas A, I and K), and proves the lemma suggested
-by reviewer C in round 14 (Lemma F): with every nonzero entry of S at least 2⁻⁹⁰⁰ in modulus, the part of the rounding
-term that the index shift leaves unused covers the products that underflow, for vectors of any magnitude.
+by reviewer C in round 14 (Lemma F): with every nonzero component of S at least 2⁻⁹⁰⁰ in modulus, the part of the
+rounding term that the index shift leaves unused covers the products that underflow, for vectors of any magnitude.
 
 References: `docs/proofs/s4_quantum-numbers.md` (model M-RN, Lemmas N, G and C), `docs/proofs/int05_underflow.md`
 (model M-U and Lemma U1), `docs/proofs/fp_modulus-up.md` (Lemma M), `docs/proofs/E-07_davis_kahan.md` (Lemma 5),
@@ -341,7 +341,7 @@ same counts):
   the sets S(S+1), 7 223 decisions and values equal to those of the 3.3.1 binary64 code;
 - Lemma A: 20 000 counts (integers and floats over the whole range);
 - Lemma I: 2 000 real and complex matrices with entries in and below the normal range;
-- Lemma K: 424 commutators of random sparse Hermitian H, S, real and complex, at scales 2⁻⁵⁰⁰ to 2⁻⁶²⁰ and of ordinary
+- Lemma K: 424 commutators of random sparse Hermitian H, S, real and complex, at scales 2⁻⁴⁸⁰ to 2⁻⁵⁵⁹ and of ordinary
   size, and the 2 × 2 case of section 5 (iii);
 - Lemma F: 200 formations of X^H S X as the label functions do it, S with every nonzero component at least 2⁻⁹⁰⁰, X
   with products that underflow, real and complex; largest ratio of the error to the bound 7.7·10⁻².

@@ -280,8 +280,8 @@ the run at 9b9a18a gave the same counts):
 - Lemma P: 100 000 products, normal, subnormal, below the least subnormal and near the overflow threshold;
 - Lemma V: 1 000 applications (B sparse or dense, real or complex, scales 1 to 1e-300, vectors down to 1e-300), each
   component of the exact error at most v_k + a·u_min, and the returned bound at least ‖fl(Bz) − Bz‖₂;
-- Lemma W: 1 000 Chebyshev steps, with c and s_c of `chebyshev_interval` and H down to 1e-160 (s_c up to about 1e160
-  before the padding of the interval), the same two checks;
+- Lemma W: 1 000 Chebyshev steps, with c and s_c of `chebyshev_interval` for the matrices of Lemma V (scales 1 to
+  1e-300; s_c at most about 1e12, the interval being padded by at least 2⁻⁴⁰), the same two checks;
 - Lemmas M1 and M5: 250 records each, the exact (1/g)Σ_i⟨Ox_i, HᵏOx_i⟩ (respectively with T_j((H − c)s_c)) of the
   binary64 inputs inside every interval (s = η = 0), in the three regimes of `tests/test_underflow_observations.py` and
   in random regimes; M1 and M5 CERTIFIED in all 500 (no scan of h_k); with s, η > 0 the recorded projector term at

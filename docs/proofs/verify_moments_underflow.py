@@ -6,8 +6,8 @@ Checked, with no rounding anywhere in the checks (norms compared through their s
   Lemma V  for fl(B z) as B @ Z forms it (B sparse or dense, real or complex, scales 1 to 1e-300, vectors with entries
            down to 1e-300): every component of the exact error |fl(B z) - B z| is at most v_k + a u_min with v and a as
            moments._apply_error_bounds forms them, and the bound it returns is at least ||fl(B z) - B z||_2;
-  Lemma W  the same for fl(s (fl(H z) - fl(c z))) against s (H - c I) z, with c and s of chebyshev_interval and scales
-           of H down to 1e-160 (s up to about 1e160);
+  Lemma W  the same for fl(s (fl(H z) - fl(c z))) against s (H - c I) z, with c and s of chebyshev_interval for the B
+           of Lemma V (scales 1 to 1e-300; s at most about 1e12, the interval being padded by at least 2^-40);
   Lemma M1 the M1 interval of moments.certified_moments contains the exact (1/g) sum_i <O x_i, H^k O x_i> of the
            binary64 inputs (s = eta = 0), in the three regimes of tests/test_underflow_observations.py (||O|| near 1e-170
            and 5e-159, and ||H|| near 1e-10 with K = 27 and ||O|| from 1e-30 to 1e-100) and in random regimes; with
@@ -164,7 +164,7 @@ def lemma_vw(rng, k, T):
         bscale = 10.0 ** -float(rng.integers(0, 301)) if i % 3 else 1.0
         B = herm(rng, n, bscale, cplx)
         if i % 5 == 0:
-            B = sp.csr_matrix(B.toarray())
+            B = B.toarray()                                     # dense B (B @ Z with a NumPy array)
         Z = rng.standard_normal((n, 2)) + (1j * rng.standard_normal((n, 2)) if cplx else 0)
         Z = Z * 10.0 ** -rng.integers(0, 301, size=(n, 2))
         w = fp.max_nnz_per_row(B)

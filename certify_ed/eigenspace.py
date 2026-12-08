@@ -226,9 +226,11 @@ def _label_decision(est, bound, lattice=None, allowed_values=None) -> dict:
     """The label decision of certify_quantum_numbers (S4) and davis_kahan.approximate_symmetry_label (C-12), made in
     exact rational arithmetic (docs/proofs/labels_underflow.md, Lemma X; UNVERIFIED until Sarang's check, D-12).
 
-    est (the computed eigenvalues), the bound B and the declared lattice spacing L or allowed values are read as the
-    exact real numbers they are: a binary64 number as itself, a Fraction or a Decimal as its value (so a lattice of
-    Fraction(1, 10) is 1/10, and the float 0.1 is the binary64 number nearest to 1/10). With a lattice (L > 0) the label
+    est (the computed eigenvalues) is converted to binary64 first (np.asarray(est, dtype=float); eigenvalues computed in
+    binary64 are unchanged, a value of another type is rounded to nearest); then est, the bound B and the declared
+    lattice spacing L or allowed values are read as the exact real numbers they are: a binary64 number as itself, a
+    Fraction or a Decimal as its value (so a lattice of Fraction(1, 10) is 1/10, and the float 0.1 is the binary64
+    number nearest to 1/10). With a lattice (L > 0) the label
     of est_i is k_i L with k_i the integer nearest to est_i / L (ties to even); with allowed values it is an allowed
     value nearest to est_i. The decision holds when B < L/2 (or B < half the least difference of two allowed values in
     sorted order; any B when there is one value) and |label_i - est_i| <= B for every i, every comparison exact.
@@ -284,9 +286,10 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     (checked; otherwise NOT-CERTIFIED). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused
     when below the largest component of an entry of S); the rounding term always uses inf_norm_upper(S) >= ||S||_inf
     (docs/proofs/s4_quantum-numbers.md, Corollary S4). The rounding term covers the formation of M = X^H S X for vectors
-    of any magnitude when every nonzero entry of S is at least 2^-900 in modulus (docs/proofs/labels_underflow.md,
-    Lemma F): with underflow_check (default) a nonzero entry of S below 2^-900 (fp.underflow_scan) makes the record
-    INCONCLUSIVE with reason code UNDERFLOW_RISK; False assumes it. The decision on a lattice or on allowed values is
+    of any magnitude when every real and imaginary part of an entry of S is 0 or at least 2^-900 in modulus
+    (docs/proofs/labels_underflow.md, Lemma F): with underflow_check (default) a nonzero part below 2^-900
+    (fp.underflow_scan, which scans the components) makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK;
+    False assumes it. The decision on a lattice or on allowed values is
     exact (_label_decision)."""
     X = binary64(X, "eigenvectors", stream=True)
     S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)   # repeated entries summed first
@@ -325,9 +328,9 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
                              "rounding")
     elif uf:
         rec.update(status="INCONCLUSIVE", reason_code="UNDERFLOW_RISK", underflow={"findings": uf},
-                   reason=("a nonzero entry of S lies below 2^-900; the rounding term covers the formation of "
-                           "X^H S X only when every nonzero entry of S is at least 2^-900 (Lemma F of "
-                           "docs/proofs/labels_underflow.md)"))
+                   reason=("a nonzero real or imaginary part of an entry of S lies below 2^-900; the rounding "
+                           "term covers the formation of X^H S X only when every such part is 0 or at least "
+                           "2^-900 (Lemma F of docs/proofs/labels_underflow.md)"))
     elif not finite_M:
         rec.update(status="INCONCLUSIVE", reason="the computed X^H S X is not finite (an operation overflowed)")
     elif commutation_certified and not math.isfinite(bound):

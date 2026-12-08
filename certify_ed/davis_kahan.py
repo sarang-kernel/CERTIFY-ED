@@ -181,9 +181,10 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     reason). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused when it is not a non-negative
     real number or lies below the largest component of an entry of S); the rounding term always uses
     inf_norm_upper(S) >= ||S||_inf. A commutator bound c that is not a non-negative real number is refused. The
-    rounding term covers the formation of X^H S X for vectors of any magnitude when every nonzero entry of S is at
-    least 2^-900 in modulus (docs/proofs/labels_underflow.md, Lemma F): with underflow_check (default) a nonzero entry
-    of S below 2^-900 (fp.underflow_scan) makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK. When D <
+    rounding term covers the formation of X^H S X for vectors of any magnitude when every real and imaginary part of
+    an entry of S is 0 or at least 2^-900 in modulus (docs/proofs/labels_underflow.md, Lemma F): with underflow_check
+    (default) a nonzero part below 2^-900 (fp.underflow_scan, which scans the components) makes the record
+    INCONCLUSIVE with reason code UNDERFLOW_RISK. When D <
     half the spacing of the declared lattice (or of the allowed values) and every computed value lies within D of its
     label, decided exactly (eigenspace._label_decision), the labels snap and the record is CERTIFIED (under the
     recorded hypothesis), else INCONCLUSIVE; without a lattice or allowed values CERTIFIED-INTERVALS (each computed
@@ -229,9 +230,9 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
                              "differs from S by half of S^H - S in each entry plus that rounding")
     elif uf:
         rec.update(status="INCONCLUSIVE", reason_code="UNDERFLOW_RISK", underflow={"findings": uf},
-                   reason=("a nonzero entry of S lies below 2^-900; the rounding term covers the formation of "
-                           "X^H S X only when every nonzero entry of S is at least 2^-900 (Lemma F of "
-                           "docs/proofs/labels_underflow.md)"))
+                   reason=("a nonzero real or imaginary part of an entry of S lies below 2^-900; the rounding "
+                           "term covers the formation of X^H S X only when every such part is 0 or at least "
+                           "2^-900 (Lemma F of docs/proofs/labels_underflow.md)"))
     elif not finite_M:
         rec.update(status="INCONCLUSIVE", reason="the computed X^H S X is not finite (an operation overflowed)")
     elif not t["valid"] or not t["gamma_0"] > 0:
