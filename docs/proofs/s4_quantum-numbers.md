@@ -195,6 +195,9 @@ step changed to rounding to nearest is seen; `tests/test_e6_pins.py` pins the bo
 `tests/test_cluster_square.py` checks that `certify_quantum_numbers`, `quantum_number_bound` and `certify_variational`
 contain no library power of a computed value.
 
+The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
+`fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.norm2_upper`, `fp.underflow_scan`, `fp.up`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_s4_quantum-numbers.py` checks every statement except the corollary in exact rational arithmetic

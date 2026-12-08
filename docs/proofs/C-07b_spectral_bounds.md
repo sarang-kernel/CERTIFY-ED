@@ -5,8 +5,19 @@ docs/proofs/runs/verify_C-07b_aa4bc16.txt; independent re-derivation: VERDICTS.m
 AGREES-WITH-REMARKS). Leg (3) is missing: review round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES
 verdicts, and the changes since then await round 17b. None of these is a re-derivation by an author.
 
+Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
+`docs/proofs/independent/C-07b_spectral_bounds.md`, adversarial script
+`docs/proofs/independent/adversarial_C-07b_spectral_bounds.py`, run
+`docs/proofs/runs/adversarial_C-07b_spectral_bounds.txt`): verdict AGREES-WITH-REMARKS (Lemmas 5 to 8, Proposition 3,
+the corollary, M5 and M6; the remarks concern slack, unnamed hypotheses such as the order of summation and the underflow
+of derived quantities, the interval of Lemma 5 (b) that the code widens in the safe direction, and the scope of the
+integrity check of M6). The status after this re-derivation is the one in the header (D-62).
+
 Derived on 24 November 2026; machine check script `docs/proofs/verify_C-07b.py`.
-Code: `certify_ed/spectral_bounds.py` (statements M5 and M6 of the moments record family).
+Code: `certify_ed/spectral_bounds.py` (statements M5 and M6 of the moments record family). The statements and the proof
+also rely on these functions and module-level constants of the package: `fp.U`, `fp.UNDERFLOW_THRESHOLD`, `fp.abs_up`,
+`fp.add_up`, `fp.exact_dot`, `fp.gamma`, `fp.gamma_dot`, `fp.max_nnz_per_row`, `fp.modulus_up`, `fp.norm2_upper`,
+`fp.sub_down`, `fp.up`, `moments._sum_bounds`.
 
 Notation as in `docs/proofs/C-07_moments.md`: H Hermitian n × n and O Hermitian n × n (both stored), X (n × g) the stored
 vectors of a certified S4 cluster, P the spectral projector of H onto the cluster's g eigenvalues, η = ‖XᴴX − I‖₂ < 1,
@@ -195,20 +206,12 @@ to be the optimal ones of the Chebyshev–Markov–Stieltjes inequalities; the e
 distribution where it is known. Continued-fraction (Lanczos) bounds on the spectral function itself (statement M4)
 remain not implemented.
 
-The derivation is new; its status is the one in the header. Lemma 7 rests on the same standard-model
-hypotheses as Lemma 3 of C-07 (no underflow of nonzero operands). The scan covers the stored vectors and the entries
-of H and O and makes M5 INCONCLUSIVE when one of them is below the threshold; for the products formed later
-(ŷ = fl(Ox), the iterates ẑ_j and the products of b_j, such as the step-1 term (2‖ŷ‖ + e_y) e_y) the hypothesis is
-assumed, not scanned, as for the other standard-model bounds (`docs/limitations.md`). Inputs that pass the scan and make
-such products subnormal (‖O‖ near 1e-160 or 1e-170) are recorded in `tests/test_underflow_observations.py` (since
+The derivation is new and stays UNVERIFIED until Sarang's check (D-12). Lemma 7 rests on the same standard-model
+hypotheses as Lemma 3 of C-07 (no underflow of nonzero operands). The scan covers the stored vectors and the entries of
+H and O and makes M5 INCONCLUSIVE when one of them is below the threshold; for the products formed later (ŷ = fl(Ox),
+the iterates ẑ_j and the products of b_j, such as the step-1 term (2‖ŷ‖ + e_y) e_y) the hypothesis is assumed, not
+scanned, as for the other standard-model bounds (`docs/limitations.md`). Inputs that pass the scan and make such
+products subnormal (‖O‖ near 1e-160 or 1e-170) are recorded in `tests/test_underflow_observations.py` (since
 3.3.1.dev0): every exact moment is inside its interval, near 1e-160 only because of the additive term of `exact_dot`
 (with it set to zero the intervals fail). Why this holds in general is not derived (UNVERIFIED, D-12); an upward step
 for every product, or a derivation from the additive terms of INT-05, is an open item.
-
-Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
-`docs/proofs/independent/C-07b_spectral_bounds.md`, adversarial script
-`docs/proofs/independent/adversarial_C-07b_spectral_bounds.py`, run
-`docs/proofs/runs/adversarial_C-07b_spectral_bounds.txt`): verdict AGREES-WITH-REMARKS (Lemmas 5 to 8, Proposition 3,
-the corollary, M5 and M6; the remarks concern slack, unnamed hypotheses such as the order of summation and the underflow
-of derived quantities, the interval of Lemma 5 (b) that the code widens in the safe direction, and the scope of the
-integrity check of M6). The status after this re-derivation is the one in the header (D-62).

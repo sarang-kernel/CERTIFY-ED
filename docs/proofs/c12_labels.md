@@ -167,6 +167,10 @@ symmetries (`test_the_underflow_switch_reaches_every_label_function`); a cluster
 gives an INCONCLUSIVE cluster record with ε = +∞ and the enclosure [−∞, +∞]. `tests/test_proofs_props.py` runs
 `verify_c12_labels.py` and `verify_s4_quantum-numbers.py` at reduced size.
 
+The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
+`fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp.add_down`, `fp.div_up`, `fp.gamma_dot_up`, `fp.inf_norm_upper`,
+`fp.mul_down`, `fp.mul_up`, `fp.sub_down`, `fp.sub_up`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_c12_labels.py` checks Lemmas L and D in exact rational arithmetic (`fractions.Fraction`, no rounding

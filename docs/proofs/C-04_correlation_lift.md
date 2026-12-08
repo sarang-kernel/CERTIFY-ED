@@ -137,6 +137,9 @@ product of the absolute values and takes those moduli as exact. For complex data
 error is not bounded (`docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0 `compress_operator` takes them from `fp.abs_up` (≥ the exact
 moduli, Lemma M there), so the step holds as written. No constant changes.
 
+The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
+`fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.fro_upper`, `fp.gamma`, `fp.gamma_dot`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_C-04.py` (seed 20261030; exact rationals for parts A and C; mpmath at 50 digits for the

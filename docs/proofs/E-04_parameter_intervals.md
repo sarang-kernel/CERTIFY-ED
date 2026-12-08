@@ -228,6 +228,9 @@ taken as exact. For complex data these came from `numpy.abs`, whose error is not
 written. For the letters of the three local spaces the complex entries are purely imaginary, whose modulus is exact
 either way. No constant changes.
 
+The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
+`fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.gamma`, `fp.upper_float`, `sectors.restrict_to_u1`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_E-04.py` (seed 20261030; mpmath at 50 digits for eigenvalues and spectral norms; exact

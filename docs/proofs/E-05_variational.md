@@ -191,6 +191,10 @@ Rounding directions: every upper bound is rounded up (`up`, `add_up`, `nextafter
 down (`sub_down`, the relative 8u step away from zero), the Temple denominator ρ_eff − θ_hi down (`sub_down`,
 which makes the correction larger).
 
+The statements and the proof also rely on these functions and module-level constants of the package: `fp.TINY_BOUND`,
+`fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.abs_up`, `fp.div_up`, `fp.gamma`, `fp.gamma_dot`,
+`fp.modulus_up`, `fp.mul_up`, `fp.underflow_scan`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_E-05.py` (seed 20261030, `--cases 200`; exact rationals for θ and r², mpmath at 60 digits for

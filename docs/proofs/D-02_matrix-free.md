@@ -171,6 +171,9 @@ moduli, Lemma M there). In Lemma M3, h_a = h_x = 0 for every family: the second 
 `local_norm_bound` are upper bounds too, so Lemma N counts no rounding for them. No code constant changes;
 `_rounding_bound`'s `gamma(width + 3)` for complex data has two spare counts.
 
+The statements and the proof also rely on these functions and module-level constants of the package:
+`certify._builder_shift`, `construct._apply_string`, `fp.U`, `fp._GUARD`, `fp.abs_up`, `fp.inf_norm_upper`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_D-02.py` (run from the repository root; 150 random specs by default):

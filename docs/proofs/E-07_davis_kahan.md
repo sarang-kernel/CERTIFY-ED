@@ -200,6 +200,10 @@ and Lemma 5 (c) the floating-point sum of the squared moduli |Ĉ_ij|² = Re² + 
 remark of the independent re-derivation on (c) (VERDICTS.md). For real data the computed values are unchanged. No
 constant changes.
 
+The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
+`fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.div_up`, `fp.fro_upper`, `fp.gamma_dot`, `fp.gamma_dot_up`,
+`fp.lower_float`, `fp.max_nnz_per_row`, `fp.mul_up`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_E-07.py` (seed 20261030, mpmath at 50 digits; comparison margin 10⁻⁴⁰, 10⁻¹⁴ where the code's

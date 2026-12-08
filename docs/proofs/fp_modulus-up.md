@@ -404,6 +404,16 @@ device products with CPU products bit for bit and raise `GPUUnavailable` on a di
 change: CuPy is not installed on the reference host. `tests/test_gpu.py` runs the CPU stand-in of the device path
 (complex data included), and `tests/test_abs_audit.py` checks that `gpu.py` takes no modulus other than through `fp`.
 
+The module-level constants of `certify_ed/fp.py`, which the bounds contain, count as named with the file:
+`fp.EXACT_SUM_MIN_TERMS`, `fp.GUARD_RANGE_MAX`, `fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp.TINY_BOUND`,
+`fp.TINY_PRODUCT`, `fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._CHUNK`, `fp._GUARD`, `fp._HUGE_SCALE`,
+`fp._MIN_NORMAL`, `fp._SAFE_HI`, `fp._SAFE_LO`, `fp._SCAN_CHUNK_BYTES`, `fp._SMALLEST_NORMAL`, `fp._SPLITTER`,
+`fp._SQRT_HALF_2M537`, `fp._WIDE_CHUNK`, `fp._WIDE_RUN`, `inertia._no_count_on_nonfinite`, `invariants._site_factors`,
+`moments._abs`, `moments.hermitian_matrix_with_bound`, `nonhermitian._G12`, `nonhermitian._G8`, `ozaki.MAX_TERMS`,
+`precision.summed`. The statements and the proof also rely on `inertia._no_count_on_nonfinite`,
+`invariants._site_factors`, `moments._abs`, `moments.hermitian_matrix_with_bound`, `nonhermitian._G12`,
+`nonhermitian._G8`, `ozaki.MAX_TERMS`, `precision.summed`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_modulus-up.py` (exact rationals, `fractions.Fraction`; every pass/fail decision is an exact

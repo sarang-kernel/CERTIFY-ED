@@ -166,6 +166,11 @@ rounded up (`fp.add_up`, line 553); `rel_bound` (line 555) is computed from that
 two norm bounds to 1 and 2⁻⁵⁴, whose sum rounds to nearest down to 1, and checks `upper` ≥ 1 + 2⁻⁵⁴; the single-line
 mutant that restores the plain sum fails it.
 
+The statements and the proof also rely on these functions and module-level constants of the package:
+`enclosure._cluster_bound`, `fp.U`, `fp.ULP_MIN`, `fp._GUARD`, `fp._real_components`, `fp.check_guard_range`,
+`fp.gamma`, `fp.modulus_up`, `fp.norm2_lower`, `fp.up`, `precision.binary64`, `precision.claimed_reals`,
+`precision.is_narrow_float`, `precision.needs_summing`, `precision.require_binary64`, `precision.summed`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_D-03.py` (from the repository root, `python docs/proofs/verify_D-03.py`; record
