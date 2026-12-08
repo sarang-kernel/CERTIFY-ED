@@ -158,6 +158,9 @@ def test_the_structural_check_sees_each_kind_of_change():
             "minimum", 5),
         "maxItems added": lambda s: s["$defs"]["claim"]["properties"]["eigenvalues"].__setitem__("maxItems", 10),
         "maxItems lowered": lambda s: s["$defs"]["interval"].__setitem__("maxItems", 1),
+        "constraint added in a list element": lambda s: _at(
+            s, "/$defs/claim/properties/eigenvectors_sha256/oneOf/0").__setitem__("maxLength", 64),
+        "subschema replaced by false": lambda s: s["$defs"]["claim"]["properties"].__setitem__("kind", False),
         "boolean constant made a number": lambda s: _at(
             s, "/$defs/arithmetic/properties/input_widening/properties/exact").__setitem__("const", 1),
     }
