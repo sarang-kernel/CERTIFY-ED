@@ -19,7 +19,9 @@ Parts:
      oracle in Fractions (no floating-point product) and must lie in every interval with no tolerance
   N  negative controls: s understated (0 claimed for tilted vectors) and a spectral lower bound above the lowest
      eigenvalue break the M5 enclosure; moment intervals shifted beyond their widths move the M6 bounds off the exact F;
-     in part R, the interval with the rounding term removed (the projector term alone) misses the exact tau_j
+     in part R, the interval with the rounding term removed (the projector term alone) misses the exact tau_j, and
+     two graded controls are counted: the rounding term halved, and at O near 2^-530 the rounding term without its
+     additive parts (umin_term, the term of exact_dot and T_N of norm2_upper set to 0), which must miss in some cases
 Run from the repository root: python docs/proofs/verify_C-07b.py [--cases N] [--seed S]
 """
 from __future__ import annotations
@@ -276,6 +278,33 @@ def part_r(rng, cases, cR, neg):
             v = Fraction(mo["value"])
             neg["r_total"] += 1
             neg["r_broken"] += not (v - p <= tau <= v + p)
+            half = Fraction(mo["bound"]) / 2                   # graded control: the rounding term halved
+            neg["r_half_total"] += 1
+            neg["r_half_broken"] += not (v - half <= tau <= v + half)
+        if oscale < 2.0 ** -500:
+            # graded control at O near 2^-530: the rounding term without its additive parts (umin_term of the
+            # applications, the term of exact_dot and T_N of norm2_upper set to 0)
+            rec0 = without_additive_parts(lambda H=H, O=O, X=X, K=K, lower=lower: sb.certified_chebyshev_moments(
+                H, O, X, 0.0, 0.0, K=K, spectrum_lower=lower,
+                spectrum_source="exact (verification)" if lower is not None else ""))
+            for mo in rec0["chebyshev"]["moments"]:
+                if mo["interval"][0] is None:
+                    continue
+                neg["r_add_total"] += 1
+                neg["r_add_broken"] += not (Fraction(mo["interval"][0]) <= taus[mo["j"]]
+                                            <= Fraction(mo["interval"][1]))
+
+
+def without_additive_parts(run):
+    """run() with the additive terms of the products that underflow set to 0 (a negative control only)."""
+    from certify_ed import fp
+    from certify_ed import moments as mom
+    saved = (mom.umin_term, fp.TINY_BOUND, fp.norm_underflow_term)
+    mom.umin_term, fp.TINY_BOUND, fp.norm_underflow_term = (lambda c: 0.0), 0.0, (lambda n: 0.0)
+    try:
+        return run()
+    finally:
+        mom.umin_term, fp.TINY_BOUND, fp.norm_underflow_term = saved
 
 
 def exact_F(atoms, weights, xi):
@@ -419,7 +448,8 @@ def main():
     rng = np.random.default_rng(args.seed)
     cA, cB, cC, cR = Counter(), Counter(), Counter(), Counter()
     neg = {"s0_broken": 0, "s0_total": 0, "low_broken": 0, "low_total": 0, "shift_total": 0, "shift_moved": 0,
-           "shift_excludes": 0, "r_broken": 0, "r_total": 0}
+           "shift_excludes": 0, "r_broken": 0, "r_total": 0, "r_half_broken": 0, "r_half_total": 0,
+           "r_add_broken": 0, "r_add_total": 0}
     part_a(rng, args.cases, cA, neg)
     part_b(rng, args.cases * 2, cB, neg)
     part_c(rng, args.cases * 4, cC)
@@ -438,7 +468,11 @@ def main():
           f"{neg['shift_moved']}/{neg['shift_total']} queries and puts the exact F outside in {neg['shift_excludes']}")
     print(f"   negative control: with the rounding term removed (the projector term alone, s = eta = 0, exact "
           f"eigenvectors) the interval misses the exact tau_j in {neg['r_broken']}/{neg['r_total']} moments")
-    fired = neg["s0_broken"] > 0 and neg["low_broken"] > 0 and neg["shift_moved"] > 0 and neg["r_broken"] > 0
+    print(f"   graded controls in part R: with the rounding term halved the interval misses the exact tau_j in "
+          f"{neg['r_half_broken']}/{neg['r_half_total']} moments; at O near 2^-530 without the additive parts of the "
+          f"rounding term in {neg['r_add_broken']}/{neg['r_add_total']}")
+    fired = (neg["s0_broken"] > 0 and neg["low_broken"] > 0 and neg["shift_moved"] > 0 and neg["r_broken"] > 0
+             and neg["r_add_broken"] > 0)
     total_r = cA.random + cB.random + cC.random + cR.random
     total_a = cA.adversarial + cB.adversarial + cC.adversarial + cR.adversarial
     print(f"TOTAL: {total_r} random + {total_a} adversarial cases; violations: {0 if ok else 'see above'}"
