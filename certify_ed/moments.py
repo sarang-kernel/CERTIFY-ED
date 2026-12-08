@@ -193,7 +193,8 @@ def _apply_error_bounds(absB, Z: np.ndarray, w: int, cplx: bool, scale: Optional
     2) (|B||z| + |c||z|) (Lemma 7 of C-07b), is formed from the computed t = fl(|B| m) (+ fl(|c| m)), m = modulus_up(z),
     which falls short of the exact sum by at most a relative gamma_{w'} and w' u_min (w' = w, or w + 1 with the shift),
     with one step up per operation; the products that underflow (an absolute error of at most u_min each, INT-05 Lemma
-    U1) add umin_term(sqrt(n) a) with a the count per entry. No guard up() is used."""
+    U1) add umin_term(sqrt(n) a) with a the count per entry. No guard up() is used. A bound is inf when it is not
+    finite; it bounds the error when fl(B z) (fl(s (fl(B z) - fl(c z)))) is finite."""
     n = Z.shape[0]
     kappa = 6.0 if cplx else 1.0
     w1 = w + 1 if scale is not None else w
@@ -204,8 +205,9 @@ def _apply_error_bounds(absB, Z: np.ndarray, w: int, cplx: bool, scale: Optional
     else:
         rel = float(mul_up(scale, gamma_dot_up(w + 2, cplx)))          # >= s gamma_dot(w + 2)
         a = float(add_up(mul_up(mul_up(mul_up(scale, 1.0 + 4 * U), kappa * w1), add_up(1.0, gamma_dot_up(w, False))),
-                         kappa))                                        # s (1 + u)^2 kappa (w + 1)(1 + gamma_w) + kappa
-    a = float(add_up(div_up(mul_up(rel, float(w1)), d), a))            # + the shortfall rel w' u_min / (1 - gamma_{w'})
+                         kappa))                                        # s (1 + 4u) kappa (w + 1)(1 + gamma_w) + kappa
+    # + the shortfall rel w' u_min / (1 - gamma_{w'}); its factor 1 + gamma_{w'-1} is inside the margin (Lemma V)
+    a = float(add_up(div_up(mul_up(rel, float(w1)), d), a))
     t_add = umin_term(float(mul_up(np.nextafter(math.sqrt(n), np.inf), a)))
     out = np.empty(Z.shape[1])
     for i in range(Z.shape[1]):
@@ -214,7 +216,8 @@ def _apply_error_bounds(absB, Z: np.ndarray, w: int, cplx: bool, scale: Optional
         if scale is not None:
             t = t + shift_abs * m
         v = div_up(mul_up(t, rel), d)
-        out[i] = float(add_up(float(norm2_upper(v)), t_add))
+        b = float(add_up(float(norm2_upper(v)), t_add))
+        out[i] = b if math.isfinite(b) else math.inf              # nan (0 times an infinite modulus) is no bound
     return out
 
 

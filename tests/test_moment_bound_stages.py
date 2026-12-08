@@ -323,3 +323,15 @@ def test_no_norm_power_scan_since_the_accounting_holds_in_any_range(hscale, K):
     for k, m in enumerate(rec["moments"]):
         exact = sum(_dot_re(y, _mv_pow(Hf, y, k)) for y in yex) / 2
         assert F(m["interval"][0]) <= exact <= F(m["interval"][1])
+
+
+def test_an_infinite_modulus_meeting_a_zero_component_gives_inf_not_nan():
+    """A complex entry b with |b| near the top of the range has the upper modulus inf; meeting z_j = 0 the computed
+    |B| m has the term inf * 0 = nan, which is no bound (Lemma V of docs/proofs/moments_underflow.md: the result is inf
+    or at least the error), while fl(B z) is finite."""
+    big = float(np.finfo(float).max) / math.sqrt(2.0)
+    B = sp.csr_matrix(np.array([[complex(big, big), 1.0], [1.0, 0.0]]))
+    Z = np.array([[0.0], [1.0]])
+    assert np.all(np.isfinite((B @ Z).ravel()))
+    for kw in ({}, {"scale": 0.5, "shift_abs": 0.0}):
+        assert mo._apply_error_bounds(abs_up(B), Z, 2, True, **kw)[0] == math.inf
