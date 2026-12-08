@@ -61,7 +61,7 @@ will meet, what each means and the next action. The examples at the end were run
 | `BUDGET_TIME`, `BUDGET_MEMORY` | the budget was spent or the estimate exceeds it | raise the budget or narrow the scope deliberately |
 | `UNSUPPORTED_CLAIM`, `UNSUPPORTED_MODEL`, `NOT_APPLICABLE` | not implemented for this claim kind / sector form / model | see the [scope matrix](SCOPE_MATRIX.md) |
 
-`UNDERFLOW_RISK` and, since 3.2.2, `FP_GUARD_RANGE` are the reason codes attached to an INCONCLUSIVE statement rather than a NOT_CHECKED one;
+`UNDERFLOW_RISK` and, since 3.2.2, `FP_GUARD_RANGE` are the reason codes attached to an INCONCLUSIVE statement rather than a NOT_CHECKED one.
 `NONFINITE_CLAIM` (3.4.0) is attached to both (INCONCLUSIVE S2, S3 and S6, NOT_CHECKED S4, S7 and S8).
 
 ## Examples
