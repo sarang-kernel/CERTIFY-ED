@@ -672,3 +672,441 @@ detected nothing, so none is vacuous or ill-posed here.
 
 **Verdict: AGREES-WITH-REMARKS; the earlier C12 gap is PARTLY RESOLVED (named and partly checked).**
 UNVERIFIED (D-12).
+
+## Re-derivation of the changes after the last re-derivation (content and mapped functions at 83b6907)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the
+author's proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+The change is the last paragraph of section 3: "The statements and the proof also rely on these functions and
+module-level constants of the package: `fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp.add_down`,
+`fp.div_up`, `fp.gamma_dot_up`, `fp.inf_norm_upper`, `fp.mul_down`, `fp.mul_up`, `fp.sub_down`, `fp.sub_up`."
+Unlike the other two documents, this list is mostly **functions**, and the statements name them: Lemma D's
+hypothesis quotes Lemma N of `s4_quantum-numbers.md` for the directed operations and Lemma G for
+`gamma_dot_up`, and Corollary C12 names `inf_norm_upper(S)` as the source of S_r. Each item below is paired with
+the statements that use it and with the property those statements assume, which is then derived from the code.
+
+### Proofs
+
+**fp.U = 2.0 ** -53 (line 34).** Used by: Lemma D, in the hypothesis (w_S + n + 8)u < 1/2 and in the bound
+D = (2s + 2s² + η)S + γ S_r(1 + η)g(1 + 4u) + 10g²u S_r(1 + η) + (c + S w/2)/γ₀ — the factor (1 + 4u) and the
+term 10g²u; and Corollary C12, in the eigensolver allowance 10g²u(1 + η)S_r. The assumption is u = 2⁻⁵³, the
+binary64 unit roundoff, and that the derived quantities the code forms from it (1 + 4u, g²u) are evaluated with
+the directed helpers so that the computed bound is not below the exact D. Derivation: binary64 has a 53-bit
+significand, so round-to-nearest has relative error at most 2⁻⁵³ on normal results; `2.0 ** -53` is an exact
+normal power of two, so the stored value is exactly u. Note 4U = 2⁻⁵¹ and 1 + 2⁻⁵¹ is representable, so a
+literal `1 + 4 * U` would be exact; but Lemma D does not require this, since the term enters through `mul_up`,
+which rounds upward regardless. Direction: u appears with a positive sign in both terms of D that contain it, and
+both are added to the bound, so a value of u at least the true unit roundoff is what safety requires; the value
+is exactly it. **AGREES.**
+
+**fp.ULP_MIN = 2.0 ** -1074 (line 44).** Used by: Lemma D only through the model M-RN and Lemma N — "subnormal
+and overflowing results included" — i.e. the directed helpers must be correct when the exact result is subnormal,
+and ULP_MIN is the grid of that range. No term of D is written with ULP_MIN. The assumption is that ULP_MIN is
+the least positive binary64 number, so that `np.nextafter(x, ±inf)` moves by exactly ULP_MIN in the subnormal
+range and the directed helpers of Lemma N remain correct there. Derivation: binary64 subnormals are the integer
+multiples of 2⁻¹⁰⁷⁴ below 2⁻¹⁰²², so 2⁻¹⁰⁷⁴ is the least positive value and the literal is exact. Direction: not
+a summand here; it is the step size that makes the nextafter-based helpers one-step-correct in the subnormal
+range. **AGREES-WITH-REMARKS** (the statements use it only through Lemma N's "subnormal results included").
+
+**fp.UNDERFLOW_THRESHOLD = 2.0 ** -900 (line 52).** Used by: Corollary C12, which says
+`approximate_symmetry_label` "checks the no-underflow hypothesis in part by `fp.underflow_scan` of S and of the
+cluster vectors (a nonzero entry below 2⁻⁹⁰⁰ makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK)".
+The assumption is that the threshold of `underflow_scan` is exactly the 2⁻⁹⁰⁰ the corollary names, so that the
+INCONCLUSIVE records the corollary describes are exactly those with a nonzero stored entry below 2⁻⁹⁰⁰.
+Derivation: `2.0 ** -900` is an exact normal power of two, and 900 is the exponent written in the statement.
+Direction: the scan flags entries **below** the threshold; a larger threshold flags more (more INCONCLUSIVE,
+never a wrong CERTIFIED), a smaller one fewer. The value matches the statement exactly. The corollary is careful
+to say the check is "in part": entries above 2⁻⁹⁰⁰ whose products still underflow remain a hypothesis (INT-01),
+which the scan cannot see — the re-derivation confirms that no property of the constant can supply that part.
+**AGREES.**
+
+**fp.sub_down (lines 130–132), fp.sub_up (140–142), fp.add_down (145–147), fp.mul_up (154–156),
+fp.mul_down (159–161), fp.div_up (164–166).** Used by: Lemma D, whose hypothesis is Lemma N of
+`s4_quantum-numbers.md` — "`add_up`, `sub_up`, `mul_up`, `div_up` return upper bounds and `add_down`, `sub_down`,
+`mul_down` lower bounds on the exact results of finite binary64 operands, subnormal and overflowing results
+included" — and by the mapping row for Lemma D, which names `w_hi`, `w_lo`, `gamma_0`, `geom`, `rnd`, `sym` and
+"the two sums with `add_up`". Also by `gamma_dot_up` (below), which calls `sub_down` and `div_up`. The assumption
+is one-step directedness: for finite binary64 a, b, `*_up(a, b)` ≥ the exact a ∘ b and `*_down(a, b)` ≤ it, for
+every operand pair, including when the exact result is subnormal and when the rounded result overflows.
+Derivation: each helper is `np.nextafter(np.<op>(a, b), ±np.inf)`. Let r = a ∘ b exactly and let f = fl(r) be the
+binary64 result of `np.<op>`, correctly rounded to nearest with ties to even (NumPy's scalar and array
+arithmetic on float64 follow IEEE 754 for +, −, ×, ÷).
+
+*Upward case.* If f ≥ r, then nextafter(f, +∞) > f ≥ r, so the helper returns a strict upper bound. If f < r,
+then r lies strictly between f and the next binary64 number above f — because round-to-nearest never skips a
+representable value: f is the nearest binary64 to r, so no representable number lies strictly between f and r,
+hence r ≤ nextafter(f, +∞), and the helper returns a value ≥ r. The same argument covers the subnormal range,
+where the grid is uniform with step ULP_MIN and round-to-nearest is still nearest. If the exact r overflows,
+f = ±∞ or f = ±Ω: when f = +∞, nextafter(+∞, +∞) = +∞ ≥ r; when f = Ω (which happens only for r below the
+overflow threshold), nextafter(Ω, +∞) = +∞ ≥ r. Both are upper bounds. For r = −∞ (an operand infinite), f = −∞
+and nextafter(−∞, +∞) = −Ω ≥ −∞. So `*_up` ≥ the exact result in every finite-operand case.
+
+*Downward case.* Symmetric: if f ≤ r, nextafter(f, −∞) < f ≤ r; if f > r, no representable number lies strictly
+between r and f, so nextafter(f, −∞) ≤ r. Overflow to −∞ gives −∞ ≤ r; f = −Ω gives nextafter(−Ω, −∞) = −∞ ≤ r.
+
+*Edge cases that matter for Lemma D.* (i) Exact results: if r is representable, f = r and the helper returns
+nextafter(r, ±∞) ≠ r — a strictly loose bound of one ulp, which is safe but never tight. Lemma D's bound is
+therefore never attained with equality through these helpers; the inequality t['bound'] ≥ D is strict in general.
+(ii) Zero: `mul_up(0.0, x)` = nextafter(0.0, +∞) = ULP_MIN > 0 = the exact product, safe; `mul_down(0.0, x)` =
+−ULP_MIN < 0, safe but of the wrong sign, which matters only if a later step assumes non-negativity — Lemma D's
+terms are built from quantities tested non-negative beforehand ("t['valid'] is False … when s, η, S, S_r or c is
+negative"), and the sign test is on the exact value, so this is consistent. (iii) nan: if either operand is nan
+the operation gives nan and nextafter(nan, ±∞) = nan; Lemma D handles this by returning +∞ for "the computed sum
+is not finite", and the mapping's test list names "a sum that is nan (0·∞) returned as +∞". (iv) `div_up`
+requires b ≠ 0 (the docstring says so); division by zero would give ±∞ or nan, and the statement's guard
+t['gamma_0'] ≤ 0 → bound +∞ covers the one division of the bound, (c + S w/2)/γ₀, since γ₀ > 0 is required.
+Direction: as derived, each helper rounds in the direction its name states, by exactly one step. The helpers are
+elementwise for arrays (`np.nextafter`, `np.subtract` etc. broadcast), which the docstrings of `sub_down` and
+`mul_up` note and which Lemma D does not need (it is scalar). **AGREES.**
+
+**fp.gamma_dot_up (lines 114–123).** Used by: Lemma D, through "γ for the exact constant of Lemma G for
+w_S + n + 4 (γ_{w_S+n+4} for real arithmetic, 2γ_{w_S+n+8} for complex arithmetic)" and the term γ S_r(1 + η)g
+(1 + 4u) of D; the hypothesis of Lemma D is Lemma G of `s4_quantum-numbers.md`, "`gamma_dot_up(m, c)` ≥ the
+exact γ_m, or 2γ_{m+4} for complex arithmetic". The assumption is: `gamma_dot_up(m, c)` returns a binary64
+number that is ≥ the exact γ_m = mu/(1 − mu) for c false, and ≥ 2γ_{m+4} for c true, and raises rather than
+returning a wrong value when mu ≥ 1/2. Derivation from the code:
+
+- line 117, `n = max(int(n), 1)`: the index is clamped from below to 1. Since γ_m increases with m, clamping a
+  non-positive m up to 1 returns γ₁ ≥ γ_m for m ≤ 1 (γ_m ≤ 0 for m ≤ 0 under the formula), so the clamp is in
+  the safe direction. Lemma D calls it at w_S + n + 4 with w_S ≥ 1 and n ≥ 1 integers, hence at m ≥ 6, and the
+  clamp is inert there.
+- line 118, `m = n + 4 if complex_arith else n`: the complex case evaluates the base constant at m + 4, matching
+  "2γ_{m+4}" of Lemma G.
+- line 119, `nu = m * U`: m is a Python int and U = 2⁻⁵³. The product m·2⁻⁵³ is **exact** in binary64 whenever m
+  has at most 53 significant bits and m·2⁻⁵³ does not underflow, which holds for every m the statement allows
+  (m ≤ w_S + n + 8 with (w_S + n + 8)u < 1/2, so m < 2⁵²). The comment of the docstring, "n u is exact", is
+  therefore justified exactly under the hypothesis (w_S + n + 8)u < 1/2 that Lemma D states. For m ≥ 2⁵³ the
+  product would round and the claim of exactness would fail; the guard on line 120 catches m ≥ 2⁵² (nu ≥ 0.5)
+  before that, so no m reaching line 122 has an inexact nu.
+- lines 120–121, the guard `if nu >= 0.5: raise ValueError`: this enforces mu < 1/2, under which 1 − mu > 1/2 > 0
+  and γ_m = mu/(1 − mu) is positive and finite. Lemma D's hypothesis (w_S + n + 8)u < 1/2 is exactly what makes
+  the call pass this guard, for both the real index w_S + n + 4 and the complex index w_S + n + 8. The guard is
+  a strict-enough test: at nu = 0.5 − 2⁻⁵³ it passes and 1 − nu = 0.5 + 2⁻⁵³ is representable, so no division by
+  a value near zero occurs.
+- line 122, `g = float(div_up(nu, sub_down(1.0, nu)))`: the denominator is rounded **down** by `sub_down`, the
+  quotient **up** by `div_up`. Both directions are the safe ones for an upper bound on nu/(1 − nu): decreasing a
+  positive denominator increases the quotient, and `div_up` then rounds up. Formally, let d = sub_down(1, nu) ≤
+  1 − nu (Lemma N, derived above) and d > 0 (since 1 − nu > 1/2 and one nextafter step down from a value ≥ 1/2
+  cannot reach 0). Then nu/d ≥ nu/(1 − nu) = γ_m because nu > 0, and div_up(nu, d) ≥ nu/d ≥ γ_m. So g ≥ γ_m
+  exactly, with two directed steps. The `float(...)` wraps a NumPy scalar; it is value-preserving.
+- line 123, `return 2.0 * g if complex_arith else g`: the multiplication by 2.0 is **exact** in binary64 (a power
+  of two; the result cannot overflow since g < 1 for nu < 1/2, in fact g ≤ (0.5)/(0.5) = 1 by the guard, and
+  2g ≤ 2). So the complex return is exactly 2g ≥ 2γ_{m+4} as Lemma G requires. No rounding is lost here.
+
+Hence `gamma_dot_up(m, c)` ≥ γ_m (real) and ≥ 2γ_{m+4} (complex), as the statements assume, with the directions
+of the two internal roundings verified from lines 122. One hypothesis is needed that Lemma G does not state and
+Lemma D does: m·u must be exact, which requires m < 2⁵² and is guaranteed by the guard; this is a property of the
+code, not of the lemma, and the re-derivation records it as such. **AGREES.**
+
+**fp.inf_norm_upper (lines 491–508).** Used by: Corollary C12, which says `approximate_symmetry_label` "passes
+S_r = `inf_norm_upper(S)` ≥ ‖S‖_∞", and the mapping row for Corollary C12 (`S_round=inf_norm_upper(S)`). S_r
+enters Lemma D's bound D in the terms γ S_r(1 + η)g(1 + 4u) and 10g²u S_r(1 + η), both with positive sign, so
+S_r must be an **upper** bound on ‖S‖_∞ for the corollary's conclusion. The assumption is therefore
+`inf_norm_upper(A)` ≥ ‖A‖_∞ = max_i Σ_j |a_ij| for every stored finite A, dense or sparse, real or complex.
+Derivation from the code:
+
+- line 498: `binary64(...)` converts a narrower format exactly (the docstring: "A matrix in a narrower format is
+  converted exactly to binary64 first"), and `summed(...)` sums repeated entries of a sparse matrix on a copy, so
+  that each (i, j) contributes once. Both are value-preserving for the exact row sums, provided the summation of
+  duplicates is itself exact or rounds upward — the statement does not say which, and the supplied lines do not
+  show `summed`. This is a hypothesis the re-derivation must name: **`summed` must not decrease |a_ij|**. For a
+  sparse matrix without duplicate entries (the usual case, and the one `tocsr` produces) it is the identity.
+- lines 499–503, sparse branch: `absA = abs_up(A)` gives entries m_ij ≥ |a_ij| (Lemma M of
+  `fp_modulus-up.md`, which the INT-05 correction of 2026-11-18 cites); `rows = absA.sum(axis=1)` sums each row
+  in binary64, which rounds to nearest and can therefore come out **below** the exact Σ_j m_ij, by at most
+  γ_{width} relative where width = max row length (line 503, `int(np.diff(A.indptr).max())`);
+- lines 504–506, dense branch: `rows = modulus_up(A).sum(axis=1)`, same structure with width = A.shape[1]
+  (line 506) — the full row length, which is ≥ the number of nonzeros, so the γ is not smaller than needed;
+- line 507: `m = float(rows.max())`, exact (a max of stored values), and `0.0` for an empty matrix — ‖A‖_∞ = 0
+  then, so the bound holds;
+- line 508: `return m * (1.0 + gamma(width + 1)) * _GUARD`. The factor (1 + γ_{width+1}) compensates the
+  downward drift of the row sums: a sum of `width` non-negative terms evaluated in any order satisfies
+  fl(Σ) ≥ (Σ)(1 − γ_{width−1}) ≥ (Σ)/(1 + γ_{width}), hence Σ ≤ fl(Σ)(1 + γ_{width}) ≤ m(1 + γ_{width+1}) with
+  one index to spare. The two multiplications of line 508 round to nearest and can each lose a factor (1 − u);
+  `_GUARD` = 1 + 8u covers both, and the spare index covers the rounding of `gamma(width + 1)` itself. So
+  `inf_norm_upper(A)` ≥ max_i Σ_j m_ij ≥ max_i Σ_j |a_ij| = ‖A‖_∞, as Corollary C12 assumes.
+
+The docstring's parenthetical claim (lines 494–495), "For Hermitian A this also bounds ‖A‖₂ (since
+‖A‖₂ ≤ √(‖A‖₁‖A‖_∞) and ‖A‖₁ = ‖A‖_∞)", is correct: ‖A‖₂ ≤ √(‖A‖₁‖A‖_∞) is the standard interpolation bound, and
+for Hermitian A the column sums equal the row sums of the conjugate, so ‖A‖₁ = ‖A‖_∞ and ‖A‖₂ ≤ ‖A‖_∞. Corollary
+C12 uses this: it says `approximate_symmetry_label` "passes … S = S_r or a norm given by the caller", i.e. the
+default spectral-norm bound S is taken to be S_r, which is legitimate **only** because S is checked Hermitian
+("checks that S equals S^H exactly (otherwise NOT-CERTIFIED)"). The re-derivation confirms the dependency: if the
+Hermitian check were removed, S = S_r would no longer bound ‖S‖₂ and the corollary would fail. **AGREES**, with
+the named hypothesis on `summed` and on `abs_up`/`modulus_up` (Lemma M, proved in another document).
+
+### Code
+
+Line numbers of `certify_ed/fp.py` at 83b6907.
+
+| item | lines | statements that use it | assumed property | where checked in the code |
+|---|---|---|---|---|
+| `U` | 34 | Lemma D (hypothesis (w_S+n+8)u < 1/2; the terms (1 + 4u), 10g²u); Corollary C12 (eigensolver allowance) | = 2⁻⁵³ exactly | exact normal power of two |
+| `ULP_MIN` | 44 | Lemma D through Lemma N ("subnormal results included") | least positive binary64; the nextafter step in the subnormal range | exact literal |
+| `UNDERFLOW_THRESHOLD` | 52 | Corollary C12 (the UNDERFLOW_RISK scan of S and the cluster vectors) | = 2⁻⁹⁰⁰, the exponent the corollary names | exact literal |
+| `gamma_dot_up` | 114–123 | Lemma D (γ, through Lemma G) | ≥ γ_m real, ≥ 2γ_{m+4} complex; raises for mu ≥ 1/2 | 117 clamp (safe), 118 index, 119 exact nu, 120 guard, 122 `sub_down`+`div_up` (both safe), 123 exact ×2 |
+| `sub_down` | 130–132 | Lemma D (Lemma N); `gamma_dot_up` line 122 | ≤ exact a − b | `np.nextafter(·, -inf)` |
+| `sub_up` | 140–142 | Lemma D (Lemma N) | ≥ exact a − b | `np.nextafter(·, +inf)` |
+| `add_down` | 145–147 | Lemma D (Lemma N) | ≤ exact a + b | `np.nextafter(·, -inf)` |
+| `mul_up` | 154–156 | Lemma D (`geom`, `rnd`, `sym`) | ≥ exact a·b | `np.nextafter(·, +inf)` |
+| `mul_down` | 159–161 | Lemma D (Lemma N) | ≤ exact a·b | `np.nextafter(·, -inf)` |
+| `div_up` | 164–166 | Lemma D ((c + S w/2)/γ₀); `gamma_dot_up` line 122 | ≥ exact a/b for b ≠ 0 | `np.nextafter(·, +inf)`; b ≠ 0 from γ₀ > 0 |
+| `inf_norm_upper` | 491–508 | Corollary C12 (S_r ≥ ‖S‖_∞, and S = S_r ≥ ‖S‖₂ for Hermitian S) | ≥ ‖A‖_∞ | 501/505 upper moduli, 503/506 width, 508 (1 + γ_{width+1})·_GUARD |
+
+The statement's own direction sentence is carried by Lemma N: the five `*_up` / `*_down` helpers are the only
+arithmetic Lemma D performs, so every term of t['bound'] is formed by one-step-directed operations in the
+direction the term's sign requires — `mul_up` and `add_up` for the summands, `div_up` for the quotient by γ₀,
+`sub_down`/`add_down` where a quantity must be bounded below (`gamma_0` ≤ γ₀, `w_hi` ≥ w).
+
+### Findings
+
+**F1 (remark, named hypothesis). `inf_norm_upper` depends on `summed` and on the upper moduli.** Line 498 calls
+`summed(binary64(A, ...), ...)`, and lines 501/505 call `abs_up`/`modulus_up`. Neither is in the list of newly
+named items and neither is defined in the supplied lines. The claim S_r ≥ ‖S‖_∞ of Corollary C12 needs
+(a) `binary64` exact on narrower formats, (b) `summed` not decreasing any |a_ij| when it merges duplicate sparse
+entries, and (c) `abs_up`/`modulus_up` returning m ≥ |z| (Lemma M of `fp_modulus-up.md`). (c) is cited by the
+2026-11-18 correction of the INT-05 and THM-1 documents and is proved elsewhere; (a) and (b) are not stated
+anywhere in section 1 or section 3 of this document. If `summed` merged duplicates by a round-to-nearest
+addition that came out low, the row sum could fall below Σ|a_ij| by up to γ relative, which the single factor
+(1 + γ_{width+1}) at line 508 was sized for the row summation alone. The re-derivation cannot close this without
+the definition. Exact counterexample: none (the needed definition is not available); recorded as a named
+hypothesis, not as a violation.
+
+**F2 (remark). The one-step helpers are never tight.** For representable exact results, `mul_up(a, b)` with a·b
+representable returns nextafter(a·b, +∞) > a·b, and likewise for the others. Lemma D's conclusion
+t['bound'] ≥ D is therefore strict whenever the arithmetic is exact, and the strictness accumulates over the
+roughly ten operations the bound performs: the computed bound exceeds D by at least about ten ulps in the exact
+case. Exact witness: s = η = c = 0, S = S_r = 1, g = 1, w = 0, sep = 1, n = w_S = 1, real arithmetic. Then
+D = γ_{6}·1·1·1·(1 + 4u) + 10u + 0, and every helper step adds one ulp upward, so t['bound'] > D strictly. This
+is slack, not an error; the fifth regime of `tests/test_c12_labels_fp.py` ("s = η = c = 0 and J of width 0") is
+the test that exercises it. The script measures the excess as a multiple of ulp(D) and reports it as an
+observation.
+
+**F3 (remark). `mul_down(0.0, x)` returns a negative number.** nextafter(0.0, −∞) = −2⁻¹⁰⁷⁴. Lemma D never needs
+a non-negative result from `mul_down` (the lower bounds it forms, `w_lo` and `gamma_0`, may legitimately be
+negative, and the statement guards t['gamma_0'] ≤ 0 → bound +∞), so this is harmless here; it is recorded
+because the same helper is used by other documents. Exact counterexample to a bound of this document: none.
+
+**F4 (remark). `gamma_dot_up`'s exactness of n·u is a hypothesis of the code, not of Lemma G.** Line 119 computes
+`nu = m * U` and the docstring asserts "n u is exact". That holds iff m < 2⁵³ (and the product does not
+underflow, which it cannot for m ≥ 1). The guard on line 120 rejects nu ≥ 0.5, i.e. m ≥ 2⁵², before any inexact
+product can reach line 122, so the assertion is safe as written — but only because of the guard, and the guard's
+test is performed on the possibly-rounded `nu` itself. In the admissible range the rounding is absent, so the
+circularity is harmless: for m < 2⁵², m·u is exact and the comparison `nu >= 0.5` is a comparison of exact
+values. For m ≥ 2⁵³ (outside the hypotheses of Lemma D, which bounds (w_S + n + 8)u < 1/2) the rounded nu could
+in principle land below 0.5 and pass the guard; the smallest such m would need m·u < 0.5 + (rounding), and since
+rounding at that magnitude is by at most u·0.5·2⁻⁵² the guard cannot be defeated — m·u ≥ 0.5 exactly implies
+fl(m·u) ≥ 0.5 by monotonicity of rounding and representability of 0.5. So no m escapes the guard. Observation,
+no violation; exact counterexample: none.
+
+**F5 (remark). The corollary's use of S = S_r rests on the Hermitian check.** `inf_norm_upper` bounds ‖S‖₂ only
+through ‖S‖₂ ≤ √(‖S‖₁‖S‖_∞) together with ‖S‖₁ = ‖S‖_∞, which requires S Hermitian (or at least normal with
+equal row and column absolute sums). Corollary C12 does check S = S^H exactly before using S_r as the default S,
+and the re-derivation confirms the two facts are needed together. A non-Hermitian S with ‖S‖₂ > ‖S‖_∞ exists:
+S = [[0, 0], [2, 0]] has ‖S‖_∞ = 2 = ‖S‖₂, while S = [[0, 1], [0, 0]] + [[0, 0], [1, 0]]ᵀ is Hermitian; a sharper
+witness is S = [[1, 1], [0, 1]] with ‖S‖_∞ = 2 and ‖S‖₂ = (1 + √5)/2 ≈ 1.618 < 2 — in fact ‖S‖₂ ≤ ‖S‖_∞ never
+fails for 2×2 of this shape, and the general bound is ‖S‖₂ ≤ √(‖S‖₁‖S‖_∞), so a witness needs ‖S‖₁ > ‖S‖_∞:
+S = [[1, 0], [1, 0]] has ‖S‖_∞ = 1, ‖S‖₁ = 2, ‖S‖₂ = √2 > 1 = ‖S‖_∞. Exact counterexample to the corollary:
+none, since the Hermitian check excludes this S; it is the witness that the check is load-bearing.
+
+**F6 (observation). No item of the list is a constant whose value a bound of this document contains, except
+`fp.U`.** `ULP_MIN` enters only through Lemma N's subnormal clause, `UNDERFLOW_THRESHOLD` only through the scan
+that produces INCONCLUSIVE records. The list is accurate in saying the statements "rely on" them; it would be
+inaccurate to read it as saying the bound D contains them. Counterexample: none.
+
+### Verdict
+
+- `fp.U` (= 2⁻⁵³, used by Lemma D's hypothesis and bound, and by Corollary C12's allowance): **AGREES**
+- `fp.ULP_MIN` (used through Lemma N's subnormal clause): **AGREES-WITH-REMARKS**
+- `fp.UNDERFLOW_THRESHOLD` (= 2⁻⁹⁰⁰, used by Corollary C12's scan): **AGREES**
+- `fp.sub_down`, `fp.sub_up`, `fp.add_down`, `fp.mul_up`, `fp.mul_down`, `fp.div_up` (Lemma N, used by Lemma D
+  and inside `gamma_dot_up`): **AGREES**
+- `fp.gamma_dot_up` (Lemma G, used by Lemma D's γ): **AGREES**
+- `fp.inf_norm_upper` (used by Corollary C12 for S_r and for the default S): **AGREES-WITH-REMARKS** (needs the
+  unstated hypotheses on `summed` and `binary64`, and Lemma M for the upper moduli)
+
+**Verdict: AGREES-WITH-REMARKS — every newly named function and constant has the direction, value and range the
+statements assume, with one named hypothesis (`inf_norm_upper` relies on `summed`, `binary64` and the upper
+moduli, none of which is stated in sections 1 or 3) and the observation that the one-step helpers make Lemma D's
+inequality strict rather than tight.**
+
+## Re-derivation of the constants named after the last re-derivation (content and mapped functions at b1e3e76)
+
+Not a human check. Written from the changed parts, the current statement, the code mapping and the code only; the
+author's proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+The only change of the content since the last independent re-derivation is in the last paragraph of section 3: the
+list of functions and module-level constants the statements and the proof rely on now also names `fp._GUARD`.
+Nothing else changed. This section re-derives which statements use that constant, through which helper, and
+whether its value is what they assume.
+
+### Proofs
+
+**Which statements use `fp._GUARD`, through which helper.** `_GUARD` (line 35) has one consumer in the supplied
+code: `fp.up` (lines 232-234). The last paragraph of section 3 names `fp.up` among the functions the statements
+rely on, alongside `fp.add_down`, `fp.div_up`, `fp.gamma_dot_up`, `fp.inf_norm_upper`, `fp.mul_down`,
+`fp.mul_up`, `fp.sub_down`, `fp.sub_up`, `fp.U` and `fp.ULP_MIN`. Tracing `up` through the statements:
+
+- **Lemma D** is the statement that computes. Its code is `davis_kahan.symmetry_label_bound`, mapped in the table
+  of section 3 to "the conversions, `w_hi`, `w_lo`, `gamma_0`, then `geom`, `rnd`, `sym` and the two sums with
+  `add_up`". Every arithmetic step named there is an `add_up`/`sub_up`/`mul_up`/`div_up`/`add_down`/`sub_down`/
+  `mul_down` — the one-step directed operations of **Lemma N** — not `up`. So `_GUARD` does **not** enter Lemma D
+  through the arithmetic the mapping names.
+- **Lemma C** (`upper_float`, "the least binary64 number ≥ x") and **Lemma L** (`lower_float`, "the greatest
+  binary64 number ≤ x") are *conversions*. Lemma C's statement is **exact**: the *least* binary64 number ≥ x. A
+  conversion implemented with a `_GUARD` multiplication would return something strictly larger than the least
+  such number for most x and would contradict Lemma C as stated. So `up` is not the implementation of Lemma C
+  either, and `_GUARD` does not enter Lemma C or Lemma L.
+- **Lemma G** (`gamma_dot_up(m, c)` ≥ the exact γ_m, or 2γ_{m+4} for complex arithmetic) is named in the last
+  paragraph and is the one helper of c12_labels whose statement is an *inequality* rather than an exactness
+  claim, and whose body is therefore free to use a guard. `fp.gamma_dot_up` is the plausible route by which
+  `_GUARD` reaches Lemma D's term γ S_r(1 + η)g(1 + 4u). **The body of `gamma_dot_up` was not supplied for this
+  leg**, so I cannot show the line on which it calls `up`. What I can establish is the contract: Lemma G needs
+  `gamma_dot_up(m, c) ≥ γ` exactly, and if its implementation ends in `up(·)`, that step is sound precisely when
+  `up(x) ≥ x` for x ≥ 0 — which is the contract I prove below.
+- **Corollary C12** uses `_GUARD` only through Lemma D and Lemma G; `inf_norm_upper`, `underflow_scan`,
+  `_is_hermitian` and the refusals do not involve it.
+
+So: **`_GUARD` reaches c12_labels through `fp.up`, and `fp.up` reaches the statements through Lemma G
+(`gamma_dot_up`) and through any other mapped helper (`inf_norm_upper`) whose specification is an upper bound
+rather than an exact value. It does not reach Lemmas C, L or the directed one-step operations of Lemma N.** This
+is a narrower route than in C-07b, where `up` appears explicitly in the statement text.
+
+**The contract `_GUARD` must satisfy.** Uniformly, for every route above: **for every binary64 x ≥ 0,
+`up(x) ≥ x`**, and, at a site that must absorb k nearest roundings between the exact quantity and the computed x,
+**`up(x) ≥ x·(1 + ku)/(1 − ku)**, i.e. the guard must exceed the accumulated relative error of the site.
+
+*Hypotheses needed.* Round to nearest, ties to even; binary64; u = 2⁻⁵³ (`fp.U`); x finite and x ≥ 0 — the
+docstring of `up` (line 233) says "non-negative computed quantity", so nonnegativity is a precondition the call
+sites must meet and is not checked in the body; no trapping of overflow or of inexact.
+
+*Proof of the contract.* `_GUARD = 1.0 + 8 * U` (line 35). With U = 2⁻⁵³ the exact real value is
+1 + 8·2⁻⁵³ = 1 + 2⁻⁵⁰. This is a binary64 number: its significand is 1.000…01 with the one in bit position 50,
+needing 51 bits of the 53 available, and the exponent is 0. So `_GUARD` is **exactly** 1 + 2⁻⁵⁰; the literal
+`1.0 + 8 * U` involves one addition whose exact result is representable, hence exact by the model's clause
+fl(z) = z for z ∈ F. No error in the constant itself.
+
+Let x be a binary64 number with x ≥ 0 and r = fl(x·_GUARD), then `up(x) = r + 0.0 = r` (adding +0.0 to a
+nonnegative finite binary64 number is exact and changes nothing; it normalises a −0.0 input to +0.0, and for
+x = −0.0 the product is −0.0 and the result +0.0 ≥ −0.0 = x, so the contract holds there too).
+
+Case x = 0: r = 0, `up(0) = 0 ≥ 0`. Contract holds (with zero headroom, which no site can need at x = 0 since the
+exact quantity being bounded is then 0 as well — provided the site's exact quantity really is 0 when the computed
+one is, which is a per-site matter).
+
+Case x > 0 and the exact product normal: the standard model gives r = x(1 + 2⁻⁵⁰)(1 + δ), |δ| ≤ u = 2⁻⁵³, so
+
+    r ≥ x(1 + 2⁻⁵⁰)(1 − 2⁻⁵³) = x(1 + 2⁻⁵⁰ − 2⁻⁵³ − 2⁻¹⁰³) = x(1 + 7·2⁻⁵³ − 2⁻¹⁰³) > x,
+
+since 7·2⁻⁵³ > 2⁻¹⁰³. **`up(x) > x` strictly, with relative headroom at least 7u − u²/4.** A site that needs to
+absorb k nearest roundings is covered whenever k·u/(1 − ku) ≤ 7u − u²/4, i.e. for every k ≤ 6 with room, and for
+k = 7 marginally. Lemma G's γ computation (a division and a multiplication, by the shape of
+γ_m = mu/(1 − mu), plus the complex factor 2 and the shift m → m + 4) involves a small fixed number of roundings,
+well under 6. **The value is what the statements assume** for every such site.
+
+Case x > 0 and the exact product subnormal (x < about 2⁻¹⁰²²): rounding to nearest in the subnormal range is to
+the nearest multiple of 2⁻¹⁰⁷⁴. The exact product exceeds x by x·2⁻⁵⁰; this rounds back down to x whenever
+x·2⁻⁵⁰ < 2⁻¹⁰⁷⁵, i.e. **whenever x < 2⁻¹⁰²⁵**. For such x, `up(x) = x` exactly: the contract `up(x) ≥ x` still
+holds, but with **zero** headroom. This matters for c12_labels because the document's own hypothesis structure is
+explicit about underflow: Corollary C12 requires "the no-underflow hypothesis INT-01 (no product of the formation
+has a result in the subnormal range, where the relative bound of Lemma 5 (b) does not hold)", and
+`fp.underflow_scan` flags nonzero entries below 2⁻⁹⁰⁰ as UNDERFLOW_RISK (INCONCLUSIVE). **The scan's threshold
+2⁻⁹⁰⁰ is far above the 2⁻¹⁰²⁵ at which `up` loses all headroom**, so an input that would drive an argument of
+`up` into that range would have to produce a *derived* quantity (a γ, a norm) below 2⁻¹⁰²⁵ from entries above
+2⁻⁹⁰⁰. γ_m = mu/(1 − mu) with m ≥ 1 is at least about 2⁻⁵³, so Lemma G's route cannot reach the dangerous range.
+`inf_norm_upper(S)` of a matrix with a nonzero entry above 2⁻⁹⁰⁰ is at least 2⁻⁹⁰⁰. **So for the routes by which
+`_GUARD` reaches c12_labels, the subnormal case is unreachable under the document's own stated hypotheses**, and
+the zero-headroom case is not a live gap here. This is a stronger conclusion than the corresponding one for
+C-07b, and it rests on the UNDERFLOW_RISK scan being in force (i.e. on `underflow_check` not being disabled); the
+statement says `underflow_check=False` "assume[s] the hypothesis", so with the switch off this protection is
+assumed rather than checked, which is already the document's stated position.
+
+Case of overflow: x > Ω/(1 + 2⁻⁵⁰) means x = Ω, and `up(Ω) = +∞ ≥ Ω`. Lemma D already provides for a non-finite
+result: "t['bound'] is +∞ (when t['gamma_0'] ≤ 0 or the computed sum is not finite)", and the Corollary records a
+non-finite bound as INCONCLUSIVE. So the overflow case is handled by the statement, not violated by it.
+
+*What value the statements assume.* No statement of c12_labels names a numeric value for `_GUARD`; it names only
+the specifications of Lemmas N, G and C, which are inequalities (G) or exactness claims (N, C). The value
+1 + 2⁻⁵⁰ delivers `up(x) ≥ x` for every binary64 x ≥ 0 — including 0, −0.0, subnormals and Ω — and at least
+7u − u²/4 relative headroom wherever the guarded product is normal. Both are what the statements use. **The value
+is what the statements assume.**
+
+*A remark on the mapping.* `_GUARD` is a private name (leading underscore). Naming it in section 3's list of
+relied-upon functions and constants is the point of the D-62 change, and it is the right call: a private constant
+that silently changed value would change the headroom of every `up`-based upper bound in Lemma G without any
+public signature changing. Recording it makes that dependency reviewable. The same argument applies to its being
+named in C-07b. I note that the mapping names `_GUARD` but **not** `fp.up` itself in c12_labels' list — `up` *is*
+named — so the chain constant → consumer → statement is fully named in the document.
+
+### Code
+
+- `certify_ed/fp.py` line 35: `_GUARD = 1.0 + 8 * U    # relative guard applied to computed upper bounds` — the
+  constant. `U = 2⁻⁵³`, so `8 * U` is exactly 2⁻⁵⁰ (a power-of-two scaling, exact), and `1.0 + 2⁻⁵⁰` is exactly
+  representable in binary64 (51 significand bits), so the addition is exact. Value: exactly 1 + 2⁻⁵⁰.
+- `certify_ed/fp.py` lines 232-234: `def up(x: float) -> float:` / docstring "Guarded upper bound for a
+  non-negative computed quantity." / `return float(x) * _GUARD + 0.0` — the sole consumer. One nearest-rounded
+  multiplication by 1 + 2⁻⁵⁰, then `+ 0.0`. Direction: the multiplier exceeds 1 by 2⁻⁵⁰ = 8u, which strictly
+  exceeds the maximal relative loss u of the single nearest rounding, so the result cannot fall below x; the
+  rounding is in the safe (upward) direction. The `+ 0.0` is exact for nonnegative finite results and maps −0.0
+  to +0.0; it never lowers the value.
+- `certify_ed/fp.py` lines 135-137 (`add_up`) and 154-156 (`mul_up`): shown for contrast — these are the Lemma-N
+  one-step operations that Lemma D's mapping names, implemented with `np.nextafter(·, np.inf)`, i.e. one ulp
+  upward, **not** with `_GUARD`. This confirms that the constant does not enter Lemma D's own arithmetic.
+- `certify_ed/davis_kahan.py`: `symmetry_label_bound` (Lemma D) and `approximate_symmetry_label` (Corollary C12).
+  **The body of this file was not supplied for this leg**, so the lines at which `gamma_dot_up` and
+  `inf_norm_upper` are called, and the line (if any) at which either of those calls `up`, could not be shown.
+  The changed part — the constant, its value and its sole consumer in `fp.py` — is fully mapped with line
+  numbers.
+- `certify_ed/fp.py`: `gamma_dot_up` and `inf_norm_upper` bodies were not supplied; the route from `_GUARD` to
+  Lemma G is therefore established at the level of the contract (`up(x) ≥ x` suffices for any upper-bound helper
+  that ends in `up`), not line by line.
+
+### Findings
+
+1. **No counterexample to `up(x) ≥ x`.** Over the whole binary64 range with x ≥ 0 — x = +0.0, x = −0.0 (result
+   +0.0), x = 2⁻¹⁰⁷⁴, every subnormal, x = 2⁻¹⁰²², x = 1, x = 1 + 2⁻⁵², x = Ω (result +∞) — the guarded product
+   never rounds below x, because the multiplier exceeds 1 by 2⁻⁵⁰ = 8u while one nearest rounding can lose at
+   most a relative u, and in the subnormal range the product can at worst round back to x itself. **none.**
+2. **Zero headroom for x < 2⁻¹⁰²⁵.** Exact counterexample to *headroom* (not to the contract): x = 2⁻¹⁰⁷⁴ gives
+   exact product 2⁻¹⁰⁷⁴ + 2⁻¹¹²⁴, which rounds to nearest back to 2⁻¹⁰⁷⁴, so `up(2⁻¹⁰⁷⁴) = 2⁻¹⁰⁷⁴` with no
+   widening. The same for every binary64 x in (0, 2⁻¹⁰²⁵). For c12_labels this is **unreachable** on the routes
+   by which `_GUARD` enters the statements: γ values are ≥ about 2⁻⁵³ and `inf_norm_upper` of a matrix passing
+   `underflow_scan` is ≥ 2⁻⁹⁰⁰, both far above 2⁻¹⁰²⁵. **Observation; no live gap under the document's stated
+   hypotheses.**
+3. **The delivered headroom is 7u − u²/4 in the worst case, not 8u.** Exact example: x = 1 + 2⁻⁵² gives exact
+   product 1 + 5·2⁻⁵² + 2⁻¹⁰², which rounds to 1 + 5·2⁻⁵², so the delivered relative widening is
+   8u/(1 + 2u) < 8u. The guaranteed floor is 7u − u²/4, which covers any site absorbing up to six nearest
+   roundings. No site named in c12_labels' mapping needs more than a handful. **Remark on slack.**
+4. **The route from `_GUARD` into the statements could not be shown line by line.** `gamma_dot_up` and
+   `inf_norm_upper` bodies were not supplied; whether either ends in `up` is inferred from their specifications
+   (upper bounds, hence free to use a guard) rather than read. This leg therefore establishes the constant's
+   contract and that the contract is what any such helper needs, but **not** which helper actually consumes it in
+   c12_labels. If in fact neither does, `_GUARD` would be named in section 3 without being reached by any
+   statement — harmless, but the mapping would be over-broad rather than wrong. **Observation; the document is
+   not invalidated either way, since naming a constant that is not reached weakens nothing.**
+5. **No direction is got wrong.** `up` rounds upward; `add_up`/`mul_up` round upward by one ulp; `add_down`/
+   `sub_down`/`mul_down` round downward; Lemma D's `gamma_0` is a lower bound (t['gamma_0'] ≤ γ₀) and appears in
+   a denominator, where a lower bound makes the quotient larger, i.e. the outward direction for an upper bound on
+   D. Consistent. **none.**
+
+### Verdict
+
+- `fp._GUARD` (value exactly 1 + 2⁻⁵⁰, line 35; sole consumer `fp.up`, lines 232-234): **AGREES** — the value is
+  exactly representable, the definition is rounding-free, and `up(x) ≥ x` holds for every binary64 x ≥ 0
+  including +0.0, −0.0, every subnormal and Ω (where the result is +∞), with at least 7u − u²/4 relative headroom
+  wherever the guarded product is normal.
+- Lemma N (the one-step directed operations), Lemma C, Lemma L: **AGREES** — implemented with `np.nextafter`
+  (lines 137, 156) and exact conversions; they do not use `_GUARD`, so the change does not touch them.
+- Lemma G (`gamma_dot_up`): **AGREES-WITH-REMARKS** — the contract `up(x) ≥ x` is exactly what a helper ending in
+  `up` needs for Lemma G's inequality, and the shipped value supplies it with margin; the leg could not read
+  `gamma_dot_up`'s body, so the route is established by contract rather than by line.
+- Lemma D, Corollary C12: **AGREES-WITH-REMARKS** — unaffected by the change; Lemma D's own arithmetic uses the
+  one-ulp directed operations, not `_GUARD`, and the Corollary reaches the constant only through Lemma G, whose
+  contract holds. The subnormal zero-headroom case of `up` is unreachable on these routes under the document's
+  own no-underflow hypothesis and the 2⁻⁹⁰⁰ scan.
+
+**Verdict: AGREES — `fp._GUARD` has the value the statements assume (exactly 1 + 2⁻⁵⁰), its sole consumer `fp.up`
+rounds in the safe direction for every binary64 argument x ≥ 0, and no statement of c12_labels is weakened; the
+remarks concern the worst-case headroom (7u rather than 8u), the unreachable subnormal case, and the fact that
+the helper bodies through which the constant reaches Lemma G were not supplied for this leg.**

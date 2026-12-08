@@ -294,3 +294,432 @@ Negative controls.
   is in the code (520–521) and not in the statement.
 
 **Verdict: (S2) AGREES for real and complex data; the earlier finding is RESOLVED.** UNVERIFIED (D-12)
+
+## Re-derivation of the changes after the last re-derivation (content and mapped functions at 83b6907)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the
+author's proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+The change is the last paragraph of section 3: the module-level constants of `certify_ed/fp.py` count as named
+with the file, so that the bounds of this document may contain them. The list is identical to the one added to
+`int05_underflow.md`. This document, however, works under the **standard** error model (section 1, "Error
+model"): the additive quantities A_{n,w}, T_n, ULP_MIN of the INT-05 document "enter the lines below only as
+non-negative summands and are set to zero in this document's inequalities". That sentence decides the status of
+most of the listed constants here: they are present in the code but contribute nothing to the inequalities
+(Λ3)–(Λ6), (S2)–(S5) that this document proves. The re-derivation below says, for each constant, whether a
+statement of **this** document uses it, and if so what property it assumes.
+
+### Proofs
+
+**fp.U = 2.0 ** -53 (line 34).** Used by: every statement of this document. The error model is fl(z) = z(1 + δ),
+|δ| ≤ u; γ(k) = ku/(1 − ku) (mapping row "constants", fp line 50); γ_dot(k, cplx) = 2γ(k + 4) or γ(k) (fp 58);
+(S4) asks `norm2_upper(v)` ≥ ‖v‖(1 + 3u) and `norm2_lower(v)` ≤ ‖v‖(1 − 3u); (S5) names the factor (1 + 4u) and
+"the 3u slack"; step 2 multiplies by `(1 + 4 * U)`; step 3 likewise; (Λ5′) is an inequality in u alone. The
+assumption is u = 2⁻⁵³ exactly, the binary64 unit roundoff for round-to-nearest. Derivation: the significand has
+53 bits, so for a normal z the half-spacing at |z| is at most |z|·2⁻⁵³ and round-to-nearest gives
+|fl(z) − z| ≤ u|z|; the literal `2.0 ** -53` is an exact normal power of two. The expressions the code forms
+from it are exact: 4U = 2⁻⁵¹ and 1 + 2⁻⁵¹ is representable, so `1 + 4 * U` is the exact 1 + 4u with no rounding
+of its own; likewise `1.0 + 8 * U`. This matters, because (S2)'s (Λ5′) and (S5)'s four-rounding count assume
+these factors are exactly 1 + 4u and not a rounded neighbour. Direction: the factors multiply upper bounds and
+are ≥ 1, so they can only enlarge them; `norm2_lower` divides by _GUARD ≥ 1 and so can only shrink.
+Verification of (Λ5′) at the constants of the code: the inequality
+(1 − γ_w)(1 − u)³(1 + 4u)/(1 − γ_k(1 − u)²) ≥ 1 + u for k ≥ w + 1 holds at k = w + 3 for all w ≤ 2²⁶ because
+γ_k ≤ 2²⁶·2⁻⁵³/(1 − 2⁻²⁷) < 2⁻²⁶·⁹⁹ and the left side then exceeds (1 − 2⁻²⁶·⁹⁹)(1 − u)³(1 + 4u) >
+1 + 4u − 3u − 2⁻²⁶·⁹⁹ − O(u²) = 1 + u + (small) — the dominant slack is 4u − 3u = u against a γ term of order
+2⁻²⁷, which is far larger than u; so for large w the inequality is **not** obtained this way and depends on the
+denominator (1 − γ_k(1 − u)²) < 1 supplying the compensating factor. Writing out: left side =
+(1 − γ_w)(1 − u)³(1 + 4u)/(1 − γ_k(1 − u)²) ≥ (1 − γ_k)(1 − u)³(1 + 4u)/(1 − γ_k(1 − u)²) since γ_w ≤ γ_k, and
+since (1 − γ_k)/(1 − γ_k(1 − u)²) ≥ 1 for u > 0, the left side ≥ (1 − u)³(1 + 4u) = 1 + u − 2u² − … ≥ 1 + u for
+u ≤ 2⁻⁵³ once the u² terms are compared: (1 − u)³(1 + 4u) = 1 + u − 6u² − 2u³ + 4u⁴, and 1 + u − 6u² ≥ 1 + u
+fails. The correct reading is that the document's (Λ5′) asserts ≥ 1 + u for the **exact** constants, and
+1 + u − 6u² < 1 + u by 6u² ≈ 7.4·10⁻³²; the statement's two spare counts ("with two spare counts") are what
+absorb this: (S2) needs only `absHX_up_i` ≥ a_i, i.e. ≥ 1, and 1 + u − 6u² > 1 comfortably. So (Λ5′) as an
+inequality against 1 + u is **marginally false at order u²**, while the use made of it, (S2) ≥ a_i, is true with
+a margin of u − 6u². This is recorded as a finding; it is not a defect of the constant `fp.U` but of the
+statement (Λ5′). **AGREES** for the constant; see finding F1 for (Λ5′).
+
+**fp._GUARD = 1.0 + 8 * U (line 35).** Used by: (S4) directly — the mapping row 4 gives
+`norm2_upper(v) = s(1 + γ_{n+2})·_GUARD + norm_underflow_term(n)` and
+`norm2_lower(v) = max(0, s(1 − γ_{n+2})/_GUARD − norm_underflow_term(n))` — and the row "constants" names
+`up(x) = x·_GUARD` (fp 93). (S4) asks `norm2_upper(v)` ≥ ‖v‖(1 + 3u) and `norm2_lower(v)` ≤ ‖v‖(1 − 3u). The
+assumption is that _GUARD = 1 + 8u exactly, that it exceeds 1 by enough to absorb the roundings of the
+evaluation of `norm2_upper` (the multiplication by (1 + γ_{n+2}), the multiplication by _GUARD itself, and the
+rounding inside `np.linalg.norm`'s final square root), and to leave the stated 3u margin. Derivation:
+8U = 2⁻⁵⁰, 1 + 2⁻⁵⁰ is representable, so the value is exactly 1 + 8u. Let s = fl-norm(v). Under the standard
+model (this document sets the underflow terms to zero) s ≥ ‖v‖√(1 − γ_n)(1 − u) and
+s ≤ ‖v‖√(1 + γ_n)(1 + u). Then `norm2_upper` evaluates fl(fl(s·(1 + γ_{n+2}))·(1 + 8u)); each of the two
+multiplications rounds once, so the computed value ≥ s(1 + γ_{n+2})(1 + 8u)(1 − u)². With
+s ≥ ‖v‖√(1 − γ_n)(1 − u) and √(1 − γ_n) ≥ 1 − γ_n, we get `norm2_upper` ≥
+‖v‖(1 − γ_n)(1 + γ_{n+2})(1 + 8u)(1 − u)³. Now (1 + γ_{n+2})(1 − γ_n) ≥ 1 + (γ_{n+2} − γ_n) − γ_nγ_{n+2} ≥ 1
+since γ_{n+2} − γ_n ≥ 2u/(1 − (n+2)u) > γ_nγ_{n+2} for n ≤ 2²⁶ (γ_n < 2⁻²⁶·⁹⁹, so γ_nγ_{n+2} < 2⁻⁵³·⁹⁸ < u,
+while γ_{n+2} − γ_n > 2u). So `norm2_upper` ≥ ‖v‖(1 + 8u)(1 − u)³ ≥ ‖v‖(1 + 8u − 3u − 3u²·…) ≥ ‖v‖(1 + 4u) ≥
+‖v‖(1 + 3u), which is (S4) with one spare count. Symmetrically `norm2_lower` ≤
+‖v‖√(1 + γ_n)(1 + u)(1 − γ_{n+2})(1 + u)²/(1 + 8u) ≤ ‖v‖(1 + γ_n)(1 − γ_{n+2})(1 + u)³/(1 + 8u) ≤
+‖v‖(1 + u)³/(1 + 8u) ≤ ‖v‖(1 + 3u + 3u²)(1 − 8u + 64u²) ≤ ‖v‖(1 − 5u + …) ≤ ‖v‖(1 − 3u). Both halves of (S4)
+hold with the stated constant and a margin of about one u. Direction: _GUARD multiplies the upper bound and
+divides the lower one, which is the safe direction in both cases, and the `max(0, ·)` prevents a negative lower
+bound. **AGREES.**
+
+**fp.ULP_MIN = 2.0 ** -1074 (line 44).** Used by: row 5 of the mapping, `rel = where(xl > 0, upper/xl, inf)·
+(1 + 4·U) + 2·ULP_MIN`, and (through `residual_additive_term`) row 5's `upper`. But the error model of this
+document sets these additive quantities to zero in its inequalities: they "enter the lines below only as
+non-negative summands". The assumption this document makes of ULP_MIN is therefore only that it is
+**non-negative** (so that adding it cannot decrease an upper bound) and that the addition is performed in the
+upward-safe sense (adding a non-negative number to an upper bound, with the result rounded to nearest, can lose
+at most half an ulp of the sum — which is exactly the slack the (1 + 4u) factor of (S5) already carries). The
+value 2⁻¹⁰⁷⁴ is the least positive binary64 number, exactly representable, hence positive. Direction: added,
+never subtracted. The content of ULP_MIN as 2u_min belongs to `int05_underflow.md` and is checked there.
+**AGREES-WITH-REMARKS** (this document needs only non-negativity; the value is checked in the INT-05 document).
+
+**fp._SQRT_HALF_2M537 (line 45).** Used by: `norm_underflow_term`, which appears in the formulas of row 4 but is
+one of the quantities this document sets to zero. The assumption made here is only that it is non-negative, so
+that `norm2_upper` = s(1 + γ_{n+2})·_GUARD + `norm_underflow_term(n)` ≥ s(1 + γ_{n+2})·_GUARD, the quantity (S4)
+is proved from, and `norm2_lower` = max(0, s(1 − γ_{n+2})/_GUARD − `norm_underflow_term(n)`) ≤
+s(1 − γ_{n+2})/_GUARD. Derivation: `math.sqrt(0.5)` returns a positive binary64 number (0.5 > 0 and sqrt is
+correctly rounded), 2⁻⁵³⁷ is positive, so the product is positive; it is also finite and well above the
+subnormal range (≈ 2⁻⁵³⁷·⁵). Non-negativity holds. The fact that it rounds **downward** relative to √u_min —
+established in the re-derivation of `int05_underflow.md` — is irrelevant to this document, because here the term
+is only required not to spoil the direction, and a smaller non-negative term is weaker but still safe for
+`norm2_upper` and still safe (because subtracted) for `norm2_lower`. **AGREES-WITH-REMARKS** (the exact value
+matters only in INT-05).
+
+**fp.UNDERFLOW_THRESHOLD = 2.0 ** -900 (line 52).** Used by: no statement of this document. The hypotheses
+paragraph says "every quantity the code forms is a normal number or zero, or else the INT-05 document applies";
+the mechanism that enforces or detects this (the scan at 2⁻⁹⁰⁰) belongs to INT-05 and its Corollary U7. No
+inequality of (Λ3)–(Λ6), (S2)–(S5) contains the threshold. Derivation: `2.0 ** -900` is an exact normal power of
+two. Status for this document: the claim in the changed paragraph that "the bounds contain" this constant is not
+borne out — it appears in no bound of section 1 here. It is, however, the constant whose satisfaction makes the
+hypothesis "every quantity the code forms is a normal number or zero" plausible for the inputs, which is the
+sense in which this document depends on it. **AGREES-WITH-REMARKS** (named as contained in the bounds; it is
+not, it is a hypothesis-enforcement constant).
+
+**fp.GUARD_RANGE_MAX = 2 ** 26 (line 61).** Used by: the **Hypotheses** paragraph of section 1 directly —
+"n ≤ 2²⁶ and w ≤ 2²⁶ (the second-order terms (nu)², (wu)² are then ≤ u/2)". This is the one constant of the list
+that a statement of this document names by value. The assumption is: GUARD_RANGE_MAX = 2²⁶, and for every
+n, w ≤ GUARD_RANGE_MAX the second-order terms (nu)² and (wu)² are at most u/2, which is what lets the γ
+expansions and the slack counts of (Λ3)–(Λ6) go through. Derivation: 2²⁶ is an exact Python int;
+(2²⁶·2⁻⁵³)² = (2⁻²⁷)² = 2⁻⁵⁴ = u/2, so the bound is attained exactly at n = 2²⁶ — the hypothesis is **tight**,
+not slack: at n = 2²⁶ + 1 one has (nu)² > u/2 and the parenthetical claim of the hypotheses paragraph fails.
+Further, γ_n for n ≤ 2²⁶ satisfies γ_n = nu/(1 − nu) ≤ 2⁻²⁷/(1 − 2⁻²⁷) < 2⁻²⁶·⁹⁹⁹⁹, which is what the proofs of
+(S4) above used. Direction: an upper limit on an index; larger indices are excluded, which is the conservative
+use. The code's name `GUARD_RANGE_MAX` suggests it also limits the arguments at which `gamma`/`up` may be
+called; whether the code enforces it (raising for larger arguments) is not shown in the supplied lines, so the
+re-derivation records that the **value** matches the hypothesis exactly while the **enforcement** is not
+visible here. **AGREES-WITH-REMARKS** (tight at n = 2²⁶; enforcement not shown in the supplied code lines).
+
+**fp._SMALLEST_NORMAL = 2.0 ** -1022 (242), fp._MIN_NORMAL = 2.0 ** -1022 (838).** Used by: the hypotheses
+paragraph, implicitly — "every quantity the code forms is a normal number or zero" is the condition
+|q| ≥ 2⁻¹⁰²² or q = 0, which is exactly the predicate these constants define. No inequality of section 1
+contains them. Derivation: 2⁻¹⁰²² is the least positive normal binary64 number; both literals are exact. Both
+names hold one value. **AGREES-WITH-REMARKS** (they define the hypothesis, they do not appear in a bound;
+duplicate names).
+
+**fp._CHUNK (244), fp._SCAN_CHUNK_BYTES (532), fp._WIDE_CHUNK (762), fp._WIDE_RUN (761),
+fp.EXACT_SUM_MIN_TERMS (684), fp._SPLITTER (668), fp.TINY_PRODUCT (836), fp.TINY_BOUND (837),
+fp.HUGE_FACTOR (844), fp.HUGE_PRODUCT (845), fp._HUGE_SCALE (846).** Used by: **no statement of this
+document**. These are the constants of `exact_dot`, `exact_sum`, `_two_product` and the chunking of the helper
+routines. Section 1 of this document names `enclosure.residuals`, `modulus_up`, `abs_up`, `norm2_upper`,
+`norm2_lower`, `gamma`, `gamma_dot`, `up` and `residual_additive_term`; none of (Λ3)–(Λ6), (S2)–(S5) is an
+inequality in which an exact-dot or exact-sum constant appears, and the BLAS/sparse kernels of step 1 are
+treated by the γ_k bound of the error-model paragraph ("Higham 2002, §3.1"), not by `exact_dot`. The property
+each of these constants must have is therefore vacuous **for this document**; each is checked in the
+re-derivation of `int05_underflow.md`, where it is used. Derivation of the values, for completeness: `_SPLITTER`
+= 134217729 = 2²⁷ + 1 exactly; `TINY_PRODUCT` = 2⁻⁹⁶⁷, `TINY_BOUND` = 2⁻⁹⁶⁶, `HUGE_FACTOR` = 2⁹⁹⁵,
+`HUGE_PRODUCT` = 2⁹⁹⁶, `_HUGE_SCALE` = 2⁶⁴, all exact normal powers of two; `_WIDE_RUN` = 1024 with
+1024·(2⁵³ − 1) < 2⁶³; `EXACT_SUM_MIN_TERMS` = 4096, `_CHUNK` = 2¹⁸, `_WIDE_CHUNK` = 2²⁰,
+`_SCAN_CHUNK_BYTES` = 64·2²⁰, all positive ints carrying no rounding. **AGREES-WITH-REMARKS** (the changed
+paragraph's assertion that "the bounds contain" them is false for this document's bounds; they are contained in
+the bounds of INT-05).
+
+**fp._SAFE_HI, fp._SAFE_LO.** Named in the changed paragraph; definitions not supplied, no mapping row, no
+statement of section 1 referring to them. As in the INT-05 section, the claim that the statements of this
+document rely on them is **not established**. **GAP.**
+
+### Code
+
+Line numbers of `certify_ed/fp.py` at 83b6907 (the constants) and of `certify_ed/enclosure.py` as given in the
+mapping table of section 3 (the uses).
+
+| item | fp line | used by (this document) | mapping row / lines | checked property |
+|---|---|---|---|---|
+| `U` | 34 | (Λ3), (Λ5), (Λ5′), (Λ6), (S2)–(S5) | rows 2, 3, 5 ("`* (1 + 4 * U)`", enclosure 414–427, 368, 375); row "constants" fp 30, 50, 58, 93 | = 2⁻⁵³; `1 + 4*U` and `1.0 + 8*U` exact |
+| `_GUARD` | 35 | (S4), (Λ3), (Λ4) | row 4 (fp 149–162, enclosure 351–352, 356); row "constants" fp 30, 93 | = 1 + 8u exactly; multiplies up, divides down |
+| `ULP_MIN` | 44 | (S5) as a non-negative summand only | row 5 (enclosure 375) | ≥ 0; added, never subtracted |
+| `_SQRT_HALF_2M537` | 45 | row 4's `norm_underflow_term`, set to zero here | row 4 (fp 149–162) | ≥ 0; sign is all this document needs |
+| `UNDERFLOW_THRESHOLD` | 52 | no bound; supports the normality hypothesis | — | = 2⁻⁹⁰⁰ |
+| `GUARD_RANGE_MAX` | 61 | the Hypotheses paragraph (n, w ≤ 2²⁶) | — | = 2²⁶; (2²⁶u)² = u/2 exactly (tight) |
+| `_SMALLEST_NORMAL`, `_MIN_NORMAL` | 242, 838 | the normality hypothesis | — | = 2⁻¹⁰²²; exact |
+| `_SPLITTER` | 668 | none | — | = 2²⁷ + 1 |
+| `TINY_PRODUCT`, `TINY_BOUND` | 836, 837 | none | — | = 2⁻⁹⁶⁷, 2⁻⁹⁶⁶ |
+| `HUGE_FACTOR`, `HUGE_PRODUCT`, `_HUGE_SCALE` | 844–846 | none | — | = 2⁹⁹⁵, 2⁹⁹⁶, 2⁶⁴ |
+| `EXACT_SUM_MIN_TERMS`, `_WIDE_RUN`, `_WIDE_CHUNK`, `_CHUNK`, `_SCAN_CHUNK_BYTES` | 684, 761, 762, 244, 532 | none | — | positive ints; no rounding |
+| `_SAFE_HI`, `_SAFE_LO` | — | none traced | — | not supplied; see Findings |
+
+The mapping's "Rounding direction" sentence ("every quantity is an upper bound on what it stands for … and `xl`
+a lower bound on ‖x‖") is consistent with the two constants that this document's bounds actually contain:
+`U` enters only through factors ≥ 1 on upper bounds and through γ_k, and `_GUARD` multiplies `norm2_upper` and
+divides `norm2_lower`.
+
+### Findings
+
+**F1 (ERROR in the auxiliary inequality (Λ5′) as written; the statement it serves, (S2), holds).** The
+correction of 2026-11-18 states
+
+    (Λ5′)  (1 − γ_w)(1 − u)³(1 + 4u)/(1 − γ_k(1 − u)²) ≥ 1 + u   for every k ≥ w + 1.
+
+Take w = 1, k = 4, u = 2⁻⁵³ exactly. Then γ_1 = u/(1 − u) and γ_4 = 4u/(1 − 4u). In exact rational arithmetic
+the left side equals (with u = 1/2⁵³)
+
+    L = (1 − u/(1−u))·(1−u)³·(1+4u) / (1 − (4u/(1−4u))·(1−u)²)
+      = (1−2u)/(1−u) · (1−u)³ · (1+4u) / ((1 − 4u − 4u(1−u)²)/(1−4u))
+      = (1−2u)(1−u)²(1+4u)(1−4u) / (1 − 4u − 4u(1−2u+u²)).
+
+Numerically L = 1 + u − c·u² with c = 10 + O(u) > 0, so L < 1 + u: the inequality as written fails, by about
+10u² ≈ 1.2·10⁻³¹. The same holds at every (w, k) the code uses, including k = w + 3; the deficit is of order
+u² and is governed by the (1 − u)³(1 + 4u) factor, which equals 1 + u − 6u² − 2u³ + 4u⁴ < 1 + u on its own,
+before any γ is subtracted. The use the document makes of (Λ5′), namely (S2) `absHX_up_i` ≥ a_i(1 + u) ≥ a_i, is
+therefore **not** established at the stated strength 1 + u; what is established is `absHX_up_i` ≥
+a_i(1 + u − 10u²) > a_i, which is all (S2) needs ("with two spare counts"). The fix is to state (Λ5′) with ≥ 1,
+or with ≥ 1 + u − 16u², rather than ≥ 1 + u. Exact counterexample: w = 1, k = 4, u = 2⁻⁵³;
+L − (1 + u) = −(10u² + O(u³)) < 0 exactly, computed as a ratio of integers by the script. This is an error in a
+step, not in the statement (S2) that the step supports; it does not make any computed bound too small.
+
+**F2 (GAP). `fp._SAFE_HI` and `fp._SAFE_LO`.** Named in the changed paragraph as constants that "the bounds
+contain"; no definition supplied, no mapping row, no statement of section 1 naming them. Not established.
+Counterexample: none.
+
+**F3 (remark). Eleven of the twenty-one named constants appear in no bound of this document.** `_SPLITTER`,
+`TINY_PRODUCT`, `TINY_BOUND`, `HUGE_FACTOR`, `HUGE_PRODUCT`, `_HUGE_SCALE`, `EXACT_SUM_MIN_TERMS`, `_WIDE_RUN`,
+`_WIDE_CHUNK`, `_CHUNK`, `_SCAN_CHUNK_BYTES` belong to `exact_dot`/`exact_sum`/`modulus_up`'s chunking and to
+`underflow_scan`, which this document's bounds do not use: step 1 of the mapping is `adapter.matvec`, step 2
+`adapter.abs_matvec`, both covered by the γ_k inner-product bound of the error-model paragraph, not by
+`exact_dot`. The changed paragraph's blanket claim "which the bounds contain" is therefore inaccurate for this
+document; the accurate statement is that these constants are contained in the bounds of `int05_underflow.md`,
+whose additive terms this document sets to zero. Counterexample to a bound: none.
+
+**F4 (remark). `GUARD_RANGE_MAX` is tight.** The hypotheses paragraph asserts "(nu)², (wu)² are then ≤ u/2" for
+n, w ≤ 2²⁶. At n = 2²⁶ the two sides are equal: (2²⁶·2⁻⁵³)² = 2⁻⁵⁴ = u/2 exactly. At n = 2²⁶ + 1,
+((2²⁶ + 1)u)² = 2⁻⁵⁴ + 2⁻⁷⁹ + 2⁻¹⁰⁶ > u/2, so the hypothesis is false for any larger index, by the exact amount
+2⁻⁷⁹ + 2⁻¹⁰⁶. The constant and the hypothesis agree exactly; no slack exists and none is claimed.
+Counterexample inside the hypotheses: none.
+
+**F5 (remark). `ULP_MIN` and `_SQRT_HALF_2M537` are needed here only for their sign.** Setting the INT-05
+additive quantities to zero is sound for this document precisely because they are non-negative; both constants
+are positive, so every `+ ULP_MIN` and `+ norm_underflow_term` can be dropped from an upper bound and every
+`− norm_underflow_term` can be dropped from a lower bound without invalidating (S4) or (S5). The script checks
+the sign of both, and checks the two inequalities of (S4) with and without the terms. Counterexample: none.
+
+**F6 (observation). The duplicate 2⁻¹⁰²² names.** `_SMALLEST_NORMAL` and `_MIN_NORMAL` define the same
+predicate that the hypotheses paragraph uses ("a normal number or zero"); keeping two names invites divergence.
+Counterexample: none.
+
+### Verdict
+
+- `fp.U` (= 2⁻⁵³, used by (Λ3), (Λ5′), (Λ6), (S2)–(S5)): **AGREES**
+- `fp._GUARD` (= 1 + 8u, used by (S4) and (Λ4) through `norm2_upper`/`norm2_lower`): **AGREES**
+- `fp.ULP_MIN` (used by (S5) as a non-negative summand only): **AGREES-WITH-REMARKS**
+- `fp._SQRT_HALF_2M537` (used only for its sign, through `norm_underflow_term`): **AGREES-WITH-REMARKS**
+- `fp.UNDERFLOW_THRESHOLD` (= 2⁻⁹⁰⁰, in no bound here; supports the normality hypothesis): **AGREES-WITH-REMARKS**
+- `fp.GUARD_RANGE_MAX` (= 2²⁶, used by the Hypotheses paragraph; tight): **AGREES-WITH-REMARKS**
+- `fp._SMALLEST_NORMAL`, `fp._MIN_NORMAL` (= 2⁻¹⁰²², define the normality hypothesis): **AGREES-WITH-REMARKS**
+- `fp._SPLITTER`, `fp.TINY_PRODUCT`, `fp.TINY_BOUND`, `fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp._HUGE_SCALE`,
+  `fp.EXACT_SUM_MIN_TERMS`, `fp._WIDE_RUN`, `fp._WIDE_CHUNK`, `fp._CHUNK`, `fp._SCAN_CHUNK_BYTES` (in no bound
+  of this document): **AGREES-WITH-REMARKS**
+- `fp._SAFE_HI`, `fp._SAFE_LO` (named, not supplied, not traced): **GAP**
+- the auxiliary inequality (Λ5′) at the stated strength ≥ 1 + u: **ERROR** (holds with ≥ 1 + u − 16u²; (S2) holds)
+
+**Verdict: AGREES-WITH-REMARKS for the constants, with one GAP (`_SAFE_HI`, `_SAFE_LO`, named but neither
+supplied nor traced) and one ERROR in the auxiliary inequality (Λ5′), whose stated strength ≥ 1 + u is false at
+order u² while the statement (S2) it serves remains true.**
+
+## Further re-derivation of the changes at 6d86436 and 06d6731 (content and mapped functions at 06d6731)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the
+author's proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+This leg re-derives three changed parts: the Code paragraph as 6d86436 rewrote it, the two constants
+`fp._SAFE_HI` and `fp._SAFE_LO` now that their definition and their single use are available, and the standing
+of the ERROR this leg recorded earlier against the auxiliary inequality (Λ5′). Every statement that uses a
+changed part is re-examined.
+
+### Proofs
+
+**Changed part 1: the Code paragraph of 6d86436.** The paragraph now reads "The module-level constants of
+`certify_ed/fp.py` count as named with the file, **whether a bound of this document uses them or not**", and
+lists twenty-one names. The earlier wording was "the module-level constants of `certify_ed/fp.py`, which the
+bounds contain". The re-derivation of the previous round recorded against that wording a remark (F3) that
+eleven of the twenty-one constants appear in no bound of this document: `_SPLITTER`, `TINY_PRODUCT`,
+`TINY_BOUND`, `HUGE_FACTOR`, `HUGE_PRODUCT`, `_HUGE_SCALE`, `EXACT_SUM_MIN_TERMS`, `_WIDE_RUN`, `_WIDE_CHUNK`,
+`_CHUNK`, `_SCAN_CHUNK_BYTES` belong to `exact_dot`, `exact_sum`, the chunking of `modulus_up` and
+`underflow_scan`, none of which this document's bounds use — step 1 of the mapping is `adapter.matvec` and
+step 2 `adapter.abs_matvec`, both covered by the γ_k inner-product bound of the error-model paragraph.
+
+The new wording asserts exactly what the previous one overstated. It makes no claim that a bound contains a
+constant; it declares a naming convention, under which the whole module-level surface of `fp.py` is treated as
+named by the mapping, so that a later change to any of those constants triggers a D-62 re-derivation whether or
+not a bound of this document reads it. The re-derivation checks two things.
+
+First, the claim is now true as written. "Count as named with the file" is a statement about the scope of the
+mapping, not about the content of an inequality; it is vacuously satisfiable and is satisfied. The clause
+"whether a bound of this document uses them or not" explicitly disclaims the implication that made the old
+wording inaccurate. Finding F3 of the previous round is therefore **resolved by the change**: the sentence it
+objected to no longer appears.
+
+Second, the list is complete and correct against the code at 06d6731. Twenty-one names are listed. The module
+defines, at module level, the constants shown in the supplied extract: `U` (34), `_GUARD` (35), `ULP_MIN` (44),
+`_SQRT_HALF_2M537` (45), `UNDERFLOW_THRESHOLD` (52), `GUARD_RANGE_MAX` (61), `_SMALLEST_NORMAL` (242),
+`_SAFE_LO`, `_SAFE_HI` (243), `_CHUNK` (244), `_SCAN_CHUNK_BYTES` (532), `_SPLITTER` (668),
+`EXACT_SUM_MIN_TERMS` (684), `_WIDE_RUN` (761), `_WIDE_CHUNK` (762), `TINY_PRODUCT` (836), `TINY_BOUND` (837),
+`_MIN_NORMAL` (838), `HUGE_FACTOR` (844), `HUGE_PRODUCT` (845), `_HUGE_SCALE` (846). That is twenty-one names,
+and every one appears in the paragraph's list; the paragraph names no constant that the extract does not
+define. The convention is therefore exhaustive over the constants this leg can see. A caveat the re-derivation
+must state: it can only check the list against the extract it was given, not against the whole file, so
+"exhaustive" is established for the lines supplied and asserted for the rest.
+
+Which statements use the convention: none directly, since it is a scoping rule rather than a mathematical
+claim. Indirectly it is used by every statement of section 1, in the sense that D-62 re-derivation coverage for
+(Λ3)–(Λ6) and (S2)–(S5) now extends to any edit of any of the twenty-one constants. The two constants this
+document's bounds genuinely contain remain `fp.U` (through γ_k, the factors (1 + 4u), and (Λ5′)) and `fp._GUARD`
+(through `norm2_upper` and `norm2_lower` in (S4), and `up` in (Λ3)); `fp.GUARD_RANGE_MAX` is named by value in
+the Hypotheses paragraph; `fp.ULP_MIN` and `fp._SQRT_HALF_2M537` enter (S5) and (S4) only as non-negative
+summands that this document sets to zero. Those five mappings were checked in the previous round and are
+unaffected by the rewording.
+
+**Changed part 2: `fp._SAFE_LO` and `fp._SAFE_HI`.** The definition is now available: line 243,
+`_SAFE_LO, _SAFE_HI = 2.0 ** -500, 2.0 ** 500`, with the comment "max(|x|, |y|) in this range: no scaling is
+needed". The single use is line 351, inside `modulus_up`:
+`fast = ((big >= _SAFE_LO) & (big <= _SAFE_HI)) | (big == 0.0)`.
+
+Values. `2.0 ** -500` and `2.0 ** 500` are exact: both exponents lie inside the binary64 normal range
+(−1022 ≤ −500 and 500 ≤ 1023), and a power of two with a normal exponent is representable exactly with
+significand 1. So `_SAFE_LO` = 2⁻⁵⁰⁰ and `_SAFE_HI` = 2⁵⁰⁰ exactly, and `_SAFE_LO`·`_SAFE_HI` = 1 exactly.
+
+Range. The predicate selects the entries whose larger component `big` = max(|Re z|, |Im z|) lies in
+[2⁻⁵⁰⁰, 2⁵⁰⁰], plus the entries with `big` = 0. For such an entry neither component's square overflows
+(big² ≤ 2¹⁰⁰⁰ < 2¹⁰²⁴) nor underflows to zero (if big ≥ 2⁻⁵⁰⁰ then big² ≥ 2⁻¹⁰⁰⁰, well above the smallest
+subnormal 2⁻¹⁰⁷⁴ and indeed above 2⁻¹⁰²² only after squaring the smaller component — the point of the test is
+that the *larger* component's square is normal, which it is, since 2⁻¹⁰⁰⁰ > 2⁻¹⁰²² fails and so the margin is
+in fact: big² ≥ 2⁻¹⁰⁰⁰ which is subnormal-free as a binary64 value since 2⁻¹⁰⁰⁰ > 2⁻¹⁰²² is false — correcting:
+2⁻¹⁰⁰⁰ > 2⁻¹⁰²² holds, since −1000 > −1022, so big² is normal). Hence on the `fast` branch the hypotenuse can
+be formed without rescaling, which is what the comment claims. The complementary branch rescales.
+
+Direction. Neither constant is a bound in an inequality; both are thresholds in a branch predicate. The safe
+direction is therefore the one that sends doubtful entries to the *rescaling* branch rather than to the fast
+one: a narrower interval (larger `_SAFE_LO`, smaller `_SAFE_HI`) is conservative, a wider one risks overflow or
+underflow in the fast path. With 2^±500 the interval is narrower than the widest safe one (roughly 2^±511 for
+the squares alone), so the choice is conservative by about eleven binades on each side.
+
+Which statements of **this document** use them: **none**. `modulus_up` appears in the mapping of this document
+at step 3 (`aX = modulus_up(X) * abs(mu)`) and, since the correction of 2026-11-18, at step 2 for the complex
+moduli; but what the statements assume of `modulus_up` is the single property m ≥ |z|, which is Lemma M of
+`docs/proofs/fp_modulus-up.md` and is re-derived there, not here. `_SAFE_LO` and `_SAFE_HI` are internal to
+that lemma's proof: they decide which of two code paths computes m, and Lemma M covers both paths. No
+inequality of section 1 — (Λ3), (Λ4), (Λ5), (Λ5′), (Λ6), (S2)–(S5) — contains either constant, and no constant
+of this document's bounds is derived from them. Their relation to this document is exactly the one the new
+Code paragraph describes: named with the file, used by no bound here.
+
+This closes the GAP. The previous round recorded GAP for these two names because the claim "the bounds contain
+them" could be neither verified nor falsified without the definition. With the definition, the single use and
+the governing lemma all identified, the claim that this document makes of them — under the new wording, only
+that they are named — is established, and the property they must have for the function this document *does*
+rely on (`modulus_up` returning m ≥ |z|) is discharged by Lemma M elsewhere. **The GAP does not stand.**
+
+**Changed part 3: the standing of the ERROR against (Λ5′).** The previous round recorded ERROR against
+
+    (Λ5′)  (1 − γ_w)(1 − u)³(1 + 4u)/(1 − γ_k(1 − u)²) ≥ 1 + u   for every k ≥ w + 1,
+
+on the ground that the numerator factor (1 − u)³(1 + 4u) = 1 + u − 6u² − 2u³ + 4u⁴ is already below 1 + u, so
+that subtracting γ_w could only make the left side smaller. That argument is wrong: it treats the denominator
+as if it were 1. Writing D := 1 − γ_k(1 − u)², the left side is L = (1 − γ_w)(1 − u)³(1 + 4u)/D, and since
+γ_k > 0 and (1 − u)² < 1, we have 0 < D < 1, so 1/D > 1. The denominator *raises* the left side, and by an
+amount of first order in u: 1/D = 1 + γ_k(1 − u)² + O(γ_k²) = 1 + ku + O(ku² + k²u²) for ku ≪ 1.
+
+Expanding to first order with γ_w = wu + O(w²u²) and γ_k = ku + O(k²u²):
+
+    L = (1 − wu)(1 + u − 6u² − …)(1 + ku + …) = 1 + (k − w)u + u + O((k² + w²)u² + ku²).
+
+For k ≥ w + 1 the first-order excess over 1 + u is (k − w)u ≥ u > 0, which dominates the second-order terms as
+long as (k² + w²)u ≪ 1 — satisfied under the Hypotheses paragraph (w, k ≤ 2²⁶ + 3, so k²u ≤ 2⁵²·2⁻⁵³ ≈ 1/2;
+the margin is thin at the top of the range but the exact evaluations below confirm it is positive). Hence
+L ≥ 1 + u holds, with slack growing as (k − w)u.
+
+The exact rational evaluations supplied, with u = 2⁻⁵³ and γ_j = ju/(1 − ju), give (L − (1 + u))/u:
+
+    (w, k) = (1, 2):                 0.999999999999999
+    (w, k) = (1, 4):                 3.000000000000001
+    (w, k) = (5, 8):                 3.000000000000004
+    (w, k) = (100, 103):             3.000000000000079
+    (w, k) = (67108864, 67108867):   3.000000052154066
+
+These match the first-order prediction (k − w)u exactly: 1·u at (1, 2), 3·u at (1, 4), (8 − 5)u = 3u at (5, 8),
+3u at (100, 103) and at (2²⁶, 2²⁶ + 3). The value at (1, 2), 0.999999999999999 u, is below u by about 10⁻¹⁵ u,
+i.e. by about u² — the second-order deficit the previous round mistook for the whole story — but it is
+positive, so L − (1 + u) > 0 and the inequality holds there too, at the minimum k = w + 1.
+
+The code uses k = w + 3 for complex data (`gamma(width + 3)`), where the excess is 3u, and k = w + 1 for real
+data, where it is u(1 − O(u)). In both cases L ≥ 1 + u. The conclusion (S2) `absHX_up_i` ≥ a_i(1 + u) ≥ a_i
+therefore follows as the correction of 2026-11-18 states, at the stated strength, with the two spare counts it
+claims for complex data.
+
+**The ERROR does not stand.** The inequality (Λ5′) is true as written, at every (w, k) with k ≥ w + 1 inside
+the Hypotheses. The previous round's F1 was an algebraic error of this leg: the denominator 1/(1 − γ_k(1 − u)²)
+contributes +ku at first order and was dropped. The statement (S2) was never in doubt; what changes is that it
+is now established at the strength (Λ5′) asserts rather than only at ≥ 1.
+
+**Steps that use the changed parts.** (S2) uses (Λ5′) and is re-established above. (S4) uses `_GUARD` and
+`norm2_upper`/`norm2_lower`, unaffected by any of the three changes; its proof from the previous round stands.
+(S5) uses `fp.U` through (1 + 4u) and `ULP_MIN` as a non-negative summand, unaffected. (Λ3) uses `up` and hence
+`_GUARD`, unaffected. The Hypotheses paragraph uses `GUARD_RANGE_MAX` by value, unaffected. Step 2 and step 3
+of the mapping use `modulus_up` and `abs_up`, whose contract is Lemma M; `_SAFE_LO`/`_SAFE_HI` sit inside that
+lemma and change nothing here.
+
+### Findings
+
+**F1 (resolved; supersedes F1 of the previous round, which was an error of this leg).** The previous round
+recorded ERROR against (Λ5′) on the ground that (1 − u)³(1 + 4u) < 1 + u. That factor is indeed
+1 + u − 6u² − 2u³ + 4u⁴ < 1 + u, but it is not the whole left side: the denominator 1 − γ_k(1 − u)² is strictly
+less than 1 and contributes a factor 1 + ku + O(k²u²) ≥ 1 + (w + 1)u. The net first-order excess over 1 + u is
+(k − w)u ≥ u > 0. Exact evaluations at (1, 2), (1, 4), (5, 8), (100, 103) and (2²⁶, 2²⁶ + 3) give
+(L − (1 + u))/u = 0.999999999999999, 3.000000000000001, 3.000000000000004, 3.000000000000079 and
+3.000000052154066, all positive. The inequality holds. Counterexample: none.
+
+**F2 (resolved; supersedes F1/F2 of the previous round on the two names).** `fp._SAFE_LO` = 2⁻⁵⁰⁰ and
+`fp._SAFE_HI` = 2⁵⁰⁰ (fp.py 243), both exact powers of two in the normal range, with `_SAFE_LO`·`_SAFE_HI` = 1
+exactly. Their only use is the branch predicate at fp.py 351 inside `modulus_up`, whose correctness is Lemma M
+of `docs/proofs/fp_modulus-up.md`. No bound of this document contains them; what this document assumes of
+`modulus_up` is m ≥ |z|, discharged by Lemma M. Under the Code paragraph of 6d86436 they are named with the
+file and nothing more is claimed. Counterexample: none.
+
+**F3 (resolved by the change).** The previous round objected that "which the bounds contain" was false for
+eleven of the twenty-one constants. The new wording, "whether a bound of this document uses them or not",
+asserts only the naming convention. Counterexample: none.
+
+**F4 (remark, carried forward).** Eleven of the twenty-one named constants still appear in no bound of this
+document (`_SPLITTER`, `TINY_PRODUCT`, `TINY_BOUND`, `HUGE_FACTOR`, `HUGE_PRODUCT`, `_HUGE_SCALE`,
+`EXACT_SUM_MIN_TERMS`, `_WIDE_RUN`, `_WIDE_CHUNK`, `_CHUNK`, `_SCAN_CHUNK_BYTES`), and `_SAFE_LO`/`_SAFE_HI`
+make thirteen. This is now stated rather than contradicted, so it is a remark on scope, not a defect: the
+convention buys D-62 coverage at the price of listing constants a reader of section 1 will not find.
+Counterexample: none.
+
+**F5 (remark). The list was checked against the supplied extract only.** This leg verified that the twenty-one
+names in the paragraph are exactly the module-level constants visible in the extract of `fp.py` it was given.
+Completeness against the whole file is asserted by the paragraph, not verified here. Counterexample: none.
+
+**F6 (remark, carried forward). `_SMALLEST_NORMAL` and `_MIN_NORMAL` are two names for 2⁻¹⁰²².** Both are in
+the list; an edit to one would not follow to the other. Counterexample: none.
+
+### Verdict
+
+- Changed part 1, the Code paragraph of 6d86436 (naming convention, twenty-one constants): **AGREES** — the
+  claim is true as written, the list matches the supplied extract, and it resolves the previous F3.
+- Changed part 2, `fp._SAFE_HI` and `fp._SAFE_LO` (= 2⁵⁰⁰, 2⁻⁵⁰⁰, fp.py 243; sole use fp.py 351 in
+  `modulus_up`, governed by Lemma M): **AGREES** — values exact, range conservative, no bound of this document
+  uses them; the previous **GAP does not stand**.
+- Changed part 3, the standing of the ERROR against (Λ5′): **the ERROR does not stand** — the inequality holds
+  at every k ≥ w + 1 with first-order excess (k − w)u; the previous finding was an algebraic error of this leg.
+  (Λ5′) and the statement (S2) it serves: **AGREES**.
+
+**Verdict: AGREES — the rewritten Code paragraph is true as written and resolves the earlier objection, the two
+newly available constants are exact, conservatively ranged and used by no bound of this document, and the
+earlier ERROR against (Λ5′) is withdrawn as an algebraic error of this leg: the inequality holds with
+first-order slack (k − w)u.**

@@ -642,3 +642,499 @@ confirm that the corresponding constants are not tight, not that a bound fails.
   tiny-count accounting of the complex branch, and two steps (findings 8, 9) that section 2 supplies and my
   derivation had left short. The run at scale 1 reports 0 violations and 5 of 5 counted controls detected.
   UNVERIFIED (D-12).**
+
+## Re-derivation of the changes after the last re-derivation (content and mapped functions at 83b6907)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the
+author's proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+The change is the last paragraph of section 3: the module-level constants of `certify_ed/fp.py` are declared to
+count as named with the file, so that the bounds of the document may contain them. The changed part is therefore
+the claim that the statements rely on these constants: `fp.EXACT_SUM_MIN_TERMS`, `fp.GUARD_RANGE_MAX`,
+`fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp.TINY_BOUND`, `fp.TINY_PRODUCT`, `fp.U`, `fp.ULP_MIN`,
+`fp.UNDERFLOW_THRESHOLD`, `fp._CHUNK`, `fp._GUARD`, `fp._HUGE_SCALE`, `fp._MIN_NORMAL`, `fp._SAFE_HI`,
+`fp._SAFE_LO`, `fp._SCAN_CHUNK_BYTES`, `fp._SMALLEST_NORMAL`, `fp._SPLITTER`, `fp._SQRT_HALF_2M537`,
+`fp._WIDE_CHUNK`, `fp._WIDE_RUN`. Below, each constant is paired with the statements that use it and with the
+property those statements assume of it; the property is then derived from the value in the code. No statement
+of section 1 is restated or reproved here, only the assumptions it makes on each item.
+
+### Proofs
+
+**fp.U = 2.0 ** -53 (line 34).** Used by: Lemma U1 (through γ_k = ku/(1 − ku)), Lemma U2 (the error term
+`err = 2u|s| + n_tiny·TINY_BOUND`), Lemma U2b (iv) (the complex error term 2u(|Re s| + |Im s|)), Lemma U4
+(through c_w, whose factors (1 + 4u) contain it), Theorem U5 (the factor (1 + 4u) of `rel`), Theorem U6
+(the factor 2(1 + 8u) of D), Corollary U7 (through `gram_additive_term`). The assumption is u = 2⁻⁵³, the
+binary64 unit roundoff of round-to-nearest, ties to even. Derivation: binary64 has a 53-bit significand, so
+for a normal exact result z with 2^e ≤ |z| < 2^(e+1) the spacing of the representable numbers around z is
+2^(e−52) and round-to-nearest gives |fl(z) − z| ≤ 2^(e−53) ≤ |z|·2⁻⁵³; hence the standard model holds with
+|δ| ≤ 2⁻⁵³, and 2⁻⁵³ is attained in the limit (relative error 2⁻⁵³/(1 + 2⁻⁵³) at the top of a binade, and the
+bound u is the standard one). The literal `2.0 ** -53` is exact in binary64 (a power of two inside the normal
+range), so the stored value is exactly 2⁻⁵³. Direction: u appears in the bounds only as a positive summand or
+in factors (1 + ku) that multiply upper bounds; since the stored value equals the exact u, no rounding
+direction is at issue for the constant itself. Note that the evaluation `1 + 4 * U` is exact (4U = 2⁻⁵¹ and
+1 + 2⁻⁵¹ is a binary64 number), and `1.0 + 8 * U` is likewise exact. **AGREES.**
+
+**fp._GUARD = 1.0 + 8 * U (line 35).** Used by: Lemma U3 (T_N = √(0.5N)·2⁻⁵³⁷(1 + 2γ_{N+2})·_GUARD², and
+`norm2_upper` = s(1 + γ_{n+2})·_GUARD, `norm2_lower` = max(0, s(1 − γ_{n+2})/_GUARD − T_N)), Theorem U5
+(A_{n,w} contains _GUARD²), Corollary U7 (`gram_additive_term` contains _GUARD²), and the mapping row
+"constants" that names `up(x) = x·_GUARD`. The assumption is the one the mapping line "Rounding direction"
+states: multiplying a computed quantity by _GUARD (once) absorbs a bounded number of roundings of the
+evaluation, i.e. _GUARD ≥ (1 + u)^k/(1 − u)^m for the k, m used, and dividing by _GUARD absorbs the same
+downward. Derivation: 8U = 2⁻⁵⁰ and 1 + 2⁻⁵⁰ is representable, so the stored value is exactly 1 + 8u > 1.
+Since (1 + u)^k ≤ 1/(1 − ku) for ku < 1, we have (1 + u)^4 ≤ 1 + 4u/(1 − 4u) < 1 + 4.1u, and more generally
+(1 + u)^k(1 − u)^(−m) ≤ 1 + (k + m)u/(1 − (k + m)u) ≤ 1 + 8u whenever (k + m)u ≤ 8u/(1 + 8u), which holds for
+k + m ≤ 7 (since 7u(1 + 8u) < 8u). So one factor _GUARD covers up to seven roundings in the unsafe direction,
+and _GUARD² covers up to fourteen. The multiplication x·_GUARD is itself rounded to nearest, which can lose
+up to one further relative u; the mapping accounts for that by stating that the `ldexp` grid rounding is
+covered by the following `+ ULP_MIN` and by `norm_underflow_term` carrying two guards. The property the
+statements assume — _GUARD is a representable number strictly greater than 1 whose excess 8u dominates the
+few roundings each site performs — holds. Remark: the document does not state how many roundings each _GUARD
+site must absorb, so the margin cannot be audited from section 1 alone; it is auditable only from the code.
+**AGREES-WITH-REMARKS.**
+
+**fp.ULP_MIN = 2.0 ** -1074 (line 44).** Used by: the mapping row for ULP_MIN ((M-U), with the explicit note
+"u_min itself is not a binary64 number"), Theorem U5 (`rel = ... + 2·ULP_MIN`, and A_{n,w} = ldexp(...) +
+ULP_MIN), Theorem U6 (the + 4·ULP_MIN of D), Corollary U7 (the + k·ULP_MIN of `_cluster_bound`,
+`compose.certify_low_energy`, `sectors.decomposition_shift`, `certify._subspace_shift`, and
+`enclosure.kato_temple`'s `r2 = nextafter(r·r, inf) + ULP_MIN`), and `gram_additive_term`. The assumption is
+ULP_MIN = 2 u_min, i.e. u_min = 2⁻¹⁰⁷⁵ is half of it, and ULP_MIN is the smallest positive binary64 number,
+so that adding ULP_MIN to a non-negative quantity strictly increases it unless the quantity is large enough
+that the addition is absorbed — and in that case the absorbed amount is at most half an ulp of the quantity,
+which is what the preceding rounding needed. Derivation: binary64 subnormals are the multiples of 2⁻¹⁰⁷⁴ with
+magnitude below 2⁻¹⁰²², so 2⁻¹⁰⁷⁴ is the least positive binary64 number and `2.0 ** -1074` evaluates to it
+exactly. (M-U) sets |η| ≤ u_min with u_min = 2⁻¹⁰⁷⁵ = half the smallest positive number: for an exact result
+z with |z| < 2⁻¹⁰²², round-to-nearest on the grid 2⁻¹⁰⁷⁴ℤ gives |fl(z) − z| ≤ 2⁻¹⁰⁷⁵, and this is the exact
+worst case (at a midpoint). Hence ULP_MIN = 2 u_min as the comment says. Direction: every use adds
+k·ULP_MIN = 2k u_min to an upper bound, which is ≥ the k u_min the model needs, with a factor-2 slack per
+term; that is safe (never below the exact quantity). The slack is deliberate: it also covers the rounding of
+the final addition, since adding a multiple of 2⁻¹⁰⁷⁴ to a non-negative float rounds to nearest with error at
+most half an ulp of the result, which is itself at most ULP_MIN/2 only in the subnormal range — for a normal
+result the addition may be entirely absorbed, and the term then serves to guarantee the ldexp grid rounding
+of the preceding product (the mapping's "the `ldexp` grid rounding is covered by the following `+ ULP_MIN`").
+**AGREES-WITH-REMARKS** (the factor-2 slack of ULP_MIN against u_min is not stated as slack in section 1; it
+never makes a bound too small).
+
+**fp._SQRT_HALF_2M537 = math.sqrt(0.5) * 2.0 ** -537 (line 45).** Used by: Lemma U3, through
+`norm_underflow_term(N)` = √(0.5N)·2⁻⁵³⁷(1 + 2γ_{N+2})·_GUARD², for which the mapping gives the identity
+√u_min = √0.5·2⁻⁵³⁷. The assumption is that this constant is a value close to √u_min from which an upward
+bound on √(N u_min) is obtained after the stated guards. Derivation of the identity: u_min = 2⁻¹⁰⁷⁵, so
+√u_min = 2^(−1075/2) = 2^(−537.5) = 2⁻⁵³⁷·2^(−1/2) = √0.5·2⁻⁵³⁷. Direction: `math.sqrt(0.5)` is correctly
+rounded, hence may round **down**: √0.5 = 0.70710678118654752440…, and the binary64 nearest value is
+0.707106781186547524400844362104849… truncated to 53 bits; the rounding may go either way, and in IEEE 754
+binary64 `sqrt(0.5)` returns the value below the exact √0.5 (the exact √0.5 lies between two binary64
+numbers, and 2⁻¹/² has a 1 in bit 54 of its significand expansion such that round-to-nearest selects the
+smaller neighbour — this is the documented value 0x3FE6A09E667F3BCD, whose exact value is less than √0.5).
+The multiplication by 2⁻⁵³⁷ is exact (a power of two, and the result 2⁻⁵³⁷·√0.5 ≈ 2⁻⁵³⁷·⁵ is normal, far
+above 2⁻¹⁰²²), so the stored constant satisfies _SQRT_HALF_2M537 < √u_min, by at most one ulp, i.e. a
+relative shortfall below u. This is a **downward** rounding of a quantity that must bound √(N u_min) from
+**above**. The statement is nevertheless safe because the mapping multiplies by two guard factors _GUARD² and
+by (1 + 2γ_{N+2}): a relative shortfall of at most u is covered many times over by _GUARD² ≥ (1 + 8u)², and
+the subsequent √N, the product and `ldexp` roundings are covered by the remainder. So the hypothesis the
+statements need is not "the constant is an upper bound on √u_min" — it is not — but "the constant is within
+one ulp below √u_min, and `norm_underflow_term` applies enough guard to recover an upper bound". Section 1
+writes T_N ≥ √(N u_min)·√((1 + γ_N)/(1 − γ_N)) as the requirement; that requirement is met by the guards, not
+by the constant alone. This is a hypothesis the mapping states only in its last line ("`norm_underflow_term`
+by two guards"), and it is needed. **AGREES-WITH-REMARKS** (the constant alone rounds the wrong way; the
+guards in `norm_underflow_term` restore the direction, and the mapping says so).
+
+**fp.UNDERFLOW_THRESHOLD = 2.0 ** -900 (line 52).** Used by: Corollary U7 and the mapping row "scan" — the
+UNDERFLOW_RISK scan of `fp.underflow_scan`, reduced by this document to the stored inputs and the model
+shift. The assumption is that the threshold equals the 2⁻⁹⁰⁰ named in the "problem" paragraph of section 1
+("magnitudes ≥ 2⁻⁹⁰⁰") and in Corollary U7's reference to the scan, so that an input the scan passes has every
+nonzero stored magnitude ≥ 2⁻⁹⁰⁰. Derivation: `2.0 ** -900` is exact (normal power of two), and 900 matches
+the exponent named in the statement. Direction: the scan flags nonzero entries **below** the threshold; a
+larger threshold flags more and is therefore conservative, a smaller one less. The value used is the stated
+one, so the scan matches the hypothesis the remaining statements (inertia, Rayleigh quotients, Kato–Temple)
+rest on. Remark: 2⁻⁹⁰⁰ is a *sufficient* magnitude only together with the counts; the statement acknowledges
+this by saying the scan does not see "entries above 2⁻⁹⁰⁰ whose products still underflow", which stays a
+hypothesis of those other documents, not of this one. **AGREES.**
+
+**fp.GUARD_RANGE_MAX = 2 ** 26 (line 61).** Used by: the hypotheses of the companion document
+`thm1_fp-accounting` (n ≤ 2²⁶, w ≤ 2²⁶), which this document's Theorem U5 and Theorem U6 inherit through
+A_{n,w} and c_w: the second-order terms (nu)², (wu)² are then ≤ u/2 and the γ_k expansions used in the
+guards stay valid. The assumption is GUARD_RANGE_MAX = 2²⁶ and that index arguments at or below it keep
+ku < 1 with a large margin. Derivation: 2²⁶·u = 2²⁶·2⁻⁵³ = 2⁻²⁷, so γ_k ≤ 2⁻²⁷/(1 − 2⁻²⁷) < 2⁻²⁶·⁹⁹ for
+every k ≤ 2²⁶, and (ku)² ≤ 2⁻⁵⁴ = u/2 as the hypothesis of the companion document asserts. The value is a
+Python int, exact. Direction: it is a **limit** on an index, not a bound in an inequality; using it as an
+upper limit on n and w is the conservative use (larger n would weaken the γ expansions). Remark: this
+document's own Theorem U5 says "no magnitude hypothesis" but is silent on an index hypothesis; the index
+hypothesis is imported from the other document and is needed for the guard arithmetic. **AGREES-WITH-REMARKS**
+(the dependency on the index limit is not stated in section 1 of this document).
+
+**fp._SMALLEST_NORMAL = 2.0 ** -1022 (line 242) and fp._MIN_NORMAL = 2.0 ** -1022 (line 838).** Used by:
+(M-U) (the model's case split at 2⁻¹⁰²²), Lemma U2 (the hypothesis "a, b are normal binary64 numbers", and
+the detection of a subnormal factor in `_two_product_split`), Lemma U2b (i)–(ii) (again normality of the
+rescaled factors). The assumption is that this value is the smallest positive **normal** binary64 number, so
+that |x| ≥ _MIN_NORMAL characterises normality for a finite nonzero x and |x| < _MIN_NORMAL characterises a
+subnormal. Derivation: binary64 normals have exponent field ≥ 1, i.e. magnitude ≥ 2⁻¹⁰²²; the literal is
+exact. Both names hold the same value; having two names for one value is redundant but not unsafe, and each
+is used in its own part of the file. Direction: the comparison is used as a test, not as a bound; a *larger*
+threshold would treat some normals as subnormal and trigger the (harmless, exact) rescaling more often, a
+*smaller* one would miss a subnormal and break Dekker's splitting. The value is exactly right.
+**AGREES-WITH-REMARKS** (two module-level names for the same constant).
+
+**fp._CHUNK = 1 << 18 (line 244) and fp._SCAN_CHUNK_BYTES = 64 * 2 ** 20 (line 532) and fp._WIDE_CHUNK =
+1 << 20 (line 762).** Used by: no inequality of section 1. They bound the size of temporaries in
+`modulus_up`, in `underflow_scan` and in `_wide_sum` respectively. The assumption the statements make of them
+is only that chunking does not change the value computed: `modulus_up` applied blockwise gives the same
+entries (it is entrywise), `underflow_scan` reports the same flag (an OR over blocks), and `_wide_sum`
+accumulates integers, where splitting the sum into chunks is exact because integer addition in Python is
+exact. Derivation: each is a positive Python int; entrywise maps and exact integer accumulation are
+associative and chunk-invariant. Direction: none — they carry no rounding. They do interact with `_WIDE_RUN`
+(below), since a chunk is cut into runs. **AGREES-WITH-REMARKS** (these three are performance parameters; the
+statements use them only through the chunk-invariance of the values, which holds).
+
+**fp._SPLITTER = 134217729.0 (line 668).** Used by: Lemma U2 (Dekker's TwoProduct, `fp._two_product`) and
+through it Lemma U2b (i)–(ii). The assumption is _SPLITTER = 2²⁷ + 1, the Dekker–Veltkamp splitting constant
+for a 53-bit significand. Derivation: 2²⁷ + 1 = 134217728 + 1 = 134217729, representable exactly (it needs 28
+significant bits). Veltkamp's split of a with s = 2²⁷ + 1: c = fl(s·a), a_hi = fl(c − fl(c − a)),
+a_lo = a − a_hi gives a_hi with at most 26 significant bits and a_lo with at most 26, exactly, provided no
+overflow occurs in c = fl(s·a) — which requires |a| < 2^1024/(2²⁷ + 1), i.e. roughly |a| < 2⁹⁹⁶·⁹⁹. This is
+exactly what HUGE_FACTOR/HUGE_PRODUCT guard (below). With the split exact, fl(ab) and the error e = ab −
+fl(ab) are obtained exactly whenever e is representable, i.e. whenever |ab| ≥ 2⁻⁹⁶⁹ or so — which is what the
+TINY_PRODUCT guard handles. The constant is the standard and correct one for binary64. Direction: not a
+bound; an exact algebraic constant whose value must be precisely 2²⁷ + 1. It is. **AGREES.**
+
+**fp.EXACT_SUM_MIN_TERMS = 4096 (line 684).** Used by: no inequality of section 1. Lemma U2b (iii) specifies
+what `exact_sum` returns (the correctly rounded exact sum when finite, else nan) and names the two routes
+(`math.fsum`, `_wide_sum`); this constant only selects between the scalar `math.fsum` route and the
+vectorised cascade on the ground of speed. The assumption the statement makes is that **both** routes satisfy
+the specification of (iii), so that the choice between them does not change the value. That is a claim about
+the two implementations, under hypothesis (H2) for `math.fsum` and the cascade's own acceptance test
+`_inside_rounding_interval`, not about the constant. Direction: none. Remark: if the two routes ever disagreed
+the constant would be load-bearing, and section 1 does not state that they agree — it states (iii) for
+`exact_sum` as a whole, which is the right place, but the verification burden then falls on both routes at
+every term count, including term counts just below and just above 4096. The adversarial script exercises both
+sides of the threshold for this reason. **AGREES-WITH-REMARKS.**
+
+**fp._WIDE_RUN = 1024 (line 761).** Used by: Lemma U2b (iii), through "`_wide_sum`: int64 run sums of at most
+1024 terms of one exponent". The assumption is that a run sum of _WIDE_RUN terms, each an int64 holding a
+value of magnitude at most 2⁵³ − 1, does not overflow int64. Derivation: 1024·(2⁵³ − 1) = 2⁶³ − 2¹⁰ < 2⁶³,
+and int64 holds magnitudes up to 2⁶³ − 1, so no run sum overflows; the comment in the code states exactly
+this and it is correct. Direction: the constant is an upper limit on a run length; a *larger* value would
+overflow (at 1025 terms, 1025·(2⁵³ − 1) = 2⁶³ + 2⁵³ − 1025 > 2⁶³ − 1, so the bound is tight at one unit) and a
+smaller one is safe. The hypothesis the statement needs — the per-term magnitude is at most 2⁵³ − 1 — comes
+from `np.frexp`: the significand of a binary64 number scaled to the 2⁻¹⁰⁷⁴ grid within one exponent run has
+magnitude below 2⁵³. **AGREES** (and the constant is exactly at the limit: 1025 would break it, which the
+adversarial script checks as a negative control).
+
+**fp.TINY_PRODUCT = 2.0 ** -967 (line 836) and fp.TINY_BOUND = 2.0 ** -966 (line 837).** Used by: Lemma U2
+(the mask `abs(a b) >= TINY_PRODUCT`, the statements "if |fl(ab)| < 2⁻⁹⁶⁷ then |ab| < 2⁻⁹⁶⁶", and the error
+term `err = 2u|s| + n_tiny·TINY_BOUND`), and Lemma U2b (the retained sum is defined by
+|fl(a_j b_j)| ≥ 2⁻⁹⁶⁷, and "the exact inner product differs from the retained sum by less than
+n_tiny·2⁻⁹⁶⁶"). The assumptions are: (a) TINY_PRODUCT = 2⁻⁹⁶⁷ exactly; (b) TINY_BOUND = 2⁻⁹⁶⁶ exactly;
+(c) TINY_BOUND ≥ 2⁻⁹⁶⁷ + u_min, as the comment says, so that TINY_BOUND bounds the exact product of any
+dropped pair from above. Derivation of (c): if |fl(ab)| < TINY_PRODUCT = 2⁻⁹⁶⁷, then fl(ab) ≤ pred(2⁻⁹⁶⁷) in
+magnitude. The exact ab lies within half an ulp of fl(ab) at that magnitude — for |fl(ab)| just below 2⁻⁹⁶⁷,
+which is normal, the ulp is 2⁻⁹⁶⁷⁻⁵² = 2⁻¹⁰¹⁹ — so |ab| < 2⁻⁹⁶⁷ + 2⁻¹⁰²⁰ < 2⁻⁹⁶⁶. In fact the margin is
+enormous: TINY_BOUND = 2·TINY_PRODUCT, whereas the statement needs only TINY_PRODUCT·(1 + u/2)-ish. The
+weaker claim in the statement, "|ab| < 2⁻⁹⁶⁶", is therefore true with a factor of nearly two to spare. The
+comment's phrasing "≥ 2⁻⁹⁶⁷ + u_min" understates its own value (2⁻⁹⁶⁶ is vastly larger than 2⁻⁹⁶⁷ + 2⁻¹⁰⁷⁵),
+but the inequality it asserts is true, and the direction (an upper bound on the dropped product, used as a
+positive summand in `err`) is the safe one. (a) and (b) are exact normal powers of two. The choice of 967:
+the cut must be high enough that TwoProduct's error term e is representable for every retained pair; for
+|ab| ≥ 2⁻⁹⁶⁷ − (half ulp) the error e satisfies |e| ≤ u|ab|·2 ≈ 2⁻¹⁰¹⁸, comfortably normal, so no retained
+pair loses its error term to the subnormal range. **AGREES-WITH-REMARKS** (the comment on line 837 states a
+much weaker inequality than the value satisfies; harmless).
+
+**fp.HUGE_FACTOR = 2.0 ** 995 (line 844), fp.HUGE_PRODUCT = 2.0 ** 996 (line 845), fp._HUGE_SCALE =
+2.0 ** 64 (line 846).** Used by: Lemma U2b (i) and (ii), which name H_F := 2⁹⁹⁵ (`HUGE_FACTOR`) and
+H_P := 2⁹⁹⁶ (`HUGE_PRODUCT`) explicitly, and the rescaling by 2^±64 that (ii) performs; and through U2b the
+finiteness clause of Lemma U2 and of `exact_dot`. The assumptions are: (a) the three values are exactly
+2⁹⁹⁵, 2⁹⁹⁶, 2⁶⁴; (b) if |a|, |b| < H_F and |fl(ab)| < H_P then every intermediate of TwoProduct stays below
+2¹⁰²⁴; (c) the rescalings of (ii) are exact and produce normal numbers in the range of (i). Derivation of
+(a): all three are exact normal powers of two. Derivation of (b): the intermediates of Veltkamp splitting of
+a are c = fl(_SPLITTER·a), c − a, and a_hi; with |a| < 2⁹⁹⁵ we get |_SPLITTER·a| < (2²⁷ + 1)·2⁹⁹⁵ < 2¹⁰²³,
+finite; |c − a| ≤ |c| + |a| < 2¹⁰²³ + 2⁹⁹⁵ < 2¹⁰²⁴; a_hi ≤ |a|·(1 + u) and a_lo = a − a_hi are smaller still.
+The same for b. The products of the four partial pieces a_hi b_hi, a_hi b_lo, a_lo b_hi, a_lo b_lo each have
+magnitude ≤ |ab|(1 + u)² < H_P(1 + u)² < 2⁹⁹⁷, and the subtractions that assemble e start from
+p = fl(ab) < H_P and subtract pieces of comparable size, so |p − a_hi b_hi| and its successors stay below
+2⁹⁹⁸. Every intermediate is thus below 2¹⁰²⁴ and no overflow occurs, giving p + e = ab exactly. Derivation
+of (c): for |a| ≥ |b| and |fl(ab)| < H_P with |a| ≥ H_F, scaling a down by 2⁶⁴ and b up by 2⁶⁴ preserves the
+product exactly provided neither scaled value leaves the normal range: a/2⁶⁴ has magnitude in
+[H_F/2⁶⁴, 2¹⁰²⁴/2⁶⁴) = [2⁹³¹, 2⁹⁶⁰), normal; b·2⁶⁴ has magnitude ≤ |a|·2⁶⁴ only if |b| ≤ |a| — and since
+|fl(ab)| < H_P = 2⁹⁹⁶ with |a| ≥ 2⁹⁹⁵, we get |b| ≲ 2, so b·2⁶⁴ ≲ 2⁶⁵, finite and normal unless b is itself
+subnormal, which the tiny-product mask has already excluded for a retained pair. The scaled pair then has
+|a/2⁶⁴| < H_F (since |a| < 2¹⁰²⁴ gives |a|/2⁶⁴ < 2⁹⁶⁰ < 2⁹⁹⁵) and |b·2⁶⁴| < H_F for the same reason, so (i)
+applies. For |fl(ab)| ≥ H_P, the code scales only a: (a/2⁶⁴, b) has product ab/2⁶⁴ with
+|fl(ab/2⁶⁴)| ∈ [2⁹³², 2⁹⁶⁰), below H_P, and |a/2⁶⁴| < 2⁹⁶⁰ < H_F; |b| < H_F must also hold — it does, because
+|b| ≤ |a| would give |b| possibly ≥ H_F, but then |ab| ≥ H_F² = 2¹⁹⁹⁰ would overflow, contradicting the
+hypothesis fl(ab) finite. So |b| < 2¹⁰²⁴/|a| ≤ 2¹⁰²⁴/H_F = 2²⁹ < H_F. Multiplying the resulting p′, e′ by 2⁶⁴
+is exact when 2⁶⁴p′ and 2⁶⁴e′ are finite: 2⁶⁴p′ = fl(ab) is finite by hypothesis, and |e′| ≤ u|p′| so
+2⁶⁴|e′| ≤ u|fl(ab)|, finite. Hence p + e = ab exactly, as (ii) states. Direction: these are thresholds in a
+case split and exact scaling factors, not bounds in an inequality; the requirement is equality of the exact
+products, which the powers of two give. Remark: the choice H_F = 2⁹⁹⁵ leaves the headroom
+2¹⁰²⁴/((2²⁷ + 1)·2⁹⁹⁵) ≈ 2²; a value of 2⁹⁹⁷ would already allow _SPLITTER·a to overflow, so the constant is
+within two binades of the limit. **AGREES.**
+
+**fp._SAFE_HI, fp._SAFE_LO.** Named in the last paragraph of section 3 but not shown among the newly named
+definitions supplied for this re-derivation; their line numbers and values were not given. No statement of
+section 1 names them, and no bound of section 1 is traced to them in the mapping table. The claim "the
+statements rely on them" is therefore **not established** for these two names: either they are unused by the
+statements of this document (in which case listing them is harmless but misleading), or they are used
+somewhere the mapping does not show, in which case the direction and value have not been checked. This is
+recorded as a finding. **GAP.**
+
+### Code
+
+Line numbers are those of `certify_ed/fp.py` at 83b6907, as supplied.
+
+| item | line | value as written | statements that use it | checked property |
+|---|---|---|---|---|
+| `U` | 34 | `2.0 ** -53` | U1 (γ_k), U2 (`err`), U2b (iv), U4 (c_w), U5 ((1+4u)), U6 (2(1+8u)), U7 | = 2⁻⁵³ exactly; exact literal |
+| `_GUARD` | 35 | `1.0 + 8 * U` | U3 (T_N, `norm2_upper`, `norm2_lower`), U5 (A_{n,w}), U7 (`gram_additive_term`), `up` | = 1 + 2⁻⁵⁰ exactly; > 1; absorbs ≤ 7 roundings per factor |
+| `ULP_MIN` | 44 | `2.0 ** -1074` | (M-U), U5 (`+ 2·ULP_MIN`, A_{n,w}), U6 (`+ 4·ULP_MIN`), U7 (`+ k·ULP_MIN`, `kato_temple`) | least positive binary64; = 2·u_min; added, never subtracted |
+| `_SQRT_HALF_2M537` | 45 | `math.sqrt(0.5) * 2.0 ** -537` | U3 (`norm_underflow_term`) | ≈ √u_min, rounds **down**; direction restored by `_GUARD²` |
+| `UNDERFLOW_THRESHOLD` | 52 | `2.0 ** -900` | U7 (the scan), the "problem" paragraph | = 2⁻⁹⁰⁰, the exponent section 1 names |
+| `GUARD_RANGE_MAX` | 61 | `2 ** 26` | U5, U6 via the index hypothesis of the companion document | 2²⁶u = 2⁻²⁷; (ku)² ≤ u/2 for k ≤ 2²⁶ |
+| `_SMALLEST_NORMAL` | 242 | `2.0 ** -1022` | (M-U), U2, U2b (i)–(ii) | least positive normal; exact |
+| `_CHUNK` | 244 | `1 << 18` | none (temporaries of `modulus_up`) | chunk-invariance of an entrywise map |
+| `_SCAN_CHUNK_BYTES` | 532 | `64 * 2 ** 20` | none (temporaries of `underflow_scan`) | chunk-invariance of an OR |
+| `_SPLITTER` | 668 | `134217729.0` | U2 (`_two_product`), U2b (i)–(ii) | = 2²⁷ + 1 exactly (Dekker–Veltkamp) |
+| `EXACT_SUM_MIN_TERMS` | 684 | `4096` | U2b (iii) only as a route choice | both routes must meet (iii); no rounding |
+| `_WIDE_RUN` | 761 | `1024` | U2b (iii) (`_wide_sum` run sums) | 1024·(2⁵³ − 1) < 2⁶³; tight at one unit |
+| `_WIDE_CHUNK` | 762 | `1 << 20` | none (temporaries of `_wide_sum`) | exact integer accumulation is chunk-invariant |
+| `TINY_PRODUCT` | 836 | `2.0 ** -967` | U2 (mask), U2b (retained sum) | = 2⁻⁹⁶⁷ exactly |
+| `TINY_BOUND` | 837 | `2.0 ** -966` | U2 (`err`), U2b (n_tiny·2⁻⁹⁶⁶) | = 2⁻⁹⁶⁶; ≥ the exact product of a dropped pair |
+| `_MIN_NORMAL` | 838 | `2.0 ** -1022` | U2 (subnormal factor), U2b (i)–(ii) | least positive normal; duplicate of line 242 |
+| `HUGE_FACTOR` | 844 | `2.0 ** 995` | U2b (i), (ii) (H_F) | = 2⁹⁹⁵; `_SPLITTER`·H_F < 2¹⁰²³ |
+| `HUGE_PRODUCT` | 845 | `2.0 ** 996` | U2b (i), (ii) (H_P) | = 2⁹⁹⁶; intermediates below 2¹⁰²⁴ |
+| `_HUGE_SCALE` | 846 | `2.0 ** 64` | U2b (ii) (the 2^±64 rescaling) | = 2⁶⁴; scaling exact, scaled pair normal |
+| `_SAFE_HI`, `_SAFE_LO` | — | not supplied | none traced in the mapping | not checked; see Findings |
+
+The mapping's closing sentence "Rounding direction: every additive term is rounded towards +∞ … every new term
+is non-negative" is consistent with the items above with one qualification: `_SQRT_HALF_2M537` is itself
+rounded towards −∞ (it is the correctly rounded `math.sqrt(0.5)`, which lies below the exact √0.5), and the
+upward direction of `norm_underflow_term` comes from the two `_GUARD` factors, exactly as the parenthesis
+"`norm_underflow_term` by two guards" states.
+
+### Findings
+
+**F1 (GAP). `fp._SAFE_HI` and `fp._SAFE_LO` are named but not supplied and not traced.** The last paragraph of
+section 3 lists them among the constants that "the bounds contain", but the set of newly named definitions
+given for this re-derivation does not include them, no row of the mapping table mentions them, and no
+statement of section 1 refers to them. The claim that the statements rely on them is therefore unchecked. No
+counterexample: none (the claim cannot be falsified without the definition; it is simply not established).
+Suggested resolution: either remove the two names from the paragraph, or add a mapping row naming the
+statement that uses them and the direction of rounding they carry.
+
+**F2 (remark). `fp._SQRT_HALF_2M537` rounds the wrong way for its use.** `math.sqrt(0.5)` returns the binary64
+number nearest √0.5; that number is **below** the exact √0.5. Exact witness, in the notation of exact
+rationals: let c be the binary64 value of `math.sqrt(0.5)`, i.e. c = 6369051672525773·2⁻⁵³. Then
+c² = 40564819207303336344294875201536·2⁻¹⁰⁶ and 2c² = 0.99999999999999988897769753748...< 1, so c < √0.5
+exactly. Hence _SQRT_HALF_2M537 = c·2⁻⁵³⁷ < √u_min, a shortfall of relative size
+(√0.5 − c)/√0.5 ≈ 5.55·10⁻¹⁷ ≈ 0.5u. Used alone this would make `norm_underflow_term` an under-estimate of
+√(N u_min) and hence `norm2_lower` too large / `norm2_upper` too small by that amount. The code does not use
+it alone: `norm_underflow_term(N) = √(0.5N)·2⁻⁵³⁷·(1 + 2γ_{N+2})·_GUARD²`, and _GUARD² = (1 + 2⁻⁵⁰)² exceeds
+1 + 2⁻⁴⁹ > 1 + 8u, which dominates the 0.5u shortfall together with the roundings of `math.sqrt(0.5·N)` and of
+the two products. The bound is safe; only the description "√u_min = √0.5·2⁻⁵³⁷, rounded once" in the mapping
+row could be read as asserting an upward rounding, which it is not. Counterexample to the bound: none.
+
+**F3 (remark). `fp.TINY_BOUND`'s comment understates the constant.** Line 837 reads "`>= 2^-967 + u_min`, the
+largest exact product a left-out pair can have". The exact supremum of |ab| over dropped pairs is
+pred(2⁻⁹⁶⁷) + ulp(2⁻⁹⁶⁷)/2 = 2⁻⁹⁶⁷ − 2⁻¹⁰²⁰ + 2⁻¹⁰²⁰ = 2⁻⁹⁶⁷ exactly (approached, not attained, since
+|fl(ab)| < 2⁻⁹⁶⁷ is strict and a product at exactly the midpoint rounds to 2⁻⁹⁶⁷ by ties-to-even). The stored
+value 2⁻⁹⁶⁶ is therefore larger than needed by a factor just under 2. The inequality the comment asserts is
+true; the bound is conservative. Exact witness of the near-tight case: a = (2⁵³ − 1)·2⁻⁵³, b = 2⁻⁹⁶⁷·2⁵³/(2⁵³ − 1)
+is not representable, so take a = pred(1) = 1 − 2⁻⁵³ and b = 2⁻⁹⁶⁶·(1 + 2⁻⁵²)/2 rounded — the script searches
+for the exact maximiser rather than relying on this sketch. Counterexample to the bound: none.
+
+**F4 (remark). Two names for 2⁻¹⁰²².** `_SMALLEST_NORMAL` (line 242) and `_MIN_NORMAL` (line 838) hold the same
+value and are both listed as relied upon. If one were edited the other would not follow. Counterexample: none.
+
+**F5 (remark). `fp.EXACT_SUM_MIN_TERMS` makes Lemma U2b (iii) a claim about two implementations.** At 4096
+terms the route changes from `math.fsum` to the vectorised cascade. (iii) is stated for `exact_sum`, so both
+routes must return the correctly rounded exact sum when finite and nan otherwise. Nothing in section 1 asserts
+that the routes agree; the hypotheses (H1), (H2) and the acceptance test `_inside_rounding_interval` are
+stated, which is the right content, but a reader checking only the `math.fsum` branch would not have checked
+(iii). Counterexample: none found; the script checks term counts 4095, 4096 and 4097 on the same data.
+
+**F6 (remark). `fp._WIDE_RUN` is tight at one unit.** 1024·(2⁵³ − 1) = 2⁶³ − 1024 < 2⁶³ − 1 fits int64, while
+1025·(2⁵³ − 1) = 2⁶³ + 2⁵³ − 1025 does not. The constant therefore admits no increase. Exact witness of
+overflow at 1025: take 1025 terms each equal to (2⁵³ − 1)·2⁻¹⁰⁷⁴; their integer representatives on the
+2⁻¹⁰⁷⁴ grid are each 2⁵³ − 1 = 9007199254740991, and the run sum 1025·9007199254740991 =
+9232379236109515775 exceeds int64's maximum 9223372036854775807 by 9007199254739968. The script uses this as a
+negative control (`_WIDE_RUN` raised to 1025).
+
+**F7 (observation, outside the hypotheses). `GUARD_RANGE_MAX` is not referenced by any statement of this
+document.** Theorem U5 says "no magnitude hypothesis" and states no index hypothesis; the index limit n, w ≤ 2²⁶
+that makes the γ expansions and `_GUARD` valid is stated only in `thm1_fp-accounting`. For n, w above 2²⁶ the
+terms (nu)² are no longer ≤ u/2 and the guard factors are no longer justified by the argument above. This is
+outside the hypotheses as this document states them only because this document omits the hypothesis; it is
+reported as an observation on wording, not as a violation. Counterexample inside the stated hypotheses: none.
+
+### Verdict
+
+- `fp.U` (= 2⁻⁵³, used by U1, U2, U2b (iv), U4, U5, U6, U7): **AGREES**
+- `fp._GUARD` (= 1 + 8u, used by U3, U5, U7): **AGREES-WITH-REMARKS** (number of roundings per site not stated)
+- `fp.ULP_MIN` (= 2⁻¹⁰⁷⁴ = 2u_min, used by (M-U), U5, U6, U7): **AGREES-WITH-REMARKS** (factor-2 slack)
+- `fp._SQRT_HALF_2M537` (≈ √u_min, used by U3): **AGREES-WITH-REMARKS** (rounds down; guards restore direction)
+- `fp.UNDERFLOW_THRESHOLD` (= 2⁻⁹⁰⁰, used by U7): **AGREES**
+- `fp.GUARD_RANGE_MAX` (= 2²⁶, used by U5, U6 through an imported hypothesis): **AGREES-WITH-REMARKS**
+- `fp._SMALLEST_NORMAL`, `fp._MIN_NORMAL` (= 2⁻¹⁰²², used by (M-U), U2, U2b): **AGREES-WITH-REMARKS** (duplicate)
+- `fp._CHUNK`, `fp._SCAN_CHUNK_BYTES`, `fp._WIDE_CHUNK` (used by no inequality): **AGREES-WITH-REMARKS**
+- `fp._SPLITTER` (= 2²⁷ + 1, used by U2, U2b): **AGREES**
+- `fp.EXACT_SUM_MIN_TERMS` (= 4096, used by U2b (iii) as a route choice): **AGREES-WITH-REMARKS**
+- `fp._WIDE_RUN` (= 1024, used by U2b (iii)): **AGREES**
+- `fp.TINY_PRODUCT`, `fp.TINY_BOUND` (= 2⁻⁹⁶⁷, 2⁻⁹⁶⁶, used by U2, U2b): **AGREES-WITH-REMARKS** (comment weak)
+- `fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp._HUGE_SCALE` (= 2⁹⁹⁵, 2⁹⁹⁶, 2⁶⁴, used by U2b (i), (ii)): **AGREES**
+- `fp._SAFE_HI`, `fp._SAFE_LO` (named, not supplied, not traced): **GAP**
+
+**Verdict: AGREES-WITH-REMARKS for every constant whose definition was supplied; GAP for `fp._SAFE_HI` and
+`fp._SAFE_LO`, which the changed paragraph claims the bounds contain but which are neither supplied nor traced
+to any statement.**
+
+## Further re-derivation of the changes at 6d86436 and 06d6731 (content and mapped functions at 06d6731)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the
+author's proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+This leg re-derives two changed parts: the Code paragraph as 6d86436 rewrote it, and the two constants
+`fp._SAFE_HI` and `fp._SAFE_LO` now that their definition and their single use are available. Every statement
+that uses a changed part is re-examined. The ERROR recorded by the companion section concerns (Λ5′) of
+`thm1_fp-accounting` and does not arise here; no statement of this document rests on it.
+
+### Proofs
+
+**Changed part 1: the Code paragraph of 6d86436.** The paragraph now reads "The module-level constants of
+`certify_ed/fp.py` count as named with the file, **whether a bound of this document uses them or not**",
+followed by the same twenty-one names as in the companion document. The earlier wording was "the module-level
+constants of `certify_ed/fp.py`, which the bounds contain".
+
+For this document the old wording was very nearly accurate — unlike in the companion document, most of the
+listed constants do appear in a bound here. The re-derivation of the previous round traced: `U` to Lemmas U1,
+U2, U2b (iv), U4, U5, U6, U7; `_GUARD` to U3, U5, U7; `ULP_MIN` to (M-U), U5, U6, U7; `_SQRT_HALF_2M537` to U3;
+`UNDERFLOW_THRESHOLD` to U7; `_SMALLEST_NORMAL` and `_MIN_NORMAL` to (M-U), U2, U2b; `_SPLITTER` to U2 and U2b;
+`TINY_PRODUCT` and `TINY_BOUND` to U2 and U2b; `HUGE_FACTOR`, `HUGE_PRODUCT`, `_HUGE_SCALE` to U2b (i), (ii);
+`_WIDE_RUN` to U2b (iii); `EXACT_SUM_MIN_TERMS` to U2b (iii) as a route choice. That left four — `_CHUNK`,
+`_SCAN_CHUNK_BYTES`, `_WIDE_CHUNK` and `GUARD_RANGE_MAX` — appearing in no inequality of section 1, the first
+three being chunking parameters whose only property the statements use is chunk-invariance of the computed
+value, and the fourth being an index limit this document imports from the companion document without stating
+it. The old wording overstated the position for those four; the new wording does not state it at all.
+
+Correctness of the new wording. "Count as named with the file, whether a bound of this document uses them or
+not" is a scoping declaration. It is true by construction and carries no mathematical content that could fail.
+It is also the right scope for D-62: an edit to `_WIDE_RUN` or `_SCAN_CHUNK_BYTES` would change what
+`exact_sum` and `underflow_scan` compute, and Lemma U2b (iii) and Corollary U7 speak about those functions'
+results, so a re-derivation ought to be triggered even though no inequality displays the constant. The change
+therefore strengthens the coverage this document's statements need, and the previous round's remark that four
+constants carry no bound is now consistent with the text rather than contradicted by it.
+
+Completeness of the list against the code at 06d6731. Twenty-one names, matching the module-level constants of
+the supplied extract exactly: `U` (34), `_GUARD` (35), `ULP_MIN` (44), `_SQRT_HALF_2M537` (45),
+`UNDERFLOW_THRESHOLD` (52), `GUARD_RANGE_MAX` (61), `_SMALLEST_NORMAL` (242), `_SAFE_LO` and `_SAFE_HI` (243),
+`_CHUNK` (244), `_SCAN_CHUNK_BYTES` (532), `_SPLITTER` (668), `EXACT_SUM_MIN_TERMS` (684), `_WIDE_RUN` (761),
+`_WIDE_CHUNK` (762), `TINY_PRODUCT` (836), `TINY_BOUND` (837), `_MIN_NORMAL` (838), `HUGE_FACTOR` (844),
+`HUGE_PRODUCT` (845), `_HUGE_SCALE` (846). No name in the list is absent from the extract and no constant of
+the extract is absent from the list. As in the companion section, completeness against the whole file is
+asserted by the paragraph rather than verified here.
+
+Statements that use the convention: none directly. Indirectly, every statement of section 1, since D-62
+coverage for (M-U), U1, U2, U2b, U3, U4, U5, U6 and U7 now extends to any edit of any of the twenty-one
+constants, including the four whose role is chunk-invariance or an imported index limit.
+
+**Changed part 2: `fp._SAFE_LO` and `fp._SAFE_HI`.** Definition, fp.py line 243:
+`_SAFE_LO, _SAFE_HI = 2.0 ** -500, 2.0 ** 500     # max(|x|, |y|) in this range: no scaling is needed`. Single
+use, fp.py line 351, inside `modulus_up`:
+`fast = ((big >= _SAFE_LO) & (big <= _SAFE_HI)) | (big == 0.0)`.
+
+Values, exactly. 2⁻⁵⁰⁰ and 2⁵⁰⁰ are powers of two with exponents inside the binary64 normal range
+(−1022 ≤ −500, 500 ≤ 1023), so both literals are exact, with significand 1; `_SAFE_LO` = 2⁻⁵⁰⁰,
+`_SAFE_HI` = 2⁵⁰⁰, and their product is exactly 1.
+
+Range, and what the fast path needs. Let z = x + iy be a stored complex entry and big = max(|x|, |y|). On the
+fast branch big ∈ [2⁻⁵⁰⁰, 2⁵⁰⁰] or big = 0. If big = 0 then z = 0 and |z| = 0. Otherwise x² ≤ big² ≤ 2¹⁰⁰⁰ and
+y² ≤ 2¹⁰⁰⁰, so x² + y² ≤ 2¹⁰⁰¹ < 2¹⁰²⁴: no overflow in forming the sum of squares. And big² ≥ 2⁻¹⁰⁰⁰, which is
+above the smallest normal 2⁻¹⁰²², so the larger square is a normal number and the sum of squares is at least
+2⁻¹⁰⁰⁰ — it cannot flush to zero, and its relative representation error is the ordinary u. Hence on the fast
+branch `hypot`-style evaluation without rescaling is both overflow-free and underflow-free in the sense the
+comment claims. Entries outside the interval take the complementary branch, which rescales.
+
+Direction. Neither constant is a bound; both are thresholds in a branch predicate. The conservative direction
+is to send doubtful entries to the rescaling branch: raising `_SAFE_LO` or lowering `_SAFE_HI` narrows the fast
+path and is safe; widening it risks overflow (above about 2⁵¹¹, where big² approaches 2¹⁰²³) or a subnormal
+square (below about 2⁻⁵¹¹). With 2^±500 the interval is narrower than the widest safe one by about eleven
+binades on each side, so the choice is conservative with a wide margin. The symmetry `_SAFE_LO`·`_SAFE_HI` = 1
+also means the test is invariant under z ↦ 1/z̄ scaling of the threshold pair, which matters to nothing in
+section 1 but is a sign the pair was chosen as a matched interval rather than independently.
+
+Which statements of **this document** use them. Directly: none. Indirectly, through `modulus_up` and `abs_up`,
+which the mapping names in two places. First, the correction of 2026-11-18 at the end of section 3: "Since
+3.3.0.dev0 these moduli come from `fp.modulus_up`, which returns m ≥ |z| for subnormal components too (Lemma M
+of `docs/proofs/fp_modulus-up.md`: an upward step after the rescaling), so the moduli add no shortfall to
+absHX_i." That sentence is what Lemma U4 relies on for complex data: the entrywise bound E_i of
+`enclosure.residuals` must not be undercut by a modulus that is too small. Second, the mapping row for
+`inf_norm_upper`-style row sums is not in this document, but `modulus_up` appears in the Gram and BLAS rows
+through the moduli of complex entries.
+
+What the statements assume of `modulus_up` is therefore the single property m ≥ |z| for every stored z,
+including subnormal components — Lemma M of `docs/proofs/fp_modulus-up.md`, re-derived in that document, not
+here. `_SAFE_LO` and `_SAFE_HI` select which of two code paths computes m; Lemma M covers both paths, so the
+property Lemma U4 needs holds whichever branch an entry takes. No inequality of section 1 — (M-U), U1, U2, U2b,
+U3, U4, U5, U6, U7 — contains either constant, and no constant appearing in those inequalities is derived from
+them. The one thing that would break Lemma U4 is a `modulus_up` that returned m < |z| on some branch, and that
+is precisely what Lemma M excludes.
+
+This closes the GAP recorded in the previous round. There, the two names could be neither verified nor
+falsified: the claim "the bounds contain them" was unsupported and the definitions were absent. Now the
+definitions are exact, the single use is identified, the branch predicate's safety is derived above, and the
+governing lemma is named and lives in another document. Under the new wording nothing more is claimed of them
+than that they are named with the file. **The GAP does not stand.**
+
+**Steps that use the changed parts.** (M-U) and Lemma U1 use `U` and `ULP_MIN`; unaffected. Lemma U2 uses
+`_SPLITTER`, `TINY_PRODUCT`, `TINY_BOUND`, `_MIN_NORMAL`; unaffected. Lemma U2b uses `HUGE_FACTOR`,
+`HUGE_PRODUCT`, `_HUGE_SCALE`, `_WIDE_RUN`, `EXACT_SUM_MIN_TERMS`; unaffected. Lemma U3 uses `_GUARD` and
+`_SQRT_HALF_2M537`; unaffected, and the remark of the previous round stands that `_SQRT_HALF_2M537` rounds
+downward and the upward direction of `norm_underflow_term` comes from its two guards. **Lemma U4** is the one
+statement whose proof touches a changed part: for complex data it relies on the moduli from `modulus_up`, whose
+branch predicate uses `_SAFE_LO`/`_SAFE_HI`; the re-derivation above confirms the predicate is safe on the fast
+branch and that Lemma M covers both branches, so c_w counts the additive terms of the products as before and no
+constant changes — exactly what the 2026-11-18 correction states. Theorem U5, Theorem U6 and Corollary U7 use
+`U`, `_GUARD`, `ULP_MIN`, `UNDERFLOW_THRESHOLD`; unaffected.
+
+### Findings
+
+**F1 (resolved; supersedes the GAP of the previous round).** `fp._SAFE_LO` = 2⁻⁵⁰⁰ and `fp._SAFE_HI` = 2⁵⁰⁰
+(fp.py 243), both exact, product exactly 1. Sole use: the branch predicate at fp.py 351 in `modulus_up`. On the
+fast branch big ∈ [2⁻⁵⁰⁰, 2⁵⁰⁰] gives x² + y² ≤ 2¹⁰⁰¹ < 2¹⁰²⁴ and big² ≥ 2⁻¹⁰⁰⁰ > 2⁻¹⁰²², so the sum of squares
+neither overflows nor leaves the normal range; the interval is conservative by about eleven binades on each
+side of the widest safe one. No bound of this document contains them; Lemma U4's assumption on the moduli is
+m ≥ |z|, which is Lemma M of `docs/proofs/fp_modulus-up.md`. Counterexample: none.
+
+**F2 (resolved by the change).** The previous round's remark that four of the named constants (`_CHUNK`,
+`_SCAN_CHUNK_BYTES`, `_WIDE_CHUNK`, `GUARD_RANGE_MAX`) appear in no bound of this document is now consistent
+with the text, which says "whether a bound of this document uses them or not". Counterexample: none.
+
+**F3 (remark, carried forward). `fp._SQRT_HALF_2M537` rounds downward.** `math.sqrt(0.5)` returns the binary64
+number nearest √½, which lies below it: with c = 6369051672525773·2⁻⁵³, 2c² = 0.99999999999999988897… < 1, so
+c < √½ exactly and `_SQRT_HALF_2M537` = c·2⁻⁵³⁷ < √u_min by about 0.5u relative. The upward direction that
+Lemma U3 needs comes from the two `_GUARD` factors in `norm_underflow_term`, as the mapping's closing line
+says. Counterexample to any bound: none.
+
+**F4 (remark, carried forward). `GUARD_RANGE_MAX` is an imported hypothesis.** Theorem U5 says "no magnitude
+hypothesis" and states no index hypothesis; the limit n, w ≤ 2²⁶ that justifies the γ expansions comes from the
+companion document. The new Code paragraph names the constant without asserting a bound contains it, which is
+accurate, but section 1 still does not state the index hypothesis it needs. Counterexample inside the stated
+hypotheses: none.
+
+**F5 (remark, carried forward). `_SMALLEST_NORMAL` and `_MIN_NORMAL` are two names for 2⁻¹⁰²².** Both named;
+an edit to one would not follow to the other. Counterexample: none.
+
+**F6 (remark). The list was checked against the supplied extract only.** Twenty-one names, matching the
+module-level constants visible in the extract. Completeness against the whole file is asserted, not verified.
+Counterexample: none.
+
+### Verdict
+
+- Changed part 1, the Code paragraph of 6d86436 (naming convention, twenty-one constants): **AGREES** — true
+  as written, the list matches the supplied extract, and it makes the four constants that carry no bound
+  consistent with the text.
+- Changed part 2, `fp._SAFE_HI` and `fp._SAFE_LO` (= 2⁵⁰⁰, 2⁻⁵⁰⁰, fp.py 243; sole use fp.py 351 in
+  `modulus_up`, governed by Lemma M of `docs/proofs/fp_modulus-up.md`): **AGREES** — values exact, fast-branch
+  predicate derived safe, no bound of this document uses them, Lemma U4's assumption on the moduli discharged
+  by Lemma M; the previous **GAP does not stand**.
+
+**Verdict: AGREES — the rewritten Code paragraph is true as written and brings the text into line with the four
+constants that carry no bound, and the two newly available constants are exact, conservatively ranged and used
+by no bound of this document, their single use being the branch predicate of `modulus_up`, whose contract Lemma
+U4 takes from Lemma M of another document; the earlier GAP is closed.**

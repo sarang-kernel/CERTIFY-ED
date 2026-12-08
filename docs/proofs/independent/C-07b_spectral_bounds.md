@@ -468,3 +468,744 @@ to be informational through slack); the remarks concern slack, unnamed hypothese
 derived quantities) and the integrity-check scope of M6.**
 
 UNVERIFIED (D-12).
+
+## Re-derivation of the changes after the last re-derivation (content and mapped functions at 83b6907)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the author's
+proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+### Proofs
+
+**The change.** The only change of this document since 05fa75e is the 'Code:' paragraph, which now names thirteen
+items: `fp.U`, `fp.UNDERFLOW_THRESHOLD`, `fp.abs_up`, `fp.add_up`, `fp.exact_dot`, `fp.gamma`, `fp.gamma_dot`,
+`fp.max_nnz_per_row`, `fp.modulus_up`, `fp.norm2_upper`, `fp.sub_down`, `fp.up`, `moments._sum_bounds`. The changed
+part is the claim that statements M5 (Lemmas 5–7) and M6 (Proposition 3, Lemma 8, Corollary) rely on them. Each is
+checked below against what the statement assumes.
+
+**`fp.U` (fp.py:34).** Used throughout M5: Lemma 7's δ_j = up(2ε_j + u/(1 − u)·norm2_upper(ẑ_j)), the term u|τ̂_j|
+of Lemma 7's final bound, the 2u|τ̂_j| of b_j, and every γ through `gamma`. Assumption: U = u = 2⁻⁵³ exactly, the
+binary64 unit roundoff. `2.0 ** -53` is an exact power of two in the normal range; round to nearest with a 53-bit
+significand has relative error ≤ 2⁻⁵³. **Holds.** The appearance of u/(1 − u) in δ_j (rather than u) is the right
+constant for undoing one rounding on a computed quantity: if ẑ = fl(z) then |ẑ − z| ≤ u|z| ≤ u|ẑ|/(1 − u).
+
+**`fp.gamma` (fp.py:95–100).** Used by Lemma 5 (a) (R̄_i = up(ρ_i/(1 − γ_w))), Lemma 7 (the division by
+1 − γ_{w+4} inside ε(z); γ_{g+1} in the summation term), and through `gamma_dot` and `norm2_upper`. Assumption:
+gamma(n) ≥ γ_n = nu/(1 − nu), the Higham constant with |∏(1 + d_i)^{±1} − 1| ≤ γ_n for |d_i| ≤ u, nu < 1. The code
+performs three roundings (line 97 `n * U`, line 100 numerator/denominator and the division), each of either sign,
+so the returned value can be below γ_n by a relative (1 − u)³ ≥ 1 − 3u. **`gamma` is not an upward-rounded
+helper.** Where M5 uses it the shortfall is absorbed: Lemma 5 (a)'s R̄_i is wrapped in `up` (≥ 6.99u of slack
+against the ≤ 3u of `gamma` plus ≤ 2u of the quotient and its reciprocal); Lemma 7's ε(z) is wrapped in `up` and
+its argument already carries `norm2_upper`'s own (1 + γ_{n+2})(1 + 8u). The direction of the *use* matters: in
+R̄_i = up(ρ_i/(1 − γ_w)) a γ_w that is too small makes 1 − γ_w too large, hence the quotient too small — the wrong
+direction — but by at most a relative 3u·γ_w/(1 − γ_w) ≪ 6.99u. **Holds only with the guard; flagged.**
+The refusal at nu ≥ 0.5 (lines 98–99) is conservative: it refuses some n for which γ_n is finite, and refuses every
+n for which it is not. In Lemma 5 (a) the index is w (the row width) and in Lemma 7 it is w + 4 and g + 1; for a
+matrix with more than 2⁵²/1 ≈ 4.5·10¹⁵ nonzeros per row the refusal fires, which no stored matrix reaches.
+
+**`fp.gamma_dot` (fp.py:103–111).** Used by Lemma 6/Lemma 7: γ̇_{w+2} in â(z)'s bound |â(z)_i − (Az)_i| ≤
+s γ̇_{w+2}(Σ_k|h_ik||z_k| + |c||z_i|) and in ε(z). Assumption: γ̇_m bounds the relative error of an inner product
+of at most m nonzero terms, in real or complex arithmetic. The index w + 2 is the right count for â: w products
+h_ik z_k plus w − 1 additions is γ_w; the subtraction of fl(c z_i) adds the rounding of that product (1) and of the
+subtraction (1), and the final multiplication by s adds one more — the statement's index w + 2 covers w + 1
+of these three extra roundings with γ̇_{w+2} ≥ γ_{w+2}, and the leftover is covered by the division by
+(1 − γ_{w+4}) in ε(z), whose index is two higher again. The real branch returns `gamma(n)` (Higham eq. 3.5); the
+complex branch returns 2γ_{n+4}, which dominates the §3.6 complex inner-product constants with a wide margin
+(2(n + 4)u against the ≈ √2(2n + 2)u of the standard complex analysis: 2n + 8 > 2.829n + 2.829 fails for large n —
+check: 2(n+4) ≥ √2(2n+2) ⟺ 2n + 8 ≥ 2.8284n + 2.8284 ⟺ 5.1716 ≥ 0.8284n ⟺ n ≤ 6.24). **This is a genuine
+concern for the complex branch at large n**, and it is recorded under Findings: the docstring's claim that
+2γ_{n+4} "dominates the complex inner-product bounds of Higham 2002 Section 3.6" needs the right form of those
+bounds. Higham §3.6 gives, for a complex inner product computed as above, |fl(xᴴy) − xᴴy| ≤ √2 γ_{n+2} Σ|x_k||y_k|
+when the complex multiplication is the standard four-product form and γ is taken at the real-operation count; with
+Σ|x_k||y_k| the *complex* moduli, the constant √2γ_{n+2} is what must be dominated, and 2γ_{n+4} ≥ 2γ_{n+2} >
+√2γ_{n+2} holds for every n. The resolution is that the Higham constant is √2γ_{n+2}, not √2γ_{2n+2}: the four real
+products of one complex product are *parallel*, not sequential, so the dependency chain length is n + 2, not 2n + 2.
+With that reading 2γ_{n+4} dominates for every n ≥ 1 with a factor ≥ √2. **Holds, under the reading of Higham §3.6
+in which the index counts the chain length and not the real-operation count; the document does not say which
+reading it takes.** The clamp `max(int(n), 1)` is upward at 1; `int(n)` truncates toward zero — in M5 every index
+(w + 2, g + 1) is an integer, so this is not exercised.
+
+**`fp.add_up` (fp.py:135–137) and `fp.sub_down` (fp.py:130–132).** Used by Lemma 5 (a): the Gershgorin ends
+`sub_down`(d_i, R̄_i) and `add_up`(d_i, R̄_i); by Lemma 5 (b) for ℓ = `sub_down`(μ_i, r_i); by Lemma 7 for the
+recurrences S_j = up(S_{j−1} + δ_j), E_j = up(E_{j−1} + S_j) (there through `up`, but the mapping names `add_up`
+for the outward ends of b_j). Assumption: add_up(a, b) ≥ a + b exactly and sub_down(a, b) ≤ a − b exactly.
+Proof: fl(a + b) = (a + b)(1 + d), |d| ≤ u, so |fl(a + b) − (a + b)| ≤ u|a + b| < ulp(fl(a + b)) whenever
+a + b ≠ 0 and no underflow — actually round to nearest gives |fl(a+b) − (a+b)| ≤ ½ulp(fl(a+b)), so the exact
+a + b lies strictly within one ulp of fl(a + b) and `np.nextafter(fl(a+b), +∞)` ≥ a + b. In the subnormal range
+addition is *exact* (Sterbenz and the subnormal grid: the sum of two binary64 numbers whose exact sum is subnormal
+is representable), so nextafter still gives ≥. Edge cases: if a + b is exactly representable, fl(a+b) = a + b and
+nextafter gives the strictly larger neighbour — still an upper bound, one ulp of slack. If fl(a + b) = +∞,
+nextafter(+∞, +∞) = +∞ ≥ anything. If a + b = 0 exactly, nextafter(0, +∞) = 2⁻¹⁰⁷⁴ > 0 ≥ 0. Symmetrically for
+sub_down. **Both hold with no hypothesis beyond round to nearest.** Note they are *strict* one-ulp moves, so they
+are never tight but never wrong.
+
+**`fp.up` (fp.py:232–234).** Used by Lemma 5 (a) (R̄_i), Lemma 7 (ε(z), δ_j, S_j, E_j, b_j), Proposition 3's
+reported ends. Assumption: up(x) ≥ x for the nonnegative computed x it is applied to, with enough slack for the
+roundings the formula does not count. up(x) = fl(x·_GUARD) with _GUARD = 1 + 8u exact, so for x ≥ 0 finite,
+up(x) ≥ x(1 + 8u)(1 − u) > x(1 + 6.99u). **Holds for x ≥ 0**; for x < 0 it is a lower bound, and the statements do
+not name the nonnegativity hypothesis. Every quantity it is applied to in M5 (a row-sum bound, a norm bound, a sum
+of nonnegative δ's) is nonnegative by construction. Flagged as an unstated hypothesis.
+
+**`fp.norm2_upper` (fp.py:451–461).** Used by Lemma 7 three times: inside ε(z) (the norm of the vector
+γ̇_{w+2} s(fl(|H|m) + |c|m)/(1 − γ_{w+4})), in δ_j (norm2_upper(ẑ_j)), and in the ‖ŷ_i‖ of the final bound.
+Assumption: norm2_upper(v) ≥ ‖v‖₂ exactly, for any magnitude including subnormal entries. The code computes
+s = fl(‖v‖₂) by `np.linalg.norm` (line 460) and returns s·(1 + γ_{n+2})·_GUARD + norm_underflow_term(·) (line 461).
+The standard-model account: each square v_k² carries one rounding, the sum of n of them carries n − 1, the square
+root one — total relative error ≤ γ_{n+2} in the worst case after the square root halves the exponent, so
+‖v‖₂ ≤ fl(‖v‖₂)(1 + γ_{n+2}) up to the guard, and the additive `norm_underflow_term` covers squares that underflow
+(INT-05). Multiplying by _GUARD = 1 + 8u absorbs the roundings of forming (1 + γ_{n+2}) and the two multiplications
+(line 461 performs fl(fl(s·(1 + γ(n+2)))·_GUARD): two roundings ≤ 2u, plus the ≤ 3u shortfall of `gamma(n+2)` and
+the rounding of 1.0 + gamma(...) ≤ 1u — total ≤ 6u < 6.99u). **Holds.** Hypothesis: 1 ≤ n ≤ 2²⁶ (line 459,
+`check_guard_range`, GuardRangeError above), which Lemma 7 does not state; above it the helper refuses rather than
+under-bounds. Also `binary64` at line 457 refuses types wider than binary64 and converts narrower ones exactly.
+
+**`fp.modulus_up` (fp.py:267–316).** Used by Lemma 7: m = `modulus_up`(z) in ε(z). Assumption: m ≥ |z| entrywise,
+exactly. Real floating input (lines 296–298): `np.abs` is exact (a sign-bit clear), so m = |z| exactly. ✓.
+Complex input (lines 305–316, via `_modulus_up_into`): the docstring's Lemma M gives
+m = fl(fl(√(fl(x²) + fl(y²)))·(1 + 8u)) when max(|x|,|y|) ∈ {0} ∪ [2⁻⁵⁰⁰, 2⁵⁰⁰], with rescaling by a power of two
+outside that window. The five roundings (x², y², the sum, the square root, the final product) give a relative error
+at most (1 + u)⁴ − 1 < 4.01u downward in the worst case, and (1 + 8u) ≥ (1 + u)⁴·(1 + u) covers it with margin;
+the scaled branch adds the rounding of a subnormal component to the grid, also covered. ✓. Integer/boolean input
+(lines 299–304): `np.abs(z.astype(float64))` is exact below 2⁵³ and the step up at line 303 covers the conversion
+rounding at and above 2⁵³. ✓. Refusals: sparse (293), object/other dtypes (306), wider than complex128 (308).
+**Holds as assumed.** Hypothesis for M5: the vectors ẑ_j passed to it are binary64 (or narrower) dense arrays — the
+entry points enforce this (precision.py).
+
+**`fp.abs_up` (fp.py:370–397).** Used by Lemma 5 (a): the upper moduli m_ik ≥ |h_ik| of H's off-diagonal part, and
+by Lemma 7 through fl(|H|m). Assumption: abs_up(A) ≥ |A| entrywise for the matrix A *as summed*. Real floating
+sparse (line 385–386): `abs(A)` is exact. ✓. Complex/integer sparse (387–396): `modulus_up` on the data array,
+indices copied, format preserved. ✓. Dense (397): `modulus_up`. ✓. The critical step is lines 383–384: a
+non-canonical sparse matrix (unsorted or **repeated** indices) is summed first, so that the result refers to the
+matrix A represents, not to its stored values. Without this, a matrix storing 1 and 1 at one position would give
+moduli 1 and 1, whose row sum is 2 = |1 + 1| — here summing happens to agree — but storing 1 and −1 at one position
+gives stored moduli summing to 2 while the represented entry is 0, so the row sum R_i would be *larger*, still an
+upper bound. In the other direction, storing 3 and −1 gives represented entry 2, |2| = 2, stored moduli sum 4 ≥ 2:
+**the stored-modulus row sum is always ≥ the represented-modulus row sum** by the triangle inequality, so for
+Lemma 5 (a) the summing is not needed for safety, only for tightness. It *is* needed where a Frobenius norm is
+taken (fro_upper's docstring makes the same point in the opposite direction). **Holds as assumed, with margin.**
+Narrow dtypes are widened exactly at line 384 before summing.
+
+**`fp.max_nnz_per_row` (fp.py:511–514).** Used by Lemma 5 (a) (the index w of γ_w in R̄_i) and Lemma 7 (the w of
+γ̇_{w+2} and γ_{w+4}). Assumption: the returned integer is ≥ the actual number of nonzero terms summed in any row
+of H. Sparse branch (512–514): `A.tocsr()` then `max(diff(A.indptr))`, the largest number of *stored* entries in a
+row. If the matrix is non-canonical with repeated indices, the stored count ≥ the distinct count, so w is an upper
+bound on the number of distinct terms — and the summation actually performed by a CSR matvec sums the stored
+entries, so the stored count is exactly the right index. ✓. Empty matrix: returns 0 (line 514, `if A.shape[0]`),
+and then γ_w = γ_0 = 0 — correct, since an empty matrix produces no roundings; but `gamma_dot` clamps the index to
+1 (line 110), giving γ₁ > 0, which is upward. ✓. Dense branch (515): `shape[1]`, the full column count, which is
+≥ the number of nonzeros in any row. ✓ (upper bound, possibly loose). **Holds as assumed**, with the remark that
+for a dense H with many zeros the index is loose but never low.
+
+**`fp.exact_dot` (fp.py:889–920).** Used by Lemma 7: (v_i, d_i) = `exact_dot`(ŷ_i, ẑ_j), and the d_i enter the
+final bound additively. Assumption: |v_i − ŷ_iᴴẑ_j| ≤ d_i, with v_i and d_i finite exactly when the bound is
+claimed. The code uses TwoProduct splitting (`_two_product_split`, returning the rounded products p, the exact
+error terms e, and a count t of the products left out because they underflow below 2⁻⁹⁶⁷) and a correctly rounded
+summation (`exact_sum`, math.fsum's value by construction). Real branch (918–920): s = exact_sum(p ∪ e), so s is
+the correctly rounded value of the exact sum of the kept products, giving |s − Σ_kept| ≤ u|s|; the returned
+err = 2u|s| + t·TINY_BOUND covers that (with a factor 2 of slack) plus the t left-out products, each below
+2⁻⁹⁶⁷ ≤ TINY_BOUND = 2⁻⁹⁶⁶. ✓. Complex branch (904–917): four real TwoProduct splits, two correctly rounded sums,
+err = 2u(|re| + |im|) + (t₁+t₂+t₃+t₄)TINY_BOUND, with the overflow fallback 2u|re| + 2u|im| at line 916 when
+|re| + |im| overflows. The factor 2 covers the conversion of the correctly rounded real and imaginary parts into
+the complex result: |s − exact| ≤ u|re| + u|im| ≤ 2u(|re| + |im|)/2 — in fact u(|re| + |im|) suffices and 2u is a
+factor-2 margin. ✓. **Holds as assumed.** Hypothesis: the pair is finite (line 894–895 states the bound holds
+exactly when every product rounds finite and the sum rounds into range; otherwise s and err are not finite and no
+bound rests on them — Lemma U2b). M5 inherits this; the document's section 3 records the subnormal observations
+(`tests/test_underflow_observations.py`) and states that the additive term of `exact_dot` is what keeps the
+intervals valid near 1e-160. ✓ consistent.
+
+**`fp.UNDERFLOW_THRESHOLD` (fp.py:52, 2⁻⁹⁰⁰).** Used by M5's scan: "The scan covers the stored vectors and the
+entries of H and O and makes M5 INCONCLUSIVE when one of them is below the threshold". Assumption: an input
+passing the scan (every nonzero magnitude ≥ 2⁻⁹⁰⁰) makes the no-underflow hypothesis of the standard model hold
+for the operations the bounds account for. The constant is exact (a power of two, normal range). Whether 2⁻⁹⁰⁰ is
+*sufficient* is not established by this document and the document says so explicitly: "for the products formed
+later (ŷ = fl(Ox), the iterates ẑ_j and the products of b_j …) the hypothesis is assumed, not scanned". So the
+constant's role is to screen the *stored* data, and the statement's own section 3 records that inputs passing the
+scan can still make later products subnormal (‖O‖ near 1e-160 or 1e-170). **The constant does what the statement
+assumes of it — it is the threshold of the scan — but the statement is explicit that passing the scan does not
+establish the hypothesis for the derived products.** That is a known open item (UNVERIFIED, D-12), not a defect of
+the constant.
+
+**`moments._sum_bounds` (moments.py:127–133).** Used by Lemma 7's b_j: the sum of the nonnegative rounding terms
+(the projector term, the (2‖ŷ‖ + e_y)e_y terms, the ‖ŷ‖E_j terms, the d_i, the γ_{g+1}Σ|Re v_i| term) before the
+division by g. Assumption: the returned value is ≥ the exact sum of the nonnegative terms, or +∞. `math.fsum`
+returns the **correctly rounded** value of the exact sum (line 131), so |fsum − Σ| ≤ u·Σ — the returned value can be
+**below** the exact sum by a relative u. The docstring says exactly this ("one relative error u"). **So
+`_sum_bounds` is not itself an upper bound.** The statement's b_j = up((projector term + rounding terms)/g) +
+2u|τ̂_j| wraps the whole in `up`, whose ≥ 6.99u covers the ≤ 1u of fsum plus the ≤ 1u of the division by g plus the
+roundings of the outward ends. ✓. The OverflowError branch (132–133) returns `math.inf`, which is a valid upper
+bound (and the comment notes the plain sum would have given inf too). ✓. **Holds in the guarded use of M5;
+flagged, since the helper alone is not an upper bound.**
+
+**M6 (Proposition 3, Lemma 8, Corollary).** These are exact-arithmetic statements: the measure μ, the sign
+conditions, the Bernstein/de Casteljau argument of Lemma 8, the integer arithmetic with floor shifts (b_i =
+⌊2⁶⁴N_i/C(m,i)⌋, the dyadic t* = (ξ+1)/2, the cuts at multiples of 2⁻³⁰, bisection to depth 40). Of the newly named
+items, M6 uses only those that reach it through M5's moment intervals τ_j^lo, τ_j^hi, i.e. all the floating-point
+helpers above by way of b_j. Lemma 8 (c)'s hypothesis "b⁽ᵏ⁾_i ≤ (1 − t*)b⁽ᵏ⁻¹⁾_i + t*b⁽ᵏ⁻¹⁾_{i+1}" is satisfied by
+integer floor arithmetic, which rounds *down*, the safe direction for a lower bound on Q. No newly named item
+enters that chain. ✓. The energy map ξ = (E − c)s is stated to be exact rational arithmetic on dyadics, so no
+floating-point helper is involved. ✓.
+
+### Code
+
+| newly named item | definition | statements that use it | role assumed |
+|---|---|---|---|
+| `fp.U` | fp.py:34 | Lemma 7 (δ_j, u\|τ̂_j\|), b_j (2u\|τ̂_j\|), all γ | u = 2⁻⁵³ exactly |
+| `fp.UNDERFLOW_THRESHOLD` | fp.py:52 | M5's scan (section 3 of the document) | the scan threshold, 2⁻⁹⁰⁰ |
+| `fp.abs_up` | fp.py:370–397 | Lemma 5 (a) (m_ik ≥ \|h_ik\|), Lemma 7 (fl(\|H\|m)) | entrywise ≥ \|·\| |
+| `fp.add_up` | fp.py:135–137 | Lemma 5 (a) (upper Gershgorin end), b_j's outward ends | ≥ a + b |
+| `fp.exact_dot` | fp.py:889–920 | Lemma 7 ((v_i, d_i)) | \|v − xᴴy\| ≤ d |
+| `fp.gamma` | fp.py:95–100 | Lemma 5 (a) (γ_w), Lemma 7 (γ_{w+4}, γ_{g+1}) | ≥ γ_n |
+| `fp.gamma_dot` | fp.py:103–111 | Lemma 7 (γ̇_{w+2}) | ≥ the inner-product constant |
+| `fp.max_nnz_per_row` | fp.py:511–514 | Lemma 5 (a) (w), Lemma 7 (w) | ≥ the terms summed per row |
+| `fp.modulus_up` | fp.py:267–316 | Lemma 7 (m = modulus_up(z)) | entrywise ≥ \|z\| |
+| `fp.norm2_upper` | fp.py:451–461 | Lemma 7 (ε(z), δ_j, ‖ŷ_i‖) | ≥ ‖v‖₂ |
+| `fp.sub_down` | fp.py:130–132 | Lemma 5 (a) (lower Gershgorin end), (b) (ℓ) | ≤ a − b |
+| `fp.up` | fp.py:232–234 | Lemma 5 (a) (R̄_i), Lemma 7 (ε, δ_j, S_j, E_j, b_j) | ≥ x for x ≥ 0 |
+| `moments._sum_bounds` | moments.py:127–133 | Lemma 7 (the sum of b_j's terms) | correctly rounded sum (±u) |
+
+Rounding directions, line by line:
+
+* fp.py:34 — exact power of two; U = u.
+* fp.py:97–100 — three roundings, net direction **either**; a shortfall of ≤ 3u relative is possible (see Findings).
+* fp.py:110 — `max(int(n), 1)` clamps up at 1 (safe); `int(n)` truncates toward zero (a hazard, not exercised:
+  every index of M5 is an integer).
+* fp.py:111 — the index shift n + 4 and the factor 2 are both upward; the factor 2 is exact.
+* fp.py:132 — `np.nextafter(np.subtract(a, b), -inf)`: one step **down** from fl(a − b), hence ≤ a − b. ✓
+* fp.py:137 — `np.nextafter(np.add(a, b), +inf)`: one step **up**, hence ≥ a + b. ✓
+* fp.py:234 — `float(x) * _GUARD`: upward for x ≥ 0 only.
+* fp.py:297 — `np.abs` on real floating data: exact.
+* fp.py:303 — `np.nextafter(m, inf)` for integer magnitudes ≥ 2⁵³: upward, covers the conversion rounding.
+* fp.py:386 — `abs(A)` for real floating sparse data: exact.
+* fp.py:383–384 — `summed` before the moduli, so the result refers to the represented matrix.
+* fp.py:459 — `check_guard_range`: refuses n > 2²⁶ (GuardRangeError) before computing.
+* fp.py:461 — `s * (1.0 + gamma(n + 2)) * _GUARD + norm_underflow_term(...)`: the guard upward, the additive term
+  upward.
+* fp.py:513–514 — `max(diff(indptr))` is the stored count per row, ≥ the distinct count; 0 for an empty matrix.
+* fp.py:515 — `shape[1]`, ≥ any row's nonzero count.
+* fp.py:916, 920 — `err = 2U|·| + t·TINY_BOUND`: both terms upward; TINY_BOUND = 2⁻⁹⁶⁶ ≥ 2⁻⁹⁶⁷ + u_min.
+* moments.py:131 — `math.fsum`: correctly rounded, so **not** an upper bound (±u); line 133 `math.inf` on
+  overflow, upward.
+
+### Findings
+
+1. **`fp.gamma` can return less than γ_n** (fp.py:97–100, three roundings). Exact counterexample: n = 3. nu =
+   3·2⁻⁵³ exactly; 1 − nu = 1 − 3·2⁻⁵³ exactly; the exact quotient 3/(2⁵³ − 3) exceeds 3·2⁻⁵³ by exactly
+   9·2⁻¹⁰⁶ + 27·2⁻¹⁵⁹ + …, i.e. by 2.25 ulp-units of 2⁻¹⁰⁴ at that magnitude; round to nearest even gives
+   3·2⁻⁵³ + 2·2⁻¹⁰⁴ = 3·2⁻⁵³ + 2⁻¹⁰³, which is less than γ₃ by 2⁻¹⁰⁶ + O(2⁻¹⁵⁹). Relative shortfall ≈ 2⁻¹⁰⁶/(3·2⁻⁵³)
+   ≈ 3.7·10⁻³³. **No statement of M5 is violated**: every use is inside `up` (≥ 6.99u ≈ 7.8·10⁻¹⁶ of slack).
+   Remark on the wording, which treats γ as if it were the exact constant.
+2. **`moments._sum_bounds` is a correctly rounded sum, not an upper bound** (moments.py:131). Exact
+   counterexample at the contract level: terms = [1.0, 2⁻⁵³, 2⁻⁵³]. The exact sum is 1 + 2⁻⁵², which **is**
+   representable, so fsum returns it exactly — take instead terms = [1.0, 2⁻⁵⁴, 2⁻⁵⁴, 2⁻⁵⁴]: the exact sum is
+   1 + 3·2⁻⁵⁴ = 1 + 1.5·2⁻⁵³, and the two neighbouring binary64 numbers are 1 + 2⁻⁵² = 1 + 2·2⁻⁵³ and 1; the
+   nearest is 1 + 2⁻⁵² (distance 0.5·2⁻⁵³) against 1 (distance 1.5·2⁻⁵³) — so fsum rounds **up** here. For a
+   downward case take terms = [1.0, 2⁻⁵⁴]: the exact sum 1 + 2⁻⁵⁴ is a tie between 1 and 1 + 2⁻⁵²; ties to even
+   gives 1.0, which is **below** the exact sum by 2⁻⁵⁴. So `_sum_bounds([1.0, 2.0**-54])` returns 1.0 < 1 + 2⁻⁵⁴.
+   **No statement of M5 is violated**: b_j wraps the sum in `up` before the division by g, and `up`'s 6.99u
+   dominates the 1u. Reported because the helper's name suggests an upper bound and its docstring correctly does
+   not claim one.
+3. **`fp.up`'s nonnegativity hypothesis is unstated** by Lemmas 5–7. up(−1.0) = −(1 + 2⁻⁵⁰) < −1.0 is a lower
+   bound. Every argument in M5 (R̄_i, ε, δ_j, S_j, E_j, the summed rounding terms) is nonnegative by construction,
+   so no bound is affected. Reported as a missing hypothesis in the wording.
+4. **`fp.norm2_upper`'s size hypothesis (1 ≤ n ≤ 2²⁶) is unstated** by Lemma 7, which applies it to the iterates
+   ẑ_j of length equal to the dimension of the stored vectors. Above 2²⁶ entries line 459 raises
+   `GuardRangeError` before anything is computed — a refusal, never a low bound. Reported as a missing hypothesis.
+5. **`fp.gamma_dot`'s complex branch needs a reading of Higham §3.6 that the document does not fix.** If the
+   §3.6 constant is read as √2γ_{n+2} (chain-length indexing), 2γ_{n+4} dominates it for every n ≥ 1 by a factor
+   ≥ √2. If it is read as √2γ_{2n+2} (real-operation-count indexing), 2γ_{n+4} ≥ √2γ_{2n+2} requires
+   2(n + 4) ≥ √2(2n + 2), i.e. n ≤ 6.24 — and **fails for n ≥ 7**. Exact boundary: at n = 7, 2γ₁₁ = 22u/(1 − 11u)
+   against √2γ₁₆ = √2·16u/(1 − 16u) = 22.627u/(1 − 16u); since 22/(1 − 11u) < 22.627/(1 − 16u) for u = 2⁻⁵³, the
+   second reading is **not** dominated at n = 7. The document's Lemma 7 uses γ̇_{w+2} with w the row width of H,
+   which exceeds 7 for any realistic sparse H. **Whether this is a gap depends on which form of the §3.6 bound is
+   meant, and the document does not say.** The independent re-derivation takes the chain-length reading (the four
+   real products of one complex multiplication are evaluated in parallel, contributing one rounding level, not
+   four) and under that reading the constant is sound. Recorded as a hypothesis the statement should name.
+6. **`fp.max_nnz_per_row` on an empty matrix returns 0** (fp.py:514), and γ₀ = 0. Lemma 5 (a) then takes
+   R̄_i = up(ρ_i/(1 − 0)) = up(ρ_i) with ρ_i = 0 (no off-diagonal entries), so the Gershgorin interval is
+   [d_i, d_i] — correct for an empty off-diagonal part. `gamma_dot` clamps to 1 (line 110), giving the larger γ₁:
+   upward, safe. No violation. Observation.
+7. **The dense branch of `fp.max_nnz_per_row` returns `shape[1]`** (fp.py:515), not the actual per-row nonzero
+   count. For a dense n × n H with one nonzero per row, w = n instead of 1, so γ_w is larger than needed by a
+   factor ≈ n: **loose, never low**. Observation on slack, not a defect.
+8. **`fp.abs_up` on a non-canonical sparse matrix.** The summing at lines 383–384 is needed for a Frobenius norm
+   but not for Lemma 5 (a)'s row sums: by the triangle inequality the sum of stored moduli at a position is ≥ the
+   modulus of their sum. Exact witness that summing *changes* the result: a COO matrix storing 3 and −1 at one
+   position represents 2; stored moduli give the row contribution 4, summed moduli give 2. Both are ≥ |2| = 2, so
+   Lemma 5 (a) holds either way, and the code takes the tighter one. No violation. Observation.
+
+### Verdict
+
+**`fp.U` (Lemma 7's δ_j and u\|τ̂_j\|, b_j's 2u\|τ̂_j\|, every γ):** AGREES — exactly 2⁻⁵³.
+**`fp.add_up` (Lemma 5 (a) upper end, b_j's outward ends):** AGREES — `nextafter(fl(a+b), +∞)` ≥ a + b with no
+hypothesis beyond round to nearest, including the subnormal range and the overflow and zero cases.
+**`fp.sub_down` (Lemma 5 (a) lower end, Lemma 5 (b)'s ℓ):** AGREES — symmetric to `add_up`.
+**`fp.modulus_up` (Lemma 7's m):** AGREES — exact for real floating input, ≥ \|z\| for complex by Lemma M's
+(1 + 8u) over five roundings, upward-stepped for integers ≥ 2⁵³; the refusals at 293/306/308 are correct.
+**`fp.abs_up` (Lemma 5 (a)'s m_ik, Lemma 7's fl(\|H\|m)):** AGREES — entrywise ≥ \|·\| of the represented matrix,
+with the summing of repeated entries present (383–384) (Finding 8 is slack, not a defect).
+**`fp.exact_dot` (Lemma 7's (v_i, d_i)):** AGREES — TwoProduct plus a correctly rounded sum gives
+\|v − xᴴy\| ≤ 2u\|v\| + n_tiny·TINY_BOUND, with the finiteness hypothesis of Lemma U2b stated in the docstring and
+recorded by the document.
+**`fp.max_nnz_per_row` (the w of Lemma 5 (a) and Lemma 7):** AGREES-WITH-REMARKS — ≥ the terms summed per row in
+both branches; the dense branch is loose by up to a factor n (Finding 7) and the empty case gives 0 (Finding 6),
+both in the safe direction.
+**`fp.norm2_upper` (Lemma 7's ε, δ_j, ‖ŷ_i‖):** AGREES-WITH-REMARKS — ≥ ‖v‖₂ with the guard and the INT-05
+additive term; carries the unstated 1 ≤ n ≤ 2²⁶ hypothesis (Finding 4), above which it refuses.
+**`fp.up` (Lemma 5 (a)'s R̄_i, Lemma 7's ε, δ_j, S_j, E_j, b_j):** AGREES-WITH-REMARKS — ≥ x for x ≥ 0 with ≥ 6.99u
+of slack; the nonnegativity hypothesis is unstated (Finding 3) and met at every call site.
+**`fp.gamma` (Lemma 5 (a)'s γ_w, Lemma 7's γ_{w+4}, γ_{g+1}):** AGREES-WITH-REMARKS — can fall ≤ 3u relative below
+γ_n (Finding 1, exact counterexample at n = 3); every use is guarded by `up`, so no bound of M5 is affected.
+**`fp.gamma_dot` (Lemma 7's γ̇_{w+2}):** GAP — the real branch is Higham eq. 3.5 (up to Finding 1); the complex
+branch 2γ_{n+4} dominates the §3.6 constant under the chain-length reading √2γ_{n+2} but **not** under the
+real-operation-count reading √2γ_{2n+2} for n ≥ 7 (Finding 5). The statement names neither reading, so the
+complex-data constant is not established as written, although under the reading this re-derivation takes it is
+sound.
+**`moments._sum_bounds` (the sum of Lemma 7's b_j terms):** AGREES-WITH-REMARKS — a correctly rounded sum, so ≤ u
+relative **below** the exact sum (Finding 2, exact counterexample [1.0, 2⁻⁵⁴] → 1.0); the use in b_j wraps it in
+`up`, whose 6.99u dominates, and the OverflowError branch returns +∞, which is upward.
+**`fp.UNDERFLOW_THRESHOLD` (M5's scan):** AGREES-WITH-REMARKS — exact as a value and used as the scan threshold;
+the document itself states that passing the scan does not establish the hypothesis for the products formed later,
+which remains an open item (UNVERIFIED, D-12).
+
+**Verdict: GAP — twelve of the thirteen newly named items do what M5 and M6 assume of them (with the remarks on
+`fp.gamma`'s and `moments._sum_bounds`'s downward roundings, both covered by the `up` of their call sites, and on
+the unstated hypotheses of `fp.up` and `fp.norm2_upper`); `fp.gamma_dot`'s complex constant 2γ_{n+4} is
+established only under a reading of Higham 2002 §3.6 that the statement does not name, and fails for n ≥ 7 under
+the other reading.**
+
+## Re-derivation of the constants named after the last re-derivation (content and mapped functions at b1e3e76)
+
+Not a human check. Written from the changed parts, the current statement, the code mapping and the code only; the
+author's proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+The only change of the content since the last independent re-derivation is in the 'Code:' paragraph: the list of
+functions and module-level constants that the statements and the proof rely on now also names `fp.TINY_BOUND` and
+`fp._GUARD`. Nothing else in the statement changed. This section therefore re-derives, from first principles,
+exactly two things: what the two constants have to satisfy for the statements that reach them, and whether their
+values in `certify_ed/fp.py` at b1e3e76 satisfy it. Every statement and step of C-07b that uses either constant is
+re-examined for that use only; the rest of the document is unchanged and is not re-derived here.
+
+### Proofs
+
+**Which statements use `fp._GUARD`, through which helper.** `_GUARD` is used in exactly one place in the mapped
+code: it is the multiplier of `fp.up` (line 232-234). Every appearance of `up(·)` in the statement is therefore a
+use of `_GUARD`. In C-07b these are: Lemma 5 (a), in R̄_i = up(ρ_i/(1 − γ_w)); Lemma 7, in
+ε(z) = up(`norm2_upper`(…)), in δ_j = up(2 ε_j + u/(1 − u)·`norm2_upper`(ẑ_j)), in the recurrence
+S_j = up(S_{j−1} + δ_j) and E_j = up(E_{j−1} + S_j), and in the final radius
+b_j = up((projector term + rounding terms)/g) + 2u|τ̂_j|. Indirectly, `_GUARD` also enters through
+`fp.norm2_upper`, `fp.modulus_up` and `fp.gamma`/`fp.gamma_dot` if those helpers call `up` internally; their
+specifications (upper bound on the exact quantity) are what the statement uses, and those specifications were
+re-derived in the earlier leg. Proposition 3, the corollary and Lemma 8 use `_GUARD` only through the τ_j^lo,
+τ_j^hi produced by Lemma 7 (Lemma 8's de Casteljau arithmetic is integer and dyadic, with explicit floors, and
+calls no `up`).
+
+**The contract `_GUARD` must satisfy.** Every use above has the same shape: a nonnegative real quantity Q is
+wanted as an upper bound, a binary64 value x has been computed by a chain of nearest roundings from exact data,
+and the claim is that `up(x) ≥ Q`. The claim splits into two parts, and only the second is a property of
+`_GUARD`:
+
+(i) the computed x satisfies x ≥ Q/(1 + 8u) — this is the per-site accounting of how many nearest roundings
+produced x, re-derived in the earlier leg for each site and not re-done here;
+
+(ii) `up` is a correct outward rounding of its argument in the following sense, which is the contract of the
+constant: for every binary64 x ≥ 0, `up(x) ≥ x`, and moreover `up(x) ≥ x·(1 + 8u)/(1 + 8u) = x` with enough
+headroom that the relative slack claimed at the site is actually delivered.
+
+I take (ii) as the statement to prove, in the exact form the sites need: **for every binary64 x ≥ 0,
+`up(x)` is a binary64 number and `up(x) ≥ x·(1 + 8u)/(1 + u) whenever no overflow occurs**, and in particular
+`up(x) ≥ x`.
+
+*Hypotheses needed.* Round to nearest, ties to even, binary64, u = 2⁻⁵³; x finite and x ≥ 0 (the docstring of
+`up` says "non-negative computed quantity", and the statement uses it only on nonnegative quantities, so this is
+a hypothesis the sites must and do meet); no trap on overflow (if x·_GUARD overflows, the result is +∞, which is
+≥ x, so the bound still holds, but the statement's finiteness checks apply downstream).
+
+*Proof of (ii).* `_GUARD = 1.0 + 8*U` (line 35) with `U = 2⁻⁵³`. The exact real 1 + 8·2⁻⁵³ = 1 + 2⁻⁵⁰ is
+representable in binary64: 2⁻⁵⁰ is 2⁻⁵⁰ = 2³·2⁻⁵³, so 1 + 2⁻⁵⁰ has significand 1 followed by 50 zero bits and a
+one, i.e. 51 significand bits, within the 53 available. Hence `_GUARD` is exactly 1 + 2⁻⁵⁰, with no rounding
+error in its own definition. This is the first thing the statements assume and it holds.
+
+Now let x be a binary64 number with x ≥ 0 and let r = fl(x·_GUARD) be the computed product (line 234;
+the `+ 0.0` normalises −0.0 to +0.0 and changes nothing else, since adding +0.0 to any nonnegative finite
+binary64 number is exact). If x = 0 then r = 0 ≥ x. If x > 0 and x·_GUARD does not overflow, the standard model
+gives r = x·(1 + 2⁻⁵⁰)(1 + δ) with |δ| ≤ u — note that x·_GUARD is a product of two positive normal-or-subnormal
+numbers whose exact value is at least x > 0; if the exact product lies in the subnormal range the standard model
+with |δ| ≤ u need not hold, so I treat that case separately below. Assuming the exact product is normal,
+
+    r ≥ x(1 + 2⁻⁵⁰)(1 − 2⁻⁵³) = x(1 + 2⁻⁵⁰ − 2⁻⁵³ − 2⁻¹⁰³) = x(1 + 7·2⁻⁵³ − 2⁻¹⁰³) > x,
+
+since 7·2⁻⁵³ > 2⁻¹⁰³. So `up(x) > x` strictly for every x > 0 whose guarded product is normal, and
+`up(x) ≥ x(1 + 7·2⁻⁵³ − 2⁻¹⁰³)`; the delivered relative headroom is at least 7u − u²/4, not the nominal 8u. Any
+site that needs a full 8u of headroom is therefore relying on a quantity the constant does not deliver; the sites
+of C-07b listed above each need only a bounded number of ulps of slack (at most four nearest roundings between
+the exact quantity and x at the worst site, Lemma 7's δ_j), and 7u covers four roundings with room to spare, so
+the statement is unaffected. This is a remark on slack, not a defect.
+
+*The subnormal case.* If x is subnormal, the exact product x(1 + 2⁻⁵⁰) lies between x and x(1 + 2⁻⁵⁰), both in
+the subnormal range when x < 2⁻¹⁰²² (1 − 2⁻⁵⁰·…), and rounding to nearest in the subnormal range is rounding to
+the nearest multiple of 2⁻¹⁰⁷⁴. The exact product exceeds x; the question is whether it rounds back down to x.
+It does exactly when x(1 + 2⁻⁵⁰) − x = x·2⁻⁵⁰ < 2⁻¹⁰⁷⁵ (half an ulp of the subnormal grid), i.e. when
+x < 2⁻¹⁰²⁵. For such x, `up(x) = x` exactly. This is still ≥ x, so the contract `up(x) ≥ x` holds, but the
+relative headroom is **zero** for every subnormal x below 2⁻¹⁰²⁵, and more generally the headroom is less than
+7u for x below about 2⁻¹⁰²². Any C-07b site that needs strictly positive headroom from `up` on a subnormal
+argument is not established by `_GUARD` alone. Whether such a site exists is a question about Lemma 7's ε_j and
+δ_j when the vectors are subnormal; the statement of C-07b does not state a no-underflow hypothesis for the
+derived quantities, which the earlier leg already recorded as an unnamed hypothesis (AGREES-WITH-REMARKS). The
+constant's value is not at fault; the gap is the missing hypothesis, and it is a pre-existing remark, not a new
+one introduced by naming the constant. I record it as a finding for completeness.
+
+*What value the statements assume.* No statement of C-07b names a numeric value for `_GUARD`. What the
+statements assume is only the contract `up(x) ≥ x` for x ≥ 0 plus "enough headroom to absorb the roundings
+counted at the site". The value 1 + 2⁻⁵⁰ delivers `up(x) ≥ x` for every binary64 x ≥ 0 (proved above, including
+subnormals and x = 0 and the overflow case where the result is +∞), and delivers at least 7u − u²/4 relative
+headroom for every x whose guarded product is normal. Both are what the statements use. **The value is what the
+statements assume.**
+
+*Edge of the hypotheses.* If x is such that x·(1 + 2⁻⁵⁰) overflows — i.e. x > Ω/(1 + 2⁻⁵⁰), which for binary64
+means x = Ω (the largest finite number, 2¹⁰²⁴ − 2⁹⁷¹), since the next binary64 number below Ω is
+Ω(1 − 2⁻⁵³) < Ω/(1 + 2⁻⁵⁰) — the product rounds to +∞ and `up(Ω) = +∞`. That is a valid upper bound; the
+statement's own finiteness checks decide what happens next. No bound is violated.
+
+**Which statements use `fp.TINY_BOUND`, through which helper.** `TINY_BOUND` is used in exactly one place in the
+mapped code: the error term returned by `fp.exact_dot` (lines 916 and 920). In C-07b, `exact_dot` is named in the
+Code paragraph and is used in Lemma 7, in the line "With (v_i, d_i) = `exact_dot`(ŷ_i, ẑ_j)". The quantity d_i
+is the second component of the returned pair, and Lemma 7's final bound contains the term Σ_i d_i. Through Lemma
+7, `TINY_BOUND` reaches M5 (the certified interval τ̂_j ± b_j), and through the τ_j^lo, τ_j^hi it reaches
+Proposition 3 (M6) and the corollary. Lemmas 5, 6 and 8 do not use it. No other helper in the mapped list routes
+to `TINY_BOUND`.
+
+**The contract `TINY_BOUND` must satisfy.** Lemma 7 uses d_i as an upper bound on |v_i − ⟨ŷ_i, ẑ_j⟩| (the error
+of the computed inner product against the exact one). The docstring of `exact_dot` (lines 890-900) decomposes
+that error into (a) 2u|s| per real component, from the correctly rounded summation and the complex conversion,
+and (b) "the total magnitude the left-out products can have, n_tiny · TINY_BOUND per real component". Part (b)
+is the part `TINY_BOUND` is responsible for, and it is the only part of Lemma 7's d_i that depends on the
+constant's value. The contract is therefore:
+
+**(T) For every pair of binary64 numbers a, b whose exact product a·b is "left out" by `_two_product_split`
+(i.e. counted in the returned t), |a·b| ≤ TINY_BOUND.**
+
+Then, if t counts the left-out pairs, the total left-out magnitude is at most t·TINY_BOUND by the triangle
+inequality, which is exactly the additive term at lines 916 and 920.
+
+*Hypotheses needed.* Binary64 throughout; `_two_product_split` leaves out a pair exactly when the exact product
+is below the threshold its docstring states — the comment at line 837 and the docstring at line 894 both name
+2⁻⁹⁶⁷ ("the left-out products below are below 2^-967", "the left-out products are below 2^-967"); I take as the
+specification of `_two_product_split` that **every left-out pair has |a·b| < 2⁻⁹⁶⁷**. This is a hypothesis about
+a helper whose body is not in the material I was given; the statements of C-07b rest on it and it is not stated
+in C-07b. I name it here.
+
+*Proof that the value satisfies (T) under that specification.* `TINY_BOUND = 2.0**-966` (line 837). The value
+2⁻⁹⁶⁶ is exactly representable in binary64 (it is a power of two with exponent −966, well inside the normal
+range, whose least exponent is −1022). Under the specification, every left-out product satisfies
+|a·b| < 2⁻⁹⁶⁷ < 2⁻⁹⁶⁶ = TINY_BOUND. So (T) holds with a factor of 2 to spare. **The value is what the statement
+assumes**, with the margin the comment itself advertises.
+
+*Why the margin is there, and whether it is needed.* The comment on line 837 reads "≥ 2^-967 + u_min", i.e. the
+constant is meant to be at least the threshold plus one subnormal unit u_min = 2⁻¹⁰⁷⁴. Consider the tightest
+value that would satisfy (T) on its own: if left-out products are strictly below 2⁻⁹⁶⁷, then 2⁻⁹⁶⁷ itself
+satisfies |a·b| ≤ 2⁻⁹⁶⁷ and would do. But the product `t * TINY_BOUND` at lines 916 and 920 is itself computed in
+binary64 with nearest rounding, as is the subsequent addition. With TINY_BOUND = 2⁻⁹⁶⁷ exactly, the product
+t·2⁻⁹⁶⁷ for integer t is exact whenever t < 2⁵³ and t·2⁻⁹⁶⁷ ≥ 2⁻¹⁰²² (both hold for any realistic t, since
+t ≤ n ≤ 2²⁶), so no rounding is lost there either. The extra factor of two in 2⁻⁹⁶⁶ is thus **slack, not
+necessity** — it absorbs the possibility that a left-out product equals the threshold rather than lying strictly
+below it, and it absorbs the final nearest-rounding addition `2*U*abs(s) + t*TINY_BOUND` (line 920), which can
+round down by at most half an ulp of the sum. Since the slack is a factor of 2 and the roundings cost at most
+~u relative, the bound holds comfortably. This is a remark on slack.
+
+*The additive term is the right direction.* At line 920 the returned error is `2 * U * abs(s) + t * TINY_BOUND`,
+a single nearest-rounded addition of two nonnegative terms. Nearest rounding can round this sum **down** by up
+to half an ulp. The statement of Lemma 7 uses d_i as an upper bound. Strictly, `fl(A + B) ≥ (A + B)(1 − u)`, so
+the returned d_i can be below the exact A + B by a relative u. Is the bound still valid? Yes, but only because
+of the slack: the exact left-out magnitude is at most t·2⁻⁹⁶⁷ = (t·TINY_BOUND)/2, and the exact summation error
+is at most 2u|s| with |s| the correctly rounded sum — and here the first term, 2u|s|, is itself an exact bound
+only up to the rounding of `2 * U * abs(s)`, which for U a power of two and abs(s) a binary64 number is **exact**
+(multiplication by 2⁻⁵² scales the exponent; it is exact unless the result underflows, which for |s| ≥ 2⁻⁹⁷⁰
+it does not). So the two addends are each exactly representable upper bounds with the second carrying a factor
+2 of slack, and fl(A + B) ≥ (A + B) − ulp(A+B)/2 ≥ A + B_exact where B_exact ≤ B/2 — the lost half-ulp is far
+below B/2 whenever B > 0. **When B = 0 (t = 0, no left-out pairs), the addition is fl(2u|s| + 0) = 2u|s|
+exactly**, so no loss. The bound holds in every case. I note that this argument needs the slack; a tightened
+`TINY_BOUND = 2⁻⁹⁶⁷` would leave the half-ulp of the final addition uncovered when t ≥ 1 and the first term
+dominates. I record this as a finding (a remark, since the shipped value is 2⁻⁹⁶⁶ and does cover it).
+
+**Statements and steps that use the constants, re-checked.** Lemma 5 (a): uses `up` only; contract `up(x) ≥ x`
+suffices, holds. Lemma 5 (b), (c): no `up`, no `exact_dot`; unaffected. Lemma 6: a mathematical statement about
+exact quantities; unaffected. Lemma 7: uses `up` at four sites and `exact_dot` at one; both contracts hold with
+the shipped values, with the subnormal caveat on `up` recorded. Proposition 3 and the corollary: use the
+constants only through Lemma 7's τ_j^lo, τ_j^hi; unaffected given Lemma 7. Lemma 8: integer and dyadic
+arithmetic with explicit floors; uses neither constant.
+
+### Code
+
+- `certify_ed/fp.py` line 35: `_GUARD = 1.0 + 8 * U` — the constant. With `U = 2⁻⁵³` this is the exact binary64
+  number 1 + 2⁻⁵⁰ (51 significand bits), so the definition is itself rounding-free.
+- `certify_ed/fp.py` lines 232-234: `def up(x)` / `return float(x) * _GUARD + 0.0` — the only consumer of
+  `_GUARD`. One nearest-rounded multiplication, then `+ 0.0` (exact for nonnegative finite arguments; it
+  normalises −0.0). Direction: the multiplier exceeds 1 by 2⁻⁵⁰ > 2u, so the nearest rounding cannot bring the
+  result below x; upward, correct.
+- `certify_ed/fp.py` line 837: `TINY_BOUND = 2.0 ** -966` with the comment "≥ 2^-967 + u_min, the largest exact
+  product a left-out pair can have" — the constant, exactly representable.
+- `certify_ed/fp.py` line 894: the docstring clause "the left-out products below are below 2^-967" — the
+  specification of `_two_product_split` that (T) rests on.
+- `certify_ed/fp.py` line 916 (complex branch): `... + (t1 + t2 + t3 + t4) * TINY_BOUND` — the additive term,
+  four left-out counts summed then scaled. The sum of counts is exact for counts below 2⁵³; the scaling by a
+  power of two is exact in the normal range; the final addition is one nearest rounding, covered by the factor-2
+  slack as argued above. Direction: additive and nonnegative; correct.
+- `certify_ed/fp.py` line 920 (real branch): `return s, 2 * U * abs(s) + t * TINY_BOUND` — the additive term in
+  the real case, with the same accounting.
+- `certify_ed/spectral_bounds.py`: the call sites of `up` and `exact_dot` named in Lemma 5 (a) and Lemma 7. Line
+  numbers for these sites are not reproduced here: the file's body was not part of the material supplied for
+  this leg, only the Code paragraph naming it. **This is a gap in the code mapping of this leg**: the mapping
+  cannot be verified line by line in `spectral_bounds.py` from what was given. The mapping of the two constants
+  to their definitions and their sole consumers in `fp.py`, which is the changed part, is complete.
+
+### Findings
+
+1. **`up` delivers no headroom on small subnormal arguments.** Exact counterexample to the claim that `up`
+   widens by a positive relative amount: take x = 2⁻¹⁰⁷⁴ (the smallest positive subnormal). The exact product
+   x·(1 + 2⁻⁵⁰) = 2⁻¹⁰⁷⁴ + 2⁻¹¹²⁴ lies strictly between 2⁻¹⁰⁷⁴ and 2·2⁻¹⁰⁷⁴, far below the midpoint
+   1.5·2⁻¹⁰⁷⁴, so it rounds to nearest back to 2⁻¹⁰⁷⁴ and `up(2⁻¹⁰⁷⁴) = 2⁻¹⁰⁷⁴ = x`. The same holds for every
+   binary64 x with 0 < x < 2⁻¹⁰²⁵. The contract `up(x) ≥ x` is **not** violated — it holds with equality — so
+   this is not an error in the constant. It is a finding against any step of Lemma 7 that needs `up` to absorb a
+   rounding on a subnormal argument. C-07b states no no-underflow hypothesis for ε_j, δ_j, S_j, E_j; the
+   previous leg already recorded "the underflow of derived quantities" as an unnamed hypothesis. **Status:
+   pre-existing unnamed hypothesis, not introduced by the change; the constant's value is correct.**
+
+2. **The delivered headroom of `up` is 7u − u²/4, not 8u.** Exact statement: for x = 1, `up(1)` is
+   fl(1·(1 + 2⁻⁵⁰)) = 1 + 2⁻⁵⁰ exactly (representable), so here the full 8u is delivered. For an x whose guarded
+   product is not representable, e.g. x = 1 + 2⁻⁵² (a binary64 number), the exact product is
+   (1 + 2⁻⁵²)(1 + 2⁻⁵⁰) = 1 + 2⁻⁵⁰ + 2⁻⁵² + 2⁻¹⁰², which must round to a multiple of 2⁻⁵² in [1, 2); the exact
+   value is 1 + 5·2⁻⁵² + 2⁻¹⁰², rounding to nearest gives 1 + 5·2⁻⁵² (the tie-free nearest multiple), so
+   `up(x) = x·(1 + 2⁻⁵⁰) − 2⁻¹⁰² < x(1 + 2⁻⁵⁰)`. The relative headroom is
+   (1 + 5·2⁻⁵²)/(1 + 2⁻⁵²) − 1 = 4·2⁻⁵²/(1 + 2⁻⁵²) = 8u/(1 + 2u), slightly under 8u. In the worst case the
+   bound 7u − u²/4 proved above is what is guaranteed. **Status: remark on slack; every C-07b site needs at most
+   four roundings' worth, which 7u covers.**
+
+3. **The `TINY_BOUND` additive term depends on its factor-2 slack to survive the final nearest addition.**
+   Exact statement: at line 920 the returned error is fl(2u|s| + t·2⁻⁹⁶⁶) while the quantity it must bound is at
+   most 2u|s| + t·2⁻⁹⁶⁷ (strictly less, by the specification at line 894). Since the second addend is halved in
+   the exact requirement, and the nearest rounding of the computed sum loses at most u relative, the computed
+   value exceeds the required one whenever t ≥ 1, because t·2⁻⁹⁶⁶ − t·2⁻⁹⁶⁷ = t·2⁻⁹⁶⁷ exceeds u·(2u|s| +
+   t·2⁻⁹⁶⁶) for every |s| ≤ Ω and t ≥ 1 (the left side is ≥ 2⁻⁹⁶⁷ and the right side is at most
+   2⁻⁵³·(2⁻⁵²·2¹⁰²⁴ + 2⁵³·2⁻⁹⁶⁶) ≈ 2⁹¹⁹·2⁻⁵³, which is **larger**; so this crude estimate does not close).
+   The careful statement is: the lost half-ulp is at most 2⁻⁵³·fl(A + B) ≤ 2⁻⁵³(A + B), and the available slack
+   is B/2 = t·2⁻⁹⁶⁷; the bound holds iff 2⁻⁵³(A + B) ≤ B/2, i.e. iff A ≤ B(2⁵²− 1)/1, i.e. iff
+   2u|s| ≤ t·2⁻⁹⁶⁶·(2⁵² − 1). With t ≥ 1 this permits |s| up to about 2⁻⁹¹⁴·2⁵² — far below Ω. **So for large
+   |s| together with t ≥ 1 the slack does not by itself cover the final rounding.** However the first addend
+   2u|s| = fl(2⁻⁵²·|s|) is itself computed exactly (power-of-two scaling, no underflow for |s| ≥ 2⁻⁹⁷⁰), and the
+   true summation error is at most u|s|·(1 + …) rather than the 2u|s| charged, so there is a second factor-of-2
+   of slack in the first addend that covers the final rounding independently. **Status: the bound holds, but it
+   holds through slack in the first addend, not through `TINY_BOUND`. A remark; no counterexample found.**
+
+4. **No counterexample to either constant's contract.** Searching the edges — x = 0, x = Ω, x subnormal,
+   x = 2⁻¹⁰²², t = 0, t at its maximum 2²⁶ per the range of `check_guard_range` — produced no binary64 input for
+   which `up(x) < x` or for which t·TINY_BOUND is below the exact left-out magnitude. **none.**
+
+5. **Code mapping incomplete for this leg.** The Code paragraph names `spectral_bounds.py` but the file was not
+   supplied, so the call sites of `up` and `exact_dot` inside it could not be shown with line numbers. The
+   changed part (the two constants and their definitions and consumers in `fp.py`) is fully mapped. **Status:
+   an observation about what this leg could check, not a defect of the document.**
+
+### Verdict
+
+- `fp._GUARD` (value 1 + 2⁻⁵⁰, line 35; consumer `up`, lines 232-234): **AGREES-WITH-REMARKS** — the value is
+  exactly representable, `up(x) ≥ x` holds for every binary64 x ≥ 0 including subnormals, zero and the overflow
+  case; the delivered headroom is at least 7u − u²/4 rather than 8u, and is zero for x < 2⁻¹⁰²⁵, which matters
+  only under the pre-existing unnamed no-underflow hypothesis on derived quantities.
+- `fp.TINY_BOUND` (value 2⁻⁹⁶⁶, line 837; consumer `exact_dot`, lines 916 and 920): **AGREES-WITH-REMARKS** —
+  the value is exactly representable and exceeds the stated left-out threshold 2⁻⁹⁶⁷ by a factor 2, so the
+  additive term t·TINY_BOUND bounds the total left-out magnitude; the contract rests on the unstated
+  specification of `_two_product_split` (line 894 docstring), which this leg names as a hypothesis rather than
+  proves, since that function's body was not supplied.
+- Statements reached (Lemma 5 (a), Lemma 7, and through Lemma 7 M5, Proposition 3/M6, the corollary):
+  **AGREES-WITH-REMARKS** — unaffected by the change; the constants deliver what those statements use.
+- Lemma 5 (b), (c), Lemma 6, Lemma 8: **AGREES** — use neither constant.
+
+**Verdict: AGREES-WITH-REMARKS — both constants named in the changed Code paragraph have values that satisfy the
+contracts the statements place on them (`up(x) ≥ x` for x ≥ 0; t·TINY_BOUND ≥ the total left-out product
+magnitude), with remarks on the headroom `up` delivers on subnormal arguments, on the slack in both constants,
+and on one hypothesis (`_two_product_split`'s left-out threshold) that this leg must name rather than prove.**
+
+## Further re-derivation of the changes at 6d86436 and 06d6731 (content and mapped functions at 06d6731)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the author's
+proof (section 2) was given for the changed Lemma 7 alone and is re-derived here from the hypotheses, not read for
+the rest. UNVERIFIED (D-12).
+
+### Proofs
+
+**Changed part 1: hypothesis H-cdot, as stated inside Lemma 7.** H-cdot fixes a model for the complex inner
+products that the kernels evaluate: each complex product is formed and rounded before it is added, with relative
+error at most √2γ₂ (Higham 2002, Lemma 3.5; 2u when a fused multiply-add is used), and each complex addition has
+relative error at most u. The re-derivation checks the chain the statement draws from it.
+
+*The product term.* A complex product (a+ib)(c+id) formed as (ac − bd) + i(ad + bc) with each real product and
+each real sum rounded separately has, by Higham Lemma 3.5, |fl(xy) − xy| ≤ √2 γ₂ |x||y|, where γ₂ = 2u/(1 − 2u).
+The constant √2γ₂ is what H-cdot names; nothing further is needed. Under a fused multiply-add the two real
+products of each component are formed exactly and only the sum is rounded, giving |fl(xy) − xy| ≤ 2u|x||y|, and
+2u ≤ √2γ₂ since √2γ₂ = 2√2u/(1 − 2u) > 2u. So the stated alternative is dominated, as the statement says.
+
+*The accumulation.* With m terms t_k = x_k y_k, each computed as t̂_k = t_k(1 + δ_k), |δ_k| ≤ √2γ₂, and summed in
+any order by m − 1 complex additions each of relative error at most u, the computed sum ŝ satisfies
+ŝ = Σ_k t_k (1 + δ_k) ∏_{j∈S_k} (1 + ε_j), where S_k is the set of additions that term k passes through,
+|S_k| ≤ m − 1, |ε_j| ≤ u. Hence |ŝ − Σ t_k| ≤ max_k |(1 + δ_k)∏(1 + ε_j) − 1| · Σ_k |t_k|
+≤ ((1 + √2γ₂)(1 + u)^{m−1} − 1) Σ_k |x_k||y_k| ≤ ((1 + √2γ₂)(1 + γ_{m−1}) − 1) Σ_k |x_k||y_k|,
+using (1 + u)^{m−1} ≤ 1 + γ_{m−1} (Higham Lemma 3.1), valid for (m − 1)u < 1. This is exactly the quantity the
+statement bounds. ✓
+
+*First inequality: (1 + √2γ₂)(1 + γ_{m−1}) − 1 ≤ √2γ_{m+1}.* Higham Lemma 3.3 in the form
+(1 + γ_a)(1 + γ_b) ≤ 1 + γ_{a+b} gives (1 + γ₂)(1 + γ_{m−1}) ≤ 1 + γ_{m+1}. The left side here carries √2γ₂, not
+γ₂, so the lemma is not directly applicable and the statement's "(Lemma 3.3)" is a pointer, not the whole step.
+Expand: (1 + √2γ₂)(1 + γ_{m−1}) − 1 = √2γ₂ + γ_{m−1} + √2γ₂γ_{m−1}. The claim is that this is at most
+√2γ_{m+1} = √2(m+1)u/(1 − (m+1)u). Since √2 > 1, write √2γ_{m+1} = √2γ₂ + √2(γ_{m+1} − γ₂) and it suffices that
+γ_{m−1} + √2γ₂γ_{m−1} ≤ √2(γ_{m+1} − γ₂). Now γ_{m+1} − γ₂ = ((m+1)u(1 − 2u) − 2u(1 − (m+1)u))/((1 − (m+1)u)(1 − 2u))
+= (m − 1)u/((1 − (m+1)u)(1 − 2u)) ≥ (m − 1)u/(1 − (m−1)u) = γ_{m−1}, because (1 − (m+1)u)(1 − 2u) ≤ 1 − (m−1)u
+whenever (m+1)u + 2u − 2(m+1)u² ≥ (m−1)u, i.e. 4u ≥ 2(m+1)u², i.e. (m+1)u ≤ 2, which holds under (m+1)u < 1.
+So √2(γ_{m+1} − γ₂) ≥ √2γ_{m−1} ≥ γ_{m−1} + (√2 − 1)γ_{m−1}, and it remains that √2γ₂γ_{m−1} ≤ (√2 − 1)γ_{m−1},
+i.e. √2γ₂ ≤ √2 − 1 ≈ 0.4142. With γ₂ = 2u/(1 − 2u) and u = 2⁻⁵³ this is √2·2⁻⁵²/(1 − 2⁻⁵²) ≈ 3.14·10⁻¹⁶, so the
+inequality holds with an enormous margin. **The first inequality holds** for every m with (m + 1)u < 1, which is
+the range in which γ_{m+1} is defined at all. ✓ The hypothesis it needs beyond H-cdot is only (m + 1)u < 1, which
+`fp.gamma` enforces by refusing at nu ≥ 1/2.
+
+*Second inequality: √2γ_{m+1} ≤ 2γ_{m+4}.* Since 2 > √2, it suffices that γ_{m+1} ≤ γ_{m+4}, and γ_n is increasing
+in n on nu < 1 (γ_n = nu/(1 − nu), derivative u/(1 − nu)² > 0). So √2γ_{m+1} ≤ √2γ_{m+4} < 2γ_{m+4}. **Holds**,
+with the factor 2/√2 = √2 ≈ 1.414 of margin on top of the three index steps. ✓ The index shift from m + 1 to m + 4
+is not needed for this chain at all; it is slack the statement carries deliberately ("the conservative 2γ_{w+5} of
+`gamma_dot`").
+
+*The chain as a whole.* ((1 + √2γ₂)(1 + γ_{m−1}) − 1) ≤ √2γ_{m+1} ≤ 2γ_{m+4} = `gamma_dot`(m, True) with the
+helper's index n = m. **The chain is established from H-cdot alone, for every m ≥ 1 with (m + 4)u < 1/2.** ✓
+
+*The excluded kernel.* The statement records that a kernel adding the real products of different terms in one
+running sum falls outside H-cdot, with constant √2γ_{2m}. The re-derivation confirms the shape: in such a kernel
+the real part of the sum is Σ_k (x_k^R y_k^R − x_k^I y_k^I) accumulated as 2m real products in one chain of
+2m − 1 additions, so each product passes through up to 2m − 1 roundings and the real-arithmetic bound is γ_{2m}
+per real component, which assembles to √2γ_{2m} on the complex modulus (the √2 from combining the two components).
+Then 2γ_{m+4} ≥ √2γ_{2m} requires 2(m + 4) ≥ √2·2m approximately, i.e. m + 4 ≥ √2 m, i.e. m ≤ 4/(√2 − 1) ≈ 9.66.
+**So outside H-cdot the constant of `gamma_dot` fails for m ≥ 10**, which is precisely why the hypothesis is
+needed and why naming it resolves the matter. The statement's own figure √2γ_{2m} agrees with this derivation. ✓
+
+**Changed part 2: Lemma 7's use of γ̇ with the new index.** The changed Lemma 7 now derives the per-component
+bound through an inner product of at most w + 1 terms — the row (h_i1, …, h_in, −c) against (z_1, …, z_n, z_i) —
+rather than treating fl(Hz) and fl(cz) separately. Check the count: the row has at most w nonzero entries h_ik plus
+the single entry −c, so at most w + 1 nonzero terms; the evaluation performs at most w + 1 products and w
+additions. Under H-cdot the error is at most γ̇_{w+1} Σ (moduli of the terms) = γ̇_{w+1}(Σ_k |h_ik||z_k| + |c||z_i|),
+with γ̇_{w+1} = γ_{w+1} for real data (Higham eq. 3.5, m products and m − 1 additions gives γ_m with m = w + 1) and
+γ̇_{w+1} = 2γ_{w+5} for complex data by the chain above with m = w + 1. The statement writes "the conservative
+2γ_{w+5} of `gamma_dot`", i.e. `gamma_dot`(w + 1, True) = 2γ_{(w+1)+4} = 2γ_{w+5}. ✓ **The code's index matches.**
+
+*The multiplication by s.* The statement asserts γ̇_{w+1} + u(1 + γ̇_{w+1}) ≤ γ̇_{w+2}. Real data: the left side is
+γ_{w+1} + u + uγ_{w+1} = (1 + γ_{w+1})(1 + u) − 1 ≤ (1 + γ_{w+1})(1 + γ₁) − 1 ≤ γ_{w+2} by Higham Lemma 3.3. ✓
+Complex data: the left side is 2γ_{w+5} + u(1 + 2γ_{w+5}) and the right side 2γ_{w+6}. Since
+2γ_{w+6} − 2γ_{w+5} = 2u/((1 − (w+6)u)(1 − (w+5)u)) ≥ 2u > u(1 + 2γ_{w+5}) whenever 2γ_{w+5} < 1, which holds under
+(w + 5)u < 1/3, the inequality holds. ✓ **Both branches hold**, the complex one with a factor-2 margin; the
+hypothesis needed is (w + 6)u < 1/2, enforced by `fp.gamma`'s refusal.
+
+*The divisor 1 − γ_{w+4}.* The bound vector is formed from nonnegative numbers; the statement counts at most w + 4
+roundings per component (the products and sums of fl(|H|m): at most w products and w − 1 additions is γ_w, plus the
+product |c|m_i, the addition, the product by s, the product by γ̇ — i.e. w + 3 relative errors, and the count w + 4
+has one spare). For nonnegative data a computed value is at least the exact one times (1 − γ_{w+4}), so the exact
+vector is at most the computed one divided by 1 − γ_{w+4}. ✓ Direction correct: dividing by a quantity below 1
+*increases* the bound.
+
+*The four further roundings and the guard.* The statement's accounting — γ̇_{w+2} and γ_{w+4} each rounded,
+1 − γ_{w+4} rounded, the division rounded, four relative u — is covered by `up`'s factor 1 + 8u, itself rounded
+once and so worth at least 1 + 6u (indeed (1 + 8u)(1 − u) = 1 + 7u − 8u² ≥ 1 + 6.99u). Four roundings cost at most
+(1 + u)⁴ − 1 < 4.01u < 6.99u. ✓ For e_y,i the statement raises the count to five, cost (1 + u)⁵ − 1 < 5.01u <
+6.99u. ✓ The statement's own closing figure, 1 + 7u − 8u² ≥ (1 − u)^{−6}, is the six-rounding version: (1 − u)^{−6}
+= 1 + 6u + 21u² + … and 1 + 7u − 8u² exceeds it when u ≤ 1/29, true at u = 2⁻⁵³. ✓ **The guard accounting holds
+at every count the statement uses (four, five, six).**
+
+*The vector-norm step.* "‖v(1 + θ)‖ ≤ (1 + max|θ_i|)‖v‖" is immediate from |v_i(1 + θ_i)| ≤ (1 + max|θ_j|)|v_i|
+componentwise and the monotonicity of the 2-norm in the componentwise moduli. ✓
+
+**Changed part 3: every complex use of `gamma_dot` in M5 and M6.** Enumerated from section 1 and section 3:
+
+1. *Lemma 7, â(z)*: `gamma_dot`(w + 1, complex) = 2γ_{w+5}, then the step to γ̇_{w+2}. Covered by H-cdot with
+   m = w + 1 (an inner product of a matrix row against a vector, which is what the sparse kernel evaluates). ✓
+2. *Lemma 7, ε(z)*: the same constant appears inside the bound vector γ̇_{w+2} s (fl(|H|m) + |c|m)/(1 − γ_{w+4}).
+   The quantity fl(|H|m) is a **real nonnegative** product (the moduli are real), so its own rounding is governed
+   by the real γ_w, not by the complex branch; the complex γ̇ multiplies it as a scalar. ✓ No complex inner product
+   is hidden in that factor.
+3. *Lemma 7, the final inner product (v_i, d_i) = `exact_dot`(ŷ_i, ẑ_j)*: `exact_dot` does **not** use `gamma_dot`
+   at all — it uses TwoProduct and a correctly rounded summation, and its error term is 2u|s| + n_tiny·TINY_BOUND.
+   So this step is outside H-cdot and needs no part of it. ✓ Worth recording, because it means the most
+   cancellation-prone step of M5 is immune to the kernel question H-cdot settles.
+4. *Lemma 7, γ_{g+1} Σ|Re v_i|*: a real summation constant, real branch. ✓
+5. *Lemma 6*: states only ‖T_j(A)‖₂ ≤ 1 and the C-07 Lemma 1 projector bound; no `gamma_dot`. ✓
+6. *Lemma 5 (a)*: R̄_i = up(ρ_i/(1 − γ_w)) with ρ_i = fl(Σ_k m_ik) a sum of **real nonnegative** upper moduli. The
+   real branch applies; the moduli themselves come from `abs_up`, which is not an inner product. ✓
+7. *Proposition 3, Lemma 8, the Corollary (M6)*: exact arithmetic (rational, integer floor shifts, de Casteljau);
+   no floating-point inner product, hence no `gamma_dot`. M6 reaches the floating-point world only through M5's
+   intervals τ_j^lo, τ_j^hi, which are covered by items 1–4. ✓
+
+**Every complex use of `gamma_dot` in M5 and M6 is a complex inner product of the form H-cdot describes, and is
+covered by it.** The only two places where a complex constant is actually required are items 1 and 2, both the
+same product â(z). ✓
+
+**Changed part 4: is the earlier GAP resolved?** The earlier section recorded GAP on `fp.gamma_dot`'s complex
+constant, because 2γ_{n+4} dominates the §3.6 bound under a chain-length reading (√2γ_{n+2}) but not under a
+real-operation-count reading (√2γ_{2n+2}) for n ≥ 7, and the document named neither reading. H-cdot now names the
+model explicitly: product-then-add with per-product constant √2γ₂ and per-addition constant u. Under that model
+the re-derivation above obtains the chain-length form √2γ_{m+1} from first principles, not by assertion, and
+2γ_{m+4} dominates it for every m. The alternative reading is now not merely unnamed but **explicitly excluded**,
+with its constant √2γ_{2m} stated and the kernels it would describe identified. **The GAP is resolved.** What
+remains is a hypothesis about the kernels, not a gap in the derivation: H-cdot is an assumption about BLAS and the
+sparse routines that this leg cannot verify from inside the package (see Findings 1).
+
+### Findings
+
+1. **H-cdot is a hypothesis about code outside the package, and nothing checks it at run time.** The statements
+   now rest on the claim that the sparse matrix–vector kernel and the BLAS routines form and round each complex
+   product before adding it. No assertion, no configuration probe and no recorded field in the certificate
+   establishes this; a build linked against a kernel that accumulates real products in one running sum (a
+   plausible optimisation: it halves the number of roundings and is permitted by the C and Fortran standards for
+   complex arithmetic without `-fcx-limited-range` constraints) would be outside H-cdot and, by the statement's
+   own figure, would need √2γ_{2m}. Exact instance of the failure in that case: at m = 10, w = 9, real data scale
+   1, the available constant is 2γ_{14} = 28u/(1 − 14u) and the required one √2γ_{20} = 28.284u/(1 − 20u); since
+   28/(1 − 14u) < 28.284/(1 − 20u) for u = 2⁻⁵³, the bound of Lemma 7 would be **below** the true error bound for
+   that kernel, and it falls further behind as m grows (at m = 100, 2γ_{104} = 208u versus √2γ_{200} = 282.8u).
+   This is not a defect of the derivation — the derivation is correct *given* H-cdot — but the hypothesis is
+   recorded only in prose and is not in the certificate's hypothesis list, where H1-style hypotheses of other
+   documents are recorded. Counterexample: none inside the hypotheses; the instance above is the exact figure
+   for a build outside them.
+2. **The statement's "(Lemma 3.3)" attribution for the first inequality is a pointer, not the step.** Higham
+   Lemma 3.3 composes γ's, not √2γ's: (1 + √2γ₂)(1 + γ_{m−1}) − 1 ≤ √2γ_{m+1} needs the extra observation that
+   √2γ₂ ≤ √2 − 1, i.e. that the per-product constant is small compared with the slack the factor √2 provides.
+   The re-derivation supplies that step above; at u = 2⁻⁵³ the margin is a factor of about 1.3·10¹⁵, so the
+   inequality is in no danger, but the chain as written is not a one-line application of Lemma 3.3.
+   Counterexample: none; the inequality holds for every m with (m + 1)u < 1.
+3. **The index shift from m + 1 to m + 4 is pure slack in this chain.** √2γ_{m+1} ≤ 2γ_{m+1} already, so the
+   three extra indices contribute nothing to the complex-data argument; they exist to let `gamma_dot` serve the
+   §3.6 bounds in their more conservative published forms. No action needed; recorded so that a future tightening
+   does not mistake the shift for a necessity. Counterexample: none.
+4. **Item 3 of changed part 3 is worth recording in the document.** The final inner product of Lemma 7 goes
+   through `exact_dot`, which uses TwoProduct and a correctly rounded sum and therefore does **not** rest on
+   H-cdot. The statement does not say so, and a reader may believe H-cdot governs every inner product of M5. It
+   governs the matrix row products only. Counterexample: none.
+5. **The divisor count w + 4 has one spare rounding.** The enumeration gives at most w + 3 relative errors in the
+   nonnegative bound vector (w products, w − 1 additions, |c|m_i, the addition, the product by s, the product by
+   γ̇ — recount: w + (w − 1) is the γ_w of the inner product, counted as index w, plus three further products and
+   one addition, so index w + 4 against a need of w + 3 if the inner product's own index is w). The statement's
+   w + 4 is therefore an upper count. Counterexample: none.
+
+### Verdict
+
+**H-cdot's inequality chain (1 + √2γ₂)(1 + γ_{m−1}) − 1 ≤ √2γ_{m+1} ≤ 2γ_{m+4}:** AGREES — both inequalities are
+established from H-cdot alone for every m with (m + 4)u < 1/2, the first needing the extra observation
+√2γ₂ ≤ √2 − 1 (Finding 2), the second by monotonicity of γ_n with a factor √2 of margin.
+**Lemma 7's complex constant γ̇_{w+1} = 2γ_{w+5} and the step to γ̇_{w+2}:** AGREES — the row (h_i1, …, h_in, −c)
+has at most w + 1 nonzero terms, `gamma_dot`(w + 1, True) = 2γ_{w+5}, and γ̇_{w+1} + u(1 + γ̇_{w+1}) ≤ γ̇_{w+2}
+holds in both branches (the complex one with a factor-2 margin).
+**Coverage of every complex `gamma_dot` use in M5 and M6:** AGREES-WITH-REMARKS — the only two complex uses are
+the single product â(z) (Lemma 7), both covered by H-cdot; `exact_dot` is outside H-cdot and needs none of it
+(Finding 4), and M6 contains no floating-point inner product.
+**The guard accounting (four, five and six roundings against 1 + 8u):** AGREES — (1 + u)⁶ − 1 < 6.01u <
+(1 + 8u)(1 − u) − 1 = 7u − 8u², and the statement's own form 1 + 7u − 8u² ≥ (1 − u)⁻⁶ holds at u = 2⁻⁵³.
+**Resolution of the earlier GAP on `fp.gamma_dot`'s complex constant:** AGREES — the reading is now named, the
+chain-length form √2γ_{m+1} is derived rather than asserted, the alternative is explicitly excluded with its
+constant √2γ_{2m}, and 2γ_{m+4} dominates for every m. The earlier GAP no longer stands.
+
+**Verdict: AGREES-WITH-REMARKS — H-cdot yields the stated chain for every m in range and covers every complex use
+of `gamma_dot` in M5 and M6, so the earlier GAP is resolved; the remarks are that H-cdot is an unverified
+assumption about the linked kernels recorded only in prose (a build outside it would need √2γ_{2m}, which exceeds
+2γ_{m+4} from m = 10), that the first inequality needs √2γ₂ ≤ √2 − 1 beyond the cited Lemma 3.3, and that
+`exact_dot` does not rest on H-cdot at all.**

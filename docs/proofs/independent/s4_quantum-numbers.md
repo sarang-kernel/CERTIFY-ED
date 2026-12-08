@@ -650,3 +650,228 @@ rounding analysis. The run's "expectations not met: 1" is NC-B2′ under this re
 
 **Verdict: AGREES-WITH-REMARKS; the earlier Lemma V gap is RESOLVED; one control (NC-B2′) left open.**
 UNVERIFIED (D-12).
+
+## Re-derivation of the changes after the last re-derivation (content and mapped functions at 83b6907)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the author's
+proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+### Proofs
+
+**Changed part 1: Lemma C now also states the branch below −Ω (f = −Ω, the most negative finite binary64 number).**
+The lemma now reads, for the accepted input types, that `fp.upper_float(x)` returns (f, True) with f the least
+binary64 number ≥ x, **or f = +∞ above the binary64 range, or f = −Ω below −Ω**. The addition to be checked is the
+third alternative, and whether it is consistent with "f ≥ x" — which it is **not**, and the lemma's new wording is
+careful to present it as a separate alternative rather than as an instance of "the least binary64 number ≥ x". I
+check the code, then the consistency with every user of the lemma.
+
+*What the code does below −Ω.* Let x be real with x < −Ω, where Ω = (1 − 2^-53)·2^1024 is the largest finite binary64
+number. Three routes reach the result.
+
+(i) *x a finite Decimal with adjusted exponent > 308 and negative sign* (line 195–196). `x.adjusted() > 308` means
+|x| ≥ 10^309 > Ω ≈ 1.7977·10^308, and `neg` is true, so line 196 returns `(-float(np.finfo(np.float64).max), True)` =
+(−Ω, True). Correct per the new wording. Note the condition is a *sufficient* test for |x| > Ω, not a necessary one:
+a Decimal with adjusted exponent exactly 308 and |x| > Ω (say x = −1.8E+308) falls through to `Fraction(x)` at line
+200, then `float(x)` at 203 raises `OverflowError`, caught at 204, and line 205 returns
+`(-float(np.finfo(np.float64).max), True)` = (−Ω, True) since x > 0 is false. Same answer by the other route.
+
+(ii) *x a Python int or Fraction below −Ω* (line 203 → 204–205). `float(x)` raises `OverflowError` for an integer or
+Fraction beyond the binary64 range; line 205 returns (−Ω, True) when `x > 0` is false. Correct.
+
+(iii) *x a float or a NumPy floating scalar.* A binary64 float cannot be below −Ω and finite; it is either ≥ −Ω or
+−∞. For −∞, `float(x)` = −∞, `math.isnan` false, and `f < x` is false (−∞ < −∞ is false), so line 213 returns
+(−∞, True) — which the docstring and the lemma describe as "(x, True) for an infinite float". A NumPy float128 scalar
+below −Ω would convert by `float(x)` to −∞ (not an OverflowError in NumPy), giving (−∞, True), **not** (−Ω, True); but
+float128 is a `numbers.Real` of another type and the lemma explicitly claims nothing for such types (the wording
+added 2026-12-03). Within the stated types, (iii) raises no issue.
+
+*Is the returned value a bound?* For x < −Ω, f = −Ω satisfies **f > x**, so f ≥ x: the value **is** an upper bound on
+x in the ordinary sense. The subtlety the new wording guards against is only that f is not the *least* binary64
+number ≥ x — the least such number does not exist in F ∪ {+∞} restricted to the finite part, but it does exist in
+F ∪ {±∞}, namely −Ω's predecessor direction… more precisely: the binary64 numbers ≥ x for x < −Ω are all of F
+together with +∞, and the least of them is the most negative finite binary64 number, which **is** −Ω. So in fact
+f = −Ω **is** the least binary64 number ≥ x, exactly. The branch is therefore not an exception to "the least binary64
+number ≥ x" at all; it is an instance of it. The new wording states it separately, which is harmless and is a
+clarification rather than a weakening. **Lemma C's claim f ≥ x holds in this branch, and the returned f is the least
+such.** Established.
+
+*Why the branch has to be stated.* Without it a reader could expect −∞ below −Ω (by symmetry with +∞ above Ω), and
+−∞ would also satisfy… no: −∞ is **not** ≥ x, so −∞ would be a **violation** of Lemma C. The code's choice (−Ω) is
+the correct one and the symmetric choice (−∞) would be wrong. So the branch is not cosmetic: it records that the
+asymmetry is deliberate. This also explains `fp.lower_float`'s documented edges (215–229): `lower_float(x)` =
+−`upper_float`(−x), so for x above Ω it returns (Ω, True) — the greatest binary64 number ≤ x, again correct and
+again not ±∞ — and for x below −Ω it returns (−∞, True), which **is** ≤ x, correct. The two functions are each
+outward on their own side and neither returns a value that crosses x.
+
+*Interaction with `nonnegative=True`.* The sign test at lines 191–192 (Decimal) and 201–202 (everything else) runs on
+the exact value **before** the conversion to binary64, so a negative x is refused with (+∞, False) whatever its
+magnitude, including x < −Ω. (+∞, False) is a refusal; the callers treat `ok = False` as a failed conversion. So the
+−Ω branch is reachable only with `nonnegative=False`. Lemma E and Lemma V both call with the sign test
+(`quantum_number_bound` converts "with the sign test"; `_contraction_error_upper` likewise), so **no statement of
+this document ever receives f = −Ω**: a negative argument is refused first and the bound becomes +∞. This is worth
+recording because it means the new branch, while correct, is not load-bearing for Lemma E or Lemma V. It is
+load-bearing for `lower_float` (which negates and so turns the +Ω branch of `upper_float` into its own) and for any
+caller that converts a possibly-negative quantity without the sign test.
+
+*Edge values, exactly.* Ω = 2^1024 − 2^971 = 1.7976931348623157·10^308. The branch tests:
+`x.adjusted() > 308` for a Decimal catches every |x| ≥ 10^309; the `OverflowError` route catches every int/Fraction
+with |x| ≥ 2^1024 − 2^970 (the rounding boundary above which `float()` overflows), i.e. every x strictly below
+−(2^1024 − 2^970). Between −(2^1024 − 2^970) and −Ω, a Fraction converts by `float(x)` to exactly −Ω (round to
+nearest), and then `f < x` is false (−Ω ≥ x is false here? no: x < −Ω means x is more negative, so −Ω > x, so
+`f < x` is false), and line 213 returns (−Ω, True) — the correct least binary64 number ≥ x. So all three sub-ranges
+agree. Checked exactly: for x = Fraction(−(2^1024 − 2^970) + 1, 1), `float(x)` = −Ω (the value rounds to the nearest
+binary64, which is −Ω since the halfway point is 2^1024 − 2^970), `f < x` is false, return (−Ω, True). ✓.
+
+**Changed part 2: the functions and constants newly named in the code mapping.**
+
+*`fp.U = 2^-53` (34).* The binary64 unit roundoff under round to nearest, model (M-RN). Exact. Used in Lemma E's
+10g²u term and in `_GUARD`. Agrees.
+
+*`fp._GUARD = 1 + 8U` (35).* 8u = 2^-50; 1 + 2^-50 is exactly representable. `up(x) = float(x)*_GUARD + 0.0` (232–234)
+rounds once, giving ≥ x(1 + 8u)(1 − u) ≥ x(1 + 6u) for x ≥ 0. Lemma E says "the final guard `up` of the code is not
+used in the account", so for Lemma E the guard is pure slack (the account is complete without it) — which is the
+strongest possible position: the bound is established from the `nextafter`-stepped operations alone, and `up` only
+widens it. Lemma V **does** use `up` at the end (θ_d = `up`(succ(fl(N/den)))); there the account already has the
+succ, so `up` is again slack on top of an established bound. **Direction: upward for non-negative arguments.**
+Agrees. Remark: `up` is not an upper bound for a negative argument (it multiplies by 1 + 8u, moving a negative value
+down); every use in this document is on a non-negative quantity (θ_d ≥ 0, B ≥ 0).
+
+*`fp.UNDERFLOW_THRESHOLD = 2^-900` (52).* Exact. The default threshold of `underflow_scan`, which Corollary S4 names:
+`certify_quantum_numbers` "checks the hypothesis in part by `fp.underflow_scan` of S and of the cluster vectors (a
+nonzero entry below 2⁻⁹⁰⁰ makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK)". The word "in part" is
+exact and necessary: as I show in Findings (S2), two scanned quantities each ≥ 2^-900 can have a product that is
+subnormal, so the scan does **not** establish INT-01 for the products that form M = XᴴSX. **Direction:** a refusal
+(INCONCLUSIVE), the safe side. Agrees-with-remarks — the statement's own hedge "in part" is what makes it correct.
+
+*`fp.norm2_upper(v)` (451–461).* Returns `s·(1 + γ_{n+2})·_GUARD + norm_underflow_term(_real_components(v))` with
+s = fl(‖v‖) from `np.linalg.norm`, after `binary64` (457) and `check_guard_range` (459, raising above 2^26). The
+claim is s·(1 + γ_{n+2})(1 + 8u) ≥ ‖v‖ up to the additive underflow term. Standard-model sketch: with the n squares,
+n − 1 additions and one square root, each rounded once, the computed s satisfies s ≥ ‖v‖(1 − γ_{n+2})-ish, hence
+‖v‖ ≤ s/(1 − γ_{n+2}) ≤ s(1 + γ_{n+2} + γ²…) — and since (1 − γ)(1 + γ) = 1 − γ² < 1, the factor (1 + γ_{n+2}) alone
+is **not** obviously enough; the further `_GUARD = 1 + 8u` supplies the γ² and the square-root rounding. For
+n ≤ 2^26 and u = 2^-53, γ_{n+2} ≤ (2^26 + 2)·2^-53/(1 − …) ≈ 2^-27, so γ² ≈ 2^-54 < 8u = 2^-50 — the guard covers it
+with a factor of 16. The additive term covers the squares that underflow (INT-05). **Direction: upward.** Agrees.
+Lemma V uses it as x̄ ≥ ‖ψ̂‖.
+
+*`fp.underflow_scan(parts, threshold)` (593–609).* For each (name, array[, threshold]) it calls `tiny_nonzero(arr,
+thr)` and, when that returns a finding, records it with `where` and `threshold`. An **empty list** means every
+nonzero magnitude scanned is at or above its threshold. Two properties matter. (i) The scan is over **what was
+passed**: `certify_quantum_numbers` passes S and the cluster vectors, so quantities not passed (intermediate
+products, the eigenvector matrix of the compression, …) are not covered — the docstring says "the hypothesis holds
+for what was scanned", which is exactly right. (ii) A per-part threshold overrides the default (line 603), so a
+caller can tighten or loosen it; loosening it would weaken the check silently. **Direction:** a finding list that
+drives a refusal; the safe side. Agrees — the function's contract is stated precisely and matches Corollary S4's
+"in part".
+
+*`fp.up(x)` (232–234).* As above. Agrees-with-remarks (non-negative arguments only).
+
+### Code
+
+`certify_ed/fp.py`, `upper_float` at 83b6907 — the branches Lemma C names:
+
+* 179–180: a 0-d NumPy array is unwrapped to its scalar.
+* 181–183: a bool, `np.bool_`, `np.timedelta64`, `np.datetime64`, or anything that is neither `numbers.Real` nor
+  `decimal.Decimal` → (+∞, False). This is the "(+∞, False) for … a bool, a NumPy duration or date, a string, a
+  complex value or any other object" of Lemma C. A complex value is not a `numbers.Real`, so it lands here. ✓
+* 185–186: `np.integer` → Python `int`, exact (and the comment notes the least int64 would overflow on negation —
+  which is `lower_float`'s concern).
+* 187–200, the Decimal branch: nan → (+∞, False) at 188–189; the sign at 190; `nonnegative` refusal at 191–192;
+  infinities mapped to float infinities at 193–194; **the above-Ω branch at 195–196**, returning (+∞, True) for
+  positive and **(−Ω, True) for negative — the branch Lemma C now states**; the below-2^-1074 branch at 197–198,
+  returning 2^-1074 for positive and −0.0 for negative (both correct least-upper-bounds: for 0 < x < 2^-1074 the
+  least binary64 ≥ x is 2^-1074; for −2^-1074 < x < 0 it is −0.0, which equals 0 ≥ x); otherwise an exact `Fraction`
+  at 200.
+* 201–202: the sign test on the exact value, before `float()`.
+* 203: `f = float(x)` — exact for binary16/binary32/binary64 values and for integers below 2^53.
+* 204–205: `OverflowError` → (+∞, True) when x > 0, **(−Ω, True) otherwise — the same branch by the other route**.
+* 206–207: other conversion errors → (+∞, False).
+* 208–209: nan → (+∞, False).
+* 210–212: `f < x` (the comparison is exact: int/Fraction against float in Python, NumPy floats in the wider type)
+  → one step up with over/underflow ignored (the step to +∞ and the step to 2^-1074 are the intended values).
+* 213: return (f, True).
+
+Mapping of the statements (section 3 of the document) to lines:
+
+| statement | code, lines |
+|---|---|
+| Lemma N | `fp.add_up`, `add_down`, `sub_up`, `sub_down`; `fp.mul_up` 154–156, `mul_down`, `div_up` 164–166 |
+| Lemma G | `fp.gamma_dot_up` 114–123 (ν exact at 119, `sub_down` and `div_up` at 122, doubling at 123) |
+| Lemma Q | `eigenspace.quantum_number_bound`, `q = div_up(eta, sub_down(1.0, eta))` |
+| **Lemma C** | **`fp.upper_float` 169–213**; the −Ω branch at **196** and **205**; `variational._contraction_error_upper` |
+| Lemma E | `eigenspace.quantum_number_bound`; `certify_quantum_numbers` (the call with `S_round=inf_norm_upper(S)`) |
+| Lemma V | `variational._contraction_error_upper`; `certify_variational`, the block after `if e_up > 0` |
+
+Newly named helpers, by line: `fp.U` 34, `fp._GUARD` 35, `fp.UNDERFLOW_THRESHOLD` 52, `fp.up` 232–234,
+`fp.norm2_upper` 451–461, `fp.underflow_scan` 593–609. `norm2_upper` enters Lemma V as x̄; `underflow_scan` and
+`UNDERFLOW_THRESHOLD` enter Corollary S4's INT-01 check; `up` is the final guard of Lemma V and the unused final
+guard of Lemma E; `U` and `_GUARD` are the constants of both.
+
+### Findings
+
+**S1 (the new branch is correct, and the symmetric alternative would be wrong — exact instance).** For
+x = Fraction(−2^1024, 1) (exactly −2^1024, below −Ω = −(2^1024 − 2^971)), `float(x)` raises `OverflowError`, line 205
+returns (−Ω, True), and −Ω = −1.7976931348623157·10^308 > −2^1024 = x, so f ≥ x. ✓. Had the code returned −∞ by
+symmetry with the +Ω branch, the result would satisfy f = −∞ < x, violating Lemma C's "f ≥ x". So the asymmetry is
+required, and stating it in the lemma is a genuine addition. The same with a Decimal: x = Decimal("-1E+400") has
+`adjusted()` = 400 > 308 and `is_signed()`, so line 196 returns (−Ω, True). ✓
+
+**S2 (remark, `UNDERFLOW_THRESHOLD` does not by itself give INT-01).** Corollary S4 says the hypothesis is checked
+"in part" by `underflow_scan` at 2^-900. Exact instance showing the "in part" is necessary: let g = 1, n = 2,
+S = diag(2^-900, 0) (Hermitian, both entries exact binary64 numbers, the nonzero one exactly at the threshold, so the
+scan reports nothing), and the cluster vector x = (2^-900, 0)ᵀ (likewise exactly at the threshold, nothing reported).
+Then M = XᴴSX has the single entry 2^-900·2^-900·2^-900… more simply, the product S₁₁·x₁ = 2^-1800 is below
+2^-1074 and **underflows to 0** in binary64, so the relative model fl(ab) = ab(1 + δ) fails for it (the absolute
+error is the whole value, 2^-1800, not a relative u). The scan found nothing, yet a product in the formation of M
+underflowed. The rounding term of Lemma E (γ·S_r(1 + η)g) is relative and does not cover this. The statement is saved
+by its own hedge ("in part") and by the fact that the omitted quantity here is 2^-1800, far below the additive terms
+of any bound that reaches a record — but the **step** "the scan establishes INT-01" is not available. Reported as a
+remark on the constant and on the wording "checks the hypothesis in part", which I find accurate; a reader who drops
+"in part" would be wrong.
+
+**S3 (remark, the −Ω branch is unreachable from Lemma E and Lemma V).** Both call `upper_float` with the sign test
+(`nonnegative=True`), and lines 191–192 and 201–202 refuse every negative x with (+∞, False) **before** the
+magnitude is examined. So no argument of `quantum_number_bound` or of `_contraction_error_upper` can return −Ω: the
+record gets +∞ and the bound is +∞. Exact instance: s = −1.0 gives (+∞, False) at line 202, so B = +∞ by Lemma E's
+refusal list. The new branch is therefore load-bearing only for callers without the sign test and for
+`fp.lower_float` (215–229), which negates and so converts the +Ω branch of `upper_float` into its own (Ω, True)
+return above Ω. Observation; it means the change cannot alter any value Lemma E or Lemma V produces.
+
+**S4 (remark, `float128` and other `numbers.Real` types).** Lemma C's wording added 2026-12-03 ("A `numbers.Real` of
+another type is converted by its own float() and compared with the result by its own comparison; Lemma C claims
+nothing for such types") covers the gap I would otherwise report here: for `np.float128` with a value below −Ω,
+`float(x)` yields −∞ rather than raising, `f < x` compares −∞ < x in the wider type and is **true**, so line 212
+steps −∞ up to −Ω by `np.nextafter`, giving (−Ω, True) — which happens to be correct. For a type whose `float()` or
+comparison is not faithful the result is unconstrained, and the lemma says so. No violation inside the stated types.
+Observation.
+
+**S5 (remark, the below-2^-1074 Decimal branch and −0.0).** Line 198 returns `(-0.0, True)` for a negative Decimal
+with adjusted exponent < −324. −0.0 = 0 ≥ x for every x < 0, so it is a correct (and least) upper bound. Note it is
+−0.0 and not +0.0; `lower_float` normalises its own result with `+ 0.0` (line 229) but `upper_float` does not, so a
+caller that formats or compares the sign bit sees −0.0 here. Harmless for every comparison (−0.0 == 0.0) and for
+every arithmetic use in Lemma E (where it would be refused by the sign test anyway). Observation.
+
+**S6 (nothing found against the changed statement).** Searching for an x of an accepted type for which
+`upper_float(x)` returns an f with f < x, or claims `ok = True` for a refusable input: none. At the edges checked
+exactly: x = −2^1024 (S1), x = Decimal("-1E+400") (S1), x = Fraction(−(2^1024 − 2^970) + 1, 1) (the gap between the
+overflow boundary and −Ω — returns −Ω by the `f < x` route, correct), x = −Ω itself (float, `f < x` false, returns
+(−Ω, True) = (x, True), exact), x = −∞ (returns (−∞, True), and −∞ ≥ −∞), x = Decimal("-1E-400") (returns (−0.0,
+True), and −0.0 ≥ x), x = 2^53 + 1 as a Python int (`float` rounds to 2^53, `f < x` true, one step up to 2^53 + 2 ≥ x,
+correct). **none.**
+
+### Verdict
+
+Changed part 1 (Lemma C states the branch below −Ω, f = −Ω): AGREES — −Ω is the least binary64 number ≥ x for every
+x < −Ω, both routes of the code (the Decimal `adjusted()` test at line 196 and the `OverflowError` handler at line
+205) return it with ok = True, and the symmetric choice −∞ would violate f ≥ x (S1); the branch is unreachable from
+Lemma E and Lemma V because of their sign test (S3).
+Changed part 2a (`fp.U`, `fp._GUARD`): AGREES — exact values, `up` ≥ ·(1 + 6u) on non-negative arguments, pure slack
+in Lemma E's account.
+Changed part 2b (`fp.UNDERFLOW_THRESHOLD`): AGREES-WITH-REMARKS — exact and used as a refusal, but the scan at
+2^-900 does not by itself establish INT-01 for products; Corollary S4's "in part" is what makes the statement correct
+(S2).
+Changed part 2c (`fp.norm2_upper`): AGREES — (1 + γ_{n+2})·_GUARD covers the relative errors with the γ² term inside
+the guard, the additive underflow term covers INT-05, and the range guard fires at 2^26 before anything is computed.
+Changed part 2d (`fp.underflow_scan`): AGREES — an empty list means exactly "every nonzero magnitude scanned is at or
+above its threshold", which is what Corollary S4 claims of it.
+Changed part 2e (`fp.up`): AGREES-WITH-REMARKS — upward for non-negative arguments only; every use here qualifies.
+**Verdict: AGREES.**

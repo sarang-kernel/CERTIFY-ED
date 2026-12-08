@@ -627,3 +627,436 @@ informational. Section B contributed 0 violations; the run's exit status 1 comes
 **Verdict: AGREES overall; the earlier finding F1 is RESOLVED, the repair and its reason agree with the author's
 correction note, and the resolved step is now checked directly against the exact sum of the two stored norm
 bounds.** UNVERIFIED (D-12).
+
+## Re-derivation of the changes after the last re-derivation (content and mapped functions at 83b6907)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the author's
+proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+### Proofs
+
+**Changed part 1: the sentence of section 3 on `rel_bound`.** The correction of 2026-12-08 now reads: "`rel_bound`
+(line 555) is computed from that `upper` by the same formula (monotone roundings), so its value can grow by about a
+unit in the last place" (before: "`rel_bound` is unchanged"). Two things must be checked: (a) that `rel_bound` is
+still an upper bound on `upper[c]`/‖x_c‖₂ (Theorem R's claim), and (b) that the described change in its *value* —
+growth by about one ulp, and no shrinkage — is what the code produces.
+
+*(a) `rel_bound` is an upper bound.* Line 555 computes
+`rel = where(xl > 0, upper/xl, inf) * (1 + 4*U) + 2*ULP_MIN`, with `xl[c] = norm2_lower(X[:,c])` ≤ ‖x_c‖₂ (the
+specification of `norm2_lower`, lines 464–477: the computed norm scaled by (1 − γ_{n+2})/_GUARD minus an additive
+underflow term, and 0 when the sum of squares overflowed). Let U_c := `upper[c]` ≥ ‖Hx_c − μ_c x_c‖₂ (part (b) of
+Theorem R, which I take as given here; it is the other half of the same correction and is checked below under
+`upper`). Let L_c := `xl[c]`, 0 < L_c ≤ ‖x_c‖₂. The exact target is T_c := U_c/‖x_c‖₂ ≤ U_c/L_c, since dividing by
+a smaller positive denominator increases the quotient. The code forms q := fl(U_c/L_c) ≥ (U_c/L_c)(1 − u), then
+fl(q·(1 + 4u)) ≥ q(1 + 4u)(1 − u) ≥ (U_c/L_c)(1 − u)(1 + 4u)(1 − u) ≥ (U_c/L_c)(1 + 4u − 2u − O(u²)) > U_c/L_c for
+u = 2^-53 (indeed (1 − u)²(1 + 4u) = 1 + 2u − 7u² + 4u³ > 1). The constant 1 + 4u is exactly representable
+(4u = 2^-51, needing 52 bits). The final `+ 2*ULP_MIN` adds 2^-1073 and costs one more rounding to nearest, whose
+error is at most half an ulp of the result and is dominated by the 2 ULP_MIN added when the result is subnormal, and
+by the 2u relative slack when it is normal — more carefully: if the result r = fl(a + 2^-1073) with a ≥ 0, then
+r ≥ a + 2^-1073 − ulp(r)/2 ≥ a when r is normal and ulp(r)/2 ≤ r·u ≤ (a + 2^-1073)u, since the 2u relative slack
+already established exceeds u; and when r is subnormal the addition is exact (both operands are multiples of
+2^-1074). So `rel[c]` ≥ U_c/L_c ≥ T_c. The three required hypotheses are: L_c ≤ ‖x_c‖₂ (`norm2_lower`'s contract),
+U_c ≥ the exact residual norm (Theorem R, part (b)), and L_c > 0 (otherwise the code returns +∞, which is an upper
+bound vacuously). **Direction: upward throughout.** Established.
+
+*(b) the described change in value.* At 33a1226 the code had `upper = R_up + E_up` (one rounding to nearest) and the
+same line 555; now `upper = add_up(R_up, E_up) = nextafter(fl(R_up + E_up), +∞)`. Write a := fl(R_up + E_up) and
+a⁺ := succ(a). Then `upper` grows from a to a⁺, exactly one ulp, for every c with R_up + E_up not exactly
+representable **and also** when it is (nextafter steps unconditionally). So `upper` grows by exactly one ulp in every
+case. The map v ↦ fl(fl(v/L)·(1 + 4u)) + 2^-1073 (with the roundings as written) is **monotone non-decreasing** in v:
+each of division by a positive constant, rounding to nearest, multiplication by a positive constant, rounding to
+nearest, addition of a positive constant and rounding to nearest is non-decreasing. Hence `rel_bound` cannot shrink,
+and it can grow. How much? Since a⁺/a ≤ 1 + 2u (the relative step of one ulp is at most 2^-52 = 2u, attained just
+above a power of two) and each rounding to nearest can add at most one further ulp of slack, the computed `rel`
+changes by at most a couple of ulps; generically by 0 (when the extra 2u relative increase does not cross a rounding
+boundary) or by 1 ulp. "About a unit in the last place" is therefore an accurate description of the upper end of the
+change, and "can grow" (not "does grow") is the right modality: for many inputs `rel_bound` is bit-identical to
+before. **The sentence is correct as written.** The replaced sentence ("`rel_bound` is unchanged") was false for the
+inputs where the extra ulp in `upper` propagates: an exact instance is given in Findings (G1).
+
+*What the sentence does not say, and need not.* It does not claim `rel_bound` is a *tight* bound; it is not (it
+carries (1 + 4u), 2 ULP_MIN, and `norm2_lower`'s own slack). It does not claim monotonicity as a proved property; I
+have proved it above and it is what makes "can grow" rather than "can change in either direction" the correct
+statement. I checked that no step of line 555 is a subtraction or a `nextafter(..., -inf)`, which would break
+monotonicity: it is not.
+
+**Changed part 2: `upper` itself (the line the sentence refers to).** Though the change to `upper` was the subject of
+the previous correction, the sentence under re-derivation depends on it, so I state what I need. Line 553:
+`upper = add_up(R_up, E_up)` with R_up[c] = `norm2_upper(R[:,c])` ≥ ‖R̂_c‖₂ and E_up[c] = `norm2_upper(E[:,c])` ≥
+‖E_c‖₂ ≥ ‖R̂_c − R_c‖₂ (entrywise |R̂ − R| ≤ E, hence the column 2-norms are ordered). The triangle inequality gives
+‖R_c‖₂ ≤ ‖R̂_c‖₂ + ‖R̂_c − R_c‖₂ ≤ R_up[c] + E_up[c], and `add_up` (Lemma N upward) returns ≥ that exact sum. So
+U_c ≥ ‖Hx_c − μ_c x_c‖₂. Had the sum been rounded to nearest, the result could be strictly below R_up + E_up: the
+document's own test case (R_up = 1, E_up = 2^-54) is exactly such a pair — fl(1 + 2^-54) = 1 < 1 + 2^-54 — and then
+no proof of U_c ≥ ‖R_c‖₂ is available from these two bounds alone. **Direction: upward.** Established.
+
+**Changed part 3: the functions and constants newly named in the code mapping.**
+
+*`enclosure._cluster_bound` (604–664).* D-03's "Consequence" says Theorems 1, 2 and 2′ (`enclose`, `_cluster_bound`)
+use only `upper`, `rel_bound`, the stored residual columns and `E_norm`, with `E_norm[c]` ≥ ‖R̂_c − R_c‖₂. Checking
+against the code: `_cluster_bound` reads `res.upper[idx]` at line 636 (into `Rg_fro` through `norm2_upper`),
+`res.residual_columns(idx, Xg)` at 644, and `res.E_norm[idx]` at 647 (into `Rerr`). It does **not** read `rel_bound`
+(that is `enclose`'s Theorem-1 radius). So the consumption is exactly as the Consequence says, with `rel_bound` used
+by `enclose` and `upper`, the columns and `E_norm` by `_cluster_bound`. The meanings assumed: `upper[c]` an upper
+bound on the exact residual norm (used at 636 to build ‖R‖_F ≤ ‖(‖r_1‖, …, ‖r_g‖)‖₂ via `norm2_upper` of the vector
+of per-column bounds — correct, since the Frobenius norm of R restricted to the cluster columns is the 2-norm of the
+vector of column norms, and `norm2_upper` of a vector of upper bounds is an upper bound on the 2-norm of the vector
+of true column norms because the 2-norm is monotone in each non-negative component); `E_norm[c]` an upper bound on
+‖R̂_c − R_c‖₂ (used at 647–648 as `xnorm * Rerr` ≥ ‖X‖₂‖R_c − R‖_F). Both are what Theorem R provides.
+**Direction:** every line inside `up(...)` with additive ULP_MIN terms at 628, 641, 649, 654 — upward. The one
+downward-rounded quantity is none here (`sub_up` at 653 for the spread is upward, correct for a quantity that enters
+the numerator). Agrees as a consumer of D-03's outputs.
+
+*`fp.U` 34, `fp._GUARD` 35, `fp.ULP_MIN` 44.* As in E-07's section: u = 2^-53 is the binary64 unit roundoff for
+round to nearest; 1 + 8u = 1 + 2^-50 is exactly representable and `up` absorbs up to six roundings on a non-negative
+quantity; 2^-1074 is the smallest positive binary64 number and equals 2u_min. All exact powers of two (and 1 + 2^-50).
+Used in `ozaki_residual` at 529, 546, 547, 555 (`U`, `_GUARD`, `ULP_MIN`) and inside `up`. **Direction:** relative
+guard upward, ULP_MIN additive outward. Agrees.
+
+*`fp._real_components(v)` (412–413).* Returns 2·v.size for a complex array and v.size otherwise. Used by
+`norm2_upper`/`norm2_lower` to size `norm_underflow_term`: the number of **real** squarings performed when the 2-norm
+of a complex vector is computed as the root of a sum of Re² + Im². The count is exact (not a bound to be rounded);
+the assumption it encodes is that each complex entry contributes two real squares, which matches how a complex 2-norm
+is formed. **Direction:** a count, over-counting would be safe; here it is exact. Agrees.
+
+*`fp.check_guard_range(n, w, where)` (88–93).* Raises `GuardRangeError` when n or w exceeds `GUARD_RANGE_MAX` = 2^26.
+D-03's hypothesis (H3) is n ≤ 2^26 and w ≤ 2^26; `ozaki_residual` enforces n ≤ 2^26 itself at 483–484
+(`MAX_TERMS = 2^26`, `NotApplicable`), and `norm2_upper`/`norm2_lower` call `check_guard_range` at 459 and 470 before
+computing anything. So the guard range of the norm helpers and (H3) coincide at 2^26. The comparison is `int(val) >
+GUARD_RANGE_MAX`, so n = 2^26 exactly is **accepted** — matching "n ≤ 2²⁶" in (H3). **Direction:** a refusal, the
+safe side. Agrees.
+
+*`fp.gamma(n)` (95–100).* γ_n = nu/(1 − nu), computed with two roundings to nearest and a guard that raises for
+nu ≥ 1/2. **Not** an outward bound in itself. In `ozaki_residual` it appears at line 546 as
+`B * (1.0 + gamma(w + 6)) * _GUARD * _GUARD`: the two `_GUARD` factors (each ≥ 1 + 8u, together ≥ 1 + 16u − O(u²))
+must cover `gamma`'s own two roundings (≤ 2u relative, and the subtraction 1 − nu is exact by Sterbenz when
+nu ∈ [1/2, 2], which holds since nu < 1/2 is enforced, so in fact one rounding: nu itself may round, 1 − nu is exact,
+the quotient rounds — two roundings), the rounding of 1 + γ, and the three multiplications of line 546, which is five
+or six roundings against 16u of guard. Ample. **Direction:** to nearest in `gamma`, outward in the caller.
+Agrees-with-remarks (the constant is nominal; the caller supplies the direction).
+
+*`fp.modulus_up(z)` (267–316).* The function whose Lemma M gives m ≥ |z| for finite binary64 components. D-03 uses it
+through `abs_up(Hc)` at line 496 (`absH`), as the 2026-11-18 correction records. What Theorem R assumes of it is
+exactly Lemma M (i): absH ≥ |H| entrywise. The code path for a complex sparse H is `abs_up` → `modulus_up(A.data)`;
+for real data `abs(A)`, exact. The documented edges are: ∞ for a finite z within a relative 12u of Ω (Lemma M (iii)),
+which propagates to an infinite B and an infinite E, which the callers must treat as no bound; nan only from a nan
+component. **Direction: upward.** Agrees. The remark that `modulus_up` is not a lower bound does not bite here:
+`absH` appears only in the non-negative product `absH @ RXa` at line 541, which enters B additively.
+
+*`fp.norm2_lower(v)` (464–477).* Returns max(0, s(1 − γ_{n+2})/_GUARD − norm_underflow_term(_real_components(v)))
+with s = fl(‖v‖) from `np.linalg.norm`, and 0 when s is not finite. Three things to check. (i) The relative
+correction: the standard-model analysis of a computed 2-norm gives s ≥ ‖v‖(1 − γ_{n+2})(1 − 8u)-ish, i.e.
+s/((1 + γ_{n+2})(1 + 8u)) ≤ ‖v‖ — the code instead multiplies s by (1 − γ_{n+2})/_GUARD, and since
+(1 − γ)/(1 + 8u) ≤ 1/((1 + γ)(1 + 8u)) is **false** in general (1 − γ ≤ 1/(1 + γ) is true: (1 − γ)(1 + γ) =
+1 − γ² ≤ 1), we have (1 − γ_{n+2})/_GUARD ≤ 1/((1 + γ_{n+2})(1 + 8u)), so the code's factor is at most the
+mathematically required one. Downward, correct. (ii) The additive underflow term is **subtracted**, downward,
+correct. (iii) The overflow case returns 0.0 rather than ∞ (lines 472–476), which is a valid lower bound and, as the
+comment records, avoids a spurious tiny radius; the price is `rel_bound` = +∞ (line 555's `where(xl > 0, ...)`),
+which is an upper bound vacuously. **Direction: downward.** Agrees. This is the denominator of `rel_bound`, so
+downward is the direction the changed sentence needs.
+
+*`fp.up(x)` (232–234).* `float(x)*_GUARD + 0.0`: one rounding on the product by the exact 1 + 8u; for x ≥ 0 the
+result is ≥ x(1 + 8u)(1 − u) ≥ x(1 + 6u). The `+ 0.0` normalises −0.0 to +0.0. **Direction: upward for non-negative
+x; it is NOT an upper bound for negative x** (multiplying a negative number by 1 + 8u makes it more negative). Every
+use in `ozaki_residual` (529, 547) and in `_cluster_bound` is on a non-negative quantity, so the hypothesis holds.
+Agrees-with-remarks (the hypothesis x ≥ 0 is in the docstring and must be honoured; see Findings G3).
+
+*`precision.binary64` (592–681).* Converts data to binary64 exactly or refuses with `PrecisionError`. D-03's "Error
+model" assumes binary64 arithmetic throughout and the slices are "error-free for binary64 data only" (the comment at
+line 463). The function returns the object unchanged when it is already binary64 (line 612 for sparse, 644–645 for
+dense), converts narrower floating data exactly (float16/float32 → float64 is exact, every value representable), and
+refuses or checks integer data (`_exact_ints`, every value a binary64 number). Byte order is normalised for sparse
+(610–611). **Direction:** exact or refusal. Agrees. What matters for D-03 is that no value is *changed* by the
+conversion; widening a narrower binary format to binary64 is exact, and an integer that is not a binary64 number is
+refused rather than rounded.
+
+*`precision.claimed_reals(values)` (707–718).* `np.array(values, dtype=float)` plus the rule that a claimed value
+whose imaginary part is not finite becomes nan. `ozaki_residual` calls it at line 462 on `mu`. The property D-03
+needs is that μ is a vector of binary64 reals, so that `split_columns(mu[None,:], ...)` splits exactly and the
+products x·m_r at line 521 are exact. A complex input has its real part taken (with NumPy's `ComplexWarning`), which
+is exact; a value with non-finite imaginary part becomes nan, which `_check_finite(mu)` at line 470 then rejects.
+**Direction:** exact, with a refusal for non-finite. Agrees. Remark: the conversion silently discards a *finite*
+imaginary part; for a Hermitian claim that is the intended reading, and the callers' `check_values` is documented as
+running first.
+
+*`precision.is_narrow_float(dtype)` (95–101).* True for float16, float32, complex64. Used by `fro_upper` (486) and
+`abs_up` (384) to widen before summing. The predicate is exact (a dtype test). Agrees.
+
+*`precision.needs_summing(a)` (464–472).* True exactly when `summed` would copy: a CSR/CSC/BSR/COO not flagged
+canonical, or a DIA with a repeated offset. The flag `has_canonical_format` is **trusted** (as scipy trusts it); the
+docstring says so. This is a hypothesis, not a theorem: a caller that sets the flag on a matrix with duplicates
+defeats the summing. Within the hypotheses (scipy's own invariant) it is correct. Agrees-with-remarks.
+
+*`precision.require_binary64(a, what)` (103–113).* Raises `PrecisionError` when floating data that are not binary64
+reach a step whose bounds count binary64 arithmetic; integers and booleans pass (numpy converts them exactly against
+binary64 data); an object without a dtype passes. This is the fail-closed guard that makes D-03's error model
+(binary64 everywhere) checkable rather than assumed. **Direction:** refusal. Agrees. Remark: "objects without a dtype
+pass" means the guard is not total; it is a guard against the specific failure of a missed conversion in an entry
+point, which is what it claims.
+
+*`precision.summed(a, what)` (475–549).* Returns `a` unchanged when `needs_summing` is false, else a canonical copy
+of the same format, class and index dtypes in which each position holds the correctly rounded exact sum of its stored
+values (exact for integers). `ozaki_residual` applies it at line 464 (`summed(binary64(H, "operator"), "operator")`)
+— in that order, so narrower data are widened **before** summing, which is required (summing in a narrow precision
+would round in that precision; `summed` itself refuses narrower data at line 501). The sums are formed by
+`_group_sums`/`_exact_real_sums`, documented as correctly rounded exact sums per position, each real part on its own.
+**Direction:** one rounding per position for binary64 data, exact for integers; the result is the matrix every
+later step of the call sees, so the moduli, the norms and the products all refer to the same matrix. Agrees. This is
+exactly the invariant D-03's Theorem R needs so that `absH` at line 496 bounds the entries of the matrix whose
+products are formed at 513.
+
+### Code
+
+`certify_ed/ozaki.py`, `ozaki_residual` at 83b6907:
+
+* inputs normalised: `claimed_reals(mu)` 462, `binary64(X, "eigenvectors")` 463, `summed(binary64(H, "operator"),
+  "operator")` 464 (widen then sum — the required order).
+* hypotheses: `_check_finite(mu)` 470, (H3) n ≤ 2^26 at 483–484, (H4) `_units_ok` at 489–492 with `NotApplicable`.
+* β and the splits: `split_beta(max(w,1))` 485, `split_rows` 486, `split_complex_columns` 487, `split_columns(mu)`
+  488.
+* |H| for the remainder bound: `absH = abs_up(Hc)` 496 (the 2026-11-18 correction; `np.abs` before).
+* slice products, exact: 513, 515, 517, 518 (H·X) and 521, 523 (the μ terms, "one exact product per entry").
+* Sum2 results and the complex combination: 524–532, with `Eb = up(1.0)*(e_re + e_im)` at 529 (upward).
+* remainder bound B: 541–542 (the four non-negative terms), 546
+  `B = B*(1.0 + gamma(w + 6))*_GUARD*_GUARD + (2*w + 4)*ULP_MIN` — relative guard for the γ-rounding and the three
+  additions, additive ULP_MIN for the at most 2w + 2 products per entry that may underflow (the code adds 2w + 4,
+  slack of two), and `Eb = up(1.0)*(Eb + B)` at 547 (upward).
+* per-column norms: `R_up = norm2_upper(R[:,c])` 551, `E_up = norm2_upper(E[:,c])` 552 (both upward),
+  `xl = norm2_lower(X[:,c])` 550 (downward).
+* **the line the changed sentence refers to**: `upper = add_up(R_up, E_up)` 553 (upward; `R_up + E_up` to nearest
+  before the 2026-12-08 correction), and `rel = where(xl > 0, upper/xl, inf)*(1 + 4*U) + 2*ULP_MIN` 555.
+* returned: `OzakiResidual(R, E, upper, xl, rel, E_up, computed, info)` 559 — `upper` and `rel` in the third and
+  fifth positions, `E_up` as `E_norm` in the sixth, consumed by `enclosure._cluster_bound` at 636 (`res.upper[idx]`),
+  644 (`res.residual_columns`) and 647 (`res.E_norm[idx]`).
+
+Newly named helpers, by line: `enclosure._cluster_bound` 604–664 (reads at 636, 644, 647); `fp.U` 34, `fp.ULP_MIN`
+44, `fp._GUARD` 35, `fp._real_components` 412–413, `fp.check_guard_range` 88–93 (called at `norm2_upper` 459 and
+`norm2_lower` 470), `fp.gamma` 95–100 (used at ozaki 546 and inside `norm2_upper` 461 / `norm2_lower` 477),
+`fp.modulus_up` 267–316 (through `abs_up` 370–397, called at ozaki 496), `fp.norm2_lower` 464–477 (ozaki 550),
+`fp.up` 232–234 (ozaki 529, 547); `precision.binary64` 592–681 (ozaki 463, 464), `precision.claimed_reals` 707–718
+(ozaki 462), `precision.is_narrow_float` 95–101 (through `fro_upper` 486 and `abs_up` 384),
+`precision.needs_summing` 464–472 (through `summed` 498 and `abs_up` 383), `precision.require_binary64` 103–113
+(`summed` 501), `precision.summed` 475–549 (ozaki 464).
+
+### Findings
+
+**G1 (the replaced sentence was false; the new one is correct).** The old section-3 text said "`rel_bound` is
+unchanged" by the move from `R_up + E_up` to `add_up(R_up, E_up)`. Exact counterexample, in the arithmetic of line
+555 alone (so no run of `ozaki_residual` is needed to exhibit it; it is a counterexample to the *old sentence*, not
+to any bound). Take R_up = 1.0, E_up = 2^-54, xl = 1.0. Then:
+old `upper` = fl(1 + 2^-54) = 1.0 (ties to even: 1 + 2^-54 is exactly halfway between 1 and 1 + 2^-52, and 1 has the
+even significand), new `upper` = succ(1.0) = 1 + 2^-52. Then
+old `rel` = fl(fl(fl(1.0/1.0)·(1 + 4u)) + 2^-1073) = fl(fl(1·(1 + 2^-51)) + 2^-1073) = 1 + 2^-51 (exact, then the
+addition of 2^-1073 rounds back to 1 + 2^-51);
+new `rel` = fl(fl(fl((1 + 2^-52)/1.0)·(1 + 2^-51)) + 2^-1073). The exact product (1 + 2^-52)(1 + 2^-51) =
+1 + 2^-51 + 2^-52 + 2^-103, which lies strictly between the binary64 numbers 1 + 2^-51 + 2^-52 and
+1 + 2^-51 + 2^-52 + 2^-52, so it rounds to nearest to 1 + 2^-51 + 2^-52 = 1 + 3·2^-52; the final addition of 2^-1073
+rounds back. So new `rel` = 1 + 3·2^-52 ≠ 1 + 2·2^-52 = old `rel`: a growth of exactly one ulp. The new sentence
+("can grow by about a unit in the last place") is confirmed on this instance, and the old one is refuted.
+
+**G2 (the direction is one-sided, as the sentence implies).** The map of line 555 is monotone non-decreasing in
+`upper` (division by a positive L, rounding to nearest, multiplication by a positive constant, rounding, addition of a
+positive constant, rounding — each non-decreasing). Since `add_up` only ever increases `upper` (by exactly one ulp),
+`rel_bound` can only grow or stay equal. **No input exists** inside the hypotheses for which `rel_bound` shrinks. I
+looked for one at the edges: `upper` crossing a binade boundary (`upper` = Ω with succ = +∞ gives `rel` = +∞ ≥ the
+old value — growth, not shrinkage); `upper` subnormal (succ adds 2^-1074, the division by L ≥ 2^-1074 and the rest
+are still monotone); `xl` = 0 (both old and new give +∞). none.
+
+**G3 (remark, `up` on a negative argument).** `fp.up` (232–234) multiplies by 1 + 8u, which moves a **negative**
+argument away from zero, i.e. **down**, not up. Exact instance: `up(-1.0)` = −(1 + 2^-50), which is strictly below
+−1. No line of `ozaki_residual` passes a negative value (529 and 547 take sums of non-negative error terms; 546's B
+is a sum of products of moduli), and `_cluster_bound`'s uses are on norms and the non-negative δ. So the hypothesis
+"non-negative computed quantity" of the docstring holds everywhere D-03 uses it. Reported because the mapping lists
+`fp.up` among the functions the statements rely on, and its contract carries this hypothesis.
+
+**G4 (remark, `gamma` is nominal, not outward).** `fp.gamma(n)` rounds to nearest (one rounding in nu when n·2^-53
+is not exact, the subtraction 1 − nu exact by Sterbenz since nu < 1/2, one rounding in the quotient), so the returned
+value can be below the exact γ_n. Exact instance: n = 3·2^50, nu = 0.375 exactly, 1 − nu = 0.625 exactly, and
+0.375/0.625 = 0.6, which is not a binary64 number and rounds to nearest; the rounded value is 0.59999999999999997779…
+= 0x1.3333333333333p-1, **below** 0.6. At line 546 the deficit is covered by the two `_GUARD` factors (≥ 16u
+relative against a deficit of at most u relative in γ and the three multiplications). No violation inside the
+hypotheses; the remark is that the direction is supplied by the caller, not by the constant.
+
+**G5 (observation, outside the hypotheses, on `_real_components` and complex norms).** `norm2_upper`/`norm2_lower`
+size their underflow term with `_real_components(v)` = 2·size for complex v, which presumes the complex 2-norm is
+formed as a sum of 2n real squares. `np.linalg.norm` on a complex vector is documented to compute
+√(Σ|v_i|²); whether the implementation forms Re² + Im² (2n squarings) or a complex modulus per entry is not fixed by
+NumPy's contract. If an implementation used a per-entry `hypot`, the number of underflowing squarings would be n, not
+2n, and the term would be an over-count — still safe. If it used an entry modulus that is not an upper bound, the
+relative analysis of `norm2_upper` would need the modulus's own error, which is not counted. This is a hypothesis of
+the norm helpers, not of D-03's changed sentence, and it is not stated in the lines I was given. Reported as an
+observation; it does not bear on the direction of `rel_bound`.
+
+**G6 (nothing found against the changed sentence).** No input inside (H1)–(H4) was found for which `rel_bound` fails
+to be an upper bound on `upper[c]`/‖x_c‖₂, or for which the description "can grow by about a unit in the last place"
+is wrong. **none.**
+
+### Verdict
+
+Changed part 1 (the sentence on `rel_bound`: computed from the stored `upper` by the same formula with monotone
+roundings, value can grow by about one ulp): AGREES — the formula is monotone, the growth is at most about one ulp
+and never a shrinkage, and `rel_bound` remains an upper bound on `upper[c]`/‖x_c‖₂; the replaced sentence was false
+(G1).
+Changed part 2 (`enclosure._cluster_bound` as the named consumer): AGREES — it reads `upper`, the residual columns
+and `E_norm` with exactly the meanings Theorem R provides, at lines 636, 644, 647.
+Changed part 3a (`fp.U`, `fp._GUARD`, `fp.ULP_MIN`): AGREES.
+Changed part 3b (`fp._real_components`): AGREES-WITH-REMARKS — an exact count under the assumption that a complex
+2-norm is formed from 2n real squares (G5).
+Changed part 3c (`fp.check_guard_range`): AGREES — the boundary 2^26 is accepted, matching (H3)'s "≤ 2²⁶".
+Changed part 3d (`fp.gamma`): AGREES-WITH-REMARKS — nominal, rounded to nearest; the caller supplies the direction
+(G4).
+Changed part 3e (`fp.modulus_up`): AGREES — Lemma M (i) is what Theorem R assumes of it, and it is used only in
+non-negative products.
+Changed part 3f (`fp.norm2_lower`): AGREES — relative factor (1 − γ_{n+2})/_GUARD ≤ 1/((1 + γ_{n+2})(1 + 8u)),
+additive term subtracted, 0 on overflow.
+Changed part 3g (`fp.up`): AGREES-WITH-REMARKS — upward for non-negative arguments only (G3).
+Changed part 3h (`precision.binary64`, `is_narrow_float`, `require_binary64`): AGREES — exact conversion or refusal.
+Changed part 3i (`precision.needs_summing`, `precision.summed`): AGREES-WITH-REMARKS — correct given scipy's
+`has_canonical_format` invariant, which is trusted rather than checked.
+Changed part 3j (`precision.claimed_reals`): AGREES — exact real part, non-finite imaginary part refused downstream.
+**Verdict: AGREES-WITH-REMARKS.**
+
+## Re-derivation of the constants named after the last re-derivation (content and mapped functions at b1e3e76)
+
+Not a human check. Written from the changed parts, the current statement, the code mapping and the code only; the
+author's proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+The only change of the content since the last independent re-derivation is in the last paragraph of section 3: the
+list of functions and module-level constants the statements and the proof rely on now also names
+`fp.GUARD_RANGE_MAX`. Nothing else changed. This section re-derives which statements use that constant, through
+which helper, and whether its value is what they assume.
+
+### Proofs
+
+**Which statements use `fp.GUARD_RANGE_MAX`, through which helper.** `GUARD_RANGE_MAX` (line 61) is used in
+exactly one place in the supplied code: `fp.check_guard_range` (lines 88-92), which raises `GuardRangeError` when
+`n` or `w` exceeds it. `check_guard_range` is itself named in the last paragraph of section 3 as one of the
+functions the statements rely on. The statement that reaches it is **hypothesis (H3)**: "n ≤ 2²⁶ and w ≤ 2²⁶ (the
+range of finding L-3)". (H3) is listed under "Hypotheses (checked by the code, `NotApplicable` otherwise)", so
+(H3) is a *checked* hypothesis, and `check_guard_range` is the check. Through (H3), the constant reaches both
+**Theorem G** and **Theorem R**, each of which is stated "under (H1)–(H4)", and through the Consequence it reaches
+Theorems 1, 2 and 2′ as consumers of `ozaki.residual_report`.
+
+**The contract `GUARD_RANGE_MAX` must satisfy.** (H3) states the numeric bounds n ≤ 2²⁶ and w ≤ 2²⁶. The code is
+to refuse (raise, so that the caller reports `NotApplicable`) every input outside the hypothesis. The contract is
+therefore an **equality**, not an inequality in one direction only:
+
+**(GR) `check_guard_range(n, w)` must raise for every (n, w) with n > 2²⁶ or w > 2²⁶, and must not raise for any
+(n, w) with n ≤ 2²⁶ and w ≤ 2²⁶.**
+
+The first half is soundness: if the check let through an input with n > 2²⁶, Theorems G and R would be applied
+outside (H3) and their conclusions would not be established. The second half is applicability: if the check
+rejected an input satisfying (H3), the theorems would simply not be used there — no bound would be violated, but
+the document's claim that (H3) is "the range of finding L-3" and that the code checks exactly it would be wrong.
+
+*Hypotheses needed.* n and w are nonnegative integers (sizes of a matrix and a row count of nonzeros); they are
+passed as Python ints or NumPy integers; `int(val)` at line 91 is exact for both and for a Python float with an
+integral value. The comparison `int(val) > GUARD_RANGE_MAX` at line 91 compares a Python int with a Python float.
+
+*Proof that the value satisfies (GR).* `GUARD_RANGE_MAX = 2 ** 26` (line 61). In Python, `2 ** 26` with two int
+operands evaluates to the **int** 67108864, not a float — Python's `**` on two ints yields an int. So
+`GUARD_RANGE_MAX` is exactly the integer 2²⁶ = 67108864, and the comparison at line 91 is an exact int-to-int
+comparison with no conversion and no rounding. Hence:
+
+- for n = 67108864 = 2²⁶, `int(n) > GUARD_RANGE_MAX` is `67108864 > 67108864` = False: no raise. Correct — (H3)
+  admits n = 2²⁶ (it says "n ≤ 2²⁶").
+- for n = 67108865 = 2²⁶ + 1, the comparison is True: raise. Correct — (H3) excludes it.
+- the same for w, by the loop at line 90 over both names.
+- `val is not None` at line 91 means an omitted argument is not checked; a caller that passes only `n` leaves `w`
+  unchecked. This matches the signature's defaults (`n=None, w=None`) and the statement, which does not require
+  both to be supplied at every call site.
+
+So (GR) holds **exactly at the boundary in both directions**: the check raises on exactly the complement of (H3).
+**The value is what the statements assume**, with no slack and no gap, because the constant is an exact integer
+and the comparison is exact. This is the cleanest of the three constants in this round.
+
+*Why exactness matters here, and the counterfactual.* Had `GUARD_RANGE_MAX` been written `2.0 ** 26` (a float),
+it would still be exactly 67108864.0 — 2²⁶ is far inside binary64's exactly-representable integers (up to 2⁵³) —
+and the mixed int/float comparison at line 91 would still be exact, since CPython compares int with float
+exactly, not by converting the int to float. So the value is robust to that spelling. The spelling would only
+matter for a threshold above 2⁵³, where an int literal and a float literal diverge; 2²⁶ is nowhere near that.
+I note this because the *other* two constants in this round are floats where representability had to be checked;
+here it needs no check.
+
+*Where (H3) is used in the theorems, and whether 2²⁶ is the right number.* The document says (H3) is "the range of
+finding L-3". Finding L-3 is not reproduced in the material supplied for this leg, so **I cannot prove that 2²⁶ is
+the right threshold for the underlying accounting** — only that the code enforces exactly the threshold the
+statement names. The chain is: the statement names 2²⁶; the constant is 2²⁶; the check is exact. Whether 2²⁶ is
+in turn justified by L-3 is a hypothesis this leg must name and cannot discharge. I name it: **(L-3) the slice and
+summation accounting of Theorems G and R is valid for every n ≤ 2²⁶ and w ≤ 2²⁶.**
+
+*Interaction with (H4) and the γ constants.* (H4) requires slice units s ≥ −537 so that s + s′ ≥ −1074. (H3)'s
+role is different: it bounds the **number of terms** in a summation, which is what the γ_m and γ̇_m constants of
+the Sum2 accounting depend on. For the γ accounting to be usable, the document's standing requirement of the form
+m·u < 1 (so that γ_m = mu/(1 − mu) is finite and positive) must hold at m roughly n or w plus a small constant.
+With n ≤ 2²⁶ and u = 2⁻⁵³, we get n·u ≤ 2²⁶⁻⁵³ = 2⁻²⁷, comfortably below 1, and even
+(w + 6)u ≤ (2²⁶ + 6)·2⁻⁵³ < 2⁻²⁶ ≪ 1/2. So 2²⁶ is **more than sufficient** for every γ constant named in the
+document (γ_{w+1}, γ̇_{w+2}, γ_{w+6}) to be well defined and small. Indeed any threshold up to about 2⁵¹ would
+keep m·u < 1/2. **The constant is conservative by roughly 2²⁵ relative to what the γ accounting alone needs**;
+the binding reason for 2²⁶ must lie elsewhere (in L-3), which is consistent with the document attributing it to
+L-3 rather than to the γ bounds.
+
+*Edges.* n = 0 and w = 0: not raised (0 ≤ 2²⁶), correct. Negative n (not meaningful but representable): not
+raised, since −1 > 2²⁶ is False; (H3) as written says "n ≤ 2²⁶", which −1 satisfies, so the check is faithful to
+the statement. A non-integral float such as n = 2²⁶ + 0.5: `int(val)` truncates towards zero to 2²⁶, which is not
+> 2²⁶, so no raise — the check would admit a non-integral size just above the threshold. This is an **observation
+about input outside the hypotheses** (n is an integer by hypothesis), not a violation.
+
+**Statements re-checked.** Theorem G: stated under (H1)–(H4); (H3) is enforced exactly by the constant; the
+theorem's own bound E_ab is unaffected by the constant's value except through the well-definedness of the γ
+terms, which holds with margin as shown. Theorem R: identically. The Consequence (Theorems 1, 2, 2′ consuming
+`upper`, `rel_bound`, `E_norm`): uses the constant only through (H3) of Theorems G and R; unaffected. The two
+Corrections (complex moduli, and the `fp.add_up` rounding of `upper` at line 553): neither touches
+`GUARD_RANGE_MAX`.
+
+### Code
+
+- `certify_ed/fp.py` line 61: `GUARD_RANGE_MAX = 2 ** 26` — the constant. Both operands are Python ints, so the
+  value is the exact int 67108864; no binary64 representability question arises.
+- `certify_ed/fp.py` lines 88-92: `def check_guard_range(n=None, w=None, where="")`, docstring at line 89
+  ("Raise GuardRangeError when n or w exceeds GUARD_RANGE_MAX"), the loop at line 90 over `(("n", n), ("w", w))`,
+  and the test at line 91 `if val is not None and int(val) > GUARD_RANGE_MAX:` raising at line 92. Direction:
+  this is a **refusal**, not a numeric bound, so "the safe direction" means raising on a superset of the
+  complement of (H3); the code raises on exactly that complement, which is safe and tight.
+- `certify_ed/ozaki.py`: the mapping table of section 3 lists `split_beta` line 57 against "β(L), (H3)". That is
+  the site where (H3) is consumed in the construction; the supplied material does not include the body of
+  `ozaki.py`, so **the call site of `check_guard_range` inside `ozaki.py` could not be shown with a line
+  number**. The mapping of the constant to its definition and its sole consumer in `fp.py` — the changed part —
+  is complete.
+
+### Findings
+
+1. **No counterexample to (GR).** The check raises for exactly {n > 2²⁶} ∪ {w > 2²⁶} among integer inputs, with
+   the boundary n = w = 2²⁶ admitted, matching "n ≤ 2²⁶ and w ≤ 2²⁶" exactly. Both halves verified at the
+   boundary: n = 67108864 admitted, n = 67108865 refused. **none.**
+2. **A non-integral argument just above the threshold is admitted.** Exact example: `check_guard_range(n=2**26 +
+   0.5)` does not raise, because `int(67108864.5)` truncates to 67108864. Inputs with non-integral n are outside
+   the hypotheses (n is a matrix dimension), so this is reported as an **observation**, not a violation. A caller
+   passing a float size would be admitted at a value exceeding 2²⁶; if any call site can do so, a check that the
+   argument is integral would close it.
+3. **`None` arguments are skipped.** Exact example: `check_guard_range(n=2**30)` raises, but
+   `check_guard_range(w=2**30)` called as `check_guard_range(2**30)` binds to `n` and raises, while
+   `check_guard_range(where="x")` checks nothing. A call site that forgets to pass `w` silently leaves (H3)'s
+   second half unchecked. Whether every call site passes both is not visible from the supplied material.
+   **Observation**, not a violation of the constant's contract.
+4. **The value's justification is inherited, not proved here.** 2²⁶ is attributed to "finding L-3", which was not
+   supplied. This leg establishes that the code enforces the number the statement names; it does not establish
+   that the number is the right one for the underlying accounting. Named as hypothesis (L-3) above. The γ
+   accounting of the document is satisfied with a margin of about 2²⁵, so the constant is conservative for that
+   purpose. **Observation.**
+5. **No slack, no rounding, no direction to get wrong.** Unlike the float constants of the other two documents,
+   this one enters no arithmetic; there is nothing to round outward. **none.**
+
+### Verdict
+
+- `fp.GUARD_RANGE_MAX` (value 2²⁶ = 67108864, line 61; consumer `check_guard_range`, lines 88-92):
+  **AGREES** — the constant is the exact integer the statement names, the comparison that uses it is exact, and
+  the check raises on exactly the complement of (H3), boundary included.
+- Hypothesis (H3) as checked by the code: **AGREES** — enforced exactly, in the safe direction (refusal).
+- Theorem G, Theorem R, the Consequence: **AGREES-WITH-REMARKS** — unaffected by the change; (H3) holds with
+  ample margin for every γ constant the document names, and the only remark is that the numeric value 2²⁶ is
+  inherited from finding L-3, which this leg names as a hypothesis rather than discharges.
+
+**Verdict: AGREES — `fp.GUARD_RANGE_MAX` has exactly the value (H3) assumes, the check built on it is exact at
+the boundary in both directions, and no statement of D-03 is affected other than by that exact enforcement; the
+only remarks are the inherited justification of 2²⁶ from finding L-3 and two observations about inputs outside
+the hypotheses (non-integral or omitted arguments).**

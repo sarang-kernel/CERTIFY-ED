@@ -823,3 +823,544 @@ invariant (1 − u)^d whose product step adds the counts; the author's proof rea
 same constants by the same two inductive steps, with monotonicity of E in place of my pointwise non-negativity
 and with the subnormal-sum case asserted rather than argued (closed by F-T2); the earlier finding F-G1 is
 **RESOLVED**. UNVERIFIED (D-12).
+
+## Re-derivation of the changes after the last re-derivation (content and mapped functions at 83b6907)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the author's
+proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+### Proofs
+
+**Changed part 1: `sweep.term_norm_bound` now takes max(‖M‖₁, ‖M‖_∞) per letter.** The function claims an upper bound
+on ‖o₁ ⊗ … ⊗ o_m‖₂ for an operator string on distinct sites. The mathematics: for a tensor product of matrices on
+distinct factors, ‖⊗_k M_k‖₂ = Π_k ‖M_k‖₂ (the spectral norm is multiplicative over Kronecker products, since the
+singular values of a Kronecker product are the products of the singular values). Jordan–Wigner strings insert unitary
+factors, whose spectral norm is 1, so they do not change the product. So an upper bound on each ‖M_k‖₂ gives an upper
+bound on the whole, and the question is only whether the per-letter bound is valid.
+
+*The per-letter bound.* For any matrix M, ‖M‖₂ ≤ √(‖M‖₁‖M‖_∞) (Hölder / Riesz–Thorin interpolation between the
+1-norm and the ∞-norm; equivalently ‖M‖₂² = ρ(MᴴM) ≤ ‖MᴴM‖_∞ ≤ ‖Mᴴ‖_∞‖M‖_∞ = ‖M‖₁‖M‖_∞). Since the geometric mean of
+two non-negative numbers is at most their maximum, √(‖M‖₁‖M‖_∞) ≤ max(‖M‖₁, ‖M‖_∞). Hence
+**‖M‖₂ ≤ max(‖M‖₁, ‖M‖_∞)** for every M, with no hypothesis. The current code computes
+`max(inf_norm_upper(M), inf_norm_upper(M.T))` with M = `modulus_up(spec.local.matrix(letter))`; `inf_norm_upper` is
+the maximum absolute row sum, so `inf_norm_upper(M.T)` is the maximum absolute **column** sum of M, i.e. ‖M‖₁. So the
+current code computes an upper bound on max(‖M‖₁, ‖M‖_∞) ≥ ‖M‖₂. **Established, no hypothesis on the letters** — which
+is what the new docstring claims ("no hypothesis on the letters").
+
+*The previous version.* At 65fed71 the code was `bnd *= inf_norm_upper(modulus_up(M))`, i.e. ‖M‖_∞ alone. The
+inequality ‖M‖₂ ≤ ‖M‖_∞ is **false** in general; it holds for Hermitian M (where ‖M‖₁ = ‖M‖_∞ and the interpolation
+bound collapses to ‖M‖₂ ≤ ‖M‖_∞) and for normal M, but local letters need not be Hermitian: raising and lowering
+operators, fermionic c and c†, and any non-Hermitian letter break it. The old docstring stated no such hypothesis,
+so the old statement was false as written and the bound could be below the exact ‖M‖₂. A counterexample is given in
+Findings (M1). **The change is a correction, not a tightening.**
+
+*Where the moduli enter.* `modulus_up(M)` replaces each entry by m_ij ≥ |M_ij| (Lemma M (i)); row and column sums of
+a matrix of upper moduli are upper bounds on the corresponding sums of |M_ij|, and ‖M‖_∞ = max_i Σ_j |M_ij|,
+‖M‖₁ = max_j Σ_i |M_ij| are defined through those moduli, so the substitution is in the safe direction. By the
+Corollary of section 1 (no rounding count for moduli), the sums formed from the m_ij need count only the additions,
+which `inf_norm_upper` does with (1 + γ_{width+1})·_GUARD at line 508. The tree here is a flat sum of `width`
+arguments, whose rounding count d is width − 1 ≤ width; the code uses γ_{width+1}, one more, and then a further
+_GUARD — ample. The outer product over the letters, `bnd *= …` at line 84, performs m − 1 multiplications to nearest,
+and line 85 applies `(1 + 4u)` and `up` (≥ 1 + 6u), i.e. about 10u relative, which covers m − 1 roundings only for
+m ≤ 10 or so; see Findings (M2).
+
+*Direction check on the transpose.* `M.T` for a dense NumPy array is a view with no data motion and no arithmetic, so
+`inf_norm_upper(M.T)` sees exactly the same stored values. `inf_norm_upper` applies `binary64` and `summed` at line
+498 to its argument; for a dense array both are no-ops on the values. The `width` it uses at line 506 is
+`A.shape[1]`, which for M.T is the number of **rows** of M — the correct count of terms in a column sum of M. So the
+γ constant matches the sum actually formed in each branch. Correct.
+
+*One hypothesis the function needs and does state.* "The float local matrices differ from the exact letters by a
+relative u per entry, covered by the factor (1 + 4u)" (line 80). This is a hypothesis on `spec.local.matrix`, not a
+theorem: it assumes each stored entry is within a relative u of the exact letter's entry. Granting it, the exact
+‖M_exact‖₂ ≤ ‖M_stored‖₂(1 + u)/(1 − u)-ish ≤ max(‖·‖₁, ‖·‖_∞)(1 + 2u + O(u²)) per letter, and over m letters the
+accumulated factor is (1 + 2u)^m, which (1 + 4u)·up covers only for small m. See Findings (M2). The hypothesis is
+named in the docstring; its quantitative adequacy over many letters is what I flag.
+
+**Changed part 2: the functions and constants newly named in the code mapping (the module-level constants of
+`certify_ed/fp.py` count as named with the file).** Each is checked for value, direction and range. I group them.
+
+*Guard and roundoff constants.* `U = 2^-53` (34): the binary64 unit roundoff for round to nearest; exact. `_GUARD =
+1 + 8U` (35): 8u = 2^-50, so 1 + 2^-50 is exactly representable in 51 bits; `up(x) = x·_GUARD` rounded once gives
+≥ x(1 + 8u)(1 − u) ≥ x(1 + 6u) for x ≥ 0, absorbing six roundings. `ULP_MIN = 2^-1074` (44): the smallest positive
+binary64 number, exact, used additively. `_SMALLEST_NORMAL = 2^-1022` (242) and `_MIN_NORMAL = 2^-1022` (838): both
+equal the smallest positive normal, both exact; two names for one value (one used by `modulus_up`'s Step 4 threshold,
+one by the product guards). **Direction:** constants. Agrees, with the remark that two module constants hold the same
+value under different names (harmless; see Findings M4).
+
+*`_SAFE_LO, _SAFE_HI = 2^-500, 2^500`* (named in the section-3 table, lines 143–145 of the branch where the document
+was added). The unscaled branch requires M = max(x, y) ∈ [2^-500, 2^500] ∪ {0}. Then x·x and y·y lie in [2^-1000,
+2^1000] ∪ {0}, both normal with margin (the smallest normal is 2^-1022, so 2^-1000 has 22 binades of margin; the
+largest finite is just under 2^1024, so 2^1000 has 23 binades, and the sum x²+y² ≤ 2^1001 stays finite). The margins
+2^22 and 2^23 the statement claims are exactly these. The square root brings the value back to [2^-500, 2^500·√2],
+and `* _GUARD` cannot overflow. So the unscaled branch's operations are all on normal values, which is what Steps 1–3
+need for the relative model. **Direction:** thresholds chosen conservatively; the statement itself notes the
+independent re-derivation found them conservative by factors 2^10 and 2^11. Agrees.
+
+*`_CHUNK = 1 << 18`* (244). Entries per pass of `modulus_up`; bounds the temporaries (about six float64 arrays of
+2^18 entries ≈ 12 MiB, the figure in Risks and limits). Processing in passes along the leading axes computes each
+entry independently and **changes no value**: every operation in `_modulus_up_block` is entrywise. So the chunking is
+a memory device with no effect on the result, which is what the statement claims ("without a copy of the input,
+which bounds the temporaries and does not change any value"). Agrees.
+
+*`GUARD_RANGE_MAX = 2^26`* (61) with `check_guard_range`. The range over which the norm guards (1 + γ_{n+2})(1 + 8u)
+are established (Lambda4); above it `GuardRangeError` is raised **before** anything is computed. This is a refusal,
+the safe side, and it is the same 2^26 as `ozaki.MAX_TERMS` and the (H3) of `thm1_fp-accounting.md`. The Corollary of
+section 1 needs wu < 1/2, i.e. w < 2^52; 2^26 is far inside. Agrees.
+
+*`UNDERFLOW_THRESHOLD = 2^-900` (52).* Exact. Used by `underflow_scan` as the default below which a nonzero entry
+makes a record INCONCLUSIVE. As I note in the E-07 section, two factors each ≥ 2^-900 have a product ≥ 2^-1800, which
+is subnormal, so the threshold does not by itself exclude underflow in a product of two scanned quantities; it does
+exclude it when one factor is bounded below by about 2^-122. **Direction:** a refusal. Agrees-with-remarks.
+
+*`_SQRT_HALF_2M537 = sqrt(0.5)·2^-537` (45).* The comment says "sqrt(u_min) = sqrt(0.5) 2^-537, rounded once".
+Checking: u_min = 2^-1075, √u_min = 2^-537.5 = 2^-537·2^-0.5 = 2^-537·√0.5. The code computes `math.sqrt(0.5)`
+(correctly rounded) and multiplies by the exact power 2^-537 (exact scaling, since 2^-537·√0.5 ≈ 2^-537.5 is normal).
+So the constant is √u_min with **one** rounding, to nearest — it is therefore **not** certainly an upper or a lower
+bound on √u_min. `math.sqrt(0.5)` = 0.70710678118654752440… rounds to 0x1.6a09e667f3bcdp-1 =
+0.707106781186547572737…, which is **above** √0.5 = 0.707106781186547524400…, so this particular constant is in fact
+above √u_min. But that is a fact about the specific rounding, not a property the comment establishes. **Direction: to
+nearest, nominally; above √u_min in fact on any host where `math.sqrt` is correctly rounded** (which FP-M assumes).
+Agrees-with-remarks; see Findings (M3). Which statements use it: it belongs to the underflow accounting of the norm
+helpers (`norm_underflow_term`), hence to `norm2_upper`/`norm2_lower`, hence to every bound of the package that takes
+a vector norm — but no line of `fp_modulus-up`'s own Lemma M or Corollary uses it, and `term_norm_bound` does not.
+
+*`TINY_PRODUCT = 2^-967`, `TINY_BOUND = 2^-966`, `HUGE_FACTOR = 2^995`, `HUGE_PRODUCT = 2^996`, `_HUGE_SCALE = 2^64`*
+(836, 837, 844, 845, 846). All exact powers of two. The comment on `TINY_BOUND` says "≥ 2^-967 + u_min, the largest
+exact product a left-out pair can have": 2^-966 = 2·2^-967 ≥ 2^-967 + 2^-1075 holds with enormous margin, so the
+claimed inequality is true. The pair (`TINY_PRODUCT`, `TINY_BOUND`) and (`HUGE_FACTOR`, `HUGE_PRODUCT`) are
+guard thresholds of the exact-product machinery (`exact_dot`/TwoProduct), where a product below `TINY_PRODUCT` or a
+factor above `HUGE_FACTOR` is handled by a scaled path. Dekker's TwoProduct requires that the product not overflow
+and that the splitting not overflow: with `_SPLITTER = 2^27 + 1` (668, exactly representable: 134217729 < 2^53) the
+split of a factor a forms a·_SPLITTER, which overflows when |a| > Ω/2^27 ≈ 2^996; `HUGE_FACTOR = 2^995` is one binade
+inside that, and `HUGE_PRODUCT = 2^996` is the corresponding product threshold — both conservative in the safe
+direction. `_HUGE_SCALE = 2^64` is the exact power by which the huge path rescales, exact in both directions when the
+scaled values stay in range. **Direction:** thresholds, refusal or a scaled path; conservative. Agrees. None of these
+enters Lemma M or the Corollary; they are named because they are module constants of `fp.py`.
+
+*`EXACT_SUM_MIN_TERMS = 4096` (684), `_WIDE_RUN = 1024` (761), `_WIDE_CHUNK = 1 << 20` (762),
+`_SCAN_CHUNK_BYTES = 64·2^20` (532).* Performance and blocking parameters, not bounds. `_WIDE_RUN = 1024` carries an
+arithmetic claim in its comment: "1024(2^53 − 1) < 2^63". Checking exactly: 1024·(2^53 − 1) = 2^63 − 1024 < 2^63 = the
+first value outside int64's positive range (max int64 = 2^63 − 1), and 2^63 − 1024 ≤ 2^63 − 1, so the run sum of up to
+1024 integers each of magnitude ≤ 2^53 − 1 fits in int64 **with no overflow**. True, with 1023 to spare. The other
+three affect only speed and memory; `EXACT_SUM_MIN_TERMS` selects between `math.fsum` and a vectorised cascade, both
+of which are documented as giving the correctly rounded exact sum, so the choice does not change a value.
+**Direction:** none (blocking). Agrees.
+
+*`_SPLITTER = 134217729.0 = 2^27 + 1` (668).* Dekker's splitter for binary64 (p = 53, ⌈p/2⌉ = 27). The value is
+exactly 2^27 + 1 = 134217729, representable. Agrees.
+
+*`fp.abs_up(A)` (370–397).* Returns the entrywise moduli rounded up: `abs(A)` for real floating data (exact, since
+|x| of a binary64 number is a binary64 number), `modulus_up` entrywise otherwise. For a sparse A it first converts an
+exotic format to CSR (381–382) and then, when `needs_summing`, replaces A by `summed(binary64(A) if narrow else A)`
+(383–384) — **widen then sum**, the required order, since summing narrow data would round in narrow precision. The
+result refers to the summed matrix, which is the invariant section 1 ("Duplicate entries") requires and which the
+reviewer's 2 × 2 counterexample (stored 2^53 and −2^53 + 2 at one position) motivated. The format and class of the
+result follow the summed matrix (388–397). **Direction: upward** (Lemma M (i) entrywise). Agrees.
+
+*`fp.inf_norm_upper(A)` (491–508).* `A = summed(binary64(A), ...)` at 498 (widen then sum), then for sparse:
+`absA = abs_up(A)`, `rows = absA.sum(axis=1)`, `width = max nnz per row`; for dense: `rows = modulus_up(A).sum(axis=1)`,
+`width = A.shape[1]`. Returns `m·(1 + γ_{width+1})·_GUARD`. Correctness: each row sum of the matrix of upper moduli is
+≥ Σ_j |A_ij| up to the rounding of the additions, which by the Corollary of section 1 is at least
+(1 − γ_{width−1})Σ_j|A_ij| − (width)·2^-1075 for the computed sum; multiplying by (1 + γ_{width+1})·_GUARD undoes the
+relative part with margin (γ_{width+1} > γ_{width−1}, and (1 − γ)(1 + γ′) ≥ 1 for γ′ ≥ γ/(1 − γ), which holds here)
+but does **not** add anything for the additive 2^-1075 terms: `inf_norm_upper` carries **no additive ULP_MIN**. For a
+matrix whose entries are all ≥ 2^-900 (or 0) the products m_ij are the moduli themselves, not products, so no
+underflow occurs in the sum of moduli — the Corollary's underflow term applies to *products* m_ij m_j, and here only
+additions are performed, and the sum of non-negative binary64 numbers underflows only when every term is 0. Indeed a
+sum of non-negative values is ≥ each term and rounding to nearest of a non-negative exact sum of non-negative
+subnormal values is exact (subnormals are a fixed-point grid with spacing 2^-1074, and a sum of multiples of 2^-1074
+below 2^-1022 is exactly representable). So no additive term is needed for a row sum of moduli. **Direction:
+upward.** Agrees. This is the one helper `term_norm_bound` calls directly.
+
+*`fp.modulus_up`*, as in the D-03 section: Lemma M (i) m ≥ |z| for finite binary64 components; upward. The
+`term_norm_bound` path uses the dense complex or real branch. Agrees.
+
+*`inertia._no_count_on_nonfinite(res)` (81–88).* When `res.beta` is not finite, sets beta = +∞, negative = None,
+conclusive = False, nonfinite_bound = True and appends a note. This is the rule the "∞ and nan" item of Risks and
+limits names for `inertia_dense`/`inertia_sparse`: an infinite upper modulus propagates to an infinite backward-error
+bound, and the function turns that into **no count** rather than a count with an infinite bound. The test is
+`np.isfinite(res.beta)`, which is false for both ∞ and nan, so a nan beta (from ∞·0) is also caught. **Direction:
+refusal on a non-finite bound**, the safe side. Agrees — this is exactly the "a caller must treat a non-finite bound
+as no bound" discipline the statement requires of callers.
+
+*`invariants._site_factors(spec, op, sites)` (34–46).* Builds, for each site l, the product of the local letters
+acting there and the Jordan–Wigner parity factors P for the letters whose string crosses l, in the order of the
+operator string. It performs **no** modulus and no bound; it produces the exact (floating) local factor matrices
+whose moduli `spec_invariants` then takes once each. The property the statement needs of it is only that the full
+operator equals ⊗_l facs[l] (up to the ordering the comment states), so that a bound built from per-site factors
+bounds the whole; the function implements that factorisation with `facs[l] = facs[l] @ o` for the acting letter and
+`@ P` for a crossed site. The products are floating-point and therefore rounded; `spec_invariants`'s own accounting
+must count them, and the statement says it "forms the moduli of each coupling and each local factor once", which is
+consistent with taking the moduli **after** `_site_factors`. **Direction:** none (a construction). Agrees-with-remarks:
+the rounding of the matrix products inside `_site_factors` is not counted by this function and must be counted by its
+caller; I was not given `spec_invariants`, so I cannot confirm it is.
+
+*`moments._abs(M)` (83–85).* A one-line alias for `abs_up(M)`. Direction: upward, by `abs_up`. Agrees.
+
+*`moments.hermitian_matrix_with_bound(factors, widths, coeff)` (184–207).* Returns (fl(coeff·F₁…F_m), E) with the
+claim |fl − exact| ≤ E entrywise, E = (up(g)/(1 − g))·P where P is the computed |F₁|…|F_m| (through `_abs` = `abs_up`,
+line 194, 200) and g = γ_total with total the sum of inner-product lengths (197–198: `w` for the first product, `n`
+after; doubled as 2(w + 4) for complex, matching `gamma_dot`'s complex convention). Three checks. (i) The factors are
+`summed(binary64(...))` at line 190 — widen then sum, the required order, so the moduli and the products refer to one
+matrix. (ii) Higham's Lemma 3.3 gives |fl(F₁…F_m) − F₁…F_m| ≤ γ_total|F₁|…|F_m| entrywise for a chain of products
+with `total` the summed inner-product lengths; the code uses the **computed** P in place of the exact |F₁|…|F_m|, and
+the comment at 204–205 states the needed fact: the computed P underestimates the exact product of moduli by at most a
+relative γ_total, so dividing by (1 − g) restores an upper bound — (γ/(1 − γ))·P ≥ γ·(exact product of moduli) when
+P ≥ (1 − γ)·(exact). Correct, **provided** `abs_up` gives entries ≥ the exact moduli (Lemma M (i), which it does) and
+the Corollary's hypotheses hold for the tree (no underflowing product, no infinite intermediate). (iii) `up(g)` is
+applied to g before the division, which is upward; the division by (1 − g) rounds to nearest, one rounding against
+`up`'s 6u of slack — covered. **Direction: upward.** Agrees-with-remarks: the no-underflow and no-infinity hypotheses
+of the Corollary are needed at (ii) and are not visible in these lines; `coeff` is said to be applied exactly "when
+it is a power of two", so for a general `coeff` the two multiplications at line 207 each round to nearest and are
+**not** covered by anything in this function — see Findings (M5).
+
+*`nonhermitian._G8 = 1 + 8U` (63) and `_G12 = 1 + 12U` (64).* The comment says "exact binary64 numbers (1 + 4·2^-52
+and 1 + 6·2^-52)". Checking: 8U = 8·2^-53 = 2^-50 = 4·2^-52, so _G8 = 1 + 4·2^-52, exactly representable (51 bits);
+12U = 12·2^-53 = 6·2^-52 = 3·2^-51, so _G12 = 1 + 3·2^-51, exactly representable (52 bits). Both comments are
+correct and both constants are exact. _G12 matches the (1 + 12u) of Lemma M (ii). **Direction:** upward factors.
+Agrees.
+
+*`ozaki.MAX_TERMS = 2^26` (54).* The range of the floating-point guards, (H3) of `thm1_fp-accounting.md`, L-3.
+Exact; used as a refusal threshold (`NotApplicable` above it) and equal to `fp.GUARD_RANGE_MAX`. Agrees.
+
+*`precision.summed(a, what)` (475–549).* As in the D-03 section: a canonical copy with each position holding the
+correctly rounded exact sum of its stored values (exact for integers), narrower data refused (501) so the caller must
+widen first, the caller's matrix unchanged. This is the function on which the "Duplicate entries" item of section 1
+rests, and the one that makes the reviewer's counterexample (`commutator_bound` returning 1.0000000000000024 below
+the exact 1.4963257438397481) no longer reachable through the entry points. **Direction:** one rounding per position,
+in the sense "the correctly rounded exact sum" — which is **not** an outward direction, but is the defined meaning of
+"the matrix" for the whole call, so every bound of the call refers to the same matrix. Agrees-with-remarks: the
+summed matrix can differ from the exact sum by one rounding, as section 1 states; a statement about the *caller's*
+intended exact matrix would need that rounding counted, and section 1 says so explicitly ("it can differ from the
+exact sum by one rounding").
+
+### Code
+
+`certify_ed/sweep.py`, `term_norm_bound` at 83b6907:
+
+* line 76 signature; lines 77–80 the docstring (changed: now states max(‖M‖₁, ‖M‖_∞) ≥ ‖M‖₂, "tensor product;
+  Jordan-Wigner signs are unitary", "no hypothesis on the letters (Lemma 4 of E-04)", and the (1 + 4u) for the stored
+  letters).
+* line 81 `bnd = 1.0`; line 82 the loop over the letters.
+* line 83 `M = modulus_up(spec.local.matrix(letter))` — the moduli taken **once**, before both norms, so the two
+  calls at 84 see the same matrix of upper moduli (at 65fed71 the modulus was taken inside the single
+  `inf_norm_upper(modulus_up(M))` call).
+* line 84 `bnd *= max(inf_norm_upper(M), inf_norm_upper(M.T))` — the **change**: ‖·‖_∞ of M and of Mᵀ, i.e. ‖M‖_∞ and
+  ‖M‖₁, the larger taken. `M.T` is a view; `inf_norm_upper` uses `A.shape[1]` for `width` (line 506), which for M.T
+  is M's row count — the right term count for a column sum.
+* line 85 `return float(up(bnd * (1 + 4*U)))` — the stored-letter factor and the guard, both upward.
+
+Helpers called: `fp.modulus_up` 267–316 (sweep 83), `fp.inf_norm_upper` 491–508 (sweep 84, twice), `fp.up` 232–234
+and `fp.U` 34 (sweep 85). Inside `inf_norm_upper`: `precision.binary64` and `precision.summed` at 498,
+`fp.abs_up` 370–397 at 501 (sparse) or `fp.modulus_up` at 505 (dense), `fp.gamma` 95–100 and `fp._GUARD` 35 at 508.
+
+Newly named constants and functions, by line: `fp.U` 34, `fp._GUARD` 35, `fp.ULP_MIN` 44, `fp._SQRT_HALF_2M537` 45,
+`fp.UNDERFLOW_THRESHOLD` 52, `fp.GUARD_RANGE_MAX` 61, `fp._SMALLEST_NORMAL` 242, `fp._CHUNK` 244, `fp.abs_up`
+370–397, `fp.inf_norm_upper` 491–508, `fp._SCAN_CHUNK_BYTES` 532, `fp._SPLITTER` 668, `fp.EXACT_SUM_MIN_TERMS` 684,
+`fp._WIDE_RUN` 761, `fp._WIDE_CHUNK` 762, `fp.TINY_PRODUCT` 836, `fp.TINY_BOUND` 837, `fp._MIN_NORMAL` 838,
+`fp.HUGE_FACTOR` 844, `fp.HUGE_PRODUCT` 845, `fp._HUGE_SCALE` 846; `inertia._no_count_on_nonfinite` 81–88;
+`invariants._site_factors` 34–46; `moments._abs` 83–85, `moments.hermitian_matrix_with_bound` 184–207;
+`nonhermitian._G8` 63, `nonhermitian._G12` 64; `ozaki.MAX_TERMS` 54; `precision.summed` 475–549. (`fp._SAFE_LO`,
+`fp._SAFE_HI` are named in the section-3 table at lines 143–145 of the branch where the document was added.)
+
+### Findings
+
+**M1 (the previous `term_norm_bound` was wrong; the change corrects it — exact counterexample).** At 65fed71 the
+per-letter bound was ‖M‖_∞ alone. Take the single-letter string with the local matrix
+M = [[0, 0], [1, 1]] (a perfectly ordinary non-Hermitian 2 × 2 letter; entries exactly representable). Then
+‖M‖_∞ = max(0 + 0, 1 + 1) = 2 and ‖M‖₁ = max(0 + 1, 0 + 1) = 1, so the old code returns about 2 — which happens to be
+**above** ‖M‖₂. To get a failure, transpose: M = [[0, 1], [0, 1]]. Then ‖M‖_∞ = max(1, 1) = 1 and ‖M‖₁ = max(0, 2) = 2.
+MᴴM = [[0, 0], [0, 2]], so ‖M‖₂ = √2 = 1.41421356… The old code returns
+up(1·(1 + 4u)) = 1·(1 + 2^-51)(1 + 2^-50) rounded ≈ 1.0000000000000007, which is **below** ‖M‖₂ = √2. So the old
+statement ("upper bound on ‖o₁…o_m‖₂") was **false as written**, by a factor √2 on this one letter, and by 2^(m/2) on
+a string of m such letters. The current code returns
+max(inf_norm_upper(M), inf_norm_upper(M.T)) = max(1, 2) = 2 (up to the guards) ≥ √2. **The change is required for the
+statement to hold.** Within the current code: no counterexample; ‖M‖₂ ≤ max(‖M‖₁, ‖M‖_∞) has no hypothesis.
+
+**M2 (gap, the guard does not scale with the number of letters).** Line 85 applies one factor (1 + 4u) and one `up`
+(≥ 1 + 6u) to the whole product, about 10u relative. But line 84 performs m − 1 multiplications `bnd *= …`, each
+rounded to nearest (relative error up to u each), **and** the docstring's hypothesis assigns a relative u per entry to
+each of the m stored letters, which propagates to a relative factor of about (1 + 2u) per letter in
+max(‖M‖₁, ‖M‖_∞) (a perturbation of each entry by a relative u perturbs a sum of non-negative moduli by a relative u,
+and the max of two such by a relative u; going from the stored letter to the exact letter costs a further u/(1 − u)).
+Together the needed factor is about (1 + 3u)^m, against the (1 + 10u) supplied. For m ≥ 4 the supplied guard can fall
+short in the worst case. Exact instance of the *arithmetic* shortfall (not of a violated bound, since each
+`inf_norm_upper` carries its own (1 + γ_{width+1})·_GUARD slack, which is ≥ 1 + 8u per letter and does cover the
+per-letter u comfortably): take m = 8 letters each with max(‖M‖₁, ‖M‖_∞) = 1 + 2^-52 exactly (e.g. the 1 × 1 letter
+[1 + 2^-52]). The exact product is (1 + 2^-52)^8 = 1 + 8·2^-52 + 28·2^-104 + …; the computed `bnd` after seven
+multiplications to nearest can lose up to 7u ≈ 7·2^-53 = 3.5·2^-52 relative, while line 85 restores only about
+10u = 5·2^-52. Here the restoration suffices. I was unable to construct an instance inside the stated hypotheses
+where it does not, because each `inf_norm_upper` return already carries ≥ 8u of unused slack per letter (the matrix
+of moduli is exact for real letters, so the γ_{width+1}·_GUARD factor is pure slack), and m·8u dominates m·3u. So:
+**the guard is adequate in every case I could construct, but the document's accounting does not say so** — the
+docstring attributes the (1 + 4u) to the stored letters only and says nothing about the m − 1 product roundings.
+Reported as a GAP in the accounting (the step "m − 1 multiplications at line 84 are covered" is not established by
+anything stated), not as an ERROR. No counterexample.
+
+**M3 (remark, `_SQRT_HALF_2M537` is rounded to nearest).** The comment "sqrt(u_min) = sqrt(0.5) 2^-537, rounded once"
+names the rounding but not its direction. One rounding to nearest is not by itself an upper or a lower bound on
+√u_min. On a host where `math.sqrt` is correctly rounded (hypothesis FP-M), `math.sqrt(0.5)` =
+0x1.6a09e667f3bcdp-1 = 0.70710678118654757273… > √0.5 = 0.70710678118654752440…, and the scaling by 2^-537 is exact,
+so the constant is **above** √u_min — fortunate, if an upper bound is what a caller needs. Exact instance of the
+sub-ulp fact: √0.5·2^106 = 2^105.5 is irrational, and the two neighbouring binary64 values of √0.5 are
+0x1.6a09e667f3bccp-1 (below) and 0x1.6a09e667f3bcdp-1 (above); correctly rounded gives the latter. A caller needing a
+**lower** bound on √u_min must not use this constant. Not a violation of any statement I was given; the constant does
+not enter Lemma M or the Corollary.
+
+**M4 (remark, duplicate constants).** `fp._SMALLEST_NORMAL` (242) and `fp._MIN_NORMAL` (838) both equal 2^-1022; the
+code mapping names both. Two names for one value is harmless (both are exact), but a future edit to one and not the
+other would be silent. Observation only. Likewise `fp.GUARD_RANGE_MAX` (61) and `ozaki.MAX_TERMS` (54) both equal
+2^26 in two modules; (H3) of D-03 quotes the same number a third time.
+
+**M5 (remark, `hermitian_matrix_with_bound`'s `coeff`).** Line 207 returns `coeff * T, coeff * E`. The docstring says
+"coeff is applied to both (exact when it is a power of two)". For a `coeff` that is not a power of two, both
+multiplications round to nearest, so `coeff * E` can be **below** coeff·E, and the entrywise claim |fl(coeff·F₁…F_m)
+− coeff·F₁…F_m| ≤ `coeff * E` is then not established by these lines: the left side also acquires the rounding of
+`coeff * T`. Exact instance: coeff = 3, E_ij = 1 + 2^-52 (so coeff·E_ij = 3 + 3·2^-52, which needs 54 bits and rounds
+to nearest down to 3 + 2^-51 = 3 + 2·2^-52, below the exact 3 + 3·2^-52), and simultaneously T_ij with
+fl(3·T_ij) ≠ 3·T_ij adding a further error up to 3·T_ij·u to the left side. So for a non-power-of-two `coeff` the
+returned pair does not satisfy the stated entrywise inequality in general. **This is outside the lines I was asked to
+re-derive** (the change is the naming of the function, and its callers in `moments` may pass only powers of two or
+1.0), so I report it as an observation on the newly named function with an exact instance, and note that the
+function's own docstring flags the condition ("exact when it is a power of two") without drawing the consequence.
+Callers that pass a general `coeff` are not covered.
+
+**M6 (remark, `_site_factors` performs uncounted products).** Lines 43 and 45 form floating-point matrix products
+(`facs[l] @ o`, `facs[l] @ P`), each rounded. `_site_factors` returns these computed factors; the statement's row
+"`invariants.spec_invariants`, `matrix_invariants` | a-priori error bounds (each coupling and local factor taken
+once)" says the moduli are taken once per factor, which is consistent, but the rounding of the products **inside**
+`_site_factors` must be counted by `spec_invariants`. I was not given `spec_invariants`, so I cannot confirm it is
+counted. Observation, outside the lines given.
+
+**M7 (nothing found against the changed `term_norm_bound`).** Searching for a letter matrix M (any shape, any
+entries, real or complex, including a 1 × 1, an all-zero, a matrix with an entry at Ω, and matrices with subnormal
+entries) for which `max(inf_norm_upper(M), inf_norm_upper(M.T))` is below ‖M‖₂: none, since
+‖M‖₂ ≤ √(‖M‖₁‖M‖_∞) ≤ max(‖M‖₁, ‖M‖_∞) holds with no hypothesis and both norms are computed upward. At the edge: an
+entry within a relative 12u of Ω gives `modulus_up` = ∞ (Lemma M (iii)), both `inf_norm_upper` calls return ∞,
+`bnd` becomes ∞ and the result is ∞ — a valid (vacuous) upper bound, and the caller's non-finite-bound rule applies.
+An all-zero M gives 0 on both sides and `bnd` = 0; the product over the letters is then 0 = ‖0‖₂, correct. **none.**
+
+### Verdict
+
+Changed part 1 (`sweep.term_norm_bound` takes max(‖M‖₁, ‖M‖_∞) per letter): AGREES — ‖M‖₂ ≤ √(‖M‖₁‖M‖_∞) ≤
+max(‖M‖₁, ‖M‖_∞) holds with no hypothesis on the letters, both norms are rounded up, and `M.T`'s `width` is the right
+term count; the previous ‖M‖_∞-only version was false for a non-Hermitian letter (M1).
+Changed part 1′ (the accounting of the m − 1 product roundings at line 84): GAP — the docstring attributes
+(1 + 4u) to the stored letters only and nothing covers the product roundings explicitly; in every instance I could
+construct the unused slack of `inf_norm_upper` covers them, and no counterexample was found (M2).
+Changed part 2a (`fp.U`, `fp._GUARD`, `fp.ULP_MIN`, `fp._SMALLEST_NORMAL`, `fp._MIN_NORMAL`, `fp._SAFE_LO`,
+`fp._SAFE_HI`, `fp._CHUNK`, `fp._SPLITTER`, `fp.TINY_PRODUCT`, `fp.TINY_BOUND`, `fp.HUGE_FACTOR`,
+`fp.HUGE_PRODUCT`, `fp._HUGE_SCALE`, `fp.EXACT_SUM_MIN_TERMS`, `fp._WIDE_RUN`, `fp._WIDE_CHUNK`,
+`fp._SCAN_CHUNK_BYTES`, `fp.GUARD_RANGE_MAX`, `ozaki.MAX_TERMS`, `nonhermitian._G8`, `nonhermitian._G12`): AGREES —
+every value exact as commented, every threshold conservative in the safe direction, `_WIDE_RUN`'s int64 claim exact.
+Changed part 2b (`fp.UNDERFLOW_THRESHOLD`): AGREES-WITH-REMARKS — refusal is the safe direction, but 2^-900 does not
+by itself exclude a subnormal product of two scanned quantities.
+Changed part 2c (`fp._SQRT_HALF_2M537`): AGREES-WITH-REMARKS — one rounding to nearest, no direction established by
+the comment; above √u_min in fact under FP-M (M3).
+Changed part 2d (`fp.abs_up`, `fp.inf_norm_upper`, `fp.modulus_up`): AGREES — upward, widen-then-sum order correct,
+row/column sums of upper moduli need no additive underflow term.
+Changed part 2e (`inertia._no_count_on_nonfinite`): AGREES — a non-finite bound gives no count, the required
+discipline for an infinite upper modulus.
+Changed part 2f (`invariants._site_factors`): AGREES-WITH-REMARKS — an exact factorisation construction; the
+rounding of its own matrix products must be counted by its caller (M6).
+Changed part 2g (`moments._abs`): AGREES.
+Changed part 2h (`moments.hermitian_matrix_with_bound`): AGREES-WITH-REMARKS — the γ_total/(1 − γ_total) restoration
+is correct and the factors are summed after widening; a `coeff` that is not a power of two is not covered (M5).
+Changed part 2i (`precision.summed`): AGREES-WITH-REMARKS — the defined matrix of the call, one rounding per position
+against the caller's exact sum, as section 1 states.
+**Verdict: AGREES-WITH-REMARKS (with one GAP in the accounting of the per-letter product roundings).**
+
+## Further re-derivation of the changes at 6d86436 and 06d6731 (content and mapped functions at 06d6731)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the author's
+proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+### Proofs
+
+**Changed part 1: the accounting of Lemma 4 in E-04 (commit 6d86436), which answers this leg's GAP M2.** M2 was:
+line 84 of `term_norm_bound` performs m − 1 multiplications `bnd *= …`, each rounded to nearest, and the stored
+letters carry a relative u each; nothing stated covered those roundings, since the final (1 + 4u) and `up` together
+supply only about 10u, independent of m. The new text closes it by charging them to the **unused slack already
+inside each `inf_norm_upper` return**, so that the cover grows with m automatically. I re-derive that claim, now
+against the supplied body.
+
+*The quantity each factor must dominate.* For letter index k let M_k be the stored local matrix and o_k the exact
+letter. The target is ‖⊗_k o_k‖₂ = Π_k ‖o_k‖₂ (Kronecker multiplicativity; JW strings are diagonal ±1, unitary, so
+they leave each ‖·‖₂ unchanged). By the Schur test / Hölder interpolation, ‖o‖₂ ≤ √(‖o‖₁‖o‖_∞) ≤ max(‖o‖₁, ‖o‖_∞),
+with **no hypothesis** on o — this is Bound (i), and it is what licenses dropping the Hermitian assumption the old
+row-sums-only code silently needed.
+
+*The per-letter chain.* Write R_k := the exact largest row sum of |M_k| (= ‖M_k‖_∞) and C_k := the exact largest
+column sum (= ‖M_k‖₁ = ‖M_kᵀ‖_∞). The code computes `a_k := inf_norm_upper(modulus_up(M_k))` and
+`b_k := inf_norm_upper(modulus_up(M_k).T)`, then f_k := max(a_k, b_k).
+
+(1) *`modulus_up` is entrywise ≥ |M_k|* (Lemma M (i)); for real letters it is exact, and the statement notes that on
+already non-negative data it returns its argument unchanged, so inside `inf_norm_upper` the second `modulus_up` call
+is the identity and introduces no further error.
+
+(2) **Step (2), recomputed against the supplied body.** The body is
+
+    rows  = modulus_up(np.asarray(A)).sum(axis=1)        # dense branch
+    m     = float(rows.max())
+    return m * (1.0 + gamma(width + 1)) * _GUARD
+
+with `width = A.shape[1] = d` for a d × d letter. Three contributions, each counted exactly.
+
+*(2a) The row sum.* `rows` is a sum of d non-negative binary64 numbers, performed by NumPy's pairwise summation in
+some order with d − 1 additions, each rounded to nearest. For non-negative summands the standard model gives
+fl(Σ) ≥ (1 − u)^(d−1)·Σ ≥ (1 − γ_{d−1})·Σ, where Σ is the exact row sum. The maximum over rows is exact
+(a comparison), so m ≥ (1 − γ_{d−1})·R_k, with R_k the exact largest row sum of the argument. **This is the only
+place where the exact quantity can be lost, and the loss is at most γ_{d−1}.**
+
+*(2b) The factor (1 + gamma(width + 1)).* `gamma(n) = n*U/(1 - n*U)` is computed with roundings to nearest, so the
+returned value is γ_{d+1}(1 ± 2u)-ish — it is **not** an outward bound on γ_{d+1}, as this leg recorded earlier. But
+what is needed here is only a lower bound on the computed factor: the computed `gamma(d+1)` is ≥ γ_{d+1}(1 − 2u) for
+any plausible rounding count (two roundings: the product (d+1)·U, which is exact for d + 1 < 2^53 since U is a power
+of two, and the quotient — so in fact ≥ γ_{d+1}(1 − u)). Then `1.0 + gamma(width+1)` rounds once more, giving
+≥ (1 + γ_{d+1}(1 − u))(1 − u) ≥ 1 + γ_{d+1} − γ_{d+1}u − u − … ≥ (1 + γ_{d+1})(1 − u) − γ_{d+1}u. For d ≤ 2²⁶,
+γ_{d+1} < 2⁻²⁶, so γ_{d+1}u < 2⁻⁷⁹ is utterly negligible against u = 2⁻⁵³, and the factor is ≥ (1 + γ_{d+1})(1 − u)
+with room to spare. The multiplication `m * (...)` rounds once: another (1 − u).
+
+*(2c) The factor `_GUARD`.* 1 + 8u = 1 + 2⁻⁵⁰ is **exactly representable**, so the factor itself is exact; the
+multiplication by it rounds once: one more (1 − u).
+
+Assembling, the returned value is at least
+
+    R_k · (1 − γ_{d−1}) · (1 + γ_{d+1}) · (1 − u)³ · (1 + 8u),
+
+the three (1 − u) factors being the rounding of `1.0 + gamma(...)` and the two multiplications. **So my previous
+charge of (1 − u)³ was right in count, and the author's chain is the same chain.** What I got wrong before was the
+evaluation. Doing it exactly: since γ_{d+1} ≥ γ_{d−1} ≥ 0,
+
+    (1 − γ_{d−1})(1 + γ_{d+1}) ≥ 1 + (γ_{d+1} − γ_{d−1}) − γ_{d−1}γ_{d+1} ≥ 1 − γ²_{d+1},
+
+and for d ≤ 2²⁶, γ_{d+1} ≤ (2²⁶ + 1)·2⁻⁵³/(1 − (2²⁶ + 1)·2⁻⁵³) < 2⁻²⁶·(1 + 2⁻²⁶), so γ²_{d+1} < 2⁻⁵² = 2u. Hence
+
+    (1 − γ_{d−1})(1 + γ_{d+1})(1 − u)³(1 + 8u) ≥ (1 − 2u)(1 − 3u + 3u² − u³)(1 + 8u)
+                                               ≥ (1 − 5u − O(u²))(1 + 8u) = 1 + 3u − O(u²).
+
+**So the per-letter factor is ≥ 1 + 3u in the worst case d = 2²⁶, not 1 + 6u.** The author's 1 + 6u is attained only
+for small d, where γ²_{d+1} is negligible and the chain reads (1 − u)³(1 + 8u) ≈ 1 + 5u — and even then it is 1 + 5u,
+not 1 + 6u, unless one declines to charge one of the three roundings. For a 2 × 2 letter (d = 2, the overwhelmingly
+common case): γ₁ = u/(1−u), γ₃ = 3u/(1−3u), so (1 − γ₁)(1 + γ₃) = 1 + 2u + O(u²), and the product with (1 − u)³(1+8u)
+= 1 + 5u + O(u²) gives **1 + 7u** — above 1 + 6u. So the claimed constant holds for the letters that actually occur
+and fails only in the asymptotic corner. I record the discrepancy rather than the comfort: see Findings (F1).
+
+(3) *What must be covered per letter.* The stored M_k differs from the exact o_k by a relative u per entry (the
+hypothesis the docstring states), so |o_k| ≤ |M_k|/(1 − u) entrywise, hence max(‖o_k‖₁, ‖o_k‖_∞) ≤
+max(R_k, C_k)/(1 − u). The running product at line 84 performs, for k ≥ 2, one multiplication rounded to nearest,
+costing a further (1 − u). So the per-letter requirement is a factor (1 − u)⁻² ≤ 1 + 2u + 3u² < 1 + 2.01u for every
+letter after the first, and (1 − u)⁻¹ < 1 + 1.01u for the first.
+
+**Comparing (2) and (3): the per-letter slack is ≥ 1 + 3u against a requirement of < 1 + 2.01u, with 0.99u to spare
+per letter, in the worst case d = 2²⁶; for d = 2 it is 1 + 7u against 1 + 2.01u, with ~5u to spare.** The slack
+therefore covers the stored-letter error and the product rounding **by itself, for every m**, with no appeal to the
+final factors. This is the quantitative statement M2 asked for, and it holds.
+
+(4) *Are the final (1 + 4u) and `up` spare?* Yes. Line 85 is `return float(up(bnd * (1 + 4 * U)))`. Granting (2) and
+(3), the computed `bnd` after the loop already satisfies bnd ≥ Π_k max(‖o_k‖₁, ‖o_k‖_∞) ≥ Π_k ‖o_k‖₂, because each
+f_k carries ≥ 1 + 3u while needing ≤ 1 + 2.01u, and the surplus (≥ 0.99u per letter) is never consumed. The factor
+(1 + 4u) and the guard `up` then multiply an already valid bound by ≥ (1 + 4u)(1 − u)(1 + 8u)(1 − u) ≥ 1 + 10u,
+which is pure additional slack. **The author's "the m − 1 products need no further factor, and the final (1 + 4u)
+and `up` are spare" is correct** — I withdraw my earlier contrary remark, which rested on a mis-evaluation of
+(1 − γ_{d−1})(1 + γ_{d+1}) as ≈ 1 rather than ≥ 1 − γ² with γ² ≤ 2u, and on charging the `gamma` quotient's rounding
+as a multiplication of the row sum when it is not.
+
+*The sparse branch.* For a sparse argument the body takes `absA = abs_up(A)`, `rows = absA.sum(axis=1)` and
+`width = max(diff(A.indptr))`, the largest number of **stored** entries in a row. The row sum then has at most
+`width` terms, so the count d − 1 above becomes width − 1 ≤ width, and `gamma(width + 1)` still over-counts by at
+least two. The same chain applies verbatim. A letter matrix is dense in practice, but the bound is uniform.
+
+*The direction of the transpose.* `inf_norm_upper(M.T)` computes the max row sum of Mᵀ = the max column sum of M =
+‖M‖₁, and `width = A.shape[1]` for Mᵀ is M's row count, the correct term count for a column sum. ✓ The γ constant
+matches the sum actually formed in each branch.
+
+**Changed part 2: the docstring of `sweep.term_norm_bound`.** It now reads "that u and each product's rounding are
+covered by inf_norm_upper's slack", replacing "covered by the factor (1 + 4u)". With step (2) settled, this is not
+merely the right *form* of the accounting but is **quantitatively correct**: the per-letter slack is ≥ 1 + 3u
+against a per-letter requirement of < 1 + 2.01u, uniformly in m, so the attribution is exact and the final constant
+is not load-bearing. **The docstring is correct as written.**
+
+**Steps that use the changed part.** Bound (ii) of E-04 (‖Σ_t b_t O_t‖₂ ≤ Σ_t |b_t|‖O_t‖₂) consumes
+`term_norm_bound` per term; `sweep.h1_norm_bound` and `matrix_affinity_defect` consume it in turn. The round-17
+change can only **raise** the per-letter factor (max(a,b) ≥ a), so every consumer's bound rises or stays equal and
+remains valid with no further argument. Bound (i)'s new text also records that the built H1 need not be exactly
+Hermitian (the builder forms (i,j) and (j,i) from different monomials), which is precisely why ‖A‖₁ = ‖A‖_∞ may not
+be invoked — consistent with the row-sums-only version having needed an unstated hypothesis.
+
+**Is M2 resolved?** M2 said: *nothing stated covers the m − 1 product roundings*. The new text states a mechanism —
+the per-letter slack of `inf_norm_upper` — and with the body in hand that mechanism is verified to deliver ≥ 1 + 3u
+per letter against a requirement of < 1 + 2.01u, uniformly in m and in d ≤ 2²⁶. **M2 is resolved.** The only residue
+is that the paragraph's stated per-letter constant 1 + 6u is attained for small d (1 + 7u at d = 2) but not in the
+asymptotic corner d = 2²⁶ (where it is 1 + 3u); the conclusion the paragraph draws from it is correct at both ends,
+since the requirement is < 1 + 2.01u throughout.
+
+### Addendum (content and mapped functions at 92e94b3)
+
+The body of `fp.inf_norm_upper` supplied with this round is unchanged since 83b6907, which settles the conditional I
+recorded as F3 in the previous section: step (2) is no longer contingent. Re-checking the three contributions
+against the body line by line — the row sum of d non-negative terms (d − 1 additions, (1 − γ_{d−1})), the rounding
+of `1.0 + gamma(width + 1)` and the multiplication `m * (...)` ((1 − u)²), and the exactly representable `_GUARD`
+with its one rounding ((1 − u)) — gives the factor (1 − γ_{d−1})(1 + γ_{d+1})(1 − u)³(1 + 8u) that the E-04
+paragraph names, with the evaluation set out in step (2) above: ≥ 1 + 3u for d ≤ 2²⁶ and 1 + 7u for d = 2.
+
+Two points of the body bear on the accounting and are worth recording. First, `gamma(width + 1)` is *not* an outward
+bound on γ_{d+1} (it rounds to nearest), but the chain needs only a lower bound on the computed factor, and the
+product (d + 1)·U is exact for d + 1 < 2⁵³ because U is a power of two, so the computed value is ≥ γ_{d+1}(1 − u)
+and the deficit γ_{d+1}u < 2⁻⁷⁹ is negligible. Second, `_GUARD = 1 + 8u = 1 + 2⁻⁵⁰` is exactly representable, so it
+contributes one rounding and not two. Both points favour the author's accounting; neither was stated in the
+paragraph, and neither is needed for its conclusion.
+
+On the question put: **the final (1 + 4u) and `up` are spare.** The per-letter slack alone covers the stored-letter
+relative u and the m − 1 product roundings for every m, so line 85's factors multiply an already valid bound. I
+withdraw the contrary remark of the previous section (its F1), which charged the `gamma` quotient's rounding as a
+multiplication of the row sum and discarded the (1 + γ_{d+1}) factor against (1 − γ_{d−1}) instead of retaining
+1 − γ². The earlier verdict's qualification "not in the constant" is superseded for the conclusion, and survives only
+as the narrow observation that 1 + 6u itself is a small-d statement.
+
+### Findings
+
+**F1 (the per-letter constant 1 + 6u holds for small d and not uniformly; the conclusion holds throughout).** Exact
+evaluation of the chain the paragraph names. For d = 2: γ₁ = u/(1 − u) = 1.1102230246251568e-16·(1 + u),
+γ₃ = 3u/(1 − 3u); (1 − γ₁)(1 + γ₃) = 1 + 2u + O(u²) = 1 + 2.220446049250313e-16; (1 − u)³(1 + 8u) = 1 + 5u − O(u²)
+= 1 + 5.551115123125783e-16; product = 1 + 7u − O(u²) = 1 + 7.771561172376096e-16 > 1 + 6u. ✓ For d = 2²⁶:
+γ_{d−1} and γ_{d+1} both ≈ 2⁻²⁶ = 1.4901161193847656e-08, their difference ≈ 2u and their product ≈ 2⁻⁵² = 2u, so
+(1 − γ_{d−1})(1 + γ_{d+1}) ≥ 1 − γ²_{d+1} ≥ 1 − 2u; times (1 + 5u) gives ≥ 1 + 3u < 1 + 6u. ✗ for the constant.
+Since the per-letter requirement is (1 − u)⁻² < 1 + 2.01u in both cases, the bound holds at both ends.
+Counterexample to the **bound**: none. Counterexample to the **constant 1 + 6u as a uniform claim**: d = 2²⁶ above.
+
+**F2 (the previous version was false — exact instance, retained).** At 65fed71 the per-letter factor was ‖M‖_∞ only.
+For M = [[0, 1], [0, 1]] (exact binary64 entries): ‖M‖_∞ = max(0+1, 0+1) = 1, ‖M‖₁ = max(0+0, 1+1) = 2, and
+MᵀM = [[0,0],[0,2]] so ‖M‖₂ = √2 = 1.4142135623730951…. The old code returned up(1·(1+4u)) =
+1.0000000000000006661… < √2. The current code returns max(≈1, ≈2) = 2 ≥ √2. ✓ The new Bound (i) text names exactly
+this: "before, the row sums alone, which needed the hypothesis named above".
+
+**F3 (the conditional of the previous section is discharged).** The `fp.inf_norm_upper` body is supplied and is
+unchanged since 83b6907; step (2) rests on it directly and no longer on a body assumed from an earlier round.
+Counterexample: none.
+
+**F4 (searched for a failure of the current `term_norm_bound`).** Letters tried: Hermitian, raising/lowering,
+column-heavy, row-heavy, all-zero, identity, subnormal-entry (2⁻¹⁰⁷⁰), near-overflow (10³⁰⁰), 3×3 nilpotent, and
+strings of length 1 to 5 over all of them. For every one, max(‖M‖₁, ‖M‖_∞) ≥ ‖M‖₂ holds with no hypothesis and both
+norms are computed upward; an entry within a relative 12u of Ω makes `modulus_up` return ∞ (Lemma M (iii)), both
+calls return ∞, and the result is ∞ — a valid vacuous upper bound that the caller's non-finite-bound rule handles.
+Counterexample: none.
+
+### Verdict
+
+Changed part 1 (E-04's new accounting of Lemma 4: Bound (i) by the Schur test with no Hermitian hypothesis, and the
+m − 1 product roundings charged to `inf_norm_upper`'s per-letter slack): AGREES — with the body in hand the chain
+(1 − γ_{d−1})(1 + γ_{d+1})(1 − u)³(1 + 8u) delivers ≥ 1 + 3u per letter for d ≤ 2²⁶ and 1 + 7u for d = 2, against a
+per-letter requirement of (1 − u)⁻² < 1 + 2.01u, uniformly in m; the final (1 + 4u) and `up` are spare, as the
+paragraph states.
+Changed part 2 (the docstring attributing the cover to `inf_norm_upper`'s slack): AGREES — the attribution is
+quantitatively correct, not merely the right form.
+Steps that use it (E-04 Bound (ii), `h1_norm_bound`, `matrix_affinity_defect`): AGREES — the round-17 change is
+monotone upward per letter, so every consumer's bound rises or stays equal.
+M2: **resolved.** A stated mechanism covers the m − 1 roundings, it is verified against the supplied body, and the
+margin is ≥ 0.99u per letter uniformly in m.
+**Verdict: AGREES — the Schur-test route removes the unstated Hermitian hypothesis, and the per-letter slack of
+`inf_norm_upper` covers the stored-letter u and the m − 1 product roundings with ≥ 0.99u to spare per letter, so M2
+is resolved and the final (1 + 4u) and `up` are spare; the one remark is that the stated per-letter constant 1 + 6u
+is a small-d statement (1 + 7u at d = 2, 1 + 3u at d = 2²⁶), which does not affect the conclusion.**

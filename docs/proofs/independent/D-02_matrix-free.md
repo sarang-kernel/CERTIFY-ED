@@ -387,3 +387,236 @@ Negative controls.
 - **Lemma M3, case (d) real spec / complex x:** AGREES — the earlier GAP is **RESOLVED**.
 
 **Verdict: Lemma M3 AGREES for all four type combinations; the earlier finding is RESOLVED.** UNVERIFIED (D-12)
+
+## Re-derivation of the changes after the last re-derivation (content and mapped functions at 83b6907)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the author's
+proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+### Proofs
+
+**The change.** The only change of this document since 036e388 is the last paragraph of the code mapping, which
+names six items: `certify._builder_shift`, `construct._apply_string`, `fp.U`, `fp._GUARD`, `fp.abs_up`,
+`fp.inf_norm_upper`. The changed part is the claim that Theorem D-02, Lemma N, Lemma M2 and the recorded hypotheses
+rely on them. Each is checked below.
+
+**`fp.U` (fp.py:34).** Used by Theorem D-02 (a) through γ_W = Wu/(1 − Wu), by the definition of W itself (the
+counting of roundings is a counting of factors (1 + d), |d| ≤ u), by Lemma N's (1 + γ) factor, and by `_GUARD`.
+Assumption: U = u = 2⁻⁵³ exactly, the binary64 unit roundoff of the error model named in section 1 ("Standard model
+(Higham 2002, eq. 2.4)"). `2.0 ** -53` is an exact binary64 power of two; round to nearest with a 53-bit
+significand gives relative error ≤ 2⁻⁵³. **Holds.**
+
+**`fp._GUARD` (fp.py:35).** Used through `fp.up` by Lemma N (`norm_bound()`, the mapping's "upward (`up`,
+(1 + γ))") and by `certify._builder_shift`'s return value. Assumption: one `up` absorbs at least the roundings its
+call site does not count. 8U = 2⁻⁵⁰ is exact; 1.0 + 2⁻⁵⁰ needs 51 significand bits and is exact. So
+_GUARD = 1 + 8u, and up(x) = fl(x(1 + 8u)) ≥ x(1 + 8u)(1 − u) > x(1 + 6.99u) for x ≥ 0 finite. The comment at
+certify.py:443 claims "six roundings (product, sqrt, product, 1 − gamma, division, product) covered by
+(1 + 4u)(1 + 8u) of up()". Check: six roundings contribute at most (1 + u)⁶ − 1 < 6.001u (for u = 2⁻⁵³,
+(1 + u)⁶ = 1 + 6u + 15u² + … and 15u² < 10⁻³¹). The available slack is (1 + 4u)(1 + 8u)(1 − u) − 1 = 12u − u + O(u²)
+= 11u + O(u²) > 6.001u. **The claim holds with ≈ 5u to spare.** But note the sqrt: `math.sqrt(row * col)` carries
+*two* roundings in the argument sense — the product row·col (one) and the square root (one) — and the square root
+*halves* the relative error of its argument, so the chain is even cheaper than counted. **Holds.** Hypothesis, not
+stated: x ≥ 0 (up is a lower bound for negative x). At certify.py:444 the argument g·√(row·col)/(1 − γ_W)·(1 + 4u)
+is a product of nonnegative quantities (g = γ_W > 0, row, col ≥ 0, 1 − γ_W > 0 since gamma would have raised
+otherwise), so the hypothesis is met.
+
+**`fp.abs_up` (fp.py:370–397).** Used by Theorem D-02's second pass — the mapping's "Correction (2026-11-18)" says
+"Since 3.3.0.dev0 the passes take the moduli of complex amplitudes and of x_j from `fp.modulus_up`" and the last
+paragraph names `fp.abs_up`, the sparse/array front end of `modulus_up` — and by Lemma N's `local_norm_bound`
+("Lemma N's |c_t| and the moduli of `local_norm_bound` are upper bounds too, so Lemma N counts no rounding for
+them"). Assumption: abs_up(A) ≥ |A| entrywise, exactly, with no rounding charged. Real floating data: line
+385–386, `abs(A)` for sparse and `modulus_up` → `np.abs` for dense (line 397 → 296–298), both **exact** (a sign-bit
+clear). ✓. Complex data: line 387, `modulus_up` on the data array, which by Lemma M of `fp_modulus-up.md` returns
+m ≥ |z| with the (1 + 8u) factor covering its five roundings. ✓. Integer/boolean: lines 299–304, exact below 2⁵³
+and stepped up at and above. ✓. **This is exactly what the Correction needs**: with h_a = h_x = 0, the second pass
+charges no rounding for the moduli, because the moduli it uses are already upper bounds. The old code used
+`numpy.abs` on complex data, whose error is not bounded (2.47u measured per the Correction), and that is precisely
+the defect the Correction repairs. **Holds as assumed, and the Correction's claim "h_a = h_x = 0 for every family"
+follows**: the second pass computes |H|_abs|x| from upper moduli, so each product of upper moduli is ≥ the product
+of exact moduli, and the only roundings left are the w_row + L + ρ (real) or w_row + 3L + ρ + 2 (complex) of the
+arithmetic, as Lemma M3 states. Lines 383–384 (summing a non-canonical sparse matrix) matter here only if a
+spec-built matrix could carry repeated indices; the matrix-free path does not build a matrix at all, and the dense
+path (line 397) has no such issue. ✓.
+
+**`fp.inf_norm_upper` (fp.py:491–508).** Used by Lemma N: `OperatorAdapter` "keeps min(`norm_bound()`, row-sum
+bound of Appendix A): both are proven upper bounds", and the row-sum bound is ‖·‖_∞ for a Hermitian operator.
+Assumption: inf_norm_upper(A) ≥ ‖A‖_∞ = max_i Σ_j |a_ij| exactly, and for Hermitian A also ≥ ‖A‖₂. The code:
+line 498 converts to binary64 exactly and sums repeated entries on a copy; lines 499–503 take absA = abs_up(A)
+(upper moduli), the row sums `absA.sum(axis=1)` (each row a sum of at most `width` nonnegative terms, carrying at
+most width − 1 roundings), and width = max stored entries per row; lines 504–506 the dense branch with
+width = shape[1]; line 507 the max; line 508 returns m·(1 + γ_{width+1})·_GUARD. Check the constant: a sum of k
+nonnegative terms computed in any order has fl(Σ) ≥ Σ(1 − γ_{k−1}), so Σ ≤ fl(Σ)(1 + γ_{k−1})/(1 − …) ≤
+fl(Σ)(1 + γ_{k−1})·(1 + small). With k ≤ width, γ_{width+1} ≥ γ_{width−1} with two indices to spare, and _GUARD
+absorbs the roundings of forming (1 + γ) and the two multiplications at line 508, plus the ≤ 3u shortfall of
+`gamma` (Finding 1). Total charged against the 6.99u of _GUARD: 1u (the 1.0 + gamma addition) + 2u (two
+multiplications) + 3u (gamma's shortfall) = 6u < 6.99u. **Holds, with ≈ 1u to spare** — tighter than one would
+like, but sound. The Hermitian remark at lines 494–496 is the standard ‖A‖₂ ≤ √(‖A‖₁‖A‖_∞) = ‖A‖_∞ for
+‖A‖₁ = ‖A‖_∞. ✓. Hypothesis: the moduli come from `abs_up` (line 501) / `modulus_up` (line 505), which are upper
+bounds, so the row sums are ≥ the exact ones before the roundings are undone. ✓.
+
+**`construct._apply_string` (construct.py:145–172).** Used by Theorem D-02 (the passes, "same arithmetic as
+`construct.SpecOperator._apply`") and by the definitions c(o), w_row, ρ. Assumption: it enumerates exactly the
+monomial contributions the definitions count, and performs exactly the roundings W counts. Check against the
+definitions. (i) `comps = [local.shift_components(letter) for letter in op]` (line 149) and the Cartesian product
+over the components (line 150): one iteration per choice of component per letter, i.e. Π_l (number of components
+of o_{t,l}) monomials — and c(o) is defined as the max over target digits of the number of components that can
+reach it, so the number of *contributions landing in one output entry* is Π_l c(o_{t,l}), which is what w_row =
+Σ_t Π_l c(o_{t,l}) sums. ✓ consistent with Lemma M1. (ii) The amplitude chain: line 152 `amp = full(..., coeff)`,
+then line 169 `amp = amp * factor` once per letter — **L multiplications**, matching the L of W = w_row + L + ρ + 1
+(real). ✓. (iii) The stored amplitudes `ampvec[digit]` (line 161) carry one rounding each only when the letter is
+not exact — ρ counts the letters per term whose amplitudes are not all exact, matching the ρ of W. ✓. (iv) The
+Jordan–Wigner sign (lines 162–168): `factor = factor * np.where(...)` multiplies by ±1.0, which is **exact** (a
+sign flip of a binary64 number is exact), so it charges no rounding. The document's W does not count it, and it
+need not. ✓. (v) `valid` and `ok` (lines 160, 170) gate out-of-range digits and zero factors; the `s = np.where(
+valid, s + delta*place, s)` at line 171 is integer index arithmetic, exact. ✓. (vi) The "+1" of W (real) is the
+rounding of the accumulation `y[rr] += contrib` named in the error model; with w_row contributions per entry the
+summation charges w_row − 1 and the model's "one rounded addition per target entry" plus the product of coeff and
+the amplitudes gives the rest. Counting: w_row contributions, each a product of the coupling and L amplitudes
+(L multiplications, ρ of which involve an inexact stored amplitude adding ρ roundings), accumulated with at most
+w_row − 1 additions — total ≤ w_row − 1 + L + ρ + 1 = w_row + L + ρ, and W = w_row + L + ρ + 1 has **one spare**.
+✓. Complex: W = w_row + 3L + ρ + 3, charging 3 roundings per complex multiplication (four real products and two
+additions is a chain of depth 3) and 3 spare at the end. ✓ upward. **Holds as assumed: the enumeration matches the
+combinatorial definitions and the rounding count of W is an upper bound with one (real) or more (complex) spare.**
+Hypothesis needed and present: `local.shift_components` returns, per letter, the complete list of (δ, a) pairs the
+definitions quantify over — this is the specification of a function the document does not newly name, and the
+check above is relative to it.
+
+**`certify._builder_shift` (certify.py:417–444).** Used by Lemma M2 ("The 3.1 width T·2^L + 2L + 2
+(`OperatorAdapter`, `certify._builder_shift`) exceeds W by about a factor 2^L for such specs") and, in the wider
+package, as the model shift σ. Assumption, as Lemma M2 uses it: the width it forms is T·2^L + 2L + 2, so that the
+comparison with W = w_row + L + ρ + 1 is the stated one. Line 437–438: `max_len = max(len(t.op) …)` = L,
+`width = spec.n_terms * (2 ** max_len) + 2 * max_len + 2` = T·2^L + 2L + 2. ✓ **exactly the expression Lemma M2
+names.** For a Heisenberg chain (q = 2, L = 2, every letter c(o) = 1, so w_row = T and ρ = 0): W = T + 0 + 0 + 1 =
+T + 1 — but Lemma M2 says "Heisenberg chain: 4T + 6 against T + 3". The 3.1 width is T·2² + 2·2 + 2 = 4T + 6 ✓;
+W = T + 3 requires w_row + L + ρ + 1 = T + 2 + 0 + 1 = T + 3 ✓ (with L = 2). **Consistent.** The ratio
+(4T + 6)/(T + 3) → 4 = 2^L as T grows, matching "about a factor 2^L". ✓.
+Beyond Lemma M2's use, the docstring (lines 417–431) claims the returned value bounds ‖H_ref − H_spec‖₂. Checking
+that claim: each entry of H_ref is a sum of at most m = T·2^L contributions, each carrying ≤ 2L + 1 roundings
+(L amplitudes, L multiplications, one coupling product) plus m − 1 for the sum and one for the symmetrisation,
+total ≤ m + 2L + 1, and the docstring's index m + 2L − 1 for the per-contribution θ plus the width m + 2L + 2 at
+line 438 bracket this. Then |H_ref − H_spec| ≤ γ_W |H|_abs entrywise and ‖·‖₂ ≤ √(‖·‖₁‖·‖_∞) gives line 444's
+g·√(row·col). The row and col at lines 440–441 are computed with `op.abs_matvec(ones)` and `op.abs_rmatvec(ones)`,
+which by the docstring are "at least the exact ones times (1 − γ_{m+2Lmax−1})", and the division by (1 − γ_W) at
+line 444 undoes that — **requires γ_W ≥ γ_{m+2L−1}, i.e. W ≥ m + 2L − 1, which holds since W = m + 2L + 2.** ✓.
+The (1 + 4u) at line 444 and the `up` cover the six roundings per the comment at line 443, checked above.
+**Holds.** One hypothesis is unstated: line 442 computes `g = gamma(width)` and line 444 recomputes `gamma(width)`
+in the denominator; both calls return the same value (deterministic), so no inconsistency, but `gamma` raises if
+width·u ≥ 1/2, i.e. if T·2^L + 2L + 2 ≥ 2⁵², which for L ≥ 52 or large T is reachable — then the function raises
+rather than returning a bound. A refusal, not a wrong value. Line 435–436 returns 0.0 for an empty operator or a
+spec with no terms: correct, since H_ref = H_spec = 0 there.
+
+**What the six items give Theorem D-02 (b).** The radius of `enclosure.residuals` is evaluated with
+`adapter.width = W − 2`, so `gamma_dot(width + 2)` = γ̇_W = γ_W for real data (`gamma_dot(n, False)` = `gamma(n)`,
+fp.py:111) and 2γ_{W+4} ≥ γ_W for complex data (since 2γ_{W+4} > γ_W trivially) ✓, and `gamma(width + 1)` =
+γ_{W−1} covers the second pass, which by the Correction carries at most w_row + L + ρ = W − 1 roundings for real
+data ✓ (and for complex, `_rounding_bound`'s γ_{width+3} = γ_{W+1} against the Correction's w_row + 3L + ρ + 2 =
+W − 1 — two spare, as the Correction says). With `fp.abs_up` supplying moduli that are already upper bounds,
+absHX_up_i ≥ (|H_spec|_abs|x|)_i holds, which is what (b) needs. ✓.
+
+### Code
+
+| newly named item | definition | statements that use it | role assumed |
+|---|---|---|---|
+| `fp.U` | fp.py:34 | Theorem D-02 (a) (γ_W), the definition of W, Lemma N | u = 2⁻⁵³ exactly |
+| `fp._GUARD` | fp.py:35 | Lemma N (`up` in `norm_bound()`), `_builder_shift`'s return | ≥ (1 + u)⁶ of slack |
+| `fp.abs_up` | fp.py:370–397 | Theorem D-02 (the second pass, Correction 2026-11-18), Lemma N (`local_norm_bound`) | entrywise ≥ \|·\|, no rounding charged |
+| `fp.inf_norm_upper` | fp.py:491–508 | Lemma N (the Appendix-A row-sum bound kept by `OperatorAdapter`) | ≥ ‖A‖_∞, and ≥ ‖A‖₂ for Hermitian A |
+| `construct._apply_string` | construct.py:145–172 | Theorem D-02 (the passes), c(o), w_row, ρ, W | the enumeration and rounding count W assumes |
+| `certify._builder_shift` | certify.py:417–444 | Lemma M2 (the 3.1 width T·2^L + 2L + 2) | that expression; and σ ≥ ‖H_ref − H_spec‖₂ |
+
+Rounding directions, line by line:
+
+* fp.py:34 — exact power of two.
+* fp.py:35 — `1.0 + 8 * U` exact (8U = 2⁻⁵⁰, 1 + 2⁻⁵⁰ needs 51 bits). Upward for nonnegative arguments.
+* fp.py:386 — `abs(A)` real floating sparse: **exact**.
+* fp.py:387 — `modulus_up(A.data)` complex sparse: upward (Lemma M).
+* fp.py:397 — `modulus_up(A)` dense: exact for real floating (line 297), upward otherwise.
+* fp.py:383–384 — summing before the moduli; not exercised by the matrix-free path.
+* fp.py:498 — `summed(binary64(...))`: exact widening, repeated entries summed on a copy.
+* fp.py:501 — `abs_up(A)`: upper moduli.
+* fp.py:502 — `absA.sum(axis=1)`: ≤ width − 1 roundings per row, downward possible.
+* fp.py:503, 506 — `width` = max stored per row (sparse) or `shape[1]` (dense): ≥ the terms summed. Upward index.
+* fp.py:508 — `m * (1.0 + gamma(width + 1)) * _GUARD`: the index width + 1 is two above the needed width − 1;
+  _GUARD covers the 1u + 2u + 3u of the three roundings and `gamma`'s shortfall, leaving ≈ 1u.
+* construct.py:152 — `amp = full(..., coeff)`: exact (a copy of the stored coupling).
+* construct.py:161 — `factor = ampvec[digit]`: a stored amplitude, exact when the letter is exact (ρ counts the
+  rest).
+* construct.py:168 — multiplication by ±1.0: **exact**, charges no rounding.
+* construct.py:169 — `amp = amp * factor`: one rounding per letter, L in total.
+* construct.py:171 — `s + delta * place` on integers: exact.
+* certify.py:438 — `width = spec.n_terms * (2 ** max_len) + 2 * max_len + 2`: integer, = T·2^L + 2L + 2.
+* certify.py:440–441 — `op.abs_matvec(ones)`, `op.abs_rmatvec(ones)`: row and column sums of nonnegative terms,
+  ≥ the exact ones times (1 − γ_{m+2L−1}).
+* certify.py:442, 444 — `gamma(width)` twice; the division by (1 − gamma(width)) undoes the shortfall of 440–441
+  (needs W ≥ m + 2L − 1 ✓).
+* certify.py:444 — `up(... * (1 + 4*U))`: (1 + 4u)(1 + 8u) against six roundings ≤ (1 + u)⁶; ≈ 5u spare.
+
+### Findings
+
+1. **`fp.inf_norm_upper`'s guard has the least slack of the six items.** At fp.py:508 the expression
+   `m * (1.0 + gamma(width + 1)) * _GUARD` must absorb: the rounding of `1.0 + gamma(width+1)` (≤ 1u), two
+   multiplications (≤ 2u), and the ≤ 3u relative shortfall of `gamma` itself (Finding 2) — total ≤ 6u against
+   _GUARD's effective 6.99u. The row-sum rounding itself is covered by the two spare indices (γ_{width+1} against
+   the needed γ_{width−1}), which contribute ≥ 2u of margin, so the true slack is ≥ 3u. **No violation**, but the
+   margin is a few u, not orders of magnitude. Reported so the next change of `_GUARD` or of the index is checked
+   against it.
+2. **`fp.gamma` (reached from `inf_norm_upper` at fp.py:508 and `_builder_shift` at certify.py:442, 444) can
+   return less than γ_n.** Three roundings (fp.py:97 `n*U`, 99 `1.0 - nu`, 100 the division). Exact
+   counterexample: n = 3; nu = 3·2⁻⁵³ exact, 1 − nu exact, and the exact quotient 3/(2⁵³ − 3) exceeds 3·2⁻⁵³ by
+   2.25 ulp-units of 2⁻¹⁰⁴, which rounds to nearest even as 2 ulp-units, so `gamma(3)` = 3·2⁻⁵³ + 2⁻¹⁰³ < γ₃ by
+   2⁻¹⁰⁶. Relative shortfall ≈ 3.7·10⁻³³ ≪ u. **No statement of D-02 is affected** (every use is inside `up` or
+   covered by spare indices), but it is the ≤ 3u charged against `_GUARD` in Finding 1.
+3. **`fp.up`'s nonnegativity hypothesis is unstated** by Lemma N and by `_builder_shift`'s docstring.
+   up(−1.0) = −(1 + 2⁻⁵⁰) < −1.0. Every argument in D-02 is a norm bound or a product of nonnegative quantities,
+   so the hypothesis is met at each call site (certify.py:444; `norm_bound()`). Reported as missing wording.
+4. **`certify._builder_shift` can raise rather than return.** `gamma(width)` at certify.py:442 raises ValueError
+   when width·u ≥ 1/2, i.e. when T·2^L + 2L + 2 ≥ 2⁵² = 4 503 599 627 370 496. Exact boundary: L = 50, T = 1 gives
+   width = 2⁵⁰ + 102 < 2⁵², no raise; L = 52, T = 1 gives width = 2⁵² + 106 ≥ 2⁵², **raise**. Lemma M2 names the
+   expression T·2^L + 2L + 2 without a size restriction, so a spec with L ≥ 52 letters in one term makes the
+   named quantity undefined in the code. This is a refusal, never a wrong bound, and no physical spec reaches it
+   (2⁵² basis states would be needed). Reported as a missing hypothesis of Lemma M2's comparison.
+5. **`construct._apply_string`'s Jordan–Wigner factor is exact and W does not count it** — checked, correct.
+   construct.py:168 multiplies by ±1.0, a sign flip, exact in binary64 (including for ±0.0 and subnormals). If a
+   future change replaced `np.where(..., -1.0, 1.0)` by a computed phase, W would need one more rounding per
+   letter. Observation, no violation.
+6. **W has one spare rounding for real data and three for complex.** Counting the chain of
+   `_apply_string` plus the accumulation: w_row − 1 additions, L multiplications (line 169), ρ inexact stored
+   amplitudes (line 161), total w_row + L + ρ − 1, against W = w_row + L + ρ + 1. **Two spare**, in fact. For
+   complex, 3L against the 3-deep chain of a complex multiplication and +3 at the end. Slack in the safe
+   direction. Observation.
+7. **`fp.abs_up`'s repeated-entry summing (lines 383–384) is not exercised by the matrix-free path**, which
+   builds no matrix. For the dense branch (line 397) there are no repeated entries by construction. So the
+   Correction's reliance on `abs_up`/`modulus_up` rests only on the modulus bound itself, which holds. Observation.
+8. **The Correction's "h_a = h_x = 0 for every family" is established by the code**, since `fp.abs_up` and
+   `fp.modulus_up` return values ≥ the exact moduli with no rounding left to charge: a product of upper bounds is
+   an upper bound on the product of the exact values, so the second pass's absHX_up_i ≥ (|H_spec|_abs|x|)_i needs
+   only the arithmetic roundings W − 1 covers. none — no counterexample found.
+
+### Verdict
+
+**`fp.U` (Theorem D-02 (a)'s γ_W, the definition of W, Lemma N):** AGREES — exactly 2⁻⁵³, the unit roundoff of the
+standard model section 1 names.
+**`fp._GUARD` (Lemma N through `up`, `_builder_shift`'s return at certify.py:444):** AGREES — 1 + 8u exact, giving
+> 6.99u of effective slack; the comment at certify.py:443 claiming six roundings covered by (1 + 4u)(1 + 8u) is
+correct with ≈ 5u to spare.
+**`fp.abs_up` (Theorem D-02's second pass per the Correction of 2026-11-18, Lemma N's `local_norm_bound`):**
+AGREES — entrywise ≥ \|·\|, exact for real floating data (fp.py:386, 297) and upward for complex, integer and
+boolean data; this is precisely what the Correction needs to set h_a = h_x = 0, and it replaces the unbounded
+`numpy.abs` the Correction identifies.
+**`fp.inf_norm_upper` (Lemma N's Appendix-A row-sum bound):** AGREES-WITH-REMARKS — ≥ ‖A‖_∞ with the index
+width + 1 two above the needed width − 1 and the moduli taken from `abs_up`; the guard's slack is a few u rather
+than comfortable (Finding 1), and the Hermitian remark ‖A‖₂ ≤ ‖A‖_∞ at fp.py:494–496 is correct.
+**`construct._apply_string` (Theorem D-02's passes, c(o), w_row, ρ, W):** AGREES-WITH-REMARKS — the enumeration at
+construct.py:149–150 matches Π_l c(o_{t,l}) per term, the L multiplications at line 169 match the L of W, the ρ
+inexact stored amplitudes at line 161 match ρ, and the Jordan–Wigner ±1.0 at line 168 is exact and rightly
+uncounted; W has two spare roundings for real data (Finding 6). The check is relative to the specification of
+`local.shift_components`, which this document does not name.
+**`certify._builder_shift` (Lemma M2's 3.1 width):** AGREES-WITH-REMARKS — certify.py:438 forms exactly
+T·2^L + 2L + 2, and the Heisenberg arithmetic of Lemma M2 (4T + 6 against T + 3, L = 2) checks out; the docstring's
+further claim that the return value bounds ‖H_ref − H_spec‖₂ is supported by lines 440–444, including the
+requirement W ≥ m + 2L − 1 that the division by (1 − γ_W) needs; the function raises for width ≥ 2⁵² (Finding 4),
+a case Lemma M2's comparison does not exclude.
+
+**Verdict: AGREES-WITH-REMARKS — all six newly named items do what Theorem D-02, Lemma N and Lemma M2 assume of
+them; the remarks are the few-u slack of `fp.inf_norm_upper`'s guard, the two spare roundings in W, the unstated
+nonnegativity hypothesis of `fp.up`, and the ValueError of `certify._builder_shift` for a width at or above 2⁵².**

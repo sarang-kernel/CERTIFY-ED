@@ -299,3 +299,222 @@ script (it is a norm statement about exact quantities, not a floating-point boun
   δ(1 + √(1+ι)) and the code's 2g is conservative.
 
 **Verdict: Lemma 1 AGREES (earlier finding RESOLVED); Proposition 1 AGREES (my GAP withdrawn).** UNVERIFIED (D-12)
+
+## Re-derivation of the changes after the last re-derivation (content and mapped functions at 83b6907)
+
+Not a human check. Written from the changed parts, the current section 1, section 3 and the code only; the author's
+proof (section 2) not read; the comparison with it follows below once written. UNVERIFIED (D-12).
+
+### Proofs
+
+**The change.** The only change of this document since 036e388 is the last paragraph of the code mapping, which names
+seven items of the package that the statements and the proof rely on: `fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`,
+`fp._GUARD`, `fp.fro_upper`, `fp.gamma`, `fp.gamma_dot`. The changed part is therefore the claim *that the statements
+rely on these items*, and for each item the implicit claim that it does what the statements assume. Each item is
+treated below: which statement uses it, what that statement assumes of it, and whether the code delivers that.
+
+**`fp.U` (line 34, `U = 2.0 ** -53`).** Used by Lemma 1 (the term u‖Õ_fl‖_F(1 + u), written in code as
+u·fro_upper(Õ_fl)(1 + 4u)), by Proposition 1 (δ = up(1 − √(1−ι)) + 4u and the factor (1 + 4u)) and by `_GUARD`,
+`gamma`, `gamma_dot`, which every bound of the document passes through. What is assumed: U is exactly the binary64
+unit roundoff u of the standard model, so that fl(a ∘ b) = (a ∘ b)(1 + d), |d| ≤ u, for ∘ ∈ {+, −, ×, ÷} with no
+underflow. Binary64 has a 53-bit significand; round to nearest, ties to even, has relative error at most half an ulp,
+i.e. 2⁻⁵³ relative, so u = 2⁻⁵³. The literal `2.0 ** -53` is an exact binary64 number (a power of two inside the
+normal range, exponent −53 ≥ −1022), so U = u exactly, with no rounding in its construction. Hypothesis needed and
+present: round to nearest binary64, results not underflowing. **Holds as assumed.**
+
+**`fp._GUARD` (line 35, `_GUARD = 1.0 + 8 * U`).** Used through `fp.up` by every upper bound of the document:
+r_c (Lemma 1, the sum guarded with `fp.up`), the isometry term of Proposition 1 (guarded), b_V and b of the
+Conclusion (through `add_up` and `up`). What is assumed: `up(x) = fl(x · _GUARD)` is an upper bound on the exact
+value of a nonnegative computed quantity x that carries at most a bounded number of roundings beyond what the
+formula already accounts for; concretely that one `up` absorbs at least four roundings with relative error u each.
+Compute: 8U = 2⁻⁵⁰ is exact (a power of two), and 1.0 + 2⁻⁵⁰ is exactly representable in binary64 (it needs 51
+significand bits), so _GUARD = 1 + 8u exactly, no rounding. Then up(x) = fl(x(1 + 8u)) ≥ x(1 + 8u)(1 − u) ≥
+x(1 + 6.99u) for x ≥ 0 finite, since (1 + 8u)(1 − u) = 1 + 7u − 8u² > 1 + 6u. So one `up` dominates (1 + u)⁶ ≥
+a product of six roundings (as (1 + u)⁶ ≤ 1 + 6.1u for u = 2⁻⁵³), hence certainly the four it is used for. Two
+hypotheses are needed and are not stated in the document: **x ≥ 0** (for negative x the multiplication by a factor
+> 1 moves the value *down*, away from an upper bound) and **x finite and x(1 + 8u) not overflowing** (on overflow
+the result is +∞, which is still a valid upper bound, so only the sign hypothesis bites). The code's docstring
+states "for a non-negative computed quantity"; every use in this document is on a quantity that is manifestly
+nonnegative (a Frobenius norm bound, a product of nonnegative factors, a sum of nonnegative bounds), so the
+hypothesis is met at each call site, but it is a hypothesis the statements do not name. **Holds as assumed, with
+the unstated nonnegativity hypothesis.**
+
+**`fp.gamma` (lines 95–100).** Used by `gamma_dot`, hence by Lemma 1's γ̇_{w_O+w_V}, and directly by the factor
+up(1/(1 − γ̇_{w_O+w_V})) of the code's r_c. What is assumed: gamma(n) ≥ γ_n = nu/(1 − nu), the standard Higham
+constant for which |∏_{i≤n}(1 + d_i)^{±1} − 1| ≤ γ_n whenever |d_i| ≤ u and nu < 1. The code computes
+nu = fl(n·U) and returns fl(nu/(1 − nu)). Three roundings enter: n·U, 1 − nu, and the division. Each is at most a
+relative u in the direction of either sign, so the returned value can be *below* the exact γ_n by a relative factor
+(1 − u)³ ≥ 1 − 3u. **This is a gap in the item as used in isolation**: `gamma` is not an upward-rounded helper. In
+this document it is never used bare as a certified bound: in r_c it appears inside γ̇ which is then multiplied by
+fro_upper(absprod) and by up(1/(1 − γ̇)), and the whole sum is guarded by `fp.up`, whose (1 + 8u) absorbs the three
+roundings of `gamma` (3u) together with those of the product. So Lemma 1's bound stands, but it stands *because of*
+the guard, not because `gamma` is itself an upper bound; the statement does not say this. Note also the guard
+nu ≥ 0.5 → ValueError (line 98–99): for n·u ≥ 1/2 the constant is refused rather than returned as a negative or
+huge number. For n·u ∈ [1/2, 1) the exact γ_n is finite and positive but the code refuses; this is conservative
+(a refusal, not a wrong bound). For n·u ≥ 1 the exact γ_n is negative or undefined and the refusal is necessary.
+The threshold 1/2 is thus safe and strictly stronger than needed. **Holds as a bound only in combination with the
+guard; flagged under Findings.**
+
+**`fp.gamma_dot` (lines 103–111).** Used by Lemma 1: γ̇_{w_O + w_V}, "γ_m for real data, 2γ_{m+4} for complex data",
+exactly as the statement says. What is assumed: for an inner product of at most m nonzero terms evaluated in
+binary64, the computed value satisfies |fl(xᴴy) − xᴴy| ≤ γ̇_m Σ|x_k||y_k|. Real case: the standard result (Higham
+2002, eq. 3.5) gives γ_m for m products and m − 1 additions, and `gamma_dot` returns `gamma(m)` — with the caveat
+of the previous paragraph that `gamma` may round down by ≤ 3u relative. Complex case: a complex product is four real
+products and two real additions, a complex sum two real additions; the standard complex inner-product analysis
+(Higham 2002, §3.6) gives a constant of the form √2 γ_{2m+2}/(1 − ...) or similar, and 2γ_{m+4} dominates it for
+all m ≥ 1 with u = 2⁻⁵³: indeed 2γ_{m+4} ≥ 2(m+4)u ≥ √2(2m+2)u/(1−·) for m ≥ 1, since 2(m+4) ≥ 2m + 8 >
+√2(2m+2)·(1+ε) for m ≥ 1 and ε small. The margin is large (the comment calls it "deliberately conservative"), so
+the ≤ 3u downward rounding of `gamma` inside is dominated many times over. Line 110, `n = max(int(n), 1)`: the
+clamp to at least 1 is safe *upward* only if the true count never exceeds the clamped value; it raises small or
+nonpositive counts to 1, which can only increase the constant, so it is in the safe direction. `int(n)` truncates
+toward zero — for a float n the truncation *lowers* the index, which lowers γ̇; in this document the index
+w_O + w_V is an integer count of nonzeros, so no truncation occurs, but the helper does not guarantee upward
+rounding for a non-integral index. **Holds as assumed for integral indices; the truncation of `int(n)` is a
+direction hazard that this document does not exercise.**
+
+**`fp.fro_upper` (lines 480–488).** Used by Lemma 1 twice, as the code mapping says: r_c = γ̇ · fro_upper(absprod)
+· up(1/(1 − γ̇)), and the second term u·fro_upper(Õ_fl)(1 + 4u). What is assumed: fro_upper(A) ≥ ‖A‖_F, the exact
+Frobenius norm of the matrix A *as it is meant* (for absprod, the computed |V|ᵀ|O||V|; for Õ_fl, the computed
+compressed matrix). The code delegates to `norm2_upper` on the ravelled stored values, so the assumption reduces to
+norm2_upper(v) ≥ ‖v‖₂ exactly, which is the contract of that helper (not itself newly named in this document's
+mapping). Two further points the code handles and the statement does not mention. (i) Repeated entries: a sparse
+matrix with two stored 1's at one position has stored-value norm √2 but represents the entry 2, norm 2; the code
+calls `needs_summing`/`summed` first (lines 485–486) so the norm refers to the summed matrix, i.e. to the matrix
+the product actually is. Without that step the result would be *below* the true norm — the code's docstring states
+exactly this, and the guard is present. (ii) Narrow dtypes are widened to binary64 exactly before summing (line
+486), so no value is lost. (iii) Padding past nnz and DIA padding is not read (docstring), so no spurious values
+inflate or deflate the norm. Hypothesis needed: the argument is a stored dense or sparse array of a numeric dtype
+convertible exactly to binary64, and `norm2_upper` is applied to at most 2²⁶ entries (its own range guard). The
+second hypothesis is not named by Lemma 1 and bites for very large compressed blocks; above it `norm2_upper`
+raises `GuardRangeError` before computing, which is a refusal rather than a wrong bound. **Holds as assumed, with
+the unstated size hypothesis of `norm2_upper`.**
+
+**`fp.ULP_MIN` (line 44, `ULP_MIN = 2.0 ** -1074`).** The code mapping names it; no step of section 1 of this
+document uses it. Lemma 1, Proposition 1 and the Conclusion as stated contain no additive subnormal term, and the
+code lines cited for them (`compress_operator` 290–314, `_isometry_term` 317–322, `certify_observable_lifted`
+325–377) do not reference it in the mapping's own description. The value itself is correct as described: 2⁻¹⁰⁷⁴ is
+the smallest positive binary64 number, exactly representable (the least subnormal), and it equals 2·u_min with
+u_min = 2⁻¹⁰⁷⁵ the half-ulp at the subnormal grid, as the comment says. Its only plausible role here is indirect,
+through helpers (`norm2_upper`'s `norm_underflow_term`, `exact_dot`'s TINY_BOUND) that this document reaches via
+`fro_upper`. **Correct as a constant; its listing as relied upon is not supported by any step of section 1 —
+flagged under Findings as over-listing, which is harmless.**
+
+**`fp.UNDERFLOW_THRESHOLD` (line 52, `= 2.0 ** -900`).** Same situation. Section 1 of this document states no
+underflow scan; it says "Under the standard model (`docs/theory.md` §1, no underflow)" in Lemma 1, which is a
+hypothesis, not a scan. The threshold is used by the package's `underflow_scan` to *detect* violations of that
+hypothesis and mark statements INCONCLUSIVE, and the lift inherits whatever S1/S4 did. The constant is exact
+(a power of two, normal range). Whether 2⁻⁹⁰⁰ is the right threshold is a question for the documents that scan;
+for this document the only assumption is that *some* mechanism establishes the no-underflow hypothesis of Lemma 1,
+and naming the constant records which. **Correct as a constant; relied upon only indirectly.**
+
+**What the four live items give, together.** Lemma 1's r_c as coded is
+fl-level γ̇_{w_O+w_V}·fro_upper(absprod)·up(1/(1 − γ̇)) + u·fro_upper(Õ_fl)(1 + 4u), the whole guarded by `up`.
+With U = u exactly, γ̇ the Higham constant up to ≤ 3u relative shortfall, fro_upper ≥ the exact Frobenius norms,
+and one `up` worth ≥ 6.99u relative slack, the computed r_c is at least the exact
+γ̇_{w_O+w_V}‖|V|ᵀ|O||V|‖_F + u‖Õ_fl‖_F(1 + u) of the statement: the three roundings of each `gamma` call (≤ 3u),
+the rounding of the product and of the sum (≤ 2u) total ≤ 5u < 6.99u. The statement's (1 + u) against the code's
+(1 + 4u) on the second term is slack in the safe direction. **The named items support Lemma 1 as written.**
+
+### Code
+
+Line numbers as given in the task's listing of the newly named items (`certify_ed/fp.py`) and in section 3 of the
+document (`certify_ed/correlations.py`, numbering at 8a60887).
+
+| newly named item | definition | statements that use it | where used |
+|---|---|---|---|
+| `fp.U` | fp.py:34 | Lemma 1 (u‖Õ_fl‖_F term), Proposition 1 (δ, 4u), all via `_GUARD`/`gamma` | correlations.py 290–314, 317–322 |
+| `fp._GUARD` | fp.py:35 | Lemma 1 (r_c guarded), Proposition 1 (guarded), Conclusion (b_V, b) | 290–314, 317–322, 343, 344–345 |
+| `fp.gamma` | fp.py:95–100 | Lemma 1, through `gamma_dot` and through up(1/(1 − γ̇)) | 290–314 |
+| `fp.gamma_dot` | fp.py:103–111 | Lemma 1, γ̇_{w_O + w_V} | 290–314 |
+| `fp.fro_upper` | fp.py:480–488 | Lemma 1, both terms of r_c | 290–314 |
+| `fp.ULP_MIN` | fp.py:44 | no step of section 1 | — (indirect, via `norm2_upper`) |
+| `fp.UNDERFLOW_THRESHOLD` | fp.py:52 | no step of section 1 (hypothesis only) | — (indirect, via the S1/S4 scans) |
+
+Rounding directions, checked line by line:
+
+* fp.py:34 — `2.0 ** -53` exact; U = u. No direction question.
+* fp.py:35 — `1.0 + 8 * U`: 8*U = 2⁻⁵⁰ exact, 1.0 + 2⁻⁵⁰ exact (51 significand bits). _GUARD = 1 + 8u, no rounding.
+  Direction: multiplicative, upward for nonnegative arguments only.
+* fp.py:97–100 — `nu = n * U` (one rounding, either direction), `1.0 - nu` (one rounding), `nu / (1.0 - nu)` (one
+  rounding). Net: the result may be below γ_n by a relative factor ≥ (1 − u)³. **Not upward-rounded.** The refusal
+  at 98–99 (`nu >= 0.5`) is a conservative guard.
+* fp.py:110 — `max(int(n), 1)`: clamp upward at 1 (safe); `int(n)` truncates toward zero (downward, a hazard for
+  non-integral n, not exercised here).
+* fp.py:111 — `2.0 * gamma(n + 4)` for complex, `gamma(n)` for real: the index shift n + 4 is upward; the factor 2
+  is exact.
+* fp.py:484–487 — `needs_summing`/`summed` before the norm (so repeated entries are summed, line 485–486); the
+  stored values are ravelled and passed to `norm2_upper` (487), whose contract is upward. For dense input, line 488.
+* correlations.py 290–314 — the two `fro_upper` calls, γ̇ with index w_O + w_V, the factor up(1/(1 − γ̇)), the
+  u·fro_upper(Õ_fl)(1 + 4u) term, the final `fp.up`.
+* correlations.py 317–322 — δ = up(1 − √(1−ι)) + 4u, the factor (1 + 4u), guarded; ∞ when ι ≥ 1 (a refusal).
+* correlations.py 343 — b_V = `add_up`(b₆, g·r_c); 344–345 — b = `add_up`(b_V, isometry term).
+
+### Findings
+
+1. **`fp.gamma` is not an upward-rounded helper.** Three roundings (fp.py:97 `n * U`, 99 `1.0 - nu`, 100 the
+   division) can each round down, so the returned value can be below the exact γ_n = nu/(1 − nu) by a relative
+   factor as small as (1 − u)³. Exact counterexample: n = 3, u = 2⁻⁵³. Then nu = 3·2⁻⁵³ is exact (3 fits in the
+   significand), 1 − 3·2⁻⁵³ is exact, and the quotient 3·2⁻⁵³/(1 − 3·2⁻⁵³) = 3/(2⁵³ − 3) is **not** a binary64
+   number: its exact value is 3·2⁻⁵³(1 + 3·2⁻⁵³ + 9·2⁻¹⁰⁶ + …), and the nearest binary64 to it is
+   3·2⁻⁵³ + 9·2⁻¹⁰⁶ rounded to the grid of ulp 2⁻¹⁰⁵ at that magnitude (3·2⁻⁵³ ∈ [2⁻⁵², 2⁻⁵¹), ulp = 2⁻¹⁰⁴).
+   The exact excess over 3·2⁻⁵³ is 9·2⁻¹⁰⁶ = 2.25·2⁻¹⁰⁴, which rounds to 2·2⁻¹⁰⁴ (nearest even multiple being
+   2·2⁻¹⁰⁴ versus 3·2⁻¹⁰⁴ at distance 0.25 and 0.75 ulp respectively), so `gamma(3)` returns
+   3·2⁻⁵³ + 2⁻¹⁰³ < γ₃ = 3/(2⁵³ − 3). The shortfall is 0.25·2⁻¹⁰⁴ = 2⁻¹⁰⁶, a relative 2⁻⁵³·(2⁻⁵³/3) ≈ 3.7·10⁻³³
+   of γ₃ — far below one `up`'s 6.99u ≈ 7.8·10⁻¹⁶ of slack. **Not a violation of any statement of this document**
+   (every use is inside a guarded expression with ≥ 6.99u of slack against ≤ 5u of accumulated rounding), but the
+   statement's wording "γ̇ is `fp.gamma_dot`" invites the reader to take the helper as an exact or upward value,
+   which it is not. Recorded as a remark, not an error.
+2. **`fp.gamma_dot`'s `int(n)` truncates toward zero** (fp.py:110). For a non-integral index n = m + f with
+   0 < f < 1 the returned constant is γ_m, not γ_{m+f} ≥ γ_m — a bound below the one the caller asked for. Exact
+   counterexample at the contract level: `gamma_dot(2.5, False)` returns γ₂ = 2u/(1 − 2u), while the index 2.5
+   asks for γ_{2.5} = 2.5u/(1 − 2.5u) > γ₂; the ratio is 1.25·(1 − 2u)/(1 − 2.5u) > 1.25. **No statement of this
+   document is affected**: Lemma 1's index w_O + w_V is an integer count of nonzeros, so `int` is the identity
+   there. Reported as an observation on the helper's contract, outside this document's hypotheses.
+3. **`fp.up`'s nonnegativity hypothesis is not stated** by Lemma 1, Proposition 1 or the Conclusion, although
+   `fp.up` (fp.py:232–234) is a multiplication by 1 + 8u, which is an upper bound only for x ≥ 0. Exact
+   counterexample at the contract level: up(−1.0) = −1.0·(1 + 2⁻⁵⁰) = −(1 + 2⁻⁵⁰) < −1.0, a *lower* bound. **No
+   statement of this document is affected**: r_c, the isometry term, b₆, g·r_c and b are all nonnegative by
+   construction (norms, products of nonnegative factors, sums of nonnegative bounds). Reported as a missing
+   hypothesis in the wording, not a defect of any bound.
+4. **`fp.fro_upper` inherits a size hypothesis that Lemma 1 does not state.** `norm2_upper` (fp.py:451–461) calls
+   `check_guard_range(n=n, …)` at line 459 and raises `GuardRangeError` above 2²⁶ entries; its guard
+   (1 + γ_{n+2})(1 + 8u) is established only for 1 ≤ n ≤ 2²⁶ (its docstring). A compressed block with more than
+   2²⁶ = 67 108 864 stored values makes `fro_upper` raise rather than return. This is a refusal, so no bound is
+   ever reported too small, but Lemma 1 as written contains no size restriction. Reported as a missing hypothesis.
+5. **`fp.ULP_MIN` and `fp.UNDERFLOW_THRESHOLD` are listed as relied upon but no step of section 1 uses them.**
+   Lemma 1, Proposition 1 and the Conclusion contain no subnormal additive term and no scan. Both constants are
+   correct as values (2⁻¹⁰⁷⁴ is the least positive binary64; 2⁻⁹⁰⁰ is exactly representable). Over-listing is
+   harmless — it names more of the dependency surface than the statements need — but a reader checking "which
+   statements use each newly named item" finds none for these two. Reported as an observation.
+6. **Direction of every live item:** `fp.U` exact, `fp._GUARD` exact and ≥ (1 + u)⁶ in effect, `fp.gamma_dot`
+   upward by a wide margin in the complex branch and up to 3u short in the real branch (covered by the guard),
+   `fp.fro_upper` upward (through `norm2_upper`) with the repeated-entry correction present at fp.py:485–486.
+   No item returns a value below what the statements assume once the guard of the call site is counted. none
+   beyond items 1–5.
+
+### Verdict
+
+**`fp.U` (used by Lemma 1, Proposition 1, and every guarded bound):** AGREES — U = 2⁻⁵³ exactly, the unit roundoff
+of binary64 round-to-nearest, exactly as the standard model of `docs/theory.md` §1 assumes.
+**`fp._GUARD` (used by Lemma 1, Proposition 1, the Conclusion, through `fp.up`):** AGREES-WITH-REMARKS — the value
+1 + 8u is exact and absorbs ≥ 6 roundings; the nonnegativity hypothesis of `up` is met at every call site of this
+document but is not stated by the statements (Finding 3).
+**`fp.gamma` (used by Lemma 1, through `gamma_dot` and the factor up(1/(1 − γ̇))):** AGREES-WITH-REMARKS — the
+value can fall below the exact γ_n by ≤ 3u relative (Finding 1, with an exact counterexample at n = 3); every use
+in this document is inside an expression guarded by `fp.up`, whose slack exceeds the shortfall, so Lemma 1's bound
+stands. The statement's wording does not record that the helper is not itself an upper bound.
+**`fp.gamma_dot` (used by Lemma 1, γ̇_{w_O + w_V}):** AGREES-WITH-REMARKS — the real branch is Higham eq. 3.5 up to
+the ≤ 3u of Finding 1; the complex branch 2γ_{n+4} dominates the §3.6 constants with a wide margin; the clamp at 1
+is upward; `int(n)`'s truncation (Finding 2) is a hazard not exercised, since w_O + w_V is an integer.
+**`fp.fro_upper` (used by Lemma 1, both terms of r_c):** AGREES-WITH-REMARKS — ≥ the exact Frobenius norm of the
+summed matrix, with the repeated-entry summation present (fp.py:485–486) and padding not read; carries the
+unstated ≤ 2²⁶-entry hypothesis of `norm2_upper` (Finding 4), above which it refuses rather than under-bounds.
+**`fp.ULP_MIN` (listed; used by no step of section 1):** AGREES-WITH-REMARKS — the constant is exactly the least
+positive binary64, as described, but no statement of this document relies on it (Finding 5).
+**`fp.UNDERFLOW_THRESHOLD` (listed; used by no step of section 1):** AGREES-WITH-REMARKS — exact as a value; the
+document states the no-underflow hypothesis but performs no scan, so the reliance is indirect (Finding 5).
+
+**Verdict: AGREES-WITH-REMARKS — every newly named item does what the statements of C-04 assume of it, with the
+remarks that `fp.gamma` is not itself upward-rounded (covered by the guard at every call site), that `fp.up`'s
+nonnegativity and `fro_upper`'s size hypotheses are unstated, and that `fp.ULP_MIN` and `fp.UNDERFLOW_THRESHOLD`
+are named without a step of section 1 using them.**
