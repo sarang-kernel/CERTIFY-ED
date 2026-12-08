@@ -11,7 +11,11 @@ the Claim's `producer` record, so that a certificate says which assumption it re
     `# nud=1,1 n1=2 hnz/n1=3.00(double entries) J1=1 E0= -1.50000  0.50000`: every number of the run that
     follows `eigenvals=` or `E0=` is an eigenvalue, in file order, and so is every number of the lines right
     after it that hold numbers only (`#                        +1.25000000`, a wrapped list); the leading `#`
-    of these lines is accepted, and the `nud=` token (up and down spins) is kept as the sector label.
+    of these lines is accepted, and the `nud=` token (up and down spins) is kept as the sector label. A result line
+    without a `nud=` token, such as the k sub-block line `#a4 sym_k= 0 0  eigenvals=  -0.75000000  +1.25000000` of
+    example_lc5, is read too, with the sector label None; its values can repeat values of a sector listed before.
+    `claim_from_spinpack` therefore refuses a file of this layout that holds more than one sector label, or a line
+    without one, unless `sector=` picks one sector.
     Checked against those documentation examples (tests/fixtures/ed_codes_real/spinpack_doc), not against a run.
 
   * `layout="table"` (default): a whitespace-separated text table with optional `#` comment lines; one line per
@@ -159,6 +163,10 @@ def claim_from_spinpack(energies: str, layout: str = "table", energy_column: int
     r = read_spinpack_energies(energies, layout=layout, energy_column=energy_column)
     w, labels = r["energies"], r["labels"]
     sectors = r.get("sectors")
+    if sector is None and sectors is not None and (len(set(sectors)) > 1 or None in sectors):
+        found = sorted({str(x) for x in sectors})
+        raise FormatError(f"{energies}: result lines of more than one sector or lines without nud= ({found}); "
+                          f"pass sector='nud=a,b' to pick one sector")
     if sector is not None:
         if sectors is None:
             raise FormatError("sector= needs the output layout (nud= sector labels)")

@@ -97,5 +97,17 @@ def test_spinpack_output_lines_of_the_documentation():
     claim = ce.claim_from_spinpack(path, layout="output", sector="nud=2,3", states=ce.u1_state_set(spec, 2))
     assert claim.eigenvalues.size == 10 and claim.producer["layout"] == "output"
     assert set(claim.producer["sectors"]) == {"nud=2,3"}
+    with pytest.raises(ce.io.FormatError, match="pass sector="):       # 3 sectors and a sym_k sub-block line
+        ce.claim_from_spinpack(path, layout="output")
+    with pytest.raises(ce.io.FormatError, match="pass sector="):       # 2 sectors
+        ce.claim_from_spinpack(os.path.join(SPINPACK_DOC, "example_lc2_results.txt"), layout="output")
     r2 = read_spinpack_energies(os.path.join(SPINPACK_DOC, "example_lc2_results.txt"), layout="output")
     assert r2["energies"].tolist() == [-1.5, 0.5, 0.5] and r2["sectors"] == ["nud=1,1", "nud=1,1", "nud=0,2"]
+
+
+def test_spinpack_output_of_one_sector_needs_no_sector_argument(tmp_path):
+    p = tmp_path / "one.txt"
+    p.write_text("# nud=1,4 a4 eigenvals=  -0.55901699  -0.55901699  +0.55901699  +0.55901699\n"
+                 "#                        +1.25000000\n")
+    claim = ce.claim_from_spinpack(str(p), layout="output")
+    assert claim.eigenvalues.size == 5 and set(claim.producer["sectors"]) == {"nud=1,4"}
