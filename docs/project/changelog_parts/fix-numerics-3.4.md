@@ -110,3 +110,21 @@ or a producer matrix that S1 fails with labels requested); it is shown by the th
 In the experiment `experiments/m6_spectral_bounds.py` (Heisenberg ring, N = 8, 10, 12, 14, K = 32, 64, 128; main 8a60887
 against 6df18b4, whose code is that of 238c4aa) no status, interval or bound of the result file changes except the
 largest moment half-width, which is lower in all 12 runs by a relative 1.3e-14 to 6.4e-14.
+
+Round 16, the model shift in any range (`docs/proofs/appA_model-shift.md`, the correction of 2026-12-08).
+`_builder_shift` returns the value of 3.3.1 bit for bit where the product of the row and column sums is a normal
+number and the additive terms for products that underflow lie within its slack; otherwise it returns γ_W/(1 −
+γ_W)·√(r+X)·√(c+X) + E, every operation rounded upward. That value is positive where 3.3.1 gave 0 or too little
+(couplings near or below 10⁻¹⁵⁴: a spin-1 pair at 10⁻²⁰⁰ gives 3.37e-215, exact error 2.05e-216, where 3.3.1 gave 0),
+and a value below 2⁻⁹⁰⁰ makes S2 and the statements that rest on it INCONCLUSIVE (UNDERFLOW_RISK). A nan shift (3.3.1)
+is now +∞; a spec whose couplings are all 0 keeps the shift 0. S1 is FAILED for a spec that is not Hermitian (tested
+exactly up to `Options.exact_max_dim` = 4000 states, 0.1 s at 2048 states, and through a necessary condition above;
+3.3.1 certified the Hermitian part of the build under the name of the declared model), with the new evidence field
+`spec_not_hermitian`, and for a spec with a leaving contribution whose amplitude or its square underflows (the leak is
+at least 2⁻¹⁰⁷⁴; 3.3.1 reported 0).
+
+Record changes of round 16, measured on 25 test files (the 21 above and four that call `_builder_shift` or
+`check_model_fidelity`; 1065 records matched, 320 of `_builder_shift` and 248 of `check_model_fidelity` among them):
+against 8be554f no status change and no change of a value other than the 78 C-12 records of round 15b; the records of
+`_builder_shift` and `check_model_fidelity` are unchanged bit for bit. Against the code of round 15b none of the 497
+records matched there changes (`docs/proofs/runs/record_changes_numerics-3.4_r16.csv`).
