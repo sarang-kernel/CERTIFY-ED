@@ -260,7 +260,8 @@ def test_reference_bundles_are_conformant(name, tmp_path):
     with open(rep["certificate"]) as f:
         claim = json.load(f)["claim"]
     if name == "complex-values":                # the bundle's record of the dropped parts reaches the certificate
-        assert (claim["dropped_imaginary_parts"]["count"], claim["dropped_imaginary_parts"]["max_abs"]) == (2, 2.0 ** -48)
+        rec = claim["dropped_imaginary_parts"]
+        assert (rec["count"], rec["max_abs"]) == (2, 2.0 ** -48)
     else:
         assert "dropped_imaginary_parts" not in claim
 

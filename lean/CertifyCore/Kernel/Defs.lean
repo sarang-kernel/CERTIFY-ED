@@ -22,8 +22,8 @@ What `checkLowest c = true` asserts, all in exact rational arithmetic on the sto
     minors with exactly k sign changes in the sequence 1, d_1, ..., d_n.
 By Sylvester's law of inertia (with Jacobi's rule) the last item says that exactly k eigenvalues of A lie below
 sigma; that step, and Theorems 1, 2 and 2' themselves, are not part of this core-Lean statement. Items (0) and the
-vector tests of (1) are what these theorems need of the data (`CertifyMathlib.Refine`); `CertifyCore/Kernel/Controls.lean`
-shows an asymmetric matrix and a zero vector that the checks of 3.3.1.dev0 accepted and these reject.
+vector tests of (1) are what these theorems need of the data (`CertifyMathlib.Refine`);
+`CertifyCore/Kernel/Controls.lean` shows an asymmetric matrix and a zero vector that the checks of 3.3.1.dev0 accepted and these reject.
 -/
 namespace CertifyCore.K
 

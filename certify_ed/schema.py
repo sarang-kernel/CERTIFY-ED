@@ -26,7 +26,8 @@ from .io.bundle import META_SCHEMA
 from .scope import REASON_CODES, SCOPE_SCHEMA
 from .spec import SPEC_SCHEMA
 
-__all__ = ["CERTIFICATE_SCHEMA", "CERTIFICATE_SCHEMA_2_1", "PRODUCER_BUNDLE_SCHEMA", "STATEMENT_RECORD_SCHEMA", "SCHEMA_FILES",
+__all__ = ["CERTIFICATE_SCHEMA", "CERTIFICATE_SCHEMA_2_1", "PRODUCER_BUNDLE_SCHEMA", "STATEMENT_RECORD_SCHEMA",
+           "SCHEMA_FILES",
            "SchemaValidationError", "have_jsonschema", "validate_certificate_body", "validate_bundle_meta",
            "validate_record", "structural_check", "schema_errors", "write_schema_files", "render"]
 
@@ -164,8 +165,8 @@ def _certificate_schema(minor: int = 2) -> dict:
                         "Unknown top-level and evidence fields are allowed (a 2.x writer may add fields; none is removed "
                         "within a major version). Enumerations (statuses, statement ids, reason codes, claim kinds) are "
                         "closed. docs/schema.md describes every field." +
-                        ("" if minor == 1 else " A 2.1 body is valid under 2.2 when it is valid under 2.1: 2.2 only adds "
-                         "values (docs/rfcs/0001-schema-2.2.md).")),
+                        ("" if minor == 1 else " A 2.1 body is valid under 2.2 when it is valid under 2.1: 2.2 only "
+                         "adds values (docs/rfcs/0001-schema-2.2.md).")),
         "type": "object",
         "required": ["schema", "subject", "claim", "statements", "scope", "integrity", "environment"],
         "properties": {
@@ -270,7 +271,8 @@ def _certificate_schema(minor: int = 2) -> dict:
                                         {"oneOf": [num, {"type": "null"}],
                                          "description": "'inf' when the producer stated no target (Claim docstring)"}),
                     "eigenvalues": ({"type": "array", "items": {"type": "number"},
-                                     "description": "the claimed eigenvalues in the claim's order (finite)"} if minor == 1
+                                     "description": "the claimed eigenvalues in the claim's order (finite)"}
+                                    if minor == 1
                                     else {"type": "array", "items": num,
                                           "description": ("the claimed values in the claim's order; a non-finite value "
                                                           "(S2 INCONCLUSIVE, reason code NONFINITE_CLAIM) is written "
@@ -686,8 +688,8 @@ def validate_record(rec: dict, require: bool = False) -> Optional[bool]:
 def main(argv=None) -> int:
     import argparse
     p = argparse.ArgumentParser(prog="python -m certify_ed.schema", description="render or check the JSON Schema files")
-    p.add_argument("--write", metavar="DIR", help="write the schema files (certificate 2.1 and 2.2, producer bundle 1.0, "
-                                                 "statement record 1.0)")
+    p.add_argument("--write", metavar="DIR", help="write the schema files (certificate 2.1 and 2.2, producer "
+                                                 "bundle 1.0, statement record 1.0)")
     p.add_argument("--check", metavar="DIR", help="exit 1 when the files in DIR differ from the definitions")
     p.add_argument("certificates", nargs="*", help="certificate JSON files to validate")
     a = p.parse_args(argv)

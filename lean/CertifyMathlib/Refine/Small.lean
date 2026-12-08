@@ -8,7 +8,8 @@ import CertifyCore.Kernel.Small
 fixtures `matrix-free`, `dense-arrays` and `npz` (dimension 64). Since 3.4.0 `checkLowest` itself tests exact
 symmetry of the decoded matrix (`symOK`) and vectors of the right length that are nonzero (`vecOK`); before, these
 were two further kernel evaluations. With the refinement theorems of `CertifyMathlib.Refine.Residual` the conclusion
-of Theorem 1 holds for those data: every claimed pair has an eigenvalue of the decoded matrix within its recorded existence radius, and,
+of Theorem 1 holds for those data: every claimed pair has an eigenvalue of the decoded matrix within its recorded
+existence radius, and,
 for any symmetric `H` within the recorded model shift of the decoded matrix, an eigenvalue of `H` within its
 exported radius, which meets the accuracy target.
 

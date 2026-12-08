@@ -118,7 +118,8 @@ def _declared_drop(rec) -> Dict[str, Any]:
     """A declared record of dropped imaginary parts ({'count': int >= 1, 'max_abs': finite > 0}), as a new dict; a
     ValueError names what is wrong (a bundle's meta.json is checked with it, io.bundle.read_bundle)."""
     if not isinstance(rec, dict):
-        raise ValueError(f"dropped_imaginary_parts must be a dict with 'count' and 'max_abs' (got {type(rec).__name__})")
+        raise ValueError("dropped_imaginary_parts must be a dict with 'count' and 'max_abs' "
+                         f"(got {type(rec).__name__})")
     count, mx = rec.get("count"), rec.get("max_abs")
     if isinstance(count, bool) or not isinstance(count, (int, np.integer)) or int(count) < 1:
         raise ValueError(f"dropped_imaginary_parts['count'] must be an integer >= 1 (got {count!r})")
@@ -1622,10 +1623,11 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                                 {"guard_range": {"findings": gr_findings}},
                                 reason_code="FP_GUARD_RANGE"))
     elif enc is None or opts.eigenspaces == "none":
-        # a claim with vectors but no enclosures (non-finite values) whose S4 the user narrowed: NARROWED_BY_USER (3.4.0)
+        # a claim with vectors but no enclosures (non-finite values) whose S4 the user narrowed:
+        # NARROWED_BY_USER (3.4.0)
+        no_vectors = enc is None and (X is None or opts.eigenspaces != "none")
         statements.append(_stmt("S4.eigenspaces", "NOT_CHECKED", "not requested or no eigenvectors",
-                                reason_code="NEEDS_EIGENVECTORS" if enc is None and (X is None or opts.eigenspaces != "none")
-                                else "NARROWED_BY_USER"))
+                                reason_code="NEEDS_EIGENVECTORS" if no_vectors else "NARROWED_BY_USER"))
     elif underflow:
         statements.append(_stmt("S4.eigenspaces", "INCONCLUSIVE",
                                 "S2 inconclusive under UNDERFLOW_RISK: no certified separations or projector bounds",

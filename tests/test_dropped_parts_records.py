@@ -294,8 +294,8 @@ RECORDED = {
                                                         "given", "certify_hamiltonian"),
     ("sweep.py", "certified_sweep"): ("passes values with a nonzero imaginary part to the claim as given",
                                       "certified_sweep"),
-    ("io/bundle.py", "write_bundle"): ("meta.json field dropped_imaginary_parts (since 3.4.0); read_bundle passes it to "
-                                       "Claim.dropped_imaginary_parts", "write_bundle"),
+    ("io/bundle.py", "write_bundle"): ("meta.json field dropped_imaginary_parts (since 3.4.0); read_bundle passes it "
+                                       "to Claim.dropped_imaginary_parts", "write_bundle"),
 }
 RECORD_NAMES = ("dropped_imaginary_parts", "carries_imaginary_parts")
 # numbers only, no record: certify passes real values; a direct call with complex values gets numpy's ComplexWarning,

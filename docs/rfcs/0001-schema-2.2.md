@@ -43,8 +43,8 @@ of `docs/SCOPE_MATRIX.md` that change are the reason-code table (one new row, `N
 
 ## Specification
 
-The certificate schema 2.2 (`schema/certificate-2.2.schema.json`, rendered from `certify_ed.schema._certificate_schema(2)`)
-differs from 2.1 (`_certificate_schema(1)`, the file `schema/certificate-2.1.schema.json`, unchanged byte for byte) in
+The certificate schema 2.2 (`schema/certificate-2.2.schema.json`, rendered from
+`certify_ed.schema._certificate_schema(2)`) differs from 2.1 (`_certificate_schema(1)`, the file `schema/certificate-2.1.schema.json`, unchanged byte for byte) in
 these fragments.
 
 ```json
