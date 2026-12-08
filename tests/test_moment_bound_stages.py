@@ -145,16 +145,38 @@ def _last_stages(Y, Z, t1, t2, g, proj):
 
 
 M1_CASES = ([(s, c, 1.0, 0.5) for s in range(4) for c in (False, True)]
-            + [(0, False, 1e-160, 0.5), (1, True, 1e-160, 0.5), (2, False, 1.0, 5e-159), (3, True, 1.0, 0.5e-170)])
+            + [(0, False, 1e-160, 0.5), (1, True, 1e-160, 0.5), (2, False, 1.0, 5e-159), (3, True, 1.0, 0.5e-170)]
+            + [(4, False, 1.0, 0.5, 1e-3, 1e-6), (5, True, 1.0, 0.5, 3e-4, 2e-7)])
 
 
-@pytest.mark.parametrize("seed,cplx,hscale,oscale", M1_CASES)
-def test_m1_bound_stages_in_exact_rationals(seed, cplx, hscale, oscale):
+@pytest.mark.parametrize("case", M1_CASES)
+def test_m1_bound_stages_in_exact_rationals(case):
     """hscale 1e-160 puts the second power of the norm bound in the subnormal range and the third below it (the guard
     of 3.3.0 made M1 INCONCLUSIVE there; since 3.4.0.dev0 the bound holds in any range); oscale 5e-159 and 0.5e-170
-    make the products of the bound with ||O|| subnormal or zero. Every stage is compared with its exact value."""
-    H, O, X = _case(seed, 7, 2, cplx, hscale, oscale)
-    rec = mo.certified_moments(H, O, X, 0.0, 0.0, K=3, sum_rules=False)
+    make the products of the bound with ||O|| subnormal or zero. Two cases have s > 0 and eta > 0, so that the
+    projector term is pinned too. Every stage is compared with its exact value; the value, the bound, the projector
+    term and the interval ends are compared bit for bit."""
+    _m1_stages(case)
+
+
+@pytest.mark.parametrize("cplx", [False, True])
+def test_a_subnormal_m1_bound_is_pinned_bit_for_bit(cplx, monkeypatch):
+    """An M1 bound is subnormal only without the term T_N of norm2_upper (about 1e-290 or more in every bound): with it
+    and the term of exact_dot (fp.TINY_BOUND) set to 0 and ||O|| near 1e-170, where the intervals hold without them
+    (tests/test_underflow_observations.py), every bound is subnormal, and the comparison with the replica sees its final
+    + ULP_MIN (round 15, mutant M14). The stages are compared with the replica only: the exact errors of the
+    intermediate stages need the terms set to 0 here."""
+    from certify_ed import fp
+    monkeypatch.setattr(fp, "TINY_BOUND", 0.0)
+    monkeypatch.setattr(fp, "norm_underflow_term", lambda N: 0.0)
+    rec = _m1_stages((0, cplx, 1.0, 0.5e-170), stage_checks=False)
+    assert all(0.0 < m["bound"] < 2.0 ** -1022 for m in rec["moments"])
+
+
+def _m1_stages(case, mats=None, stage_checks=True):
+    seed, cplx, hscale, oscale, s_in, eta_in = (tuple(case) + (0.0, 0.0))[:6]
+    H, O, X = mats if mats is not None else _case(seed, 7, 2, cplx, hscale, oscale)
+    rec = mo.certified_moments(H, O, X, s_in, eta_in, K=3, sum_rules=False)
     st = {s["id"]: s for s in rec["statements"]}
     assert st["M1.moments"]["status"] == "CERTIFIED" and not rec["underflow_check"]["findings"]
     g = X.shape[1]
@@ -165,7 +187,7 @@ def test_m1_bound_stages_in_exact_rationals(seed, cplx, hscale, oscale):
     Y = O @ X
     yex = [_mv(Of, _vec(X[:, i])) for i in range(g)]                   # O x_i exactly
     e_y = err_bounds(absO, X, wO, cplx)
-    for i in range(g):
+    for i in range(g * stage_checks):
         assert F(e_y[i]) ** 2 >= _norm2_sq(_vec(Y[:, i]), yex[i])       # Lemma V for fl(O x)
     yn = [float(norm2_upper(Y[:, i])) for i in range(g)]
     s_, eta_ = rec["state"]["sin_theta_bound"], rec["state"]["eta_used"]
@@ -177,7 +199,7 @@ def test_m1_bound_stages_in_exact_rationals(seed, cplx, hscale, oscale):
             eps = err_bounds(absH, Z, wH, cplx)
             hz = [_mv(Hf, _vec(Z[:, i])) for i in range(g)]
             Z = H @ Z
-            for i in range(g):
+            for i in range(g * stage_checks):
                 assert F(eps[i]) ** 2 >= _norm2_sq(_vec(Z[:, i]), hz[i])  # Lemma V for fl(H z)
             Dn = [nx(nx(Hn * D[i]) + eps[i]) for i in range(g)]
             for i in range(g):
@@ -185,7 +207,7 @@ def test_m1_bound_stages_in_exact_rationals(seed, cplx, hscale, oscale):
             D = Dn
             zex = [_mv(Hf, z) for z in zex]
             Hk = float(up(Hk * Hn)) + ULP_MIN
-        for i in range(g):
+        for i in range(g * stage_checks):
             assert F(D[i]) ** 2 >= _norm2_sq(_vec(Z[:, i]), zex[i])     # D_k >= ||z_k - H^k y_hat||
         assert F(Hk) >= F(Hn) ** k                                      # the power of the norm bound, upward
         t1 = [nx(nx(Hk * nx(2 * yn[i] + e_y[i])) * e_y[i]) for i in range(g)]
@@ -197,9 +219,12 @@ def test_m1_bound_stages_in_exact_rationals(seed, cplx, hscale, oscale):
         value, bound = _last_stages(Y, Z, t1, t2, g, proj)
         m = rec["moments"][k]
         assert (m["value"], m["bound"]) == (value, bound), (k, m["value"], value, m["bound"], bound)
+        assert m["interval"] == [nxd(value - bound), nx(value + bound)]           # the interval ends, outward
+        assert m["terms"]["projector"] == (0.0 if proj == 0.0 else nx(proj / g))
         assert m["M_norm_upper"] == nx(nx(On * On) * Hk), (k, m["M_norm_upper"], Hk)    # pins the power itself
         exact = sum(_dot_re(y, z) for y, z in zip(yex, [_mv_pow(Hf, y, k) for y in yex])) / g
         assert F(m["interval"][0]) <= exact <= F(m["interval"][1]), (k, m["interval"], float(exact))
+    return rec
 
 
 def _mv_pow(M, v, k):
@@ -208,13 +233,16 @@ def _mv_pow(M, v, k):
     return v
 
 
-M5_CASES = [(s, c, 0.5) for s in range(4) for c in (False, True)] + [(0, False, 5e-160), (1, True, 0.5e-170)]
+M5_CASES = ([(s, c, 0.5) for s in range(4) for c in (False, True)] + [(0, False, 5e-160), (1, True, 0.5e-170)]
+            + [(4, False, 0.5, 1e-3, 1e-6), (5, True, 0.5, 3e-4, 2e-7)])
 
 
-@pytest.mark.parametrize("seed,cplx,oscale", M5_CASES)
-def test_m5_bound_stages_in_exact_rationals(seed, cplx, oscale):
+@pytest.mark.parametrize("case", M5_CASES)
+def test_m5_bound_stages_in_exact_rationals(case):
+    """As the M1 test for M5; two cases have s > 0 and eta > 0, which pins the projector term."""
+    seed, cplx, oscale, s_in, eta_in = (tuple(case) + (0.0, 0.0))[:5]
     H, O, X = _case(100 + seed, 7, 2, cplx, 1.0, oscale)
-    rec = sb.certified_chebyshev_moments(H, O, X, 0.0, 0.0, K=3)
+    rec = sb.certified_chebyshev_moments(H, O, X, s_in, eta_in, K=3)
     g = X.shape[1]
     ch = rec["chebyshev"]
     c, sc = ch["center"], ch["scale"]
@@ -276,6 +304,7 @@ def test_m5_bound_stages_in_exact_rationals(seed, cplx, oscale):
         assert (m["value"], m["bound"]) == (value, bound), (j, m["value"], value, m["bound"], bound)
         lo = nxd(value - bound)
         assert m["interval"] == [lo, nx(value + bound)]
+        assert m["terms"]["projector"] == (0.0 if proj == 0.0 else nx(proj / g))
         exact = sum(_dot_re(y, t) for y, t in zip(yex, _cheb_exact(Hf, cf, sf, yex, j))) / g
         assert F(m["interval"][0]) <= exact <= F(m["interval"][1]), (j, m["interval"], float(exact))
 
@@ -304,9 +333,9 @@ def test_plain_operations_in_place_of_the_upward_ones_are_seen(monkeypatch):
             mp.setattr(mo, name, plain)
             mp.setattr(sb, name, plain)
             with pytest.raises(AssertionError):
-                test_m1_bound_stages_in_exact_rationals(0, False, 1.0, 0.5)
+                _m1_stages((0, False, 1.0, 0.5))
             with pytest.raises(AssertionError):
-                test_m5_bound_stages_in_exact_rationals(0, False, 0.5)
+                test_m5_bound_stages_in_exact_rationals((0, False, 0.5))
 
 
 @pytest.mark.parametrize("hscale,K", [(1e-100, 3), (1e-140, 2)])
@@ -353,6 +382,9 @@ def test_declared_spectral_bounds_are_converted_outward():
     assert F(lo) <= F(L) and F(hi) >= F(U)
     with pytest.raises(ValueError):
         sb.chebyshev_interval(H, lower=float("nan"))
+    for bad in (float("nan"), complex(3.0, 1.0), decimal.Decimal("NaN")):      # an invalid declared upper bound
+        with pytest.raises(ValueError):
+            sb.chebyshev_interval(H, upper=bad)
 
 
 def test_the_projector_term_is_exactly_zero_for_s_and_eta_zero():
@@ -392,3 +424,19 @@ def test_the_additive_term_covers_products_that_underflow_without_t_n(monkeypatc
             m.setattr(mo, "umin_term", lambda c: 0.0)
             missed_without += F(float(mo._apply_error_bounds(abs_up(Bs), Z, w, False)[0])) ** 2 < err2
     assert missed_without > 0
+
+
+def test_dimensions_above_the_guard_range_are_inconclusive(monkeypatch):
+    """Lemmas V, W, M1 and M5 hold for n and the row widths up to fp.GUARD_RANGE_MAX = 2^26. Above it M1 to M3 and
+    M5 are INCONCLUSIVE with reason code FP_GUARD_RANGE and no bound is formed; the limit is read at call time, so it is
+    lowered here instead of building a matrix of 2^26 + 1 rows."""
+    from certify_ed import fp
+    H, O, X = _case(0, 7, 2, False)
+    monkeypatch.setattr(fp, "GUARD_RANGE_MAX", 6)
+    rec = mo.certified_moments(H, O, X, 0.0, 0.0, K=2)
+    st = {s["id"]: s for s in rec["statements"]}
+    for sid in ("M1.moments", "M2.sum_rule_zeroth", "M3.sum_rule_first"):
+        assert st[sid]["status"] == "INCONCLUSIVE" and "2^26" in st[sid]["summary"]
+    assert rec["guard_range"]["findings"][0]["value"] == 7 and "moments" not in rec
+    rec5 = sb.certified_chebyshev_moments(H, O, X, 0.0, 0.0, K=4)
+    assert rec5["statements"][0]["status"] == "INCONCLUSIVE" and rec5["guard_range"]["findings"][0]["value"] == 7

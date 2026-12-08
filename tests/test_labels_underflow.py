@@ -229,21 +229,28 @@ def test_a_negative_bound_gives_no_decision():
         assert not d["ok"] and d["reason"] == "the bound is negative"
 
 
-def test_the_commutator_bound_equals_its_step_by_step_replica():
+@pytest.mark.parametrize("cH,cS,dH,dS", [(False, False, 0.5, 0.5), (True, True, 0.5, 0.5), (False, True, 0.5, 0.5),
+                                         (True, False, 0.5, 0.5), (False, False, 0.8, 0.1), (True, False, 0.1, 0.8)])
+def test_the_commutator_bound_equals_its_step_by_step_replica(cH, cS, dH, dS):
     """Pins each step of commutator_bound (Lemma K) bit for bit against a replica written with numpy.nextafter, so that a
     step changed from upward to nearest is seen: the products of the absolute values by k_H and k_S, the step up of
-    their sum and of the sum with |C|, the row sums and the additive term."""
+    their sum and of the sum with |C|, the row sums and the additive term. The cases have complex data in H, in S or
+    in both (kappa = 6 when either is complex) and row widths w_S > w_H or w_H > w_S (k_H and k_S differ); the additive
+    term is compared by value, umin_term(2 w_H w_S (kappa + 2)), since add_up steps once whatever its size."""
     from certify_ed.fp import abs_up, add_up, div_up, gamma_dot_up, inf_norm_upper, mul_up, sub_down, umin_term
     rng = np.random.default_rng(5)
-    for cplx in (False, True):
-        n = 7
-        A = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0)
-        A[rng.random((n, n)) < 0.5] = 0
-        H = sp.csr_matrix(A + A.conj().T)
-        Bm = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0)
-        Bm[rng.random((n, n)) < 0.5] = 0
-        S = sp.csr_matrix(Bm + Bm.conj().T)
-        wH, wS = int(np.diff(H.indptr).max()), int(np.diff(S.indptr).max())
+    n = 7
+    A = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cH else 0)
+    A[rng.random((n, n)) < 1 - dH] = 0
+    H = sp.csr_matrix(A + A.conj().T)
+    Bm = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cS else 0)
+    Bm[rng.random((n, n)) < 1 - dS] = 0
+    S = sp.csr_matrix(Bm + Bm.conj().T)
+    cplx = cH or cS
+    wH, wS = int(np.diff(H.indptr).max()), int(np.diff(S.indptr).max())
+    if dH != dS:
+        assert (wH < wS) == (dH < dS)
+    for _ in (0,):
         C = (H @ S - S @ H).tocsr()
         kH = float(div_up(gamma_dot_up(wH + 1, cplx), sub_down(1.0, gamma_dot_up(wH, False))))
         kS = float(div_up(gamma_dot_up(wS + 1, cplx), sub_down(1.0, gamma_dot_up(wS, False))))
@@ -256,3 +263,128 @@ def test_the_commutator_bound_equals_its_step_by_step_replica():
         want = float(add_up(float(inf_norm_upper(W)), umin_term(2 * wH * wS * (8 if cplx else 3))))
         got = commutator_bound(H, S)
         assert got["bound"] == want and got["rounding_entrywise_inf_norm"] == float(inf_norm_upper(E))
+        assert got["underflow_term"] == umin_term(2 * wH * wS * (8 if cplx else 3))
+
+
+def test_the_commutator_bound_when_every_complex_product_underflows():
+    """As the real case with complex entries of modulus near 2^-538: every product rounds to 0 or to a subnormal number,
+    and the additive term with kappa = 6 carries the bound."""
+    rng = np.random.default_rng(2)
+    n = 6
+    A = np.sign(rng.standard_normal((n, n))) + 1j * np.sign(rng.standard_normal((n, n)))
+    B = np.sign(rng.standard_normal((n, n))) + 1j * np.sign(rng.standard_normal((n, n)))
+    H = sp.csr_matrix((np.triu(A, 1) + np.triu(A, 1).conj().T + np.diag(np.diag(A).real)) * 2.0 ** -538)
+    S = sp.csr_matrix((np.triu(B, 1) + np.triu(B, 1).conj().T + np.diag(np.diag(B).real)) * 2.0 ** -538)
+    # the entries are integers times 2^-538, so the commutator is an integer matrix times 2^-1076; the moduli of its
+    # entries are bracketed by integer square roots
+    Hi = [[(int(round(v.real * 2.0 ** 538)), int(round(v.imag * 2.0 ** 538))) for v in r] for r in H.toarray()]
+    Si = [[(int(round(v.real * 2.0 ** 538)), int(round(v.imag * 2.0 ** 538))) for v in r] for r in S.toarray()]
+
+    def mul(a, b):
+        return (a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0])
+    lo_rows, hi_rows = [], []
+    for i in range(n):
+        lo = hi = 0
+        for j in range(n):
+            re = sum(mul(Hi[i][k], Si[k][j])[0] - mul(Si[i][k], Hi[k][j])[0] for k in range(n))
+            im = sum(mul(Hi[i][k], Si[k][j])[1] - mul(Si[i][k], Hi[k][j])[1] for k in range(n))
+            r = math.isqrt(re * re + im * im)
+            lo, hi = lo + r, hi + r + (r * r != re * re + im * im)
+        lo_rows.append(lo)
+        hi_rows.append(hi)
+    exact_hi = F(max(hi_rows), 2 ** 1076)                     # at least ||HS - SH||_inf
+    exact_lo = F(max(lo_rows), 2 ** 1076)                     # at most ||HS - SH||_inf
+    cb = commutator_bound(H, S)
+    assert exact_lo > F(TINY) and F(cb["bound"]) >= exact_hi
+    assert cb["underflow_term"] == fp.umin_term(2 * 6 * 6 * 8)
+
+
+def test_a_symmetry_that_is_not_exactly_hermitian_gives_an_infinite_commutator_bound():
+    H = sp.csr_matrix(np.diag([1.0, -1.0]))
+    S = sp.csr_matrix(np.array([[0.0, 1.0], [1.0 + 2 ** -52, 0.0]]))
+    cb = commutator_bound(H, S)
+    assert cb["bound"] == math.inf and cb["hermitian"] is False
+    rec = approximate_symmetry_label(_ec(g=1), np.eye(2)[:, :1], sp.diags([1.0, -1.0]), "S", cb["bound"], [0.0, 0.0],
+                                     lattice=1.0, c_record=cb)
+    assert rec["status"] == "INCONCLUSIVE"
+    assert rec["reason"] == "the commutator bound is +inf (H or S is not exactly Hermitian)"
+
+
+def test_dimensions_above_the_guard_range_are_inconclusive(monkeypatch):
+    """Lemmas F and K hold for n up to fp.GUARD_RANGE_MAX = 2^26; the limit is read at call time, so it is lowered here
+    instead of building a matrix of 2^26 + 1 rows."""
+    monkeypatch.setattr(fp, "GUARD_RANGE_MAX", 2)
+    S = np.diag([1.0, -1.0, 0.0])
+    cb = commutator_bound(sp.diags([1.0, 2.0, 3.0]), S)
+    assert cb["bound"] == math.inf and cb["guard_range"][0]["value"] == 3
+    x = np.eye(3)[:, :1]
+    for rec in (certify_quantum_numbers(_ec(), x, S, "S", lattice=1.0, commutation_certified=True),
+                approximate_symmetry_label(_ec(), x, S, "S2", 0.0, [0.0, 0.0], lattice=1.0)):
+        assert rec["status"] == "INCONCLUSIVE" and rec["reason_code"] == "FP_GUARD_RANGE" and "2^26" in rec["reason"]
+    rec = approximate_symmetry_label(_ec(), x, S, "S3", cb["bound"], [0.0, 0.0], lattice=1.0, c_record=cb)
+    assert rec["status"] == "INCONCLUSIVE" and rec["reason_code"] == "FP_GUARD_RANGE"
+    monkeypatch.setattr(fp, "GUARD_RANGE_MAX", 3)
+    assert certify_quantum_numbers(_ec(), x, S, "S4", lattice=1.0, commutation_certified=True)["status"] == "CERTIFIED"
+
+
+def test_unsorted_allowed_values_give_the_decision_of_the_sorted_ones():
+    for values in ([2, 0, 0.75], [0.75, 2, 0]):
+        d = _label_decision([1.98, 0.02, 0.74], 0.05, allowed_values=values)
+        assert d["ok"] and d["values"] == [2.0, 0.0, 0.75]
+
+
+def test_decimals_are_read_up_to_the_adjusted_exponent_2000():
+    for e in (2000, -2000):
+        assert _exact_real(decimal.Decimal(f"9.5E{e:+d}")) == F(decimal.Decimal(f"9.5E{e:+d}"))
+    for e in (2001, -2001):
+        assert _exact_real(decimal.Decimal(f"1E{e:+d}")) is None
+
+
+def test_a_failed_decision_names_the_condition_that_failed():
+    """The bound not below half the spacing, a computed value farther than the bound from its label, or both; both
+    label functions record the text (S4 as the reason, C-12 as the statement)."""
+    half = _label_decision([0.0], 0.6, lattice=1.0)
+    far = _label_decision([0.3], 0.1, lattice=1.0)
+    both = _label_decision([5.0], 0.6, allowed_values=[0, 1])
+    assert "not below half the spacing of the declared lattice" in half["reason"] and "farther" not in half["reason"]
+    assert far["reason"] == "computed value 0 lies farther than the bound 1.000e-01 from its label"
+    assert "not below half" in both["reason"] and "farther" in both["reason"]
+    assert "declared values" in _label_decision([0.5], 1.0, allowed_values=[0, 1])["reason"]
+    S = np.diag([1.0, 0.0]) * 2.0 ** -900
+    x = np.array([[1.0], [0.0]])
+    rec = certify_quantum_numbers(_ec(), x, S, "S", lattice=1.0, commutation_certified=True)
+    assert rec["status"] == "INCONCLUSIVE" and "farther than the bound" in rec["reason"]
+    rec = approximate_symmetry_label(_ec(), x, S, "S2", 0.0, [0.0, 0.0], lattice=1.0)
+    assert rec["status"] == "INCONCLUSIVE" and "farther than the bound" in rec["statement"]
+
+
+def test_a_reference_matrix_that_is_not_exactly_hermitian_keeps_its_labels_through_certify():
+    """Bose-Hubbard chain of 3 sites, cutoff 4, with the hopping written in both orders (+- on (i, j) and on (j, i)):
+    the built matrix differs from its adjoint in the last bit of 40 entries. certify certifies its Hermitian part, and
+    labels_hook bounds the commutator of that matrix (construct.hermitian_part), so the labels of the total number
+    survive (round 15, finding C F31-1; with the built matrix itself the bound was +inf)."""
+    import scipy.linalg as la
+
+    import certify_ed as ce
+    from certify_ed.construct import hermitian_part
+    from certify_ed.correlations import site_operator
+    t, U = 0.8455688622360784, 1.5297667543220537
+    bonds = [(0, 1), (1, 2)]
+    static = [["+-", [[-t, i, j] for i, j in bonds] + [[-t, j, i] for i, j in bonds]],
+              ["nn", [[0.5 * U, i, i] for i in range(3)]], ["n", [[-0.5 * U, i] for i in range(3)]]]
+    spec = ce.ModelSpec.from_static(3, ce.LocalSpace.boson_space(4), static, name="bose_hubbard_both_orders")
+    H = ce.build_bitwise(spec)
+    assert (H - H.conj().T).count_nonzero() > 0
+    N = sum(site_operator(spec, "n", (i,)) for i in range(3)).tocsr()
+    Hh = hermitian_part(H)
+    w, V = la.eigh(Hh.toarray())
+    cert = ce.certify(ce.Claim(w[:2], V[:, :2], kind="lowest"), spec,
+                      ce.Options(eigenspaces="all", approximate_symmetries={"N": (N, 1.0)}))
+    s4 = [s for s in cert.statements if s["id"] == "S4.eigenspaces"][0]
+    labels = []
+    for cl in s4["evidence"]["clusters"]:
+        q = cl["quantum_numbers"]["N"]
+        assert q["status"] == "CERTIFIED" and q["hypothesis"]["record"]["hermitian"] is True
+        assert q["hypothesis"]["commutator_bound"] == commutator_bound(Hh, N)["bound"]
+        labels.append(q["certified_values"])
+    assert labels == [[3.0], [4.0]]
