@@ -274,8 +274,8 @@ Lemmas M1 and M5).
 ## 4 Computational verification
 
 `docs/proofs/verify_moments_underflow.py` (exact rationals, `fractions.Fraction`; norms compared through their squares).
-Run of 2026-12-08 at commit 238c4aa, `--cases 1000 --seed 7` (output in `docs/proofs/runs/moments_underflow.txt`, 80 s;
-the run at 9b9a18a gave the same counts):
+Run of 2026-12-08 at commit e2b6a48, `--cases 1000 --seed 7` (output in `docs/proofs/runs/moments_underflow.txt`, 51 s;
+the runs at 9b9a18a and 238c4aa, where the dense case of Lemma V was in fact sparse, gave the same counts):
 
 - Lemma P: 100 000 products, normal, subnormal, below the least subnormal and near the overflow threshold;
 - Lemma V: 1 000 applications (B sparse or dense, real or complex, scales 1 to 1e-300, vectors down to 1e-300), each
