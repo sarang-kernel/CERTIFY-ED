@@ -7,10 +7,11 @@ Usage:  python tools/lint_docs.py FILE.md [FILE.md ...]        (or a directory: 
 The rules are those of docs/project/STYLE.md, adapted from the style checker of the mm3x3 release (lint_paper.py):
 no list lines, no em or en dashes and no "--" used as a dash, no promotional or filler vocabulary, no
 mention of the writing process (tools, sessions, prompts; a guard against accidents, not a proof of absence), no
-claim that a statement is "verified" or "proven" (a statement is kernel-checked, machine-checked, or checked by a named
-person; D-12; the status of decision D-62 is named only in backticks), and never the private e-mail address of the author. Fenced code blocks and inline code spans are skipped, so file names and
-record fields such as `spin1_landscape` do not trip the word list; a code span that holds a claim word is flagged unless it
-is the bare word or the exact status name `Verified under D-62`. Markdown pipe tables are allowed.
+claim that a statement is "verified" or "proven" (a statement is kernel-checked, machine-checked, or checked by a
+named person; D-12; the status of decision D-62 is named only in backticks), and never the private e-mail address of
+the author. Fenced code blocks and inline code spans are skipped by the word list,
+so file names and record fields such as `spin1_landscape` do not trip it; a code span that holds a claim word is
+flagged unless it is the bare word or the exact status name `Verified under D-62`. Markdown pipe tables are allowed.
 Exit code 0 means clean.
 """
 import os
