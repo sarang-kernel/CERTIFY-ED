@@ -9,9 +9,12 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   NOT_CHECKED with the existing code `NOT_APPLICABLE` ("the statement does not apply to this input"), where 3.3.1.dev0
   gave S4 and S8 `NEEDS_EIGENVECTORS` ("the claim has eigenvalues only", false for such a claim) and S7
   `NEEDS_WHOLE_SPECTRUM`. `NOT_APPLICABLE` is the code the variational records already give a trial state with
-  non-finite entries; S2, S3 and S6 stay INCONCLUSIVE without a code, an eigenvalue-only claim keeps
-  `NEEDS_EIGENVECTORS`, and S4 narrowed by the user keeps `NARROWED_BY_USER`. `diagnostics.next_action` gives these
-  statements the action that fixes the producer's output. No reason code is added; a code of its own is proposed in
+  non-finite entries; S2, S3 and S6 stay INCONCLUSIVE without a code, and an eigenvalue-only claim keeps
+  `NEEDS_EIGENVECTORS`. A fourth record change: S4 narrowed by the user (`eigenspaces='none'`) of a claim with
+  eigenvectors is `NARROWED_BY_USER` also when no enclosure was formed, where 3.3.1.dev0 said `NEEDS_EIGENVECTORS`;
+  this is so for a claim with a non-finite value and for a finite claim with eigenvectors whose S2 formed no
+  enclosure (a dimension above 2^26, for example). `diagnostics.next_action` gives the NOT_APPLICABLE statements
+  the action that fixes the producer's output. No reason code is added; a code of its own is proposed in
   `docs/rfcs/0001-schema-2.2.md` (`tests/test_records_3_4.py`).
 - Known issue of 3.4.0: certificates that the 2.1 schema rejects. The certificate schema stays 2.1: a test checks that
   `schema/certificate-2.1.schema.json` adds no enumeration value, no required field and no type change to the file

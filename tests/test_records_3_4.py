@@ -209,9 +209,10 @@ def test_s7_s5_s6_of_a_nonfinite_claim(heis6):
     assert st["S6.exact_recheck"] == ("INCONCLUSIVE", None)
 
 
-def test_codes_that_are_true_stay(heis6):
-    """Negative controls: an eigenvalue-only claim still gets NEEDS_EIGENVECTORS in S4 and S8 (also with a non-finite
-    value, for which it is true), narrowed eigenspaces stay NARROWED_BY_USER, and a finite claim gets no
+def test_eigenvalue_only_narrowed_and_finite_claims(heis6):
+    """An eigenvalue-only claim still gets NEEDS_EIGENVECTORS in S4 and S8 (also with a non-finite value, for which it
+    is true); S4 narrowed by the user is NARROWED_BY_USER for a claim with eigenvectors and a non-finite value (a
+    change: 3.3.1.dev0 said NEEDS_EIGENVECTORS, because no enclosure was formed); a finite claim gets no
     NOT_APPLICABLE."""
     spec, H, w, V = heis6
     mu = w[:4].copy()
