@@ -240,6 +240,9 @@ def _label_decision(est, bound, lattice=None, allowed_values=None) -> dict:
     if B is None or any(v is None for v in e):
         out["reason"] = "the bound or a computed eigenvalue is not a finite real number"
         return out
+    if B < 0:
+        out["reason"] = "the bound is negative"
+        return out
     if allowed_values is not None:
         av = [_exact_real(v) for v in np.asarray(allowed_values, dtype=object).ravel()]
         if not av or any(v is None for v in av):

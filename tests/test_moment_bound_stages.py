@@ -335,3 +335,21 @@ def test_an_infinite_modulus_meeting_a_zero_component_gives_inf_not_nan():
     assert np.all(np.isfinite((B @ Z).ravel()))
     for kw in ({}, {"scale": 0.5, "shift_abs": 0.0}):
         assert mo._apply_error_bounds(abs_up(B), Z, 2, True, **kw)[0] == math.inf
+
+
+def test_declared_spectral_bounds_are_converted_outward():
+    """H = [[0, 1], [1, 2]] has the eigenvalues 1 -+ sqrt(2). The declared bounds L, U (Decimals of 40 digits, rounded
+    outward) round to nearest across the eigenvalues, so float(L) and float(U) are no bounds; chebyshev_interval converts
+    them outward (Lemma M5 of docs/proofs/moments_underflow.md), and its interval contains [L, U]."""
+    import decimal
+    H = sp.csr_matrix(np.array([[0.0, 1.0], [1.0, 2.0]]))
+    with decimal.localcontext() as ctx:
+        ctx.prec = 60
+        r = decimal.Decimal(2).sqrt()
+        L = (1 - r).quantize(decimal.Decimal("1e-40"), rounding=decimal.ROUND_FLOOR)
+        U = (1 + r).quantize(decimal.Decimal("1e-40"), rounding=decimal.ROUND_CEILING)
+    assert F(float(L)) > F(L) and F(float(U)) < F(U)
+    lo, hi = sb.chebyshev_interval(H, lower=L, upper=U)["interval"]
+    assert F(lo) <= F(L) and F(hi) >= F(U)
+    with pytest.raises(ValueError):
+        sb.chebyshev_interval(H, lower=float("nan"))

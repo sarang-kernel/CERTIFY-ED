@@ -82,7 +82,8 @@ def commutator_bound(H, S) -> Dict[str, float]:
     a step up of each summed entry); the additive term umin_term(2 w_H w_S (kappa + 2)), kappa = 1 for real and 6 for
     complex arithmetic (INT-05, Lemma U1), covers the products that underflow, at most 2^-1075 each, of which a row
     of fl(HS) and of fl(SH) has at most w_H w_S. The bound is inf when H or S is not exactly Hermitian (the step from
-    the infinity norm to the 2-norm needs an anti-Hermitian commutator) or a product is not finite. Returns {'bound',
+    the infinity norm to the 2-norm needs an anti-Hermitian commutator), a product is not finite or the dimension exceeds
+    2^26 (the range of the constants). Returns {'bound',
     'computed_inf_norm', 'rounding_entrywise_inf_norm', 'underflow_term', 'hermitian'}."""
     H = sp.csr_matrix(summed(binary64(H, "operator"), "operator"))   # exact, widened before the conversion; repeated
     S = sp.csr_matrix(summed(binary64(S, "symmetry"), "symmetry"))   # entries summed on a copy (precision.py)
@@ -98,9 +99,10 @@ def commutator_bound(H, S) -> Dict[str, float]:
     kS = float(div_up(gamma_dot_up(wS + 1, cplx), sub_down(1.0, gamma_dot_up(wS, False))))
     E1, E2 = (aH @ aS).tocsr(), (aS @ aH).tocsr()
     herm = _is_hermitian(H) and _is_hermitian(S)
-    if not (herm and np.all(np.isfinite(C.data)) and np.all(np.isfinite(E1.data)) and np.all(np.isfinite(E2.data))):
-        # a product overflowed (Lemma K needs finite results), or ||C||_2 <= ||C||_inf is not available (H or S not
-        # exactly Hermitian): no bound
+    if not (herm and H.shape[0] <= 2 ** 26 and np.all(np.isfinite(C.data)) and np.all(np.isfinite(E1.data))
+            and np.all(np.isfinite(E2.data))):
+        # a product overflowed (Lemma K needs finite results), ||C||_2 <= ||C||_inf is not available (H or S not
+        # exactly Hermitian), or the dimension exceeds the 2^26 of the constants: no bound
         return {"bound": math.inf, "computed_inf_norm": math.inf, "rounding_entrywise_inf_norm": math.inf,
                 "underflow_term": math.inf, "hermitian": bool(herm)}
     E1.data, E2.data = mul_up(E1.data, kH), mul_up(E2.data, kS)

@@ -206,7 +206,8 @@ def _apply_error_bounds(absB, Z: np.ndarray, w: int, cplx: bool, scale: Optional
         rel = float(mul_up(scale, gamma_dot_up(w + 2, cplx)))          # >= s gamma_dot(w + 2)
         a = float(add_up(mul_up(mul_up(mul_up(scale, 1.0 + 4 * U), kappa * w1), add_up(1.0, gamma_dot_up(w, False))),
                          kappa))                                        # s (1 + 4u) kappa (w + 1)(1 + gamma_w) + kappa
-    # + the shortfall rel w' u_min / (1 - gamma_{w'}); its factor 1 + gamma_{w'-1} is inside the margin (Lemma V)
+    # + the shortfall rel w' u_min / (1 - gamma_{w'}) of the computed |B| m (Lemma V; any factor 1 + gamma_{w'-1} of the
+    # count is inside the margin of a)
     a = float(add_up(div_up(mul_up(rel, float(w1)), d), a))
     t_add = umin_term(float(mul_up(np.nextafter(math.sqrt(n), np.inf), a)))
     out = np.empty(Z.shape[1])

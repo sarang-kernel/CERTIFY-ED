@@ -219,3 +219,11 @@ def test_a_formation_that_overflows_is_inconclusive():
         rec2 = approximate_symmetry_label(_ec(), np.eye(1), S, "S", 0.0, [0.0, 0.0])
     for r in (rec, rec2):
         assert r["status"] == "INCONCLUSIVE" and "not finite" in r["reason"] and r["estimates"] is None
+
+
+def test_a_negative_bound_gives_no_decision():
+    """B < 0 is refused before anything else, also for an empty list of computed values (where every condition on the
+    labels holds vacuously) and for repeated values (h = 0)."""
+    for est, kw in (([], {"lattice": 1.0}), ([1.0], {"lattice": 1.0}), ([], {"allowed_values": [1.0, 1.0]})):
+        d = _label_decision(est, -1e-300, **kw)
+        assert not d["ok"] and d["reason"] == "the bound is negative"
