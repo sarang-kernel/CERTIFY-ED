@@ -56,8 +56,8 @@ title where a document has no such section) opens with one line of this form:
 ```
 Status: Verified under D-62 on <date>; content and mapped functions identical to <evidence commit> (machine check:
 docs/proofs/runs/<file>; independent re-derivation: VERDICTS.md row <document>, <verdict> at <commit>[; further
-re-derivation: <file>, <verdict> at <commit>]; review: round <n>; remarks: all resolved except the open conditions; open conditions: <none, or each one named>).
-Not a human check.
+re-derivation: <file>, <verdict> at <commit>]; review: round <n>; remarks: all resolved except the open conditions;
+open conditions: <none, or each one named>). Not a human check.
 ```
 
 A document that does not meet the rule keeps the wording `UNVERIFIED (D-12)`, names the missing kind of evidence in one
