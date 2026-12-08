@@ -264,8 +264,8 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
         return ((H @ Z) - c * Z) * sc
 
     # Every bound below is evaluated one step up per operation, for quantities of any magnitude
-    # (docs/proofs/moments_underflow.md, Lemmas V, W and M5; UNVERIFIED until Sarang's check, D-12). The error of fl(A z)
-    # (Lemma 7 of C-07b with the additive terms of the products that underflow) and of fl(O x) come from
+    # (docs/proofs/moments_underflow.md, Lemmas V, W and M5; UNVERIFIED until Sarang's check, D-12). The error of
+    # fl(A z) (Lemma 7 of C-07b with the additive terms of the products that underflow) and of fl(O x) come from
     # moments._apply_error_bounds.
     Y = O @ X
     e_y = _apply_error_bounds(absO, X, wO, cplx)

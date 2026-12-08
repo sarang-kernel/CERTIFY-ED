@@ -9,9 +9,9 @@ Checked, with no rounding anywhere in the checks (norms compared through their s
   Lemma W  the same for fl(s (fl(H z) - fl(c z))) against s (H - c I) z, with c and s of chebyshev_interval for the B
            of Lemma V (scales 1 to 1e-300; s at most about 1e12, the interval being padded by at least 2^-40);
   Lemma M1 the M1 interval of moments.certified_moments contains the exact (1/g) sum_i <O x_i, H^k O x_i> of the
-           binary64 inputs (s = eta = 0), in the three regimes of tests/test_underflow_observations.py (||O|| near 1e-170
-           and 5e-159, and ||H|| near 1e-10 with K = 27 and ||O|| from 1e-30 to 1e-100) and in random regimes; with
-           s, eta > 0 the recorded projector term is at least (2 g s + g eta) O_bar^2 h_k exactly;
+           binary64 inputs (s = eta = 0), in the three regimes of tests/test_underflow_observations.py (||O|| near
+           1e-170 and 5e-159, and ||H|| near 1e-10 with K = 27 and ||O|| from 1e-30 to 1e-100) and in random regimes;
+           with s, eta > 0 the recorded projector term is at least (2 g s + g eta) O_bar^2 h_k exactly;
   Lemma M5 the M5 interval of spectral_bounds.certified_chebyshev_moments contains the exact
            (1/g) sum_i <O x_i, T_j((H - c) s) O x_i> (s = eta = 0), with ||O|| near 1e-170 and 5e-160 and in random
            regimes; with s, eta > 0 the recorded projector term is at least (2 g s + g eta) O_bar^2.

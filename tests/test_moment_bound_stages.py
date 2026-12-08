@@ -368,8 +368,8 @@ def test_an_infinite_modulus_meeting_a_zero_component_gives_inf_not_nan():
 
 def test_declared_spectral_bounds_are_converted_outward():
     """H = [[0, 1], [1, 2]] has the eigenvalues 1 -+ sqrt(2). The declared bounds L, U (Decimals of 40 digits, rounded
-    outward) round to nearest across the eigenvalues, so float(L) and float(U) are no bounds; chebyshev_interval converts
-    them outward (Lemma M5 of docs/proofs/moments_underflow.md), and its interval contains [L, U]."""
+    outward) round to nearest across the eigenvalues, so float(L) and float(U) are no bounds; chebyshev_interval
+    converts them outward (Lemma M5 of docs/proofs/moments_underflow.md), and its interval contains [L, U]."""
     import decimal
     H = sp.csr_matrix(np.array([[0.0, 1.0], [1.0, 2.0]]))
     with decimal.localcontext() as ctx:

@@ -168,7 +168,8 @@ def test_fp_modulus_up_document_has_the_format_and_its_independent_files():
 
 @pytest.mark.parametrize("name,verdict,date,first", [
     ("labels_underflow", "AGREES-WITH-REMARKS", "2026-12-08", "verdict AGREES-WITH-REMARKS on Lemmas X, A, I, K and F"),
-    ("moments_underflow", "GAP", "2026-12-08", "verdict GAP on Lemma M5, AGREES-WITH-REMARKS on Lemmas P, V, W and M1")])
+    ("moments_underflow", "GAP", "2026-12-08",
+     "verdict GAP on Lemma M5, AGREES-WITH-REMARKS on Lemmas P, V, W and M1")])
 def test_underflow_documents_have_the_format_and_their_independent_files(name, verdict, date, first):
     """docs/proofs/labels_underflow.md and moments_underflow.md (2026-12-03, amended 2026-12-08): the six sections, the
     UNVERIFIED (D-12) marking, the status line with the independent re-derivation and its verdicts, Sarang's check
@@ -188,7 +189,8 @@ def test_underflow_documents_have_the_format_and_their_independent_files(name, v
     cleaned = status.lower().replace("unverified", "").replace("machine-checked", "")
     assert "verified" not in cleaned
     for f in (os.path.join("independent", name + ".md"), os.path.join("independent", f"adversarial_{name}.py"),
-              f"verify_{name}.py", os.path.join("runs", f"{name}.txt"), os.path.join("runs", f"adversarial_{name}.txt")):
+              f"verify_{name}.py", os.path.join("runs", f"{name}.txt"),
+              os.path.join("runs", f"adversarial_{name}.txt")):
         assert os.path.exists(os.path.join(PROOFS, f)), f
     table = open(os.path.join(PROOFS, "VERDICTS.md"), encoding="utf-8").read()
     rows = [line for line in table.splitlines() if line.startswith(f"| {name}.md |")]

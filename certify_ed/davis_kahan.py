@@ -84,8 +84,9 @@ def commutator_bound(H, S) -> Dict[str, float]:
     a step up of each summed entry); the additive term umin_term(2 w_H w_S (kappa + 2)), kappa = 1 for real and 6 for
     complex arithmetic (INT-05, Lemma U1), covers the products that underflow, at most 2^-1075 each, of which a row
     of fl(HS) and of fl(SH) has at most w_H w_S. The bound is inf when H or S is not exactly Hermitian (the step from
-    the infinity norm to the 2-norm needs an anti-Hermitian commutator), a product is not finite or the dimension exceeds
-    fp.GUARD_RANGE_MAX = 2^26 (the range of the constants; the record then holds 'guard_range' with the finding).
+    the infinity norm to the 2-norm needs an anti-Hermitian commutator), a product is not finite or the dimension
+    exceeds fp.GUARD_RANGE_MAX = 2^26 (the range of the constants; the record then holds 'guard_range' with the
+    finding).
     Returns {'bound', 'computed_inf_norm', 'rounding_entrywise_inf_norm', 'underflow_term', 'hermitian'}."""
     H = sp.csr_matrix(summed(binary64(H, "operator"), "operator"))   # exact, widened before the conversion; repeated
     S = sp.csr_matrix(summed(binary64(S, "symmetry"), "symmetry"))   # entries summed on a copy (precision.py)

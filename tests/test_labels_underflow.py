@@ -232,8 +232,8 @@ def test_a_negative_bound_gives_no_decision():
 @pytest.mark.parametrize("cH,cS,dH,dS", [(False, False, 0.5, 0.5), (True, True, 0.5, 0.5), (False, True, 0.5, 0.5),
                                          (True, False, 0.5, 0.5), (False, False, 0.8, 0.1), (True, False, 0.1, 0.8)])
 def test_the_commutator_bound_equals_its_step_by_step_replica(cH, cS, dH, dS):
-    """Pins each step of commutator_bound (Lemma K) bit for bit against a replica written with numpy.nextafter, so that a
-    step changed from upward to nearest is seen: the products of the absolute values by k_H and k_S, the step up of
+    """Pins each step of commutator_bound (Lemma K) bit for bit against a replica written with numpy.nextafter, so that
+    a step changed from upward to nearest is seen: the products of the absolute values by k_H and k_S, the step up of
     their sum and of the sum with |C|, the row sums and the additive term. The cases have complex data in H, in S or
     in both (kappa = 6 when either is complex) and row widths w_S > w_H or w_H > w_S (k_H and k_S differ); the additive
     term is compared by value, umin_term(2 w_H w_S (kappa + 2)), since add_up steps once whatever its size."""

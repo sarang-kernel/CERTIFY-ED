@@ -553,7 +553,8 @@ def m1_case(tally, rng, regime):
             continue
         proj = float(m["terms"]["projector"])
         if math.isfinite(proj):
-            tally.check("Lemma M1: projector term >= exact (2gs + g eta) On^2 h_k", g * F(proj) >= p * F(On) ** 2 * F(hk))
+            tally.check("Lemma M1: projector term >= exact (2gs + g eta) On^2 h_k",
+                        g * F(proj) >= p * F(On) ** 2 * F(hk))
         mn = float(m["M_norm_upper"])
         if math.isfinite(mn) and math.isfinite(Hn):
             tally.check("Lemma M1: M_norm_upper >= On^2 Hn^k", F(mn) >= F(On) ** 2 * F(Hn) ** k)

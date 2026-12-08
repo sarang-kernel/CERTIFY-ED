@@ -361,7 +361,8 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
     s_up, eta_up = upper_float(s)[0], upper_float(eta)[0]
     # trace-norm bound on P - X X^H; exactly 0 when s = eta = 0 (a product with an exact zero is exact, and mul_up would
     # step it to ULP_MIN, which the factors ||O||^2 h_k can make large)
-    proj_norm1 = 0.0 if s_up == 0.0 and eta_up == 0.0 else float(add_up(mul_up(2.0 * g, s_up), mul_up(float(g), eta_up)))
+    proj_norm1 = (0.0 if s_up == 0.0 and eta_up == 0.0
+                  else float(add_up(mul_up(2.0 * g, s_up), mul_up(float(g), eta_up))))
     Hk = 1.0                                              # upper bound on ||H||^k
     for k in range(K + 1):
         if k > 0:
@@ -378,8 +379,8 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
             # ||H||^k bounded by repeated multiplication, each product rounded up (+ ULP_MIN for a product in the
             # subnormal range; Lemma P): a library power is not covered by the standard model; an overflow gives inf
             Hk = float(up(Hk * Hn)) + ULP_MIN
-        # Step 1 (O x rounding): ||H||^k (2 ||y_hat|| + e_y) e_y; steps 2-3: ||y_hat|| D_k; step 4: exact_dot error; each
-        # product and sum one step up, the sum over the members one add_up per member
+        # Step 1 (O x rounding): ||H||^k (2 ||y_hat|| + e_y) e_y; steps 2-3: ||y_hat|| D_k; step 4: exact_dot error;
+        # each product and sum one step up, the sum over the members one add_up per member
         fp_terms = _sum_up(add_up(add_up(mul_up(mul_up(Hk, add_up(2.0 * ynorm_up[i], e_y[i])), e_y[i]),
                                          mul_up(ynorm_up[i], D[i])), dots_err[i]) for i in range(g))
         total = exact_sum(vals)                           # rounded exact sum; inf/nan for such terms, nan beyond range

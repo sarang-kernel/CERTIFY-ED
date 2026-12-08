@@ -1,8 +1,8 @@
 """Computational verification of docs/proofs/labels_underflow.md, in exact rational arithmetic (fractions.Fraction).
 
 Checked, with no rounding anywhere in the checks:
-  Lemma X  eigenspace._label_decision decides exactly: ok equals the condition B < h and |label - e| <= B evaluated by an
-           independent oracle in integers and Fractions, the labels are the nearest lattice points or allowed values,
+  Lemma X  eigenspace._label_decision decides exactly: ok equals the condition B < h and |label - e| <= B evaluated by
+           an independent oracle in integers and Fractions, the labels are the nearest lattice points or allowed values,
            and when ok every lattice point or allowed value within B of e is the label (lattices 1/2, 1, 1/3, 1/10, the
            float 0.1, Decimal('0.1'), small and huge powers of two; allowed values S(S+1), random Fractions and floats;
            computed values placed at, one ulp inside and one ulp outside a decision boundary); on the lattices 1/2 and 1

@@ -247,9 +247,9 @@ def exact_eigen_case(rng, m, cplx, hscale, oscale):
 
 
 def part_r(rng, cases, cR, neg):
-    """The M5 rounding term in isolation: exact eigenvectors of H (binary64 entries +-1/2, +-i/2) with s = eta = 0 exact,
-    so the projector term is zero up to the last step and the bound is the floating-point rounding term; the exact
-    moments come from exact_tau (Fractions). Every exact tau_j must lie in its interval (no tolerance), and the
+    """The M5 rounding term in isolation: exact eigenvectors of H (binary64 entries +-1/2, +-i/2) with s = eta = 0
+    exact, so the projector term is zero up to the last step and the bound is the floating-point rounding term; the
+    exact moments come from exact_tau (Fractions). Every exact tau_j must lie in its interval (no tolerance), and the
     interval with the rounding term removed (the recorded projector term alone) must miss tau_j in some cases."""
     for case in range(cases):
         cplx = bool(case % 2)
