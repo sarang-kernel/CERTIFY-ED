@@ -1,4 +1,4 @@
-"""The docs lint accepts the status phrase of decision D-62 and still rejects a bare claim word."""
+"""The docs lint flags the claim word in prose and ignores it inside backticks, where the D-62 status is named."""
 import importlib.util
 from pathlib import Path
 
@@ -11,15 +11,11 @@ def _lint():
     return mod.lint
 
 
-def test_defined_status_phrase_is_accepted():
-    assert _lint()("Status: Verified under D-62 on 9 December 2026.") == []
+def test_status_name_in_backticks_is_accepted():
+    assert _lint()("A document gets the status `Verified under D-62` from three kinds of evidence.") == []
 
 
-def test_bare_claim_word_is_still_rejected():
-    probs = _lint()("The bound is verified.")
-    assert [p[1] for p in probs] == ["claim word: verified"]
-
-
-def test_phrase_does_not_hide_a_second_claim():
-    probs = _lint()("Verified under D-62, and the rest is verified too.")
-    assert [p[1] for p in probs] == ["claim word: verified"]
+def test_claim_word_in_prose_is_rejected():
+    for line in ("The bound is verified.", "Verified under D-62 on 8 December 2026.", "Human-verified under D-62.",
+                 "The code is verified under D-62 on 8 December 2026."):
+        assert [p[1] for p in _lint()(line)] == ["claim word: verified"], line
