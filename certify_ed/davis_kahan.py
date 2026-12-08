@@ -180,6 +180,8 @@ def _infinite_commutator_reason(c_record) -> str:
         cause = "H or S is not exactly Hermitian"
     elif c_record.get("guard_range"):
         cause = "the dimension exceeds 2^26, the range of the constants of Lemma K"
+    elif isinstance(c_record.get("model_shift"), dict) and math.isfinite(c_record.get("bound", math.inf)):
+        cause = "the model-shift term 2 sigma ||S||_2 is +inf"
     else:
         cause = "a product or the sum is not finite"
     return f"the commutator bound is +inf ({cause})"
@@ -382,12 +384,19 @@ def _entry_parts(name, ent):
 
 
 def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref, J: Sequence[Real],
-                underflow_check: bool = True) -> List[str]:
+                underflow_check: bool = True, model_shift: float = 0.0) -> List[str]:
     """S4 hook for Options.approximate_symmetries = {name: (S, lattice_or_None) | (S, lattice, allowed_values)}:
     computes the commutator bound against the Hermitian part of the reference operator H_ref (construct.hermitian_part:
     H_ref itself when it equals its adjoint exactly) and writes ec.quantum_numbers[name]. J is the
     interval of approximate_symmetry_label (certify passes [a - eps, b + eps] with exact ends, as Fractions). Returns
-    the names processed. Without a stored reference matrix the records are NOT-CHECKED."""
+    the names processed. Without a stored reference matrix the records are NOT-CHECKED.
+
+    model_shift = sigma > 0 states that the clusters are those of a declared model H with ||H - A||_2 <= sigma, where A
+    is the Hermitian part of H_ref (certify passes the model shift of S1 when S3 and S4 concern the declared model).
+    Then ||[H, S]||_2 <= ||[A, S]||_2 + 2 sigma ||S||_2 and ||S||_2 <= max(||S||_1, ||S||_inf), so the bound passed is
+    c + 2 sigma max(||S||_1, ||S||_inf), each operation one step up, with the term recorded on its own as
+    hypothesis.record.model_shift (docs/proofs/labels_underflow.md, Corollary C12'). With sigma = 0 the record is as
+    before, without that field."""
     done = []
     for name, spec_ in requests.items():
         S, lattice, allowed = _entry_parts(name, spec_)
@@ -400,7 +409,16 @@ def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref
         # the reference matrix as certify certifies it: construct.hermitian_part is H_ref itself when H_ref equals
         # its adjoint exactly, else (H_ref + H_ref^H)/2 (labels_underflow.md, Corollary C12')
         cb = commutator_bound(hermitian_part(H_ref), Sm)
-        approximate_symmetry_label(ec, X, Sm, name, cb["bound"], J, lattice=lattice, allowed_values=allowed,
+        c = cb["bound"]
+        sigma = upper_float(model_shift, nonnegative=True)[0]     # +inf when it is not a non-negative real number
+        if sigma > 0:
+            # the clusters are those of the declared model: ||[H, S]||_2 <= c + 2 sigma ||S||_2 (Corollary C12')
+            s_up = max(float(inf_norm_upper(Sm)), float(inf_norm_upper(Sm.conj().T.tocsr())))
+            term = 0.0 if s_up == 0 else float(mul_up(2.0 * sigma, s_up))          # 2 sigma exact or +inf
+            c = float(add_up(c, term))
+            cb = dict(cb, model_shift={"sigma": float(sigma), "S_norm_bound": s_up, "term": term,
+                                       "statement": "||[H, S]||_2 <= bound + term, ||H - A||_2 <= sigma"})
+        approximate_symmetry_label(ec, X, Sm, name, c, J, lattice=lattice, allowed_values=allowed,
                                    c_record=cb, underflow_check=underflow_check)
         ec.quantum_numbers[name]["approximate_symmetry"] = True
         done.append(name)

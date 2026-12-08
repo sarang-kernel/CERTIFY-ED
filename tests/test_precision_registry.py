@@ -904,6 +904,8 @@ EXEMPT = {
     "certify_ed.construct.StateSet": "container of integer basis states",
     "certify_ed.construct.build_bitwise": "builds the spec matrix in binary64",
     "certify_ed.construct.build_kron": "builds the spec matrix in binary64",
+    "certify_ed.construct.contributions_cross": "compares the values of S at the two states of each contribution of "
+                                                "the spec (exact in any format; no arithmetic on S)",
     "certify_ed.construct.cross_construct": "builds the spec matrix twice and compares",
     "certify_ed.construct.full_state_set": "state set of the spec",
     "certify_ed.construct.product_tolerance": "a tolerance from the spec and a float",

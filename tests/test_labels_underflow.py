@@ -381,10 +381,122 @@ def test_a_reference_matrix_that_is_not_exactly_hermitian_keeps_its_labels_throu
     cert = ce.certify(ce.Claim(w[:2], V[:, :2], kind="lowest"), spec,
                       ce.Options(eigenspaces="all", approximate_symmetries={"N": (N, 1.0)}))
     s4 = [s for s in cert.statements if s["id"] == "S4.eigenspaces"][0]
+    sigma = cert.statements[0]["evidence"]["model_shift_bound"]
     labels = []
     for cl in s4["evidence"]["clusters"]:
         q = cl["quantum_numbers"]["N"]
         assert q["status"] == "CERTIFIED" and q["hypothesis"]["record"]["hermitian"] is True
-        assert q["hypothesis"]["commutator_bound"] == commutator_bound(Hh, N)["bound"]
+        # round 15b: the clusters are those of the declared model, within sigma of Hh (Corollary C12')
+        ms = q["hypothesis"]["record"]["model_shift"]
+        assert ms["sigma"] == sigma > 0 and ms["S_norm_bound"] == float(fp.inf_norm_upper(N))
+        assert ms["term"] == float(fp.mul_up(2 * sigma, ms["S_norm_bound"]))
+        assert q["hypothesis"]["commutator_bound"] == float(fp.add_up(commutator_bound(Hh, N)["bound"], ms["term"]))
         labels.append(q["certified_values"])
     assert labels == [[3.0], [4.0]]
+
+
+# ------------------------------------------------------------------- the matrix the labels refer to (round 15b)
+
+def _bose_pair(extra=()):
+    """Bose-Hubbard pair (2 sites, cutoff 2, the parameters of the chain above) with the terms `extra` added."""
+    import certify_ed as ce
+    from certify_ed.correlations import site_operator
+    t, U = 0.8455688622360784, 1.5297667543220537
+    static = [["+-", [[-t, 0, 1], [-t, 1, 0]]], ["nn", [[0.5 * U, i, i] for i in range(2)]],
+              ["n", [[-0.5 * U, i] for i in range(2)]], *extra]
+    spec = ce.ModelSpec.from_static(2, ce.LocalSpace.boson_space(2), static, name="bose_pair")
+    N = sum(site_operator(spec, "n", (i,)) for i in range(2)).tocsr()
+    return spec, N
+
+
+def _labels_through_certify(spec, N, operator=None):
+    import scipy.linalg as la
+
+    import certify_ed as ce
+    from certify_ed.construct import hermitian_part
+    A = hermitian_part(ce.build_bitwise(spec)) if operator is None else operator
+    w, V = la.eigh(A.toarray())
+    cert = ce.certify(ce.Claim(w[:2], V[:, :2], kind="lowest", operator=operator, accuracy_target=1e-2), spec,
+                      ce.Options(eigenspaces="all", symmetries={"N_exact": (N.diagonal(), 1.0)},
+                                 approximate_symmetries={"N": (N, 1.0)}))
+    s4 = [s for s in cert.statements if s["id"] == "S4.eigenspaces"][0]
+    assert s4["status"] == "CERTIFIED"
+    return cert, [cl["quantum_numbers"] for cl in s4["evidence"]["clusters"]]
+
+
+def test_the_labels_refer_to_the_declared_model_when_s1_adds_a_model_shift():
+    """The pair with c (b0 b0 + h.c.) - c' (b0 b0 + h.c.) added, c = 0x1.6a09e667f3bcdp+33 and c' the next float:
+    fl(c fl(sqrt 2)) = fl(c' fl(sqrt 2)), so the contributions cancel in the build, which commutes with N exactly,
+    while the declared model keeps (c' - c) sqrt(2) (b0 b0 + h.c.) and ||[H, N]||_2 = 2 sqrt(2) (c' - c), about
+    5.4e-6. S1 certifies the build with a model shift sigma, and S3 and S4 concern the declared model: the C-12 bound
+    carries the term 2 sigma ||N||_2 and covers that commutator (the bound of the built matrix alone, 6.8e-15, does
+    not), and the exact labels of N are not certified, [H, N] = 0 holding for the built matrix only
+    (labels_underflow.md, Corollaries S4' and C12'). Before, both kinds of labels were CERTIFIED."""
+    import certify_ed as ce
+    from certify_ed.construct import contributions_cross, hermitian_part
+    from certify_ed.eigenspace import commutes_diagonal
+    c = float.fromhex("0x1.6a09e667f3bcdp+33")
+    c2 = float(np.nextafter(c, np.inf))
+    assert c * math.sqrt(2.0) == c2 * math.sqrt(2.0)
+    spec, N = _bose_pair([["--", [[c, 0, 0], [-c2, 0, 0]]], ["++", [[c, 0, 0], [-c2, 0, 0]]]])
+    H = ce.build_bitwise(spec)
+    assert commutes_diagonal(H, N.diagonal()) and contributions_cross(spec, None, N.diagonal())
+    lower = 2 * F(14142, 10000) * (F(c2) - F(c))              # below ||[H, N]||_2 of the declared model
+    assert F(commutator_bound(hermitian_part(H), N)["bound"]) < lower
+    cert, qs = _labels_through_certify(spec, N)
+    sigma = cert.statements[0]["evidence"]["model_shift_bound"]
+    assert cert.statements[0]["status"] == "CERTIFIED" and sigma > 0
+    for q in qs:
+        a, e = q["N"], q["N_exact"]
+        assert a["status"] == "CERTIFIED" and F(a["hypothesis"]["commutator_bound"]) >= lower
+        assert a["hypothesis"]["record"]["model_shift"]["sigma"] == sigma
+        assert e["status"] == "NOT-CERTIFIED (commutation unverified)" and e["commutation_certified"] is False
+        assert "declared model" in e["commutation_note"]
+    assert [q["N"]["certified_values"] for q in qs] == [[2.0], [1.0]]
+
+
+def test_the_labels_refer_to_the_producer_matrix_when_s1_does_not_certify_it():
+    """A producer matrix that adds 1e-9 (b0 + h.c.) to the pair, so S1 FAILS and S2 to S4 concern that matrix, which
+    does not commute with N: the commutation for the exact labels is checked on it, and the C-12 bound is that of
+    its commutator. Before, both used the reference built from the spec, which commutes with N, and the exact labels
+    and the C-12 labels (with c = 6.8e-15 against a commutator of 1.7e-9) were CERTIFIED."""
+    import certify_ed as ce
+    from certify_ed.correlations import site_operator
+    spec, N = _bose_pair()
+    B = site_operator(spec, "-", (0,)).tocsr()
+    P = (ce.build_bitwise(spec) + 1e-9 * (B + B.T)).tocsr()
+    cert, qs = _labels_through_certify(spec, N, operator=P)
+    assert cert.statements[0]["status"] == "FAILED"
+    exact = np.linalg.norm((P @ N - N @ P).toarray(), 2)        # 2-norm of the computed commutator, about 1.7e-9
+    for q in qs:
+        assert q["N_exact"]["status"] == "NOT-CERTIFIED (commutation unverified)"
+        assert q["N_exact"]["commutation_checked_on"] == "operator used for the bounds"
+        assert q["N"]["hypothesis"]["commutator_bound"] == commutator_bound(P, N)["bound"] > exact
+        assert "model_shift" not in q["N"]["hypothesis"]["record"]
+
+
+def test_labels_hook_adds_the_model_shift_term_only_when_sigma_is_positive():
+    """sigma = 0 leaves the record as it was (no model_shift field); sigma > 0 adds 2 sigma max(||S||_1, ||S||_inf)
+    one step up; a sigma that is not a non-negative real number is taken as +inf (INCONCLUSIVE, the cause named)."""
+    H = sp.csr_matrix(np.array([[0.0, 0.25], [0.25, 1.0]]))
+    S = np.array([0.0, 1.0])
+    X = np.eye(2)
+    J = [F(0), F(0)]
+    r0, r1 = _ec(), _ec()
+    dk.labels_hook(r0, X, {"S": (S, 1.0)}, H, J)
+    dk.labels_hook(r1, X, {"S": (S, 1.0)}, H, J, model_shift=0.0)
+    assert repr(r0.quantum_numbers) == repr(r1.quantum_numbers)
+    assert "model_shift" not in r0.quantum_numbers["S"]["hypothesis"]["record"]
+    c = r0.quantum_numbers["S"]["hypothesis"]["commutator_bound"]
+    r2 = _ec()
+    dk.labels_hook(r2, X, {"S": (S, 1.0)}, H, J, model_shift=0.1)
+    q = r2.quantum_numbers["S"]
+    ms = q["hypothesis"]["record"]["model_shift"]
+    assert ms["sigma"] == 0.1 and ms["S_norm_bound"] == float(fp.inf_norm_upper(sp.diags(S)))
+    assert ms["term"] == float(fp.mul_up(0.2, ms["S_norm_bound"])) and F(ms["term"]) >= 2 * F(0.1)
+    assert q["hypothesis"]["commutator_bound"] == float(fp.add_up(c, ms["term"])) > c
+    for bad in (-1.0, math.nan, "0.1"):
+        r3 = _ec()
+        dk.labels_hook(r3, X, {"S": (S, 1.0)}, H, J, model_shift=bad)
+        q = r3.quantum_numbers["S"]
+        assert q["status"] == "INCONCLUSIVE" and "model-shift term" in q["reason"]

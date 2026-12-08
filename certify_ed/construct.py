@@ -208,6 +208,34 @@ def build_bitwise(spec: ModelSpec, states: Optional[StateSet] = None,
     return H
 
 
+def contributions_cross(spec: ModelSpec, states: Optional[StateSet], s_diag) -> bool:
+    """Whether a nonzero contribution of the spec operator joins two states of `states` (default: full space) with
+    different values of s_diag (one value per state, in the order of the state set).
+
+    A contribution is the coupling times the product of the local amplitudes of one monomial (_apply_string). In exact
+    arithmetic it is nonzero exactly when the coupling and every local amplitude are nonzero, which is what is tested
+    here (the flag `ok` of _apply_string is false where a local amplitude is 0), so that no rounding, no cancellation
+    of contributions in the sum and no underflow of a product in build_bitwise can hide it. When there is none, every
+    entry of the declared model between two states with different values is an empty sum, and the declared model
+    commutes with diag(s_diag) exactly (docs/proofs/labels_underflow.md, Corollary S4').
+    """
+    st = states if states is not None else full_state_set(spec)
+    s_order = st.states_in_order()
+    s = np.asarray(s_diag)
+    col_idx = np.arange(st.size)
+    for term in spec.terms:
+        for c, sites in term.couplings:
+            if c == 0:
+                continue
+            for s_fin, _amp, ok in _apply_string(spec, term.op, sites, c, s_order):
+                if not np.any(ok):
+                    continue
+                r, found = st.index_of(s_fin[ok])
+                if np.any(s[r[found]] != s[col_idx[ok][found]]):
+                    return True
+    return False
+
+
 def hermitian_part(H: sp.spmatrix) -> sp.csr_matrix:
     """H itself when it is exactly Hermitian, else (H + H^H)/2 (one rounding per entry).
 
