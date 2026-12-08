@@ -36,9 +36,9 @@ from typing import Dict, List, Optional, Sequence
 import numpy as np
 import scipy.sparse as sp
 
-from .eigenspace import EigenspaceCertificate, _entry_bound_below, _is_hermitian
+from .eigenspace import EigenspaceCertificate, _entry_bound_below, _is_hermitian, _label_decision, _record_labels
 from .fp import (U, abs_up, add_down, add_up, div_up, fro_upper, gamma, gamma_dot, gamma_dot_up, inf_norm_upper,
-                 lower_float, mul_down, mul_up, sub_down, sub_up, underflow_scan, up, upper_float)
+                 lower_float, mul_down, mul_up, sub_down, sub_up, umin_term, underflow_scan, up, upper_float)
 from .precision import binary64, summed
 
 __all__ = ["sin_theta_davis_kahan", "commutator_bound", "symmetry_label_bound", "approximate_symmetry_label",
@@ -73,27 +73,41 @@ def sin_theta_davis_kahan(R_fro: float, XR: float, eta: float, delta: float, spr
 # ------------------------------------------------------------------------------------------------ C-12
 
 def commutator_bound(H, S) -> Dict[str, float]:
-    """Upper bound c on ||[H, S]||_2 for stored Hermitian H and S (sparse or dense): the infinity norm (anti-Hermitian
-    commutator: ||C||_2 <= ||C||_inf) of |fl(HS) - fl(SH)| plus the standard-model rounding gamma_{w_H + 1} |H||S| +
-    gamma_{w_S + 1} |S||H| entrywise, rounded up. Returns {'bound', 'computed_inf_norm', 'rounding_entrywise_inf_norm'}."""
+    """Upper bound c on ||[H, S]||_2 for stored Hermitian H and S (sparse or dense), for entries of any magnitude
+    (docs/proofs/labels_underflow.md, Lemma K; UNVERIFIED until Sarang's check, D-12). [H, S] is anti-Hermitian, so
+    ||[H, S]||_2 <= ||[H, S]||_inf, which is at most the infinity norm of |fl(HS) - fl(SH)| + E plus an additive term:
+    E = k_H fl(|H||S|) + k_S fl(|S||H|) entrywise with k_H >= gamma_dot(w_H + 1) / (1 - gamma_{w_H}) (the rounding of
+    the two products and of the subtraction, and the computed absolute products, which fall short of the exact ones by
+    at most a relative gamma_{w_H}), each product, sum and constant taken one step up (fp.mul_up, div_up, sub_down and
+    a step up of each summed entry); the additive term umin_term(2 w_H w_S (kappa + 2)), kappa = 1 for real and 6 for
+    complex arithmetic (INT-05, Lemma U1), covers the products that underflow, at most 2^-1075 each, of which a row
+    of fl(HS) and of fl(SH) has at most w_H w_S. Returns {'bound', 'computed_inf_norm', 'rounding_entrywise_inf_norm',
+    'underflow_term'}."""
     H = sp.csr_matrix(summed(binary64(H, "operator"), "operator"))   # exact, widened before the conversion; repeated
     S = sp.csr_matrix(summed(binary64(S, "symmetry"), "symmetry"))   # entries summed on a copy (precision.py)
-    cplx = np.iscomplexobj(H.data) or np.iscomplexobj(S.data)
+    cplx = bool(np.iscomplexobj(H.data) or np.iscomplexobj(S.data))
     C = (H @ S - S @ H).tocsr()
-    wH = int(np.diff(H.indptr).max()) if H.shape[0] else 1
-    wS = int(np.diff(S.indptr).max()) if S.shape[0] else 1
+    wH = max(int(np.diff(H.indptr).max()) if H.shape[0] else 1, 1)
+    wS = max(int(np.diff(S.indptr).max()) if S.shape[0] else 1, 1)
     aH, aS = abs_up(H), abs_up(S)                            # upper moduli of complex data (fp.abs_up)
-    absHS = (aH @ aS).tocsr()
-    absSH = (aS @ aH).tocsr()
-    # entrywise |fl(HS) - HS| <= gamma_{w_H} |H||S|, the subtraction adds one rounding (index + 1); the computed absolute
-    # products underestimate the exact ones by at most a relative gamma_{w} entrywise
-    gH, gS = gamma_dot(wH + 1, cplx), gamma_dot(wS + 1, cplx)
-    E = (absHS * (gH * up(1.0 / (1.0 - gH))) + absSH * (gS * up(1.0 / (1.0 - gS)))).tocsr()
-    # [H, S] is anti-Hermitian, so ||C||_2 <= (||C||_1 ||C||_inf)^(1/2) = ||C||_inf; the exact commutator is within E
-    # entrywise of the computed one, and |C| + E has the row sums of a bound on |C_exact|
+    # |fl(HS) - HS| <= gamma_dot(w_H) |H||S| + additive, the subtraction adds one relative rounding (index + 1); the
+    # computed |H||S| (non-negative terms) falls short of the exact one by at most a relative gamma_{w_H} plus an
+    # additive part per product, so k_H >= gamma_dot(w_H + 1) / (1 - gamma_{w_H}) and E is formed one step up
+    kH = float(div_up(gamma_dot_up(wH + 1, cplx), sub_down(1.0, gamma_dot_up(wH, False))))
+    kS = float(div_up(gamma_dot_up(wS + 1, cplx), sub_down(1.0, gamma_dot_up(wS, False))))
+    E1, E2 = (aH @ aS).tocsr(), (aS @ aH).tocsr()
+    E1.data, E2.data = mul_up(E1.data, kH), mul_up(E2.data, kS)
+    E = (E1 + E2).tocsr()
+    E.data = np.nextafter(E.data, np.inf)                    # a sum of two entries rounded: one step up bounds it
+    W = (abs_up(C) + E).tocsr()
+    W.data = np.nextafter(W.data, np.inf)
+    # [H, S] is anti-Hermitian, so ||C||_2 <= (||C||_1 ||C||_inf)^(1/2) = ||C||_inf; inf_norm_upper bounds the row sums
+    # of the non-negative W in any range, and the additive term covers the products that underflow
+    t_u = umin_term(2 * wH * wS * (8 if cplx else 3))      # (kappa + 2), kappa = 6 or 1
     comp = float(inf_norm_upper(C))
-    total = float(inf_norm_upper((abs_up(C) + E).tocsr()))
-    return {"bound": float(up(total)), "computed_inf_norm": comp, "rounding_entrywise_inf_norm": float(inf_norm_upper(E))}
+    total = float(add_up(float(inf_norm_upper(W)), t_u))
+    return {"bound": total if math.isfinite(total) else math.inf, "computed_inf_norm": comp,
+            "rounding_entrywise_inf_norm": float(inf_norm_upper(E)), "underflow_term": float(t_u)}
 
 
 def symmetry_label_bound(s, eta, S_norm, c, JL, JU, sep, g: int, n: int, width: int, cplx: bool,
@@ -158,11 +172,13 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     reason). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused when it is not a non-negative
     real number or lies below the largest component of an entry of S); the rounding term always uses
     inf_norm_upper(S) >= ||S||_inf. A commutator bound c that is not a non-negative real number is refused. The
-    rounding term has no underflow term: with underflow_check (default) a nonzero entry of S or of the cluster vectors
-    below 2^-900 (fp.underflow_scan, INT-01) makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK. When D <
-    half the spacing of the declared lattice (or of the allowed values), the labels snap and the record is CERTIFIED
-    (under the recorded hypothesis); otherwise CERTIFIED-INTERVALS (each computed value has an S-eigenvalue within
-    D), or INCONCLUSIVE when D is not finite."""
+    rounding term covers the formation of X^H S X for vectors of any magnitude when every nonzero entry of S is at
+    least 2^-900 in modulus (docs/proofs/labels_underflow.md, Lemma F): with underflow_check (default) a nonzero entry
+    of S below 2^-900 (fp.underflow_scan) makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK. When D <
+    half the spacing of the declared lattice (or of the allowed values) and every computed value lies within D of its
+    label, decided exactly (eigenspace._label_decision), the labels snap and the record is CERTIFIED (under the
+    recorded hypothesis), else INCONCLUSIVE; without a lattice or allowed values CERTIFIED-INTERVALS (each computed
+    value has an S-eigenvalue within D); INCONCLUSIVE when D is not finite."""
     Xg = binary64(np.asarray(X)[:, ec.members], "eigenvectors")    # exact for narrower formats (precision.py)
     S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)
     g = len(ec.members)
@@ -193,7 +209,7 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
         refused = "NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)"
     elif not ok_c:
         refused = "NOT-CERTIFIED (the commutator bound is not a non-negative real number)"
-    uf = underflow_scan([(name, S), ("eigenvectors", Xg)]) if underflow_check and not refused else []
+    uf = underflow_scan([(name, S)]) if underflow_check and not refused else []     # Lemma F needs S only
     if refused:
         rec["status"] = refused
         if not hermitian:
@@ -202,8 +218,9 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
                              "differs from S by half of S^H - S in each entry plus that rounding")
     elif uf:
         rec.update(status="INCONCLUSIVE", reason_code="UNDERFLOW_RISK", underflow={"findings": uf},
-                   reason=("a nonzero entry of S or of the cluster vectors lies below 2^-900; the rounding term of the "
-                           "bound has no underflow term (no-underflow hypothesis INT-01)"))
+                   reason=("a nonzero entry of S lies below 2^-900; the rounding term covers the formation of "
+                           "X^H S X only when every nonzero entry of S is at least 2^-900 (Lemma F of "
+                           "docs/proofs/labels_underflow.md)"))
     elif not t["valid"] or not t["gamma_0"] > 0:
         rec.update(status="INCONCLUSIVE",
                    reason=("no positive distance from the level to the rest of the spectrum" if t["valid"] else
@@ -219,26 +236,18 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
                basis=("eigenvalues of X^H S X vs Q^H S Q: Ostrowski + alignment ||Qhat - Q U|| <= s + s^2; Q^H S Q "
                       "eigenvalues vs eigenvalues of S: Theorem 1 for S with residual (c + ||S|| w/2)/gamma_0 "
                       "(docs/proofs/E-07_davis_kahan.md, Proposition 2)"))
-    av = None if allowed_values is None else np.sort(np.asarray(allowed_values, dtype=float))
-    if av is not None:
-        idx = np.argmin(np.abs(est[:, None] - av[None, :]), axis=1)
-        snapped = av[idx]
-        half_gap = np.min(np.diff(av)) / 2 if av.size > 1 else np.inf
-        ok = D < half_gap and bool(np.all(np.abs(snapped - est) <= D))
-    elif lattice:
-        snapped = np.round(est / lattice) * lattice
-        ok = D < lattice / 2 and bool(np.all(np.abs(snapped - est) <= D))
-    else:
-        snapped, ok = None, False
-    if snapped is not None and ok:
-        rec["certified_values"] = snapped.tolist()
+    # the decision in exact rational arithmetic (eigenspace._label_decision; docs/proofs/labels_underflow.md, Lemma X)
+    dec = None if allowed_values is None and not lattice else _label_decision(est, D, lattice=lattice,
+                                                                              allowed_values=allowed_values)
+    if dec is not None and dec["ok"]:
+        _record_labels(rec, dec)
         rec["status"] = "CERTIFIED"
         rec["statement"] = (f"under ||[H, S]|| <= {c_up:.3e}, the eigenvalues of S closest to the computed labels are "
-                            f"{snapped.tolist()} (each computed label within {D:.3e} of an eigenvalue of S, below half "
+                            f"{dec['values']} (each computed label within {D:.3e} of an eigenvalue of S, below half "
                             f"the spacing)")
-    elif snapped is not None:
+    elif dec is not None:
         rec["status"] = "INCONCLUSIVE"
-        rec["statement"] = f"deviation bound {D:.3e} not below half the spacing of the declared values"
+        rec["statement"] = dec["reason"] or f"deviation bound {D:.3e} not below half the spacing of the declared values"
     else:
         rec["status"] = "CERTIFIED-INTERVALS"
         rec["statement"] = f"under ||[H, S]|| <= {c_up:.3e}, each computed label has an eigenvalue of S within {D:.3e}"

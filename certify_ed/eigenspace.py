@@ -31,8 +31,11 @@ we certify:
 
 from __future__ import annotations
 
+import decimal
 import math
+import numbers
 from dataclasses import dataclass, field
+from fractions import Fraction
 from typing import Dict, List, Optional
 
 import numpy as np
@@ -193,6 +196,77 @@ def _entry_bound_below(S) -> float:
     return float(max(np.max(np.abs(d.real)), np.max(np.abs(d.imag)) if np.iscomplexobj(d) else 0.0))
 
 
+def _exact_real(x) -> Optional[Fraction]:
+    """The exact value of a finite real number given as a Python int, float, Fraction or Decimal, a NumPy integer or
+    floating scalar or a 0-d array, as a Fraction; None for a value that is not finite and for any other object (a
+    bool, a string, a complex value)."""
+    if isinstance(x, np.ndarray) and x.ndim == 0:
+        x = x[()]
+    if isinstance(x, (bool, np.bool_)):
+        return None
+    if isinstance(x, np.integer):
+        return Fraction(int(x))
+    if isinstance(x, np.floating):
+        if not np.isfinite(x):
+            return None
+        if x.dtype.itemsize <= 8:
+            return Fraction(float(x))                  # exact for binary16, binary32 and binary64 values
+        return Fraction(*x.as_integer_ratio())
+    if isinstance(x, decimal.Decimal):
+        return Fraction(x) if x.is_finite() else None
+    if isinstance(x, float):
+        return Fraction(x) if math.isfinite(x) else None
+    if isinstance(x, numbers.Rational):
+        return Fraction(x.numerator, x.denominator)
+    return None
+
+
+def _label_decision(est, bound, lattice=None, allowed_values=None) -> dict:
+    """The label decision of certify_quantum_numbers (S4) and davis_kahan.approximate_symmetry_label (C-12), made in
+    exact rational arithmetic (docs/proofs/labels_underflow.md, Lemma X; UNVERIFIED until Sarang's check, D-12).
+
+    est (the computed eigenvalues), the bound B and the declared lattice spacing L or allowed values are read as the
+    exact real numbers they are: a binary64 number as itself, a Fraction or a Decimal as its value (so a lattice of
+    Fraction(1, 10) is 1/10, and the float 0.1 is the binary64 number nearest to 1/10). With a lattice (L > 0) the label
+    of est_i is k_i L with k_i the integer nearest to est_i / L (ties to even); with allowed values it is an allowed
+    value nearest to est_i. The decision holds when B < L/2 (or B < half the least difference of two allowed values in
+    sorted order; any B when there is one value) and |label_i - est_i| <= B for every i, every comparison exact.
+    Returns {'ok', 'values' (the labels, each the binary64 number nearest to it), 'exact' (the labels as Fractions, or
+    None), 'reason' (why no decision was possible, or None)}."""
+    out = {"ok": False, "values": None, "exact": None, "reason": None}
+    B = _exact_real(bound)
+    e = [_exact_real(v) for v in np.asarray(est, dtype=float).ravel()]
+    if B is None or any(v is None for v in e):
+        out["reason"] = "the bound or a computed eigenvalue is not a finite real number"
+        return out
+    if allowed_values is not None:
+        av = [_exact_real(v) for v in np.asarray(allowed_values, dtype=object).ravel()]
+        if not av or any(v is None for v in av):
+            out["reason"] = "the allowed values must be finite real numbers, at least one"
+            return out
+        av.sort()
+        half = min(b - a for a, b in zip(av, av[1:])) / 2 if len(av) > 1 else None
+        labels = [min(av, key=lambda a, x=x: abs(a - x)) for x in e]
+    else:
+        L = _exact_real(lattice)
+        if L is None or L <= 0:
+            out["reason"] = "the lattice spacing must be a positive finite real number"
+            return out
+        half = L / 2
+        labels = [round(x / L) * L for x in e]
+    out["exact"] = labels
+    out["values"] = [float(v) for v in labels]
+    out["ok"] = (half is None or B < half) and all(abs(v - x) <= B for v, x in zip(labels, e))
+    return out
+
+
+def _record_labels(rec: dict, decision: dict) -> None:
+    """certified_values (and, when a label is not a binary64 number, certified_values_exact as 'p/q' strings)."""
+    rec["certified_values"] = decision["values"]
+    if any(Fraction(v) != x for v, x in zip(decision["values"], decision["exact"])):
+        rec["certified_values_exact"] = [str(x) for x in decision["exact"]]
+
+
 def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: str,
                             lattice: Optional[float] = None, S_norm: Optional[float] = None,
                             commutation_certified: bool = False, allowed_values=None,
@@ -201,9 +275,11 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     format than binary64 are converted exactly first (precision.py). S must equal its conjugate transpose exactly
     (checked; otherwise NOT-CERTIFIED). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused
     when below the largest component of an entry of S); the rounding term always uses inf_norm_upper(S) >= ||S||_inf
-    (docs/proofs/s4_quantum-numbers.md, Corollary S4). The rounding term has no underflow term: with underflow_check
-    (default) a nonzero entry of S or of the cluster vectors below 2^-900 (fp.underflow_scan, the no-underflow
-    hypothesis INT-01) makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK; False assumes the hypothesis."""
+    (docs/proofs/s4_quantum-numbers.md, Corollary S4). The rounding term covers the formation of M = X^H S X for vectors
+    of any magnitude when every nonzero entry of S is at least 2^-900 in modulus (docs/proofs/labels_underflow.md,
+    Lemma F): with underflow_check (default) a nonzero entry of S below 2^-900 (fp.underflow_scan) makes the record
+    INCONCLUSIVE with reason code UNDERFLOW_RISK; False assumes it. The decision on a lattice or on allowed values is
+    exact (_label_decision)."""
     X = binary64(X, "eigenvectors", stream=True)
     S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)   # repeated entries summed first
     Xg = X[:, ec.members]
@@ -222,7 +298,7 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
         refused = "NOT-CERTIFIED (S not Hermitian)"
     elif given and not (ok and S_2 >= _entry_bound_below(S)):
         refused = "NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)"
-    uf = underflow_scan([(name, S), ("eigenvectors", Xg)]) if underflow_check and not refused else []
+    uf = underflow_scan([(name, S)]) if underflow_check and not refused else []     # Lemma F needs S only
     bound = math.inf if refused or uf else quantum_number_bound(ec.sin_theta, ec.eta, S_2, len(ec.members), n, width,
                                                                 cplx, S_round=S_inf)
     rec = {"estimates": est.tolist(), "bound": float(bound),
@@ -239,27 +315,21 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
                              "rounding")
     elif uf:
         rec.update(status="INCONCLUSIVE", reason_code="UNDERFLOW_RISK", underflow={"findings": uf},
-                   reason=("a nonzero entry of S or of the cluster vectors lies below 2^-900; the rounding term of the "
-                           "bound has no underflow term (no-underflow hypothesis INT-01)"))
+                   reason=("a nonzero entry of S lies below 2^-900; the rounding term covers the formation of "
+                           "X^H S X only when every nonzero entry of S is at least 2^-900 (Lemma F of "
+                           "docs/proofs/labels_underflow.md)"))
     elif commutation_certified and not math.isfinite(bound):
         rec.update(status="INCONCLUSIVE", reason="the bound is not finite")
-    elif commutation_certified and allowed_values is not None:
-        av = np.asarray(allowed_values, dtype=float)
-        idx = np.argmin(np.abs(est[:, None] - av[None, :]), axis=1)
-        snapped = av[idx]
-        half_gap = np.min(np.diff(np.sort(av))) / 2 if av.size > 1 else np.inf
-        if bound < half_gap and np.all(np.abs(snapped - est) <= bound):
-            rec["certified_values"] = snapped.tolist()
+    elif commutation_certified and (allowed_values is not None or lattice):
+        # the decision in exact rational arithmetic (_label_decision; docs/proofs/labels_underflow.md, Lemma X)
+        dec = _label_decision(est, bound, lattice=lattice, allowed_values=allowed_values)
+        if dec["ok"]:
+            _record_labels(rec, dec)
             rec["status"] = "CERTIFIED"
         else:
             rec["status"] = "INCONCLUSIVE"
-    elif commutation_certified and lattice:
-        snapped = np.round(est / lattice) * lattice
-        if bound < lattice / 2 and np.all(np.abs(snapped - est) <= bound):
-            rec["certified_values"] = snapped.tolist()
-            rec["status"] = "CERTIFIED"
-        else:
-            rec["status"] = "INCONCLUSIVE"
+            if dec["reason"]:
+                rec["reason"] = dec["reason"]
     else:
         rec["status"] = "CERTIFIED-INTERVALS" if commutation_certified else "NOT-CERTIFIED (commutation unverified)"
     ec.quantum_numbers[name] = rec

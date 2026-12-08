@@ -448,6 +448,18 @@ def gram_additive_term(g: int, n: int, complex_arith: bool) -> float:
     return math.ldexp(t, -1075) + ULP_MIN
 
 
+def umin_term(count) -> float:
+    """An upper bound on count u_min (u_min = 2^-1075) for a non-negative real count given as a binary64 number or an
+    integer (docs/proofs/labels_underflow.md, Lemma A; UNVERIFIED until Sarang's check, D-12): the count is converted
+    upward (upper_float), scaled by ldexp(., -1075), which is exact for a normal result and rounds to the subnormal grid
+    by at most u_min otherwise, and ULP_MIN = 2 u_min is added (exact in the subnormal range). inf for a count that is
+    not a non-negative real number or is above the binary64 range."""
+    c, ok = upper_float(count, nonnegative=True)
+    if not ok or not math.isfinite(c):
+        return math.inf
+    return math.ldexp(c, -1075) + ULP_MIN
+
+
 def norm2_upper(v: np.ndarray) -> float:
     """Upper bound on the exact 2-norm of a stored float vector (any magnitude: the standard-model factor
     (1 + gamma_{n+2})(1 + 8u) undoes the relative errors of the squares, the sum and the square root; the

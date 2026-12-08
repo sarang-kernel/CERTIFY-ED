@@ -784,6 +784,7 @@ EXEMPT = {
     "certify_ed.fp.residual_entry_count": "integers",
     "certify_ed.fp.residual_additive_term": "integers",
     "certify_ed.fp.gram_additive_term": "integers",
+    "certify_ed.fp.umin_term": "a scalar count, converted upward with upper_float",
     "certify_ed.fp.is_complex": "a predicate",
     "certify_ed.fp.float_env_record": "no input",
     "certify_ed.fp.probe_float_environment": "no input",
