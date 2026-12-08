@@ -510,3 +510,316 @@ Every control here detected something, so none is vacuous.
 
 **Verdict: AGREES-WITH-REMARKS overall, with one small GAP in the general sentence of the corollary.**
 UNVERIFIED (D-12).
+
+## Re-derivation of the second resolution (2026-12-08)
+
+Not a human check. Written from the current section 1 and the code of branch docs/d62-proofs only; the author's proof
+of the resolution not read; the comparison follows below once written.
+
+### Proofs
+
+**Corollary, first sentence (row sum, w·2⁻¹⁰⁷⁵).** Unchanged by the resolution and re-proved here. Hypotheses: the
+m_ij, m_j are finite binary64 numbers with m_ij ≥ |a_ij|, m_j ≥ |x_j|, w ≥ 1 stored entries, wu < 1/2 (now stated),
+model (M-U) fl(t) = t(1 + δ) + η, |δ| ≤ u, |η| ≤ 2⁻¹⁰⁷⁵, δη = 0, round to nearest. Each product satisfies
+fl(m_ij m_j) ≥ m_ij m_j(1 − u) − 2⁻¹⁰⁷⁵ ≥ |a_ij||x_j|(1 − u) − 2⁻¹⁰⁷⁵, since m_ij m_j ≥ |a_ij||x_j| ≥ 0. The w − 1
+additions act on non-negative operands; an addition of two non-negative binary64 numbers whose exact sum is below
+2⁻¹⁰²² is exact (both operands lie on the grid 2⁻¹⁰⁷⁴ℤ and so does the sum, which is representable there), so each
+addition contributes only a factor (1 − u) and no η. In a sum, each leaf is multiplied by the rounding factors of the
+operations on its own root-to-leaf path only, of which there are at most w: hence
+fl(Σ) ≥ (1 − u)^w Σ m_ij m_j − w·2⁻¹⁰⁷⁵ ≥ (1 − wu)Σ|a_ij||x_j| − w·2⁻¹⁰⁷⁵ ≥ (1 − γ_w)Σ − w·2⁻¹⁰⁷⁵, the Bernoulli step
+needing wu ≤ 1 and γ_w ≥ wu needing wu < 1; wu < 1/2 as now stated gives both and defines γ_w. With no underflowing
+product the η terms vanish and the additive term is absent. Same constants as the author. The run confirms this
+empirically: 6683 checked cases (random moduli, complex entries, zero factors, near-overflow and all-subnormal rows),
+0 violations, and the control that removes w·2⁻¹⁰⁷⁵ on rows whose every product is subnormal fires 189 of 200 — so
+the additive term is not slack, it is needed.
+
+**Corollary, general sentence (tree of depth d), as changed.** Hypotheses now: non-negative finite arguments,
+du < 1/2, no product underflows, no intermediate value is infinite. Claim: fl(E) ≥ (1 − γ_d)E with d = the maximum
+number of operations on a root-to-leaf path. The induction that works for a sum does not transfer to a product. Write
+the invariant v ≥ (1 − u)^{p(v)}E(v). At an addition the two children's factors are **selected** — the smaller leaf
+factor bounds both branches — so p = 1 + max(p₁, p₂), which is the path depth. At a multiplication the two children's
+factors **multiply**: fl(v₁v₂) ≥ v₁v₂(1 − u) ≥ (1 − u)^{1+p₁+p₂}E₁E₂, and 1 + p₁ + p₂ can exceed 1 + max(p₁, p₂).
+Concretely the balanced tree (a·b)·(c·e) has d = 2 but the monomial abce carries three multiplications, so the honest
+factor is (1 − u)³, which is below (1 − γ₂) once the three roundings are near-maximal and downward. The constant
+established by the induction is therefore (1 − γ_D) with D = the **total number of operations in the tree** (more
+precisely, the maximum over monomials of the number of operations whose factor that monomial carries, which equals
+the number of multiplications below the root plus the path count of additions); for a sum-only tree D and d agree,
+which is why the first sentence is sound. So the general sentence, with d = per-path operation count, is false as
+written. This is finding F-G1, now exhibited rather than conjectured.
+
+**The counterexample.** The directed search of section A3 of the script found leaves whose square and whose square's
+square each round down by nearly a full half-ulp: a = b = c = e = 0x1.6a56bdd3cfbbbp+0, fl(a·a) =
+0x1.006cb71f8f486p+1, fl(fl(a·a)·fl(a·a)) = 0x1.00d99c6a242fcp+2, while E = a⁴ exactly. The deficit is
+(1 − γ₂)E − fl(E) = 4.226409945773911e−16 > 0, so the stated bound fails on a tree with d = 2, all leaves finite and
+positive, no underflow and no infinite intermediate — inside the stated hypotheses. The random tree search of section
+A2 found 11 further violations of the stated constant, at d_path = 2 (d_tot = 3) and d_path = 3 (d_tot = 7), e.g.
+computed = 0x1.0000003343a58p+2 at d_path = 2. None of these 11, and none of the 7149 random cases, violated the
+repaired constant (1 − γ_{d_tot}): that inequality was checked on every case and never failed.
+
+**Non-finite moduli and the added clauses.** "If a modulus bound is ∞, the computed value can be ∞ or nan; the
+corollary then says nothing" excludes the earlier Finding 3 case. The added "no intermediate value is infinite"
+closes Finding 2: with a = b = 2¹⁰²³, c = 0, d = 2, the intermediate a·b is ∞, so the hypotheses are not met. The
+first sentence needs no such clause: sums of non-negative finite-or-∞ values never produce nan, and an ∞ sum bounds
+everything finite. So both added clauses do their job; what they do not repair is the constant.
+
+**wu < 1/2.** Now stated for the row sum and for the tree (du < 1/2). Finding 1 of the earlier re-derivation is
+closed as a wording gap: w = 2⁵³ is excluded by hypothesis, and `fp.gamma` refuses the complementary range.
+
+### Code
+
+`fp.py:34` u = 2⁻⁵³; `fp.py:95-100` `gamma` raises for nu ≥ 0.5, matching the stated wu < 1/2 and du < 1/2. The
+moduli come from `fp.modulus_up` (`fp.py:267-316`) and `fp.abs_up` (`fp.py:370-397`), complex entries through
+`_modulus_up_block` (`fp.py:346-367`) and `_modulus_up_scaled` (`fp.py:247-264`), with the refusals at
+`fp.py:292-293` (sparse), `fp.py:305-306` (non-numeric dtype), `fp.py:307-308` (wider than complex128) and the
+integer step-up at `fp.py:300-303`; the zero-component path is `fp.py:363-367` and the infinite-component path
+`fp.py:362`. These are unchanged by the resolution. The corollary is a statement about the *caller's* sums and
+products and has no code of its own: no guard anywhere in `fp.py` or `ozaki.py` checks "no intermediate value is
+infinite", and nothing computes a tree depth, so a caller that reads the general sentence literally and counts its
+per-path depth would use a constant that F-G1 shows to be too small. Which callers invoke the general sentence, and
+with which trees, is stated by each analysis document and is not re-checked here.
+
+### Comparison with section 2 (read after the above)
+
+The author's proof of the first sentence and mine agree step for step: non-negativity of P_j from Lemma M (i), the
+model bound fl(P_j) ≥ P_j(1 − u) − 2⁻¹⁰⁷⁵, exactness of a non-negative addition whose sum is below 2⁻¹⁰²², at most
+w − 1 additions per term, and (1 − u)^w ≥ 1 − wu ≥ 1 − γ_w by Higham 2002, Lemma 3.1. The author's chain uses the
+uniform factor (1 − u)^(w−1) over the whole sum rather than my per-path count; for a sum the two coincide, and the
+author's is the cleaner bookkeeping. The author's counterexample for dropping w·2⁻¹⁰⁷⁵ (a = x = 2⁻⁶⁰⁰, product
+flushing to 0) is the same phenomenon NC-A1 detects. No divergence.
+
+The general sentence is where we part. The author writes "the general form follows by the same induction over the
+tree, since E is non-decreasing in each argument", and then, for the tree form, "by induction over the tree the
+computed value at a node of depth e is at least (1 − u)^e times the exact value of its subtree". That last step is
+the one my re-derivation rejects: at a multiplication node the children's accumulated factors multiply, so the
+invariant (1 − u)^(depth) is not preserved — the author's induction silently assumes it is. Monotonicity of E in its
+arguments, which the author invokes, is true and is what lets one replace |a_ij| by m_ij; it does not control the
+accumulation of rounding factors, which is the separate point at issue. The hypotheses the author adds (finite
+arguments, du < 1/2, no underflowing product, no infinite intermediate) are exactly the ones I verified do their
+job, and the author's nan instance (2¹⁰²³·2¹⁰²³)·0 is the earlier Finding 2, now excluded. So the disagreement is
+isolated to one inductive step and to the identity of d, not to the hypotheses: with d read as the total operation
+count the author's conclusion holds, and my A3 counterexample (d_path = 2, d_tot = 3) shows the per-path reading is
+false. The author's proof as written does not establish the stated constant.
+
+### Runs
+
+Section A at scale 1: A1 row sum, 6683 checked, 817 observations, 0 violations; A2 random trees, 7149 checked, 4851
+observations, 11 violations of the stated constant and 0 of (1 − γ_{d_tot}); A3 directed search, 1 checked, 1
+violation, 1 tight balanced tree constructed. Controls: NC-A4 (tree constant lowered to γ₂/2 on tight balanced
+trees) detected 200 of 200; NC-A1 (w·2⁻¹⁰⁷⁵ removed on all-subnormal rows) detected 189 of 200 — the 11 misses are
+rows whose exact sum, though every product underflows, still exceeds (1 − γ_w)Σ|a||x| without the additive term, so
+the inequality has slack there and the control is informational for those cases, not ill-posed; NC-A2 (γ_w halved)
+detected 1 of 200 — random rows consume a negligible fraction of the γ_w budget and no tight case is constructed for
+the row sum, so this control is informational, not ill-posed: a tight-row generator would be needed to make it
+decisive. Overall the run exits 1 on the 12 violations of the stated tree constant.
+
+### Findings
+
+1. **F-G1 (ERROR in the general sentence as reworded) — exact counterexample.** Leaves
+   a = b = c = e = 0x1.6a56bdd3cfbbbp+0, tree (a·b)·(c·e), d = 2 operations on every root-to-leaf path, all values
+   finite and positive, no product underflows, no intermediate is infinite, du = 2u < 1/2. Computed:
+   fl(a·b) = fl(c·e) = 0x1.006cb71f8f486p+1, root fl = 0x1.00d99c6a242fcp+2. Exact E = a⁴. Then
+   (1 − γ₂)E − fl(E) = 4.226409945773911e−16 > 0, so fl(E) < (1 − γ₂)E. The author's induction asserts the invariant
+   (1 − u)^e at depth e; here e = 2 but three multiplications bear on the monomial a⁴. The repaired constant
+   (1 − γ₃) holds here, and held on every one of the 7149 random trees and the 11 violating ones.
+2. **A2, random trees.** 11 violations of the stated constant inside the hypotheses, at d_path ∈ {2, 3} with
+   d_tot ∈ {3, 7}, e.g. computed = 0x1.0000003343a58p+2 at d_path = 2, d_tot = 3 (so a single extra multiplication
+   already suffices). 0 violations of (1 − γ_{d_tot}) throughout.
+3. **Finding 2 of the earlier re-derivation (internal overflow, (a·b)·c with a = b = 2¹⁰²³, c = 0).** Resolved by
+   the added hypothesis "no intermediate value is infinite", which the author's proof names and uses with the same
+   instance. The 4851 observations of A2 are the cases the script discarded for leaving the hypotheses. None.
+4. **Finding 1 of the earlier re-derivation (missing wu < 1).** Resolved: "wu < 1/2" and "du < 1/2" are stated and
+   `fp.gamma` (`fp.py:98-99`) refuses the complement; the author uses Higham Lemma 3.1 under the same condition.
+   None.
+5. **The additive term w·2⁻¹⁰⁷⁵ is necessary.** NC-A1 detected 189 of 200; the author's own counterexample
+   a = x = 2⁻⁶⁰⁰ is of the same kind. The 11 misses are slack cases, informational. None (the statement carries it).
+6. **Control NC-A2 (γ_w halved) detected 1 of 200, informational.** Not ill-posed, but undecisive without a
+   tight-row generator. None.
+
+### Verdict
+
+- Corollary, first sentence (row sum, w·2⁻¹⁰⁷⁵): **AGREES** — my proof gives it with the same constants under the
+  now stated wu < 1/2, step for step as the author's, and 6683 exact-rational cases found no violation. Earlier
+  finding **RESOLVED**.
+- Corollary, general sentence (tree of depth d), as changed: **ERROR** — the added hypotheses close the overflow
+  hole, but the constant (1 − γ_d) with d = the per-path operation count is false: the balanced tree
+  (a·b)·(c·e) with a = b = c = e = 0x1.6a56bdd3cfbbbp+0 violates it inside the hypotheses (F-G1), as do 11 random
+  trees; the author's induction "(1 − u)^e at depth e" is the step that fails, since factors multiply at a product
+  node. The bound with d = the total operation count held on every case checked. Earlier finding **PARTLY
+  RESOLVED** (overflow resolved; the resolution left standing a false constant).
+- Refusals and inputs (object arrays, integers, wider complex): **AGREES**, unchanged. Earlier finding **RESOLVED**.
+
+**Verdict: AGREES-WITH-REMARKS for the first sentence and the refusals; ERROR in the general sentence of the
+corollary, with an exact counterexample inside the stated hypotheses, and the author's inductive step for the tree
+identified as the failing step.** UNVERIFIED (D-12).
+
+## Re-derivation of the corrected tree sentence (2026-12-08)
+
+Not a human check. Written from the current corollary only; the author's proof not read; the comparison follows
+below once written.
+
+### Proofs
+
+**Setting and hypotheses.** Let T be a fixed finite binary tree whose leaves carry non-negative binary64 arguments
+m₁, …, m_k and whose internal nodes are labelled "+" or "·", each with two children. Write E(v) for the exact real
+value of the subtree at node v (arguments taken exactly, all operations exact) and f(v) for the value computed in
+binary64, one rounding per internal node, in the order given by the tree. The hypotheses I use are exactly these:
+(H1) binary64, round to nearest (any tie rule), u = 2⁻⁵³; (H2) the standard model fl(a ∘ b) = (a ∘ b)(1 + δ),
+|δ| ≤ u, for every node whose exact result is finite and does not underflow; (H3) every argument is a finite
+binary64 number and non-negative; (H4) no product in the tree underflows, i.e. no exact product of the two computed
+factors at a "·" node is a nonzero number of magnitude below 2⁻¹⁰²²; (H5) no computed intermediate is infinite
+(hence none is nan: with non-negative finite inputs and no overflow, 0·∞ cannot arise); (H6) d u < 1/2 with d the
+rounding count defined below, so that γ_d = d u / (1 − d u) is defined and positive. The rounding count is
+d(leaf) = 0, d(sum) = max(d₁, d₂) + 1, d(product) = d₁ + d₂ + 1.
+
+**Sums do not underflow, and products are the only underflow risk.** Under (H3) every computed value is
+non-negative, so at a "+" node the exact sum s = f(v₁) + f(v₂) of two non-negative binary64 numbers satisfies
+s ≥ max(f(v₁), f(v₂)); if s is in the subnormal range then both addends are subnormal, and the sum of two binary64
+numbers that are integer multiples of 2⁻¹⁰⁷⁴ and whose exact sum is below 2⁻¹⁰²² is itself such a multiple and is
+therefore computed exactly (Sterbenz-type exactness in the subnormal range: addition of subnormals is exact).
+Hence fl(f(v₁) + f(v₂)) = (f(v₁) + f(v₂))(1 + δ) with |δ| ≤ u holds at every "+" node, either by (H2) when the
+result is normal or with δ = 0 when it is subnormal. For a "·" node (H4) supplies the no-underflow hypothesis of
+(H2) directly. With (H5) no result is infinite, so (H2) applies at every internal node. **This is the one place
+where the hypothesis "no product underflows" is needed and sufficient; the corollary does not need a separate
+hypothesis on sums.** Note that (H4) as stated speaks of the product of the *computed* factors, which is the
+quantity actually rounded; read as a statement about exact moduli it would not cover the computed operands, so I
+take the computed reading. This is a remark on wording, not a gap in the bound.
+
+**Claim.** Under (H1)–(H6), f(root) ≥ (1 − γ_d) E(root), where E(root) is the exact value at the exact
+(non-negative, finite) arguments and d = d(root).
+
+**Proof (induction on the tree), with the sharper invariant (1 − u)^d.** I prove the stronger statement
+f(v) ≥ (1 − u)^{d(v)} E(v) for every node v, and then compare with 1 − γ_d.
+
+*Leaf.* d = 0 and f = E exactly, so f ≥ (1 − u)⁰E.
+
+*Sum node v with children v₁, v₂, counts d₁, d₂.* By the induction hypothesis f(v_i) ≥ (1 − u)^{d_i} E(v_i) ≥
+(1 − u)^{m} E(v_i) with m = max(d₁, d₂), since 0 ≤ 1 − u < 1 and E(v_i) ≥ 0. Adding, f(v₁) + f(v₂) ≥
+(1 − u)^m E(v). One rounding gives f(v) ≥ (1 − u)(f(v₁) + f(v₂)) ≥ (1 − u)^{m+1} E(v) = (1 − u)^{d(v)} E(v).
+Non-negativity of E(v_i) is essential here and is supplied by (H3).
+
+*Product node v with children v₁, v₂.* By the induction hypothesis and non-negativity of both factors,
+f(v₁) f(v₂) ≥ (1 − u)^{d₁} (1 − u)^{d₂} E(v₁) E(v₂) = (1 − u)^{d₁+d₂} E(v). Multiplying two lower bounds requires
+both to be non-negative, which (H3) gives. One rounding gives f(v) ≥ (1 − u)^{d₁+d₂+1} E(v) = (1 − u)^{d(v)} E(v).
+**This is exactly the step that fails for the per-path count: at a product the exponents add, they do not
+maximise.** The corrected definition d(product) = d₁ + d₂ + 1 is precisely what the induction produces.
+
+*From (1 − u)^d to 1 − γ_d.* Standard (Higham 2002, Lemma 3.1): for d u < 1/2, (1 − u)^d ≥ 1 − d u ≥ 1 − γ_d, the
+first by Bernoulli's inequality (1 − u)^d ≥ 1 − d u for 0 ≤ u ≤ 1 and d ≥ 0 integer, the second because
+γ_d = d u/(1 − d u) ≥ d u when d u < 1. Hence f(root) ≥ (1 − u)^d E(root) ≥ (1 − γ_d) E(root). Hypothesis (H6) is
+used only to make γ_d defined and finite; the invariant (1 − u)^d itself needs no bound on d u. ∎
+
+**Tightness of the constant and the exponent count.** The exponent d(root) cannot be lowered to the per-path count
+in general: the counterexample of the earlier finding, a = b = c = e = 0x1.6a56bdd3cfbbbp+0 in (a·b)·(c·e), has
+per-path count 2 and rounding count 3, three roundings bear on the monomial a⁴, each rounding down by close to u,
+and the computed root lies below (1 − γ₂)a⁴ and above (1 − γ₃)a⁴. For a general tree the rounding count d(root) is
+the number of internal nodes whose rounding can, in the worst case, all bear on one and the same monomial; the
+invariant above shows it is never exceeded. The corollary's parenthetical "(when every product has an argument as
+one factor, as in the row sum above, d is the largest number of operations on a path from the root to a leaf)" is
+correct: if every "·" node has a leaf child, then d₁ + d₂ + 1 with one of d₁, d₂ equal to 0 reduces to
+max(d₁, d₂) + 1, so the recursion coincides with the path-length recursion.
+
+**The row-sum specialisation.** For the row sum of w products m_ij m_j, each product has a leaf as each factor
+(d = 1), and the w − 1 additions give, in any order, d(root) = max over the addition tree, which is at most
+1 + (w − 1) = w in a linear order and equals 1 + ⌈log₂ w⌉ for a balanced order; in every order d(root) ≤ w, so
+(1 − γ_w) is implied by the general sentence, consistently with the first sentence of the corollary. The general
+sentence is therefore not weaker than the first sentence on its own instance.
+
+**On "no intermediate value is infinite".** (H5) is needed and is stated. Without it the standard model fails at
+the overflowing node, and moreover the corollary's own example 2¹⁰²³ · 2¹⁰²³ · 0 yields nan, for which the
+inequality is meaningless (nan ≥ x is false). With (H3) and (H5) all computed values are finite and non-negative,
+so no nan arises. Remark: (H5) is a hypothesis on the *computed* values; an exact value may exceed the binary64
+range only if some computed value does, since all computed values are lower bounds of the corresponding exact
+values divided by nothing larger than 1 — more precisely f(v) ≤ (1 + u)^{d(v)} E(v) is not claimed by the
+corollary and is not needed here.
+
+**Zero arguments.** If some argument is 0 then E(root) may be 0, and the claim reads f ≥ 0, which holds since all
+computed values are non-negative. No division by E occurs anywhere in the proof, so zeros are harmless.
+
+**Signed zeros and ties.** The proof uses only fl(a ∘ b) = (a ∘ b)(1 + δ), |δ| ≤ u, which holds for round to
+nearest with any tie rule; no assumption on ties is used. A computed −0.0 cannot arise from non-negative operands
+under round to nearest, and 0.0 satisfies every inequality used.
+
+### Comparison with section 2 (read after the above)
+
+The two derivations agree in structure, in the invariant and in every constant. The author proves the same
+auxiliary inequality fl(z) ≥ (1 − u)z for a once-rounded non-negative exact result z, carries the invariant
+"computed value at a node of count e is at least (1 − u)^e times the exact subtree value", gives the same two
+inductive steps — max(e₁, e₂) + 1 at a sum, e₁ + e₂ + 1 at a product — and closes with the same chain
+(1 − u)^d ≥ 1 − du ≥ 1 − γ_d. The author also names the product step as the one the pre-2026-12-08 count got
+wrong, which is the same diagnosis as my tightness paragraph and finding F-T3.
+
+Three differences of detail, none affecting a bound:
+
+1. **Monotonicity instead of pointwise non-negativity.** The author passes from the exact value at the moduli
+   bounds to the exact value at the exact moduli by "E is non-decreasing in each argument". My induction instead
+   uses non-negativity of E(v_i) and of the computed factors at each step (H3). The two routes are equivalent for
+   this E: monotonicity of a polynomial with non-negative coefficients in non-negative arguments is exactly what
+   non-negativity of the subtree values supplies. The author's phrasing makes the role of the moduli-bound
+   arguments explicit, which mine folds into the leaf case; mine makes explicit where non-negativity is consumed.
+2. **Underflow.** The author lists "no product underflowing" as a hypothesis and does not discuss sums; the
+   author's sentence "every operation of the tree then has a finite result in the standard model" treats the sum
+   case as covered. My F-T2 supplies the missing justification: a sum of two non-negative binary64 numbers landing
+   in the subnormal range is computed exactly, so the standard model holds there with δ = 0 and no separate
+   hypothesis on sums is needed. The author's statement is therefore correct but its sum case is asserted rather
+   than argued. The author's hypothesis speaks of "no product underflowing" without saying whose factors; my
+   remark F-T1 (computed, not exact, factors) stands as a wording remark against the author's text too.
+3. **Slack.** The author does not remark that the invariant (1 − u)^d needs no hypothesis on du, as my F-T5 does;
+   this is slack in the stated corollary, not an error.
+
+The author's nan example (2¹⁰²³ · 2¹⁰²³) · 0 and the role of (H5) match my paragraph on infinite values
+verbatim in substance. No step of the author's proof is one I reject, and no step of mine is absent there except
+the two noted justifications (subnormal sums, computed-factor reading).
+
+### Runs
+
+Run of adversarial_tree_count.py at --scale 1, seed 20261208, exit status 0, wall time 34.4 s, after one
+correction to the script's own code (hexadecimal float literals in the constructed cases). Counts: random trees
+3000 checked, 509 observations, 0 violations; hard product trees 400 checked, 0 observations, 0 violations;
+subnormal sums 600 checked, 0 observations, 0 violations; mixed extreme 800 checked, 218 observations, 0
+violations; constructed 4 checked, 0 observations, 0 violations. Negative controls: C1 (per-path count at a
+product) detected 300 of 300; C2 (count d₁ + d₂ − 1 at a product) detected 300 of 300. Final line
+"violations: 0; expectations not met: 0". The observations are cases outside the hypotheses (products
+underflowing or intermediates infinite), reported as observations and not as violations, as required. Both
+controls being detected at every case confirms the script's decision procedure is sensitive to exactly the two
+ways the exponent count can be lowered below d₁ + d₂ + 1.
+
+### Findings
+
+**F-T1 (hypothesis on underflow, wording).** none as a violation. Remark: (H4) must be read as "no exact product
+of the two *computed* factors underflows". If it is read at the exact moduli, a tree whose computed factors drift
+just below the exact ones could have a computed product that underflows while the exact one does not, and the
+standard model would not apply at that node. The computed reading is the one the code's usage implies, and under
+it the proof is complete. The author's text has the same wording gap. AGREES-WITH-REMARKS.
+
+**F-T2 (sums in the subnormal range).** none. A sum of two non-negative binary64 numbers whose exact result is
+subnormal is exact, so no η term is needed for additions; the corollary is right to charge underflow only to
+products. Trees with subnormal sums are exercised by the script (600 cases, 0 violations). The author asserts the
+sum case rather than arguing it; the justification above closes it.
+
+**F-T3 (the earlier counterexample F-G1 under the corrected count).** none. With d(product) = d₁ + d₂ + 1 the tree
+(a·b)·(c·e) has d = 1 + 1 + 1 = 3, and the earlier witness satisfies the corrected bound with (1 − γ₃). The author
+names the same step as the pre-correction error, so the two resolutions coincide.
+
+**F-T4 (balanced product trees of greater depth).** none found. For a complete product tree of n leaves there are
+n − 1 internal nodes, all products, so d = n − 1; the invariant (1 − u)^{n−1} is approached by leaves each of
+whose pairwise products rounds down by nearly u, and the script constructs such leaves by rejection in exact
+rationals (400 hard product trees, 0 violations). No case below the bound was expected and none was found.
+
+**F-T5 (edge of the hypothesis d u < 1/2).** none as a violation. At d u just below 1/2, γ_d is close to 1 and the
+bound is weak; the invariant (1 − u)^d is far stronger there. Observation only: the corollary could state the
+sharper (1 − u)^d, which needs no hypothesis on d u at all. The author's proof likewise passes through (1 − u)^d
+and discards the slack. This is slack, not an error.
+
+**F-T6 (new, from the comparison).** none as a violation. The author's step "since E is non-decreasing in each
+argument" is the only place where the two derivations use different reasoning; for this E (a polynomial in the
+arguments with coefficients 1 and non-negative arguments) monotonicity holds, so the step is sound. It would fail
+if a tree ever carried a subtraction or a negative argument, which the hypotheses exclude.
+
+### Verdict
+
+**AGREES** — the corrected general sentence is established with the same constant (1 − γ_d) under the stated
+hypotheses (finite non-negative arguments, no product underflow, no infinite intermediate, d u < 1/2), by the
+invariant (1 − u)^d whose product step adds the counts; the author's proof reaches the same invariant and the
+same constants by the same two inductive steps, with monotonicity of E in place of my pointwise non-negativity
+and with the subnormal-sum case asserted rather than argued (closed by F-T2); the earlier finding F-G1 is
+**RESOLVED**. UNVERIFIED (D-12).

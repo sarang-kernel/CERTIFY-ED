@@ -498,3 +498,132 @@ formed slice q was not checked where later slices fall below the floor; the chec
 |r_K| < 2^t where no slice is formed), with a negative control that lowers the bound to 2^{s_q−2} (detected 4 of 4).
 The rerun at 737cf8e has the same 9008 checks and 0 violations; the count in the verdict paragraph above, first
 written as 8008, is the sum of the table.
+
+## Re-derivation of the second resolution (2026-12-08)
+
+Not a human check. Written from the current section 1 and the code of branch docs/d62-proofs only; the author's proof
+of the resolution not read; the comparison follows below once written.
+
+### Proofs
+
+**Theorem R, stored `upper`.** Hypotheses (H1)–(H4) as stated; in addition the specifications of `fp.norm2_upper`
+(`fp.py:451-456`: an upper bound on the exact 2-norm of the stored vector, for 1 ≤ n ≤ 2²⁶) and of `fp.add_up`
+(`fp.py:135-137`: an upper bound on the exact a + b). Write R_c^exact := H x_c − μ_c x_c, R̂_c the stored residual
+column, R_up := `norm2_upper`(R[:, c]) ≥ ‖R̂_c‖₂ and E_up := `norm2_upper`(E[:, c]) ≥ ‖E_c‖₂. Theorem R's entrywise
+part gives |R̂_ic − R_ic^exact| ≤ E_ic, hence ‖R̂_c − R_c^exact‖₂ ≤ ‖E_c‖₂ ≤ E_up (the 2-norm is monotone in the
+entrywise moduli and E ≥ 0). By the triangle inequality ‖R_c^exact‖₂ ≤ ‖R̂_c‖₂ + ‖R̂_c − R_c^exact‖₂ ≤ R_up + E_up,
+an inequality between exact reals. The stored value is `add_up(R_up, E_up)` (`ozaki.py:553`), which by the `add_up`
+specification is a binary64 number ≥ the exact sum. Chaining, `upper[c]` ≥ ‖H x_c − μ_c x_c‖₂. The last rounding is
+undone; this is the repair F1 asked for, with one outward step rather than `up(·)`.
+
+**Why `add_up` suffices, and where it is tight.** `add_up(a, b) = nextafter(fl(a + b), +∞)`. For non-negative finite
+a, b, fl(a + b) is the nearest binary64 number to a + b, so fl(a + b) ≥ a + b or fl(a + b) < a + b with the next
+number up at or above a + b; in both cases nextafter(fl(a + b), +∞) > a + b strictly, so `add_up` is never below the
+exact sum. Edge cases inside (H1)–(H4): an overflowing sum gives ∞ (a valid, vacuous bound; the script counts a
+non-finite bound as an observation); a = b = 0 gives 2⁻¹⁰⁷⁴ > 0; a subnormal sum is exact and the step adds 2⁻¹⁰⁷⁴.
+No hypothesis beyond "R_up, E_up non-negative binary64, not nan" is needed, and `norm2_upper` produces such values.
+This is now checked directly: section B3 of the script wraps `ozaki.norm2_upper`, captures the two values per column
+and compares the stored `upper[c]` against their exact rational sum.
+
+**`rel_bound`.** `ozaki.py:554-555`: `rel = where(xl > 0, upper/xl, ∞) * (1 + 4u) + 2·2⁻¹⁰⁷⁴` with
+xl = `norm2_lower`(X[:, c]) ≤ ‖x_c‖₂ (`fp.py:464-467`). Two roundings must be undone: the division (factor (1 − u)
+downward at worst, plus a possible η with |η| ≤ 2⁻¹⁰⁷⁵) and the multiplication by the exactly representable (1 + 4u)
+(another (1 − u) and another η). The final addition of 2·2⁻¹⁰⁷⁴, itself rounded by at most (1 − u), more than covers
+the two η terms, since 2·2⁻¹⁰⁷⁴(1 − u) > 2·2⁻¹⁰⁷⁵. Multiplicatively (1 + 4u)(1 − u)² > 1 + 2u − O(u²) > 1, so both
+roundings are covered with about 2u to spare. Since xl ≤ ‖x_c‖₂, upper/xl ≥ upper/‖x_c‖₂, and the claim
+`rel_bound[c]` ≥ `upper[c]`/‖x_c‖₂ follows. Hypotheses used and not stated: xl > 0 (the `where` returns ∞ otherwise,
+a valid bound), `upper` finite and non-negative, xl finite — all given by (H1) and the specifications. Not
+re-checked here: `norm2_lower` ≤ ‖x_c‖₂, taken from its docstring.
+
+**`E_norm` and the consequence.** `residual_report` (`ozaki.py:562-577`) passes `r.E_norm` = E_up as
+"‖R̂_c − R_c‖₂ ≤ E_norm[c]", which the proof above establishes. The run confirms that the report's `upper` and
+`rel_bound` are bit-identical to those of `ozaki_residual` (section B2, 120 cases, 0 violations).
+
+### Code
+
+`ozaki.py:551` R_up per column; `ozaki.py:552` E_up per column (two groups of k calls, in this order — the capture
+of section B3 relies on it); `ozaki.py:553` `upper = add_up(R_up, E_up)`, the changed line, previously a plain
+`R_up + E_up`. `fp.py:135-137` gives `add_up` as `np.nextafter(np.add(a, b), +∞)`, one outward step. `ozaki.py:554-555`
+forms `rel` with the (1 + 4u) factor and 2·ULP_MIN (`fp.py:44`, `fp.py:34`). `ozaki.py:559` returns them in the
+`OzakiResidual`; `ozaki.py:576` passes them to the `ResidualReport`. The entrywise E is formed at `ozaki.py:524-548`,
+its remainder term rounded up at `ozaki.py:546-547` and the `up(1.0)` guards at `ozaki.py:529` and `ozaki.py:547` —
+all outward. Note that `ozaki.py` calls `norm2_upper` through the name imported into its own module namespace, so an
+instrumenting wrapper must rebind `ozaki.norm2_upper`, not `fp.norm2_upper`.
+
+### Comparison with section 2 (read after the above)
+
+The author's closing chain is mine: ‖R_c‖₂ ≤ ‖R̂_c‖₂ + ‖R̂_c − R_c‖₂ ≤ `norm2_upper`(R̂_c) + `norm2_upper`(E_c),
+followed by the observation that the stored `upper` is that sum, now rounded up by `add_up`, whence
+`upper[c]` ≥ ‖R_c‖₂. The two derivations agree on the triangle-inequality step, on the use of the entrywise part to
+pass from E to ‖E_c‖₂, and on which rounding had to be undone.
+
+The author's `rel_bound` argument is by reference: "the sum, the division by `norm2_lower`(x_c) and the product with
+1 + 4u are covered exactly as in step 5 of `thm1_fp-accounting.md` (three roundings, (1 + 4u) ≥ (1 − u)⁻³,
++ 2·2⁻¹⁰⁷⁴ for a subnormal quotient or product)". Mine counts two roundings after the sum, since the sum is now
+rounded up by `add_up` and needs no share of the (1 + 4u); the author counts three, covering the sum's rounding as
+well. (1 + 4u) ≥ (1 − u)⁻³ is true and is the stronger statement, so the author's accounting implies mine and leaves
+one factor (1 − u) of further slack, consistent with my "about 2u to spare". I did not read step 5 of
+`thm1_fp-accounting.md`, so the imported inequality is taken on the author's word; everything I state about
+`rel_bound` is derived here from the code alone and does not depend on it.
+
+The author's correction note describes F1 exactly as the earlier re-derivation raised it — "can give a value below
+the exact sum of the two norm bounds and so is not established as an upper bound" — and records that no input was
+found where the result fell below the exact residual norm, attributing that to the slack of `norm2_upper`. My
+NC-B2 (0 of 60) is the quantitative form of the same observation. The author's regression test
+(`tests/test_ozaki_upper.py`, norm bounds 1 and 2⁻⁵⁴, sum rounding to nearest down to 1) is the construction my B3
+reaches by sampling skewed pairs; it is sharper than mine, and I would adopt it as the decisive case. No divergence.
+
+### Runs
+
+Section B at scale 1: B1 `upper` and `rel_bound`, 2282 checked, 209 observations, 0 violations; B2 `residual_report`,
+120 checked, 0 observations, 0 violations; B3 `upper` against the exact rational sum of the two captured norm bounds,
+1415 checked, 97 observations, 0 violations, 64 inexact-sum cases collected. Controls: NC-B3 (add_up replaced by the
+plain sum, on inexact sums) detected 45 of 120 — the misses are cases where fl(R_up + E_up) rounds up rather than
+down, or where the downward rounding is still above ‖R_c^exact‖₂ because of `norm2_upper`'s slack, so the inequality
+has slack there and the control is informational for those cases, not ill-posed; NC-B2 (`upper` reduced by 2u)
+detected 0 of 60 — `norm2_upper` carries (1 + γ_{n+2})(1 + 8u) over the exact norm, so no case tight against
+‖R_c‖₂ exists inside (H1)–(H4): informational, and only a test that sets the norm bounds directly, as the author's
+`tests/test_ozaki_upper.py` does, is decisive here; NC-B4 (`rel_bound`'s 2·ULP_MIN removed) detected 0 of 60 — the
+(1 + 4u) factor alone covers the division outside the subnormal range, which these inputs do not reach, so
+informational. Section B contributed 0 violations; the run's exit status 1 comes from section A.
+
+### Findings
+
+1. **F1 of the earlier re-derivation.** Resolved. The repair is `add_up` (`ozaki.py:553`) rather than the suggested
+   `up(R_up + E_up)`; `add_up` is the tighter of the two (one ulp rather than 8u relative) and sound for the same
+   reason, so the chain "`upper[c]` ≥ ‖H x_c − μ_c x_c‖₂" is established without appeal to the slack of
+   `norm2_upper`. The author's correction note and regression test state the same repair and the same reason. None.
+2. **Section B1.** 2282 exact-rational checks of `upper[c]` ≥ ‖R_c^exact‖₂ and of `rel_bound[c]`, with
+   near-overflow, near-underflow and zero entries, real and complex, 0 violations, 209 observations (non-finite
+   bounds and zero vectors). None.
+3. **`rel_bound` at xl = 0 and at `upper` = ∞.** `ozaki.py:555` returns ∞ in both cases. Valid, vacuous, counted as
+   observations. None.
+4. **Slack remark (not a defect).** The code divides by xl ≤ ‖x_c‖₂ and multiplies by (1 + 4u); the author's
+   accounting charges three roundings to (1 + 4u) ≥ (1 − u)⁻³ where only two now remain, so there is one further
+   factor (1 − u) of slack beyond what I derived. The 2·ULP_MIN matters only at the subnormal edge, which these
+   inputs did not reach (NC-B4 detected 0 of 60, informational). None.
+5. **Control NC-B2 (`upper` reduced by 2u) detected 0 of 60, informational, not ill-posed.** It confirms the
+   author's remark that no input was found below the exact residual norm before the repair. A decisive control must
+   set the two norm bounds directly, as `tests/test_ozaki_upper.py` does (1 and 2⁻⁵⁴). None.
+6. **Script defect found and corrected (not a defect of the package).** The first corrected run reported B3 as
+   "checked 0; observations 900": the capture guard required 2k + 1 values where the wrapper sees exactly 2k (the k
+   `norm2_lower` calls at `ozaki.py:550` go through a different function and are not captured), and the wrapper was
+   installed on `fp.norm2_upper`, which `ozaki.py` does not consult. Both are corrected. None in the package.
+
+### Verdict
+
+- Theorem R, stored `upper[c]` ≥ ‖H x_c − μ_c x_c‖₂: **AGREES** — my proof gives it from the `add_up` and
+  `norm2_upper` specifications alone, with no appeal to unstated slack, and agrees step for step with the author's
+  closing chain; 2282 exact checks and 1415 direct checks against the exact sum, 0 violations. Earlier finding F1
+  **RESOLVED**.
+- Theorem R, `rel_bound[c]` ≥ `upper[c]`/‖x_c‖₂: **AGREES-WITH-REMARKS** — valid with about 2u and 2⁻¹⁰⁷³ of spare
+  margin, and with one further factor (1 − u) under the author's three-rounding accounting; remark: the code divides
+  by xl, a lower bound on ‖x_c‖₂, which the statement does not say, the hypotheses xl > 0 and `upper` finite are
+  handled by the ∞ branches rather than stated, and the author's proof imports step 5 of `thm1_fp-accounting.md`,
+  not re-derived here. Earlier finding **RESOLVED** (it did not concern `rel_bound`).
+- Theorem R, `E_norm` as passed to the report: **AGREES-WITH-REMARKS** — consistent with the entrywise bound, which
+  is not re-derived here.
+
+**Verdict: AGREES overall; the earlier finding F1 is RESOLVED, the repair and its reason agree with the author's
+correction note, and the resolved step is now checked directly against the exact sum of the two stored norm
+bounds.** UNVERIFIED (D-12).

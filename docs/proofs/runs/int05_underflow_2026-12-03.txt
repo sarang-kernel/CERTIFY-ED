@@ -13,15 +13,15 @@ radii never shrink (Theorem U6): 375 random + 0 adversarial cases, 0 skipped (hy
 RESULT: 0 violations
 
 --- stderr ---
-C:\Users\saran\.claude-science\conda\envs\certifyed-311\Lib\site-packages\numpy\linalg\_linalg.py:2767: RuntimeWarning: overflow encountered in dot
+<site-packages>\numpy\linalg\_linalg.py:2767: RuntimeWarning: overflow encountered in dot
   sqnorm = x.dot(x)
-C:\Users\saran\.claude-science\orgs\5330bd66-7c01-4afe-a32a-6ad8c1c60416\workspaces\f0c88a44-c709-44ac-8d69-91e0cff698b1\ced\certify_ed\enclosure.py:207: RuntimeWarning: overflow encountered in matmul
+certify_ed\enclosure.py:207: RuntimeWarning: overflow encountered in matmul
   return self.A @ X
-C:\Users\saran\.claude-science\orgs\5330bd66-7c01-4afe-a32a-6ad8c1c60416\workspaces\f0c88a44-c709-44ac-8d69-91e0cff698b1\ced\certify_ed\enclosure.py:207: RuntimeWarning: invalid value encountered in matmul
+certify_ed\enclosure.py:207: RuntimeWarning: invalid value encountered in matmul
   return self.A @ X
-C:\Users\saran\.claude-science\conda\envs\certifyed-311\Lib\site-packages\numpy\linalg\_linalg.py:2803: RuntimeWarning: overflow encountered in multiply
+<site-packages>\numpy\linalg\_linalg.py:2803: RuntimeWarning: overflow encountered in multiply
   s = (x.conj() * x).real
-C:\Users\saran\.claude-science\orgs\5330bd66-7c01-4afe-a32a-6ad8c1c60416\workspaces\f0c88a44-c709-44ac-8d69-91e0cff698b1\ced\certify_ed\enclosure.py:230: RuntimeWarning: overflow encountered in matmul
+certify_ed\enclosure.py:230: RuntimeWarning: overflow encountered in matmul
   return absA @ aX
-C:\Users\saran\.claude-science\conda\envs\certifyed-311\Lib\site-packages\numpy\linalg\_linalg.py:2765: RuntimeWarning: overflow encountered in dot
+<site-packages>\numpy\linalg\_linalg.py:2765: RuntimeWarning: overflow encountered in dot
   sqnorm = x_real.dot(x_real) + x_imag.dot(x_imag)
