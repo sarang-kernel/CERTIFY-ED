@@ -152,6 +152,11 @@ def test_the_structural_check_sees_each_kind_of_change():
         "property named description retyped": lambda s: _at(s, "/$defs/claim/properties/description").__setitem__(
             "type", "integer"),
         "property named description removed": lambda s: s["$defs"]["subject"]["properties"].pop("description"),
+        "property claim.description removed": lambda s: s["$defs"]["claim"]["properties"].pop("description"),
+        "minimum added": lambda s: s["$defs"]["claim"]["properties"]["eigenvalues"]["items"].__setitem__("minimum", 0),
+        "minimum raised to 5": lambda s: _at(s, "/properties/timing/properties/total_seconds").__setitem__("minimum", 5),
+        "maxItems added": lambda s: s["$defs"]["claim"]["properties"]["eigenvalues"].__setitem__("maxItems", 10),
+        "maxItems lowered": lambda s: s["$defs"]["interval"].__setitem__("maxItems", 1),
         "boolean constant made a number": lambda s: _at(
             s, "/$defs/arithmetic/properties/input_widening/properties/exact").__setitem__("const", 1),
     }
