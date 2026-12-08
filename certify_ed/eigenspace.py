@@ -198,8 +198,9 @@ def _entry_bound_below(S) -> float:
 
 def _exact_real(x) -> Optional[Fraction]:
     """The exact value of a finite real number given as a Python int, float, Fraction or Decimal, a NumPy integer or
-    floating scalar or a 0-d array, as a Fraction; None for a value that is not finite and for any other object (a
-    bool, a string, a complex value)."""
+    floating scalar or a 0-d array, as a Fraction; None for a value that is not finite, for a Decimal whose adjusted
+    exponent lies outside [-2000, 2000] (its Fraction would grow with the exponent) and for any other object (a bool, a
+    string, a complex value)."""
     if isinstance(x, np.ndarray) and x.ndim == 0:
         x = x[()]
     if isinstance(x, (bool, np.bool_)):
@@ -213,7 +214,7 @@ def _exact_real(x) -> Optional[Fraction]:
             return Fraction(float(x))                  # exact for binary16, binary32 and binary64 values
         return Fraction(*x.as_integer_ratio())
     if isinstance(x, decimal.Decimal):
-        return Fraction(x) if x.is_finite() else None
+        return Fraction(x) if x.is_finite() and (x.is_zero() or -2000 <= x.adjusted() <= 2000) else None
     if isinstance(x, float):
         return Fraction(x) if math.isfinite(x) else None
     if isinstance(x, numbers.Rational):
@@ -255,8 +256,12 @@ def _label_decision(est, bound, lattice=None, allowed_values=None) -> dict:
         half = L / 2
         labels = [round(x / L) * L for x in e]
     out["exact"] = labels
-    out["values"] = [float(v) for v in labels]
     out["ok"] = (half is None or B < half) and all(abs(v - x) <= B for v, x in zip(labels, e))
+    if out["ok"]:
+        try:
+            out["values"] = [float(v) for v in labels]
+        except OverflowError:                              # a label beyond the binary64 range has no record value
+            out.update(ok=False, values=None, reason="a label lies beyond the binary64 range")
     return out
 
 
@@ -283,9 +288,11 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     X = binary64(X, "eigenvectors", stream=True)
     S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)   # repeated entries summed first
     Xg = X[:, ec.members]
-    M = Xg.conj().T @ (S @ Xg)
-    M = (M + M.conj().T) / 2
-    est = np.sort(np.linalg.eigvalsh(M))
+    with np.errstate(over="ignore", invalid="ignore"):
+        M = Xg.conj().T @ (S @ Xg)
+        M = (M + M.conj().T) / 2
+    finite_M = bool(np.all(np.isfinite(M)))               # Lemma F needs M_hat finite (no operation overflowed)
+    est = np.sort(np.linalg.eigvalsh(M)) if finite_M else np.full(len(ec.members), np.nan)
     S_inf = float(inf_norm_upper(S))
     given = S_norm is not None
     S_2, ok = upper_float(S_norm, nonnegative=True) if given else (S_inf, True)
@@ -301,7 +308,7 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     uf = underflow_scan([(name, S)]) if underflow_check and not refused else []     # Lemma F needs S only
     bound = math.inf if refused or uf else quantum_number_bound(ec.sin_theta, ec.eta, S_2, len(ec.members), n, width,
                                                                 cplx, S_round=S_inf)
-    rec = {"estimates": est.tolist(), "bound": float(bound),
+    rec = {"estimates": est.tolist() if finite_M else None, "bound": float(bound),
            "commutation_certified": bool(commutation_certified),
            "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),
            "S_inf_norm_bound": S_inf if math.isfinite(S_inf) else math.inf, "S_hermitian": bool(hermitian)}
@@ -318,6 +325,8 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
                    reason=("a nonzero entry of S lies below 2^-900; the rounding term covers the formation of "
                            "X^H S X only when every nonzero entry of S is at least 2^-900 (Lemma F of "
                            "docs/proofs/labels_underflow.md)"))
+    elif not finite_M:
+        rec.update(status="INCONCLUSIVE", reason="the computed X^H S X is not finite (an operation overflowed)")
     elif commutation_certified and not math.isfinite(bound):
         rec.update(status="INCONCLUSIVE", reason="the bound is not finite")
     elif commutation_certified and (allowed_values is not None or lattice):

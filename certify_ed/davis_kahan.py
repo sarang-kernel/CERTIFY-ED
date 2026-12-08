@@ -81,8 +81,9 @@ def commutator_bound(H, S) -> Dict[str, float]:
     at most a relative gamma_{w_H}), each product, sum and constant taken one step up (fp.mul_up, div_up, sub_down and
     a step up of each summed entry); the additive term umin_term(2 w_H w_S (kappa + 2)), kappa = 1 for real and 6 for
     complex arithmetic (INT-05, Lemma U1), covers the products that underflow, at most 2^-1075 each, of which a row
-    of fl(HS) and of fl(SH) has at most w_H w_S. Returns {'bound', 'computed_inf_norm', 'rounding_entrywise_inf_norm',
-    'underflow_term'}."""
+    of fl(HS) and of fl(SH) has at most w_H w_S. The bound is inf when H or S is not exactly Hermitian (the step from
+    the infinity norm to the 2-norm needs an anti-Hermitian commutator) or a product is not finite. Returns {'bound',
+    'computed_inf_norm', 'rounding_entrywise_inf_norm', 'underflow_term', 'hermitian'}."""
     H = sp.csr_matrix(summed(binary64(H, "operator"), "operator"))   # exact, widened before the conversion; repeated
     S = sp.csr_matrix(summed(binary64(S, "symmetry"), "symmetry"))   # entries summed on a copy (precision.py)
     cplx = bool(np.iscomplexobj(H.data) or np.iscomplexobj(S.data))
@@ -96,6 +97,12 @@ def commutator_bound(H, S) -> Dict[str, float]:
     kH = float(div_up(gamma_dot_up(wH + 1, cplx), sub_down(1.0, gamma_dot_up(wH, False))))
     kS = float(div_up(gamma_dot_up(wS + 1, cplx), sub_down(1.0, gamma_dot_up(wS, False))))
     E1, E2 = (aH @ aS).tocsr(), (aS @ aH).tocsr()
+    herm = _is_hermitian(H) and _is_hermitian(S)
+    if not (herm and np.all(np.isfinite(C.data)) and np.all(np.isfinite(E1.data)) and np.all(np.isfinite(E2.data))):
+        # a product overflowed (Lemma K needs finite results), or ||C||_2 <= ||C||_inf is not available (H or S not
+        # exactly Hermitian): no bound
+        return {"bound": math.inf, "computed_inf_norm": math.inf, "rounding_entrywise_inf_norm": math.inf,
+                "underflow_term": math.inf, "hermitian": bool(herm)}
     E1.data, E2.data = mul_up(E1.data, kH), mul_up(E2.data, kS)
     E = (E1 + E2).tocsr()
     E.data = np.nextafter(E.data, np.inf)                    # a sum of two entries rounded: one step up bounds it
@@ -107,7 +114,7 @@ def commutator_bound(H, S) -> Dict[str, float]:
     comp = float(inf_norm_upper(C))
     total = float(add_up(float(inf_norm_upper(W)), t_u))
     return {"bound": total if math.isfinite(total) else math.inf, "computed_inf_norm": comp,
-            "rounding_entrywise_inf_norm": float(inf_norm_upper(E)), "underflow_term": float(t_u)}
+            "rounding_entrywise_inf_norm": float(inf_norm_upper(E)), "underflow_term": float(t_u), "hermitian": True}
 
 
 def symmetry_label_bound(s, eta, S_norm, c, JL, JU, sep, g: int, n: int, width: int, cplx: bool,
@@ -184,9 +191,11 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     g = len(ec.members)
     n = Xg.shape[0]
     cplx = bool(np.iscomplexobj(Xg) or (np.iscomplexobj(S.data) if sp.issparse(S) else np.iscomplexobj(S)))
-    M = Xg.conj().T @ (S @ Xg)
-    M = (M + M.conj().T) / 2
-    est = np.sort(np.linalg.eigvalsh(M))
+    with np.errstate(over="ignore", invalid="ignore"):
+        M = Xg.conj().T @ (S @ Xg)
+        M = (M + M.conj().T) / 2
+    finite_M = bool(np.all(np.isfinite(M)))               # Lemma F needs M_hat finite (no operation overflowed)
+    est = np.sort(np.linalg.eigvalsh(M)) if finite_M else np.full(g, np.nan)
     S_inf = float(inf_norm_upper(S))
     given = S_norm is not None
     S_2, ok_n = upper_float(S_norm, nonnegative=True) if given else (S_inf, True)
@@ -196,7 +205,7 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     t = symmetry_label_bound(ec.sin_theta, ec.eta, S_2, c_up, J[0], J[1], ec.separation, g, n, width_S, cplx,
                              S_round=S_inf)
     JL, JU = lower_float(J[0])[0], upper_float(J[1])[0]
-    rec = {"estimates": est.tolist(), "bound": math.inf,
+    rec = {"estimates": est.tolist() if finite_M else None, "bound": math.inf,
            "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),
            "S_inf_norm_bound": S_inf if math.isfinite(S_inf) else math.inf, "S_hermitian": bool(hermitian),
            "hypothesis": {"commutator_bound": float(c_up) if ok_c else None, "statement": "||[H, S]||_2 <= c",
@@ -221,6 +230,8 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
                    reason=("a nonzero entry of S lies below 2^-900; the rounding term covers the formation of "
                            "X^H S X only when every nonzero entry of S is at least 2^-900 (Lemma F of "
                            "docs/proofs/labels_underflow.md)"))
+    elif not finite_M:
+        rec.update(status="INCONCLUSIVE", reason="the computed X^H S X is not finite (an operation overflowed)")
     elif not t["valid"] or not t["gamma_0"] > 0:
         rec.update(status="INCONCLUSIVE",
                    reason=("no positive distance from the level to the rest of the spectrum" if t["valid"] else
