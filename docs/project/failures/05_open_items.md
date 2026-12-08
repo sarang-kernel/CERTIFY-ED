@@ -279,3 +279,17 @@ products ‖O‖²h_k (M_norm_upper) and the projector term of M1 round to zero 
 step for every product of the two bounds (+ ULP_MIN, as for the norm power), or a derivation from the additive terms
 of INT-05 (errors of a few u_min per operation against T_N in every norm bound), would remove the hypothesis there;
 neither is done, and the observations are not a derivation (UNVERIFIED, D-12).
+
+## Follow-ups of round 19 of the review (8 December 2026)
+
+The scope block of a certificate body and one summary depend on the hash seed of the Python process, so the same
+call can give different body hashes in two processes. `presets.resolve_selection` closes the selection over
+dependencies by iterating over a set: with `only`, the statement named in `in_scope[].implied` is the first one met
+("required by S4" under PYTHONHASHSEED 0 to 2 and "required by S3" under 3 for S2 with only S3 and S4), and with
+`skip` the list in the summary of DEPENDENCY_NARROWED depends on which statement was removed first ("needs S2, S3,
+which is not selected" for S4 with S2 skipped under seed 0, "needs S2, which is not selected" under 1 to 3).
+Reviewer B found this at main (not caused by `fix/records-3.4`): without a fixed seed two runs of the grid of the
+differential check differ in 220 of 1628 keys (132 scope blocks, 88 dependency summaries). The fix is to iterate in
+statement order (`ORDER`) where `implied` and the dependency list are built and to test the result under several
+seeds; it changes the recorded text of some bodies and is left for a later release. Until then a comparison of bodies
+across processes sets PYTHONHASHSEED.
