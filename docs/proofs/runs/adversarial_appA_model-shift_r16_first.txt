@@ -1,0 +1,78 @@
+# first run of 2026-12-08 at commit 18e18f7, before amendment 1: every case failed at the import, no check ran
+certify_ed adversarial check of Appendix A (correction of 2026-12-08); seed 12345, cases 80
+hand cases done (2 s)
+leak tests done (2 s)
+  10 random cases (4 s, 0 violations so far)
+  20 random cases (5 s, 0 violations so far)
+  30 random cases (6 s, 0 violations so far)
+  40 random cases (7 s, 0 violations so far)
+  50 random cases (8 s, 0 violations so far)
+  60 random cases (10 s, 0 violations so far)
+  70 random cases (11 s, 0 violations so far)
+  80 random cases (13 s, 0 violations so far)
+
+==== checks ====
+      120  D leak > 0 for a term leaving an S^z sector
+      531  D2 leak == 0 for a conserving spec (or the full space)
+
+==== notes ====
+      114  A skipped (dimension 0, above 64, or no terms)
+           e.g. [hand] boson cutoff 8 ++-- growth scale 1.37*2^-1074
+           e.g. [hand] boson cutoff 8 ++-- growth scale 3.0*2^-1074
+           e.g. [hand] boson cutoff 8 ++-- growth scale 7.0*2^-1074
+
+==== exceptions raised (836) ====
+  Options: AttributeError: 'function' object has no attribute 'Options'
+  [hand] dense zz one term N=8 c=1*2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz one term N=8 c=3*2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz one term N=8 c=5*2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz one term N=12 c=1*2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz one term N=12 c=3*2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz one term N=12 c=5*2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz one term N=16 c=1*2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz one term N=16 c=3*2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz one term N=16 c=5*2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz separate terms N=8 c=2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz separate terms N=12 c=2^-1074 all-up sector: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz+z full N=4 c=1*2^-1074: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense zz+z full N=4 c=3*2^-1074: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1/2 N=4 scale 2^-1074: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1/2 N=4 scale 2^-1072: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1/2 N=4 scale 2^-1068: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1/2 N=4 scale 2^-1060: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1/2 N=4 scale 2^-1000: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1/2 N=4 scale 2^-540: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1/2 N=4 scale 2^-520: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1/2 N=4 scale 2^0: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1 N=3 scale 2^-1074: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1 N=3 scale 2^-1072: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1 N=3 scale 2^-1068: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1 N=3 scale 2^-1060: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1 N=3 scale 2^-1000: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1 N=3 scale 2^-540: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1 N=3 scale 2^-520: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s1 N=3 scale 2^0: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s3/2 N=3 scale 2^-1074: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s3/2 N=3 scale 2^-1072: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s3/2 N=3 scale 2^-1068: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s3/2 N=3 scale 2^-1060: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s3/2 N=3 scale 2^-1000: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s3/2 N=3 scale 2^-540: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s3/2 N=3 scale 2^-520: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] dense hopping s3/2 N=3 scale 2^0: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] boson cutoff 8 ++-- growth scale 1.37*2^-1074: AttributeError: 'function' object has no attribute '_builder_shift'
+  [hand] boson cutoff 8 ++-- growth scale 3.0*2^-1074: AttributeError: 'function' object has no attribute '_builder_shift'
+  ... 796 more
+
+==== violations (0) ====
+
+==== negative controls ====
+  3.3.1 replica in the underflow range: CANNOT FIRE (no opportunity)
+  new formula with E set to 0: CANNOT FIRE (no opportunity)
+  leak as plain sqrt(sum of squares of nonzero computed amplitudes): CANNOT FIRE (no opportunity)
+  Hermiticity test removed (non-Hermitian spec certified): CANNOT FIRE (no opportunity)
+
+random cases completed: 80; time 13 s
+violations: 0
+
+--- stderr ---

@@ -1,0 +1,13 @@
+# run of 2026-12-08 at commit 835f3e9 (clean worktree), Windows, Python/NumPy/SciPy/mpmath 3.11.17 2.4.4 1.17.1 1.4.1
+# python docs/proofs/verify_appA_model-shift.py --underflow-only --cases 1000 --seed 7 (wall 817 s, exit 0)
+U1 builder shift in any range (Lemma A3'): 1000 random + 10 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+U2 value of 3.3.1 kept (first evaluation): 491 random + 2 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+U3 entrywise builder error in any range (Lemma A1'): 1000 random + 10 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+U4 Hypothesis H (test of S1): 12 random + 6 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+U5 leak of a contribution that underflows: 0 random + 3 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+U6 Theorem A4 with r c subnormal: 0 random + 4 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+negative control U: 3.3.1 expression in the underflow range: detected (331)
+negative control U: second evaluation without E: detected (34)
+negative control U: leak of 3.3.1 (sum of squares of the nonzero computed amplitudes): detected (2)
+negative control U: Hermiticity test removed (a spec that is not Hermitian certified): detected (3)
+RESULT: 0 violations
