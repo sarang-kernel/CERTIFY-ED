@@ -49,7 +49,11 @@ claim = ce.claim_from_diagham("spin_1_2_periodicchain_n_6.dat",
 ```
 
 `select` keys are column names from the `#` header line or 0-based column indices; the energy is the column
-named `E` (the last column when the file has no names; a `<H>` column after it is not read as the energy). One `.vec` file per selected eigenvalue, in order. `complex=True/False` forces the interpretation of a
+named `E`, and a `<H>` column after it is not read as the energy. Without a line of names the energy is the last
+column, so a file that has a `<H>` column and no names line gives <H> as the energy: keep the names line that
+DiagHam writes. `read_diagham_spectrum` returns the index of the energy column as `energy_column`, and
+`claim.producer["quantum_numbers"]` holds the columns before it (before 3.4.0 it held every column but the last,
+which included `E` when `<H>` followed). One `.vec` file per selected eigenvalue, in order. `complex=True/False` forces the interpretation of a
 vector file whose size would be ambiguous (it never is for dimension >= 1; the option exists for the record).
 
 ## SPINPACK
