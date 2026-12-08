@@ -21,6 +21,25 @@ from certify_ed.cli import main
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _clean_checkout():
+    """The source fingerprint of this checkout as if its working tree were clean: the tests compare records of the same
+    checkout, and a mutation run leaves a file changed while they run (package.source_dirty may change results;
+    test_a_dirty_checkout_may_change_results covers that rule)."""
+    from certify_ed import cli, provenance
+    real = provenance.source_fingerprint
+
+    def clean(root=None):
+        fp = dict(real(root))
+        if fp.get("source_dirty") is not None:
+            fp["source_dirty"] = False
+        return fp
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(provenance, "source_fingerprint", clean)
+        mp.setattr(cli, "source_fingerprint", clean)
+        yield
+
+
 @pytest.fixture(scope="module")
 def cert():
     spec = ce.heisenberg_chain(6)
@@ -442,19 +461,41 @@ def test_env_record_equals_the_capture_of_a_certificate_made_in_another_process(
     assert recorded["capture_sha256"] == in_certificate["capture_sha256"] == E.capture_sha256(recorded)
 
 
-def test_a_process_that_loaded_openmp_pools_differs_only_harmlessly():
+def _clean(rec):
+    """The record with package.source_dirty false: the tests compare records of this checkout, whose working tree may
+    hold uncommitted changes while they run (a mutation run), which the rule of source_dirty rates as may-change."""
+    rec = copy.deepcopy(rec)
+    rec["package"]["source_dirty"] = False
+    return rec
+
+
+def test_a_library_imported_between_two_captures_changes_nothing_that_matters():
+    """C F36-9: one process, a capture, then a library with its own pools (QuSpin's dependencies load OpenMP), then a
+    second capture: the BLAS pools agree and every difference is a pool loaded in one capture only."""
+    pytest.importorskip("quspin")
+    pytest.importorskip("threadpoolctl")
+    both = _run_json(["-c", "import json, certify_ed.envcapture as E; a = E.capture_environment(); import quspin; "
+                            "b = E.capture_environment(); print(json.dumps({'a': a, 'b': b}))"])
+    a, b = _clean(both["a"]), _clean(both["b"])
+    assert a["blas"]["runtime"] == b["blas"]["runtime"]
+    diffs = E.compare_environments(a, b)
+    assert all(d["effect"] == E.NO_CHANGE for d in diffs), diffs
+    assert all(d["path"].startswith("blas.other_runtime.") for d in diffs)
+
+
+def test_a_process_that_loaded_other_pools_differs_only_harmlessly():
     pytest.importorskip("quspin")
     pytest.importorskip("threadpoolctl")
     plain = _run_json(["-c", "import json, certify_ed.envcapture as E; print(json.dumps(E.capture_environment()))"])
     loaded = _run_json(["-c", "import quspin, json, certify_ed.envcapture as E; "
                               "print(json.dumps(E.capture_environment()))"])
     assert plain["blas"]["runtime"] == loaded["blas"]["runtime"]
-    diffs = E.compare_environments(plain, loaded)
+    diffs = E.compare_environments(_clean(plain), _clean(loaded))
     assert all(d["effect"] == E.NO_CHANGE for d in diffs), diffs
-    assert all(d["path"].startswith("blas.openmp_runtime.") for d in diffs)
+    assert all(d["path"].startswith("blas.other_runtime.") for d in diffs)
 
 
-def test_runtime_pools_keep_the_blas_of_numpy_and_scipy_and_key_openmp_pools():
+def test_runtime_pools_keep_the_blas_of_numpy_and_scipy_and_key_the_others():
     dirs = [os.path.normcase(os.path.abspath(os.path.join("site", "numpy"))),
             os.path.normcase(os.path.abspath(os.path.join("site", "numpy.libs")))]
     own = {"user_api": "blas", "internal_api": "openblas", "prefix": "libopenblas", "version": "0.3", "num_threads": 4,
@@ -462,22 +503,77 @@ def test_runtime_pools_keep_the_blas_of_numpy_and_scipy_and_key_openmp_pools():
     other = dict(own, prefix="mkl_rt", internal_api="mkl", filepath=os.path.join("elsewhere", "mkl_rt.dll"))
     omp = {"user_api": "openmp", "internal_api": "openmp", "prefix": "libomp", "num_threads": 4,
            "filepath": os.path.join("elsewhere", "libomp.dll")}
-    blas, openmp = E._runtime_pools([other, own, omp, dict(omp)], dirs)
+    blas, others = E._runtime_pools([other, own, omp, dict(omp)], dirs)
     assert [p["prefix"] for p in blas] == ["libopenblas"] and all("filepath" not in p for p in blas)
-    assert sorted(openmp) == ["libomp", "libomp_2"] and openmp["libomp"]["num_threads"] == 4
-    blas, _ = E._runtime_pools([other], dirs)                # a shared BLAS outside the packages is kept
-    assert [p["prefix"] for p in blas] == ["mkl_rt"]
+    assert sorted(others) == ["blas:mkl_rt", "openmp:libomp", "openmp:libomp_2"]
+    assert others["openmp:libomp"]["num_threads"] == 4
+    blas, others = E._runtime_pools([other], dirs)          # a shared BLAS outside the packages counts as theirs
+    assert [p["prefix"] for p in blas] == ["mkl_rt"] and others == {}
 
 
-def test_openmp_pools_in_one_record_only_do_not_change_results_but_their_threads_do():
+def test_pools_in_one_record_only_do_not_change_results_but_their_entries_do():
     pool = {"internal_api": "openmp", "num_threads": 4}
-    a = {"blas": {"runtime": [], "openmp_runtime": {}}}
-    b = {"blas": {"runtime": [], "openmp_runtime": {"libomp": pool}}}
+    a = {"blas": {"runtime": [], "other_runtime": {}}}
+    b = {"blas": {"runtime": [], "other_runtime": {"openmp:libomp": pool}}}
     assert {d["effect"] for d in E.compare_environments(a, b)} == {E.NO_CHANGE}
     c = copy.deepcopy(b)
-    c["blas"]["openmp_runtime"]["libomp"]["num_threads"] = 8
+    c["blas"]["other_runtime"]["openmp:libomp"]["num_threads"] = 8
     d = {x["path"]: x["effect"] for x in E.compare_environments(b, c)}
-    assert d == {"blas.openmp_runtime.libomp.num_threads": E.MAY_CHANGE}
+    assert d == {"blas.other_runtime.openmp:libomp.num_threads": E.MAY_CHANGE}
+
+
+# ---------------------------------------------------------------------------------------- L-W8-1
+def _fake_threadpoolctl(monkeypatch, entries):
+    import types
+    mod = types.ModuleType("threadpoolctl")
+    mod.threadpool_info = lambda: [dict(e) for e in entries]
+    monkeypatch.setitem(sys.modules, "threadpoolctl", mod)
+
+
+def test_pool_values_that_are_not_json_scalars_are_written_as_null(monkeypatch):
+    def fmm_version():
+        return "1.0"
+    _fake_threadpoolctl(monkeypatch, [
+        {"user_api": "scipy", "internal_api": "scipy_mmio", "prefix": "_fmm_core", "version": fmm_version,
+         "num_threads": 1, "filepath": "x"},
+        {"user_api": "openmp", "internal_api": "openmp", "prefix": "libomp", "version": float("nan"),
+         "num_threads": 2, "filepath": "y"}])
+    from certify_ed.certificate_v2 import environment_record
+    env = environment_record()
+    text = json.dumps(env, allow_nan=False)                   # raised 'function is not JSON serializable' before
+    assert "fmm_version" not in text and " at 0x" not in text
+    mmio = next(p for p in env["blas"] if p["internal_api"] == "scipy_mmio")
+    assert mmio["version"] is None and mmio["num_threads"] == 1
+    other = env["capture"]["blas"]["other_runtime"]
+    assert other["scipy:_fmm_core"]["version"] is None and other["openmp:libomp"]["version"] is None
+    assert E.json_scalar(3) == 3 and E.json_scalar("a") == "a" and E.json_scalar(True) is True
+    assert E.json_scalar(float("inf")) is None and E.json_scalar(object()) is None
+
+
+def test_a_certificate_after_the_matrix_market_reader(tmp_path):
+    pytest.importorskip("threadpoolctl")
+    import scipy.io
+    import scipy.sparse as sp
+    p = str(tmp_path / "a.mtx")
+    scipy.io.mmwrite(p, sp.identity(3, format="coo"))
+    scipy.io.mmread(p)                                         # registers SciPy's mmio controller in threadpoolctl
+    spec = ce.heisenberg_chain(4)
+    H = ce.build_bitwise(spec)
+    w, V = la.eigh(H.toarray())
+    c = ce.certify(ce.Claim(w[:2], V[:, :2], operator=H, kind="lowest"), spec)
+    Certificate.load(c.save(str(tmp_path / "c")))
+    json.dumps(c.body, allow_nan=False)
+
+
+# ---------------------------------------------------------------------------------------- source_dirty (C F36-10)
+def test_a_dirty_checkout_may_change_results():
+    base = {"package": {"hash_kind": "source_hash", "hash": "s" * 16, "source_hash": "s" * 16, "source_dirty": False}}
+    dirty = copy.deepcopy(base)
+    dirty["package"]["source_dirty"] = True
+    for a, b in ((base, dirty), (dirty, base), (dirty, dirty)):
+        d = {x["path"]: x["effect"] for x in E.compare_environments(a, b)}
+        assert d == {"package.source_dirty": E.MAY_CHANGE}, (a, b, d)
+    assert E.compare_environments(base, copy.deepcopy(base)) == []
 
 
 # ---------------------------------------------------------------------------------------- a failed capture (A F36-10)

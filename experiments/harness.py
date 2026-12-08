@@ -65,7 +65,8 @@ class Run:
         env["certify_ed"] = _v
         try:
             from threadpoolctl import threadpool_info
-            env["blas"] = [{k: d.get(k) for k in ("internal_api", "version", "num_threads")}
+            from certify_ed.envcapture import json_scalar     # SciPy's mmio controller reports a function (L-W8-1)
+            env["blas"] = [{k: json_scalar(d.get(k)) for k in ("internal_api", "version", "num_threads")}
                            for d in threadpool_info()]
         except Exception:
             pass

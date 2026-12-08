@@ -150,7 +150,8 @@ def environment_record(probe: Optional[dict] = None) -> dict:
     }
     try:
         from threadpoolctl import threadpool_info
-        env["blas"] = [{k: d.get(k) for k in ("internal_api", "version", "num_threads", "architecture")}
+        from .envcapture import json_scalar          # only JSON scalars: SciPy's mmio controller reports a function
+        env["blas"] = [{k: json_scalar(d.get(k)) for k in ("internal_api", "version", "num_threads", "architecture")}
                        for d in threadpool_info()]
     except Exception:
         try:

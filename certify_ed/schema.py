@@ -71,10 +71,11 @@ ENVIRONMENT_CAPTURE = {
                  "properties": {"numpy_build": {"type": "object"}, "scipy_build": {"type": "object"},
                                 "runtime": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "object"}}],
                                             "description": "threadpoolctl's BLAS pools of NumPy and SciPy"},
-                                "openmp_runtime": {"oneOf": [{"type": "null"},
-                                                             {"type": "object", "additionalProperties": {"type": "object"}}],
-                                                   "description": "threadpoolctl's OpenMP pools, keyed by library; they "
-                                                                  "depend on the libraries the process loaded"}}},
+                                "other_runtime": {"oneOf": [{"type": "null"},
+                                                            {"type": "object", "additionalProperties": {"type": "object"}}],
+                                                  "description": "threadpoolctl's other pools (OpenMP, another BLAS, "
+                                                                 "other controllers) keyed by user_api:prefix; they "
+                                                                 "depend on the libraries the process loaded"}}},
         "numpy_cpu_features": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "string"}}]},
         "float_probe": {"type": "object", "required": ["standard_model_hypotheses_hold", "checks"],
                         "properties": {"standard_model_hypotheses_hold": {"type": "boolean"},

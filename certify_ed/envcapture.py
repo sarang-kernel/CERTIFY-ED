@@ -9,18 +9,20 @@ operating system, the environment variables that set thread counts or CPU featur
 holds no clock reading, no memory in use and no file path, and its keys are sorted when it is written;
 `capture_sha256` is the SHA-256 of its canonical JSON without that key.
 
-What "the same environment gives the same record" covers: two processes with the same interpreter, the same
+What "the same environment gives the same record" covers: two captures with the same interpreter, the same
 installed libraries and package files, the same CPU, operating system, memory cap and environment variables give
-equal records, whatever else they imported before the capture, with one exception. The run-time BLAS pools
-(`blas.runtime`) are read after importing numpy and scipy.linalg, so the BLAS libraries of NumPy and SciPy are
-always loaded, and only those are kept (the pools whose library lies in the numpy or scipy package or its `.libs`
-folder; when neither library lies there, as with a shared BLAS of a conda environment, every BLAS pool is kept, and a
-second BLAS loaded by another library would then show). OpenMP pools are loaded by optional libraries (QuSpin, for
-instance), so they are recorded apart, in `blas.openmp_runtime` keyed by library, and they are the exception: a
-process that loaded such a library has pools there that another process has not. `compare_environments` counts a
-pool present in one record only as a difference that does not change results, and a changed thread count of a pool
-present in both as one that may. A thread count changed at run time (threadpoolctl's limits) is part of the
-environment and shows.
+equal records, in one process or in two, whatever was imported before or between them, with one exception. The
+run-time BLAS pools (`blas.runtime`) are read after importing numpy and scipy.linalg, so the BLAS libraries of NumPy
+and SciPy are always loaded, and only those are kept there (the pools whose library lies in the numpy or scipy
+package or its `.libs` folder; when none lies there, as with a shared BLAS of a conda environment, every BLAS pool
+counts as theirs, and a second BLAS loaded by another library would then show there). Every other pool (the OpenMP
+runtimes that QuSpin's dependencies load, a BLAS of another library, SciPy's Matrix Market controller) depends on
+what the process imported, so it is recorded apart, in `blas.other_runtime` keyed by `user_api:prefix`, and this is
+the exception: a process that loaded such a library has pools there that another has not. `compare_environments`
+counts a pool present in one record only as a difference that does not change results, and a changed entry of a
+pool present in both as one that may. A thread count changed at run time (threadpoolctl's limits) is part of the
+environment and shows. Values of threadpoolctl's entries that are not JSON scalars are recorded as null
+(`json_scalar`).
 
 `package_record()` says how the running code was installed and gives its hash. Installed from a distribution (a
 wheel, or an sdist built into one): the SHA-256 of the archive when the installer recorded it (`direct_url.json`,
@@ -45,6 +47,7 @@ import functools
 import hashlib
 import io
 import json
+import math
 import os
 import platform
 import sys
@@ -166,6 +169,17 @@ def _build_blas(module) -> Dict[str, Any]:
 _POOL_KEYS = ("user_api", "internal_api", "prefix", "version", "threading_layer", "architecture", "num_threads")
 
 
+def json_scalar(v: Any) -> Any:
+    """v when it is a JSON scalar (str, bool, int, finite float, None), else None: threadpoolctl's entries can hold
+    other objects (SciPy's Matrix Market controller reports a function as its version), which are neither called nor
+    written as repr (that holds an address)."""
+    if v is None or isinstance(v, (str, bool, int)):
+        return v
+    if isinstance(v, float) and math.isfinite(v):
+        return v
+    return None
+
+
 def _package_dirs() -> List[str]:
     """Folders of the numpy and scipy packages and of their bundled libraries (`numpy.libs`, `scipy.libs`)."""
     import numpy as np
@@ -177,42 +191,50 @@ def _package_dirs() -> List[str]:
     return out
 
 
-def _runtime_pools(info: List[dict], dirs: List[str]) -> Tuple[Optional[List[dict]], Dict[str, dict]]:
-    """(BLAS pools of NumPy and SciPy, OpenMP pools keyed by library) from threadpool_info() entries; the file paths
-    decide which BLAS pools belong to NumPy and SciPy and are not recorded."""
-    blas, openmp = [], {}
+def _runtime_pools(info: List[dict], dirs: List[str]) -> Tuple[List[dict], Dict[str, dict]]:
+    """(BLAS pools of NumPy and SciPy, the other pools keyed by 'user_api:prefix') from threadpool_info() entries.
+    The file paths decide which BLAS pools belong to NumPy and SciPy and are not recorded; when no BLAS pool lies in
+    those packages (a shared BLAS, as in a conda environment) every BLAS pool counts as theirs."""
+    blas, other = [], []
     for d in info:
-        rec = {k: d.get(k) for k in _POOL_KEYS}
+        rec = {k: json_scalar(d.get(k)) for k in _POOL_KEYS}
         if d.get("user_api") == "blas":
             path = os.path.normcase(os.path.abspath(str(d.get("filepath") or "")))
             blas.append((any(path.startswith(p + os.sep) for p in dirs), rec))
         else:
-            name = str(d.get("prefix") or d.get("internal_api") or "pool")
-            key, i = name, 1
-            while key in openmp:
-                i += 1
-                key = f"{name}_{i}"
-            openmp[key] = rec
+            other.append(rec)
     own = [r for mine, r in blas if mine]
-    pools = own if own else [r for _, r in blas]
-    return sorted(pools, key=lambda r: json.dumps(r, sort_keys=True, default=str)), openmp
+    if own:
+        other += [r for mine, r in blas if not mine]
+    else:
+        own = [r for _, r in blas]
+    keyed: Dict[str, dict] = {}
+    for rec in sorted(other, key=lambda r: json.dumps(r, sort_keys=True)):
+        name = f"{rec.get('user_api')}:{rec.get('prefix') or rec.get('internal_api')}".replace(".", "_")
+        key, i = name, 1
+        while key in keyed:
+            i += 1
+            key = f"{name}_{i}"
+        keyed[key] = rec
+    return sorted(own, key=lambda r: json.dumps(r, sort_keys=True)), keyed
 
 
 def _blas_record() -> Dict[str, Any]:
     """Build configuration of NumPy's and SciPy's BLAS and LAPACK, and the run-time thread pools (threadpoolctl:
     library, version, threading layer, architecture and number of threads) when threadpoolctl is installed: the BLAS
-    pools of NumPy and SciPy in `runtime`, the OpenMP pools in `openmp_runtime` (module docstring)."""
+    pools of NumPy and SciPy in `runtime`, every other pool (OpenMP, another BLAS, other controllers) in
+    `other_runtime` (module docstring)."""
     import numpy as np
     import scipy
     import scipy.linalg  # noqa: F401  (loads SciPy's BLAS and LAPACK whatever the caller imported)
     rec: Dict[str, Any] = {"numpy_build": _build_blas(np), "scipy_build": _build_blas(scipy), "runtime": None,
-                           "openmp_runtime": None}
+                           "other_runtime": None}
     try:
         from threadpoolctl import threadpool_info
         info = threadpool_info()
     except Exception:
         return rec
-    rec["runtime"], rec["openmp_runtime"] = _runtime_pools(info, _package_dirs())
+    rec["runtime"], rec["other_runtime"] = _runtime_pools(info, _package_dirs())
     return rec
 
 
@@ -518,12 +540,12 @@ def _flatten(x: Any, path: str = "", out: Optional[Dict[str, Any]] = None) -> Di
 _ABSENT = "<absent>"
 
 
-def _openmp_pool_in_one(path: str, a: dict, b: dict) -> bool:
-    """Whether the OpenMP pool named in `path` (blas.openmp_runtime.<pool>...) is in one of the two records only."""
-    pool = path[len("blas.openmp_runtime."):].split(".")[0]
+def _other_pool_in_one(path: str, a: dict, b: dict) -> bool:
+    """Whether the pool named in `path` (blas.other_runtime.<pool>...) is in one of the two records only."""
+    pool = path[len("blas.other_runtime."):].split(".")[0]
 
     def has(r):
-        pools = (r.get("blas") or {}).get("openmp_runtime") if isinstance(r, dict) else None
+        pools = (r.get("blas") or {}).get("other_runtime") if isinstance(r, dict) else None
         return isinstance(pools, dict) and pool in pools
     return has(a) != has(b)
 
@@ -538,7 +560,8 @@ def compare_environments(recorded: dict, current: dict, only_recorded: bool = Fa
     """Differences between two capture records: [{'path', 'recorded', 'current', 'effect', 'why'}] sorted by path.
     Lists of strings (CPU features) compare as sets and report the added and removed items. The package is compared
     by its hash: hashes of different kinds give one difference saying the code cannot be compared, and two archives
-    whose installed package content is equal (content_sha256, the files of RECORD) differ harmlessly. With
+    whose installed package content is equal (content_sha256, the files of RECORD) differ harmlessly. A checkout with
+    uncommitted changes in either record (package.source_dirty) may change results. With
     only_recorded, paths that the recorded document lacks are not reported (an older record)."""
     a, b = _flatten(recorded), _flatten(current)
     diffs: List[Dict[str, Any]] = []
@@ -558,8 +581,8 @@ def compare_environments(recorded: dict, current: dict, only_recorded: bool = Fa
             why = (f"the code that ran: recorded as {ka}, here {kb}; hashes of different kinds cannot be compared")
         if path == "package.hash" and same_content:
             effect, why = NO_CHANGE, "another archive of the same package content (content_sha256 equal)"
-        if path.startswith("blas.openmp_runtime.") and _openmp_pool_in_one(path, recorded, current):
-            effect, why = NO_CHANGE, "an OpenMP pool loaded in one process only (by an optional library)"
+        if path.startswith("blas.other_runtime.") and _other_pool_in_one(path, recorded, current):
+            effect, why = NO_CHANGE, "a pool loaded in one process only (by another library, such as QuSpin's OpenMP)"
         if path == "cpu.logical_cpus" and _thread_counts(recorded) and _thread_counts(current):
             effect, why = NO_CHANGE, "core count (both records carry the thread counts of the BLAS pools, compared " \
                                      "under blas.runtime)"
@@ -569,6 +592,13 @@ def compare_environments(recorded: dict, current: dict, only_recorded: bool = Fa
                 continue
             why = f"{why} (added {added}, removed {removed})"
         diffs.append({"path": path, "recorded": va, "current": vb, "effect": effect, "why": why})
+    da, db = a.get("package.source_dirty", _ABSENT), b.get("package.source_dirty", _ABSENT)
+    if da is True or db is True:              # the source hash is that of the git index, not of the files that ran
+        diffs = [d for d in diffs if d["path"] != "package.source_dirty"]
+        diffs.append({"path": "package.source_dirty", "recorded": da, "current": db, "effect": MAY_CHANGE,
+                      "why": "a checkout with uncommitted changes in computational files: the source hash is that of "
+                             "the git index, so the code that ran cannot be compared"})
+        diffs.sort(key=lambda d: d["path"])
     return diffs
 
 

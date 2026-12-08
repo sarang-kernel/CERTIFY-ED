@@ -33,18 +33,22 @@ def _arg(argv, name, default):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
+# threadpoolctl's internal_api of the BLAS libraries; its other controllers (openmp, scipy_mmio) are not BLAS
+BLAS_APIS = ("openblas", "mkl", "blis", "flexiblas", "accelerate")
+
+
 def _dropped(path):
     """The fields of a certificate body that record time and so differ between runs by construction: the block
     'timing', 'environment/created_utc', and every key 'seconds' below 'statements' (of a statement, or of a count in
     its evidence). Also the memory cap in the environment capture (3.4, H-06) and the capture hash that covers it:
     each worker caps itself at its budget (rule 2 of certify_ed/parallel.py), so the cap the record names depends on
-    the worker count by construction. And the OpenMP pools: they depend on the libraries a process loaded (the main
-    process of the test suite imports QuSpin, a worker does not), so the capture's `blas.openmp_runtime` and the
-    OpenMP entries of the environment's `blas` list (strip) are left out. They are matched by their exact path; a list
-    index is written '[]'."""
+    the worker count by construction. And the thread pools that depend on the libraries a process loaded (the main
+    process of the test suite imports QuSpin, whose dependencies load OpenMP runtimes, and a worker does not), by the
+    rule of the environment capture: the capture's `blas.other_runtime`, and in the environment's `blas` list every
+    entry that is not a BLAS pool (strip). They are matched by their exact path; a list index is written '[]'."""
     return (path == ("timing",) or path == ("environment", "created_utc")
             or path in (("environment", "capture", "memory_cap"), ("environment", "capture", "capture_sha256"),
-                        ("environment", "capture", "blas", "openmp_runtime"))
+                        ("environment", "capture", "blas", "other_runtime"))
             or (len(path) > 1 and path[0] == "statements" and path[-1] == "seconds"))
 
 
@@ -62,10 +66,10 @@ def strip(x, path=(), dropped=None):
             out[k] = strip(v, p, dropped)
         return out
     if isinstance(x, (list, tuple)):
-        if path == ("environment", "blas"):                 # threadpoolctl's pools: the OpenMP ones are left out
+        if path == ("environment", "blas"):                 # threadpoolctl's pools: only the BLAS ones are compared
             if dropped is not None:
-                dropped.add("environment/blas/[openmp]")
-            x = [v for v in x if not (isinstance(v, dict) and v.get("internal_api") == "openmp")]
+                dropped.add("environment/blas/[not blas]")
+            x = [v for v in x if not (isinstance(v, dict) and v.get("internal_api") not in BLAS_APIS)]
         return [strip(v, path + ("[]",), dropped) for v in x]
     if isinstance(x, np.ndarray):
         return ("ndarray", x.dtype.str, x.shape, x.tobytes())

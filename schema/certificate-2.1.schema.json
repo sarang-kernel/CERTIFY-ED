@@ -1502,7 +1502,7 @@
               ],
               "description": "threadpoolctl's BLAS pools of NumPy and SciPy"
             },
-            "openmp_runtime": {
+            "other_runtime": {
               "oneOf": [
                 {
                   "type": "null"
@@ -1514,7 +1514,7 @@
                   }
                 }
               ],
-              "description": "threadpoolctl's OpenMP pools, keyed by library; they depend on the libraries the process loaded"
+              "description": "threadpoolctl's other pools (OpenMP, another BLAS, other controllers) keyed by user_api:prefix; they depend on the libraries the process loaded"
             }
           }
         },
