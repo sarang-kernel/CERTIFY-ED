@@ -88,10 +88,10 @@ needed in the normal range; below it the additions are exact and no factor is ne
 
 **Lemma K (the commutator bound).** Let H and S be stored n × n matrices with finite entries (after `precision.summed`),
 w_H and w_S the largest numbers of stored entries in a row of H and of S, and n ≤ 2²⁶ (so w_H, w_S ≤ 2²⁶; the code
-returns +∞ for n > 2²⁶), with Assumption C for SciPy's complex sparse products (which hold it by their order of
-evaluation). Then c = `commutator_bound(H, S)`['bound'] is +∞ when H or S is not exactly Hermitian (the exact test
-`_is_hermitian`), n > 2²⁶, or a stored entry of fl(HS) − fl(SH), fl(|H|↑|S|↑) or fl(|S|↑|H|↑) is not finite, and
-otherwise +∞ or
+returns +∞ for n above `fp.GUARD_RANGE_MAX` = 2²⁶, with the finding), with Assumption C for SciPy's complex sparse
+products (which hold it by their order of evaluation). Then c = `commutator_bound(H, S)`['bound'] is +∞ when H or S is
+not exactly Hermitian (the exact test `_is_hermitian`), n > 2²⁶, or a stored entry of fl(HS) − fl(SH), fl(|H|↑|S|↑) or
+fl(|S|↑|H|↑) is not finite, and otherwise +∞ or
 
     c ≥ ‖HS − SH‖_∞ ≥ ‖HS − SH‖₂ ,
 
@@ -129,7 +129,8 @@ hypothesis that the formation of M meets INT-01 is replaced by the hypothesis of
 the record INCONCLUSIVE with reason code UNDERFLOW_RISK; `underflow_check=False` assumes the hypothesis), and by the
 finiteness of M̂ (INCONCLUSIVE otherwise); the cluster vectors are no longer scanned. For complex data Assumption C is
 added, as it is (unstated until now) under Lemma E. The scan has to flag at least every nonzero S whose components are
-all below 2⁻⁹⁰⁰ (it flags more), and n ≤ 2²⁶ is assumed of the caller. The hypothesis that the q_j lie on the declared
+all below 2⁻⁹⁰⁰ (it flags more), and n ≤ 2²⁶ is checked against `fp.GUARD_RANGE_MAX` (INCONCLUSIVE with reason
+code FP_GUARD_RANGE above it). The hypothesis that the q_j lie on the declared
 lattice or in the declared values refers to the exact numbers passed (Lemma X): the float 0.1 declares the lattice
 ℤ·fl(0.1), whose element 3·fl(0.1) is not 3/10; a lattice 1/10 is passed as Fraction(1, 10). With the eigensolver
 allowance (an assumption on LAPACK, as before) every sorted eigenvalue of M̂ is within B of the paired eigenvalue q_j of
@@ -139,7 +140,12 @@ on the declared lattice or in the declared values.
 **Corollary C12′ (replaces the no-underflow hypothesis of Corollary C12).** In Corollary C12 of `c12_labels.md` the
 hypothesis on the formation of M̂ is replaced by that of Lemma F on S, checked by the scan of S alone and the finiteness
 of M̂ (with Assumption C for complex data), and the commutator bound c that `labels_hook` passes is a bound on ‖[A, S]‖₂
-for the reference matrix A by Lemma K, in any range. The remaining hypotheses are the eigensolver allowance, a norm of S
+by Lemma K, in any range, for A = `construct.hermitian_part`(H_ref): the reference matrix H_ref that `certify` passes
+(built from the spec when there is one, else the operator of the claim) when it equals its adjoint exactly, and
+otherwise (H_ref + H_ref^H)/2 with one rounding per entry, which is the matrix `certify` certifies when it bounds H_ref
+itself (it symmetrises a matrix that is not exactly Hermitian the same way). Where S1 adds a model shift σ > 0, the
+cluster refers to the declared model, whose commutator with S is within c + 2σ‖S‖₂; the code passes c (open item,
+`docs/project/failures/05_open_items.md`). The remaining hypotheses are the eigensolver allowance, a norm of S
 given by the caller, a commutator bound given by the caller to `approximate_symmetry_label` directly, and that the
 eigenvalues of S near the computed labels lie on the declared lattice or in the declared values (Lemma X). Through
 `labels_hook`, the reference matrix is summed and widened exactly before `commutator_bound`, and no norm of S is given,
@@ -299,33 +305,39 @@ Proposition 7 relates to the q_j. The scan of S checks the hypothesis of Lemma F
 decision is Lemma X with B the bound. ∎
 
 **Corollary C12′.** As Corollary C12, with Lemma F for the formation of M̂ (the first part of the rounding term of Lemma
-D is (1 + 4u) times the bound of Lemma F) and with c from Lemma K when `labels_hook` computes it from the reference
-matrix and S (both Hermitian: the reference matrix is the operator of the certificate, S is tested exactly). The
+D is (1 + 4u) times the bound of Lemma F) and with c from Lemma K when `labels_hook` computes it from the Hermitian part
+of the reference matrix and S (both exactly Hermitian: `construct.hermitian_part` returns a Hermitian matrix, and S is
+tested exactly), with A as in the statement. The
 decision is Lemma X with B = t['bound']. ∎
 
 ## 3 Where the code implements it
 
-Branch `fix/numerics-3.4` (commits 7db1767, ac9ed82 and e8c7519).
+Branch `fix/numerics-3.4` (commits 7db1767, ac9ed82, e8c7519 and 572e9b2).
 
 | quantity | code | lemma |
 |---|---|---|
 | numbers read exactly | `eigenspace._exact_real`: 0-d arrays, NumPy integers and floats (≤ 8 bytes through `float`, wider through `as_integer_ratio`), Decimal with adjusted exponent in [−2000, 2000], float, Rational → Fraction; bool and anything else → None | X |
-| decision | `eigenspace._label_decision`: Fractions throughout; lattice `round(x / L) * L`, `half = L / 2`; values sorted, `half = min(b − a) / 2`, nearest by `min(av, key=abs(a − x))`; `ok = (half is None or B < half) and all(abs(v − x) <= B)`; `float(v)` only after ok, OverflowError → ok False | X |
+| decision | `eigenspace._label_decision`: Fractions throughout; lattice `round(x / L) * L`, `half = L / 2`; values sorted, `half = min(b − a) / 2`, nearest by `min(av, key=abs(a − x))`; ok when `half is None or B < half` and `abs(v − x) <= B` for every label, otherwise the reason names the condition or conditions that failed; `float(v)` only after ok, OverflowError → ok False | X |
 | record | `eigenspace._record_labels`: `certified_values`; `certified_values_exact` as `str(Fraction)` when a label is not a binary64 number | X |
-| S4 caller | `certify_quantum_numbers`: `fp.underflow_scan` of S only (reason cites Lemma F), `finite_M` (INCONCLUSIVE "the computed X^H S X is not finite (an operation overflowed)"), then `_label_decision(est, bound, ...)` when `allowed_values is not None or lattice` | S4′, F, X |
-| C-12 caller | `davis_kahan.approximate_symmetry_label`: the same scan of S, `finite_M`, and `_label_decision(est, D, ...)` with D = t['bound'] | C12′, F, X |
+| S4 caller | `certify_quantum_numbers`: n against `fp.GUARD_RANGE_MAX` (INCONCLUSIVE, FP_GUARD_RANGE), `fp.underflow_scan` of S only (reason cites Lemma F), `finite_M` (INCONCLUSIVE "the computed X^H S X is not finite (an operation overflowed)"), then `_label_decision(est, bound, ...)` when `allowed_values is not None or lattice`, its reason recorded when it fails | S4′, F, X |
+| C-12 caller | `davis_kahan.approximate_symmetry_label`: the same guard and scan of S, `finite_M`, a commutator bound that is +∞ (INCONCLUSIVE with the cause from the commutator record), and `_label_decision(est, D, ...)` with D = t['bound'], its reason as the statement when it fails; `labels_hook` passes `commutator_bound(construct.hermitian_part(H_ref), S)` | C12′, F, X, K |
 | additive term | `fp.umin_term(count) = ldexp(upper_float(count), −1075) + ULP_MIN`; +∞ for a refused or infinite count | A |
 | row sums | `fp.inf_norm_upper` (unchanged; stated here for any range): `fl(fl(m · fl(1 + gamma(w + 1))) · _GUARD)`, `_GUARD = 1 + 8u` | I |
-| commutator | `davis_kahan.commutator_bound`: `_is_hermitian` of H and S and finiteness of C, E1, E2 → else all fields +∞; `k = div_up(gamma_dot_up(w + 1, cplx), sub_down(1, gamma_dot_up(w, False)))`; `E1.data, E2.data = mul_up(·, k)`; `E = nextafter(E1 + E2, +∞)`; `W = nextafter(abs_up(C) + E, +∞)`; `t_u = umin_term(2 w_H w_S (8 if cplx else 3))`; `bound = add_up(inf_norm_upper(W), t_u)`, +∞ if not finite; field `hermitian` | K |
+| commutator | `davis_kahan.commutator_bound`: `_is_hermitian` of H and S, n against `fp.GUARD_RANGE_MAX` (field `guard_range`) and finiteness of C, E1, E2 → else all fields +∞; `k = div_up(gamma_dot_up(w + 1, cplx), sub_down(1, gamma_dot_up(w, False)))`; `E1.data, E2.data = mul_up(·, k)`; `E = nextafter(E1 + E2, +∞)`; `W = nextafter(abs_up(C) + E, +∞)`; `t_u = umin_term(2 w_H w_S (8 if cplx else 3))`; `bound = add_up(inf_norm_upper(W), t_u)`, +∞ if not finite; field `hermitian` | K |
 
 Rounding direction: every new quantity is an upper bound by construction (Lemma N for each step, `nextafter` towards +∞
 after each rounded sum of non-negative entries), and the decision has no rounding at all. The constants k_H, k_S and the
-count of t_u are those of the proof of Lemma K. The tests are in `tests/test_labels_underflow.py` (32 tests: the
+count of t_u are those of the proof of Lemma K. The tests are in `tests/test_labels_underflow.py` (45 tests: the
 decision on the lattices 0.1, 1/3, Fraction(1, 10) and Decimal('0.1') and on values at and next to the boundary,
-equality with the 3.3.1 decision on 1/2, 1 and S(S+1), the counterexamples of section 5 (i) and (iii), the refusals (a
-negative B among them), `umin_term` and `inf_norm_upper` in the subnormal range, the commutator in the subnormal range
-and its +∞ cases) and `tests/test_c12_labels_fp.py` (a subnormal cluster vector entry is covered by the rounding term in
-both label functions, no longer scanned).
+unsorted values, equality with the 3.3.1 decision on 1/2, 1 and S(S+1), the counterexamples of section 5 (i) and (iii),
+the refusals (a negative B among them), Decimals at the adjusted exponents ±2000 and ±2001, the reason that names the
+failed condition, `umin_term` and `inf_norm_upper` in the subnormal range, the commutator in the subnormal range (real,
+and complex with every product underflowing) and its +∞ cases (H or S not exactly Hermitian, an overflow), a
+step-by-step replica of `commutator_bound` with complex data in H, in S or in both and w_H ≠ w_S, its `underflow_term`
+compared by value, the limit `fp.GUARD_RANGE_MAX` lowered in all three functions, and a reference matrix that is not
+exactly Hermitian through `certify`: a Bose-Hubbard chain whose hopping is written in both orders) and
+`tests/test_c12_labels_fp.py` (a subnormal cluster vector entry is covered by the rounding term in both label functions,
+no longer scanned).
 
 ## 4 Computational verification
 
@@ -353,10 +365,10 @@ commutator bound is below ‖HS − SH‖_∞, 79; (e) the commutator bound with
 formation error exceeds the bound for S = 5000·2⁻¹⁰⁷⁴·I on 256 sites, 1.
 
 The independent script `docs/proofs/independent/adversarial_labels_underflow.py` (section 6), written from the amended
-statement, at commit 238c4aa (`docs/proofs/runs/adversarial_labels_underflow.txt`, 13 s; the same counts as at e8c7519):
-0 violations in every check except the decision check, whose 209 violations are the cases with B < 0 that the code
-refuses since e8c7519 (finding R-1 of that re-derivation) while its reference decision, written before, returns labels
-with ok = False; with that reference changed to a refusal, 0 violations; all seven controls fired.
+statement, at commit 93ee188 (`docs/proofs/runs/adversarial_labels_underflow.txt`, 8 s): 7 768 checks, 0 violations; all
+seven controls fired. Its reference decision was amended in round 15 to refuse B < 0, as the code does since e8c7519
+(finding R-1 of that re-derivation; the change is named in the script's docstring and in the run record). Before the
+amendment the runs at 238c4aa and d890d02 reported 209 violations in the decision check, all of them cases with B < 0.
 
 ## 5 Analytic cross-check
 
@@ -424,5 +436,6 @@ R-3 (the exact reading of a declared lattice), R-6 (the guard of `inf_norm_upper
 for SciPy's products by their order), R-11 (the case k = 1 of Assumption C), R-12 and R-13 (unused or stronger
 hypotheses of Lemma F), R-15 (what the scan must flag) and R-16 (the reference matrix and the norm of S through
 `labels_hook`): stated in section 1; R-5 (`ldexp`): the docstring of `umin_term` now says faithful rounding; R-7 (n ≤
-2²⁶ not checked): `commutator_bound` returns +∞ above it, and for Lemma F it is assumed of the caller; R-8, R-9 and
-R-14: added to the proofs of Lemmas K and F; R-4: no edit needed.
+2²⁶ not checked): `commutator_bound` returns +∞ above it, and for Lemma F it is assumed of the caller (since round 15
+both label functions check it against `fp.GUARD_RANGE_MAX`); R-8, R-9 and R-14: added to the proofs of Lemmas K and F;
+R-4: no edit needed.

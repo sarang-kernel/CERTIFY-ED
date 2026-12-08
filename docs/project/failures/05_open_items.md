@@ -197,7 +197,9 @@ separate oracle for the floating-point products. Resolved on `fix/numerics-3.4` 
 H as a direct sum of 4 × 4 blocks diagonalised by the Hadamard or Fourier matrix, so that its eigenvectors (entries
 ±1/2, ±i/2) are exact binary64 vectors, with s = eta = 0 and O scaled down to 2⁻⁵³⁰, and computes the exact moments in
 Fractions with no floating-point product; every exact moment lies in its interval, and with the rounding term removed
-the interval misses it in 717 of 755 moments (`docs/proofs/runs/verify_C-07b_ffeea15.txt`). Since 3.3.1.dev0
+the interval misses it in 717 of 755 moments (`docs/proofs/runs/verify_C-07b_r15.txt`; since round 15 also two graded
+controls: with the rounding term halved it misses in none of 755, and at O near 2⁻⁵³⁰ without the additive parts of the
+term in 186 of 186). Since 3.3.1.dev0
 `spectral_bounds.distribution_bounds` compares the `record_sha256` of a record whose M5 is CERTIFIED with its body and
 refuses a changed record; `check_record=False` is the entry for negative controls that change intervals on purpose.
 
@@ -255,3 +257,11 @@ Lemmas M1 and M5. Open: M2 and M3 keep the hypothesis for their intermediate qua
 checks it only in part (O = 2⁻⁶⁰⁰Ô passes the scan while the entries of the formed O² underflow, and the code applies
 relative widenings to quantities that can then be subnormal or zero); the scan also makes M1 and M5 INCONCLUSIVE where
 their proofs would not need it (conservative).
+
+Open (found in round 15 of the review, when Corollary C12′ of `labels_underflow.md` was made to say which matrix A is):
+through `certify`, `labels_hook` bounds the commutator of the Hermitian part of the reference matrix built from the
+spec, while the clusters of S4 refer to the declared model when S1 adds a model shift σ > 0 (the comment in the S4 path
+of `certify.py`: S3 and S4 concern the declared model when S1 certified the matrix). Proposition 2 of E-07 then needs a
+bound on the commutator of the declared model with S, which is at most c + 2σ‖S‖₂; the code passes c, so the label
+bound of such a record lacks the term 2σ‖S‖₂/γ₀, of the order of the builder rounding. This predates the branch (3.3.1
+bounds the commutator of the built matrix as well). Passing σ to `labels_hook` and adding 2σ‖S‖₂ to c would close it.

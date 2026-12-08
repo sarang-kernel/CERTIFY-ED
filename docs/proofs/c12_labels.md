@@ -116,10 +116,11 @@ bounds the computed quotient. The two sums are taken upward. If a term overflows
 
 **Corollary C12.** Under its hypotheses Proposition 2 of E-07 and Lemma 5 (b) give, for each sorted eigenvalue m̂_i
 of the computed matrix, an eigenvalue of S within (2s + 2s² + η)‖S‖₂ + (c + ‖S‖₂ w/2)/γ_true + γS_r(1 + η)g(1 + 4u) +
-10g²uS_r(1 + η) with γ_true ≥ γ₀ the distance of the midpoint of J to the rest of the spectrum: the no-underflow
-hypothesis is what lets the relative bound of Lemma 5 (b) cover the formation of M̂, and the eigensolver term is the
-assumption as stated. Part (b) of Proposition 2 is proved in E-07 for s < 1 (Lemma 3 there); for s ≥ 1 it holds
-because |m̂_i − m_i| ≤ ‖X^H S X‖₂ + ‖Q^H S Q‖₂ ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂. The expression is non-decreasing in
+10g²uS_r(1 + η) with γ_true ≥ γ₀ the distance of the midpoint of J to the rest of the spectrum: Lemma F of
+`labels_underflow.md` (the condition on S and a finite M̂; until 2026-12-03 the no-underflow hypothesis) is what lets
+the relative bound of Lemma 5 (b) cover the formation of M̂, and the eigensolver term is the assumption as stated. Part
+(b) of Proposition 2 is proved in E-07 for s < 1 (Lemma 3 there); for s ≥ 1 it holds because |m̂_i − m_i| ≤ ‖X^H S X‖₂ +
+‖Q^H S Q‖₂ ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂. The expression is non-decreasing in
 ‖S‖₂ and decreasing in γ_true, so it is at most D at S ≥ ‖S‖₂ and γ₀ ≤ γ_true, and D ≤ t['bound'] by Lemma D. For the
 interval that `certify` passes, J = [a − ε, b + ε] with exact ends contains the cluster eigenvalues by Theorem 4, and
 sep = sub_down(dist, ε) ≤ dist − ε is at most the distance from J to the claimed enclosures of the other eigenvalues and
@@ -140,7 +141,7 @@ Lemma X; the commutator bound in any range, Lemma K), which this document does n
 |---|---|
 | Lemma L | `fp.lower_float` |
 | Lemma D | `davis_kahan.symmetry_label_bound` (the conversions, `w_hi`, `w_lo`, `gamma_0`, then `geom`, `rnd`, `sym` and the two sums with `add_up`) |
-| Corollary C12 | `davis_kahan.approximate_symmetry_label`: `_is_hermitian(S)` and `_entry_bound_below(S)` of `eigenspace.py`, the refusals, `fp.underflow_scan` of S and the cluster vectors (`underflow_check`), `S_round=inf_norm_upper(S)`, the complex flag from X and S, the record fields; called by `labels_hook` with the commutator bound of `commutator_bound`, from the S4 loop of `certify.py` with J = [a − ε, b + ε] (`J_c`, exact ends as Fractions; the cluster record holds ε and J rounded outward as `eigenvalue_bound` and `eigenvalue_enclosure`) and `underflow_check=opts.underflow_check` |
+| Corollary C12 | `davis_kahan.approximate_symmetry_label`: `_is_hermitian(S)` and `_entry_bound_below(S)` of `eigenspace.py`, the refusals, `fp.underflow_scan` of S (`underflow_check`; the cluster vectors are not scanned since 2026-12-03, Lemma F of `labels_underflow.md`), `S_round=inf_norm_upper(S)`, the complex flag from X and S, the record fields; called by `labels_hook` with the commutator bound of `commutator_bound`, from the S4 loop of `certify.py` with J = [a − ε, b + ε] (`J_c`, exact ends as Fractions; the cluster record holds ε and J rounded outward as `eigenvalue_bound` and `eigenvalue_enclosure`) and `underflow_check=opts.underflow_check` |
 
 `tests/test_c12_labels_fp.py` checks Lemma D in exact rational arithmetic on 500 seeded argument sets in five regimes
 (the fifth with s = η = c = 0 and J of width 0, where the rounding term is most of the bound) and pins every term
@@ -156,8 +157,9 @@ constant for real vectors, a level enclosure that is not binary64, the fields of
 bound (INCONCLUSIVE), the subnormal operator of the independent re-derivation
 (`test_a_subnormal_operator_is_inconclusive_under_the_no_underflow_check`: INCONCLUSIVE with UNDERFLOW_RISK, here and in
 `certify_quantum_numbers`; with `underflow_check=False` the wrong CERTIFIED label shows what the hypothesis excludes),
-and a subnormal entry of a cluster vector in both functions. `tests/test_davis_kahan.py` checks the labels end to end on
-the ring of eight sites (exact and perturbed symmetry), that `certify` passes J with exact ends, records it with ε,
+and, since 2026-12-03, a subnormal entry of a cluster vector in both functions, which the rounding term covers (Lemma F
+of `labels_underflow.md`: CERTIFIED with no underflow finding). `tests/test_davis_kahan.py` checks the labels end to end
+on the ring of eight sites (exact and perturbed symmetry), that `certify` passes J with exact ends, records it with ε,
 gives γ₀ ≤ sep + w/2 for it and a sep no larger than the distance from it to the other pairs' S2 intervals
 (`test_the_labels_receive_the_cluster_eigenvalue_enclosure`, with ε made smaller than the S2 radii so that the hull
 differs), and that `Options.underflow_check` reaches the diagonal symmetries, the total spin and the approximate

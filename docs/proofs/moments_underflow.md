@@ -265,10 +265,15 @@ Branch `fix/numerics-3.4` (commits a18008a, c1e0155 and e8c7519).
 
 Every bound of M1 and M5 is evaluated one step up per operation (Lemma N); the guard `up` remains only in h_k (Lemma P)
 and inside `_gram_defect_bounds`, `inf_norm_upper`, `norm2_upper`, which are covered in any range (thm2, Lemmas I and
-U3). Tests: `tests/test_moment_bound_stages.py` (27 tests: each stage of M1 and M5 against its exact counterpart in
-Fractions at scales whose intermediate quantities are subnormal, the recorded bounds equal to a replica written with
-`numpy.nextafter` bit for bit, and the +∞ of a modulus that overflows against a zero component, and the outward
-conversion of declared spectral bounds) and `tests/test_underflow_observations.py` (the three regimes, now covered by
+U3). The hypothesis n, w ≤ 2²⁶ of Lemmas V, W, M1 and M5 is checked against `fp.GUARD_RANGE_MAX` in
+`certified_moments` and `certified_chebyshev_moments` (since 572e9b2): above it M1 to M3 and M5 are INCONCLUSIVE with
+reason code FP_GUARD_RANGE and no bound is formed. Tests: `tests/test_moment_bound_stages.py` (36 tests: each stage of
+M1 and M5 against its exact counterpart in Fractions at scales whose intermediate quantities are subnormal, with s =
+η = 0 and with s, η > 0; the recorded values, bounds, projector terms and interval ends equal to a replica written
+with `numpy.nextafter` bit for bit, including M1 bounds in the subnormal range (with the additive terms of `exact_dot`
+and `norm2_upper` set to 0, without which no M1 bound is subnormal); the +∞ of a modulus that overflows against a zero
+component; the outward conversion of declared spectral bounds and the refusal of invalid ones at both ends; and the
+limit `fp.GUARD_RANGE_MAX` lowered) and `tests/test_underflow_observations.py` (the three regimes, now covered by
 Lemmas M1 and M5).
 
 ## 4 Computational verification

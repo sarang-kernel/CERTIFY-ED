@@ -143,7 +143,12 @@ so that a reader knows what to expect; it does not forbid additional ones. The i
   `exact`, `eigenvalue_free`), and `missing_at_least` or `spurious_at_least` when FAILED.
 * S4: `clusters` (projector error, observables, correlations, quantum numbers per cluster; since 3.3.1.dev0, for
   every cluster with a cluster bound, `eigenvalue_bound` ε and `eigenvalue_enclosure`, the interval [a − ε, b + ε] of
-  Theorem 4 that contains the cluster's eigenvalues, rounded outward; +∞ and [−∞, +∞] when ε is not finite).
+  Theorem 4 that contains the cluster's eigenvalues, rounded outward; +∞ and [−∞, +∞] when ε is not finite). Since
+  3.4.0.dev0 a label record of `quantum_numbers` holds `certified_values_exact` ('p/q' strings) when a certified label
+  is not a binary64 number, and `guard_range` with reason code FP_GUARD_RANGE when n exceeds 2^26; the commutator
+  record of an approximate symmetry (`hypothesis.record`) holds `underflow_term` (the additive term of Lemma K of
+  `docs/proofs/labels_underflow.md`), `hermitian` (whether H and S equal their adjoints exactly) and `guard_range` when
+  n exceeds 2^26.
 * S5: `oracles` (per solver: `max_abs_diff_vs_claim`, `n_compared`, `seconds`, and `note` for a 1 × 1 matrix, whose
   eigenvalue is its entry), `independence`, `tolerance`, `note`; for a claim with non-finite values,
   `non_finite_values` (their first indices) and `tolerance` nan: nothing is compared.
