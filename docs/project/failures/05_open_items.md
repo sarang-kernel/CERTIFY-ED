@@ -192,10 +192,14 @@ container recipes install it. Adding `"mpmath>=1.2"` to both extras is open.
 ## Follow-ups of round 8 of the review (27 November 2026)
 
 Two items of round 8 are left for later. Part A of `docs/proofs/verify_C-07b.py` checks the M5 enclosure on tilted
-vectors; a control that isolates the rounding term (exact eigenvectors, s = eta = 0, the rounding term removed) needs a
-separate oracle for the floating-point products and is open. Since 3.3.1.dev0 `spectral_bounds.distribution_bounds`
-compares the `record_sha256` of a record whose M5 is CERTIFIED with its body and refuses a changed record;
-`check_record=False` is the entry for negative controls that change intervals on purpose.
+vectors; a control that isolates the rounding term (exact eigenvectors, s = eta = 0, the rounding term removed) needed a
+separate oracle for the floating-point products. Resolved on `fix/numerics-3.4` (2026-12-08): part R of the script takes
+H as a direct sum of 4 × 4 blocks diagonalised by the Hadamard or Fourier matrix, so that its eigenvectors (entries
+±1/2, ±i/2) are exact binary64 vectors, with s = eta = 0 and O scaled down to 2⁻⁵³⁰, and computes the exact moments in
+Fractions with no floating-point product; every exact moment lies in its interval, and with the rounding term removed
+the interval misses it in 717 of 755 moments (`docs/proofs/runs/verify_C-07b.txt`). Since 3.3.1.dev0
+`spectral_bounds.distribution_bounds` compares the `record_sha256` of a record whose M5 is CERTIFIED with its body and
+refuses a changed record; `check_record=False` is the entry for negative controls that change intervals on purpose.
 
 ## Follow-ups of round 9 of the review (28 November 2026)
 
