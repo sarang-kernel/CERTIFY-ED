@@ -111,3 +111,11 @@ def test_spinpack_output_of_one_sector_needs_no_sector_argument(tmp_path):
                  "#                        +1.25000000\n")
     claim = ce.claim_from_spinpack(str(p), layout="output")
     assert claim.eigenvalues.size == 5 and set(claim.producer["sectors"]) == {"nud=1,4"}
+
+
+def test_spinpack_output_with_a_non_finite_token_is_refused(tmp_path):
+    from certify_ed.io import read_spinpack_energies
+    p = tmp_path / "bad.txt"
+    p.write_text("# nud=1,4 a4 eigenvals=  -0.55901699  nan  +0.55901699\n")
+    with pytest.raises(ce.io.FormatError, match="non-finite"):
+        read_spinpack_energies(str(p), layout="output")

@@ -15,7 +15,7 @@ the Claim's `producer` record, so that a certificate says which assumption it re
     without a `nud=` token, such as the k sub-block line `#a4 sym_k= 0 0  eigenvals=  -0.75000000  +1.25000000` of
     example_lc5, is read too, with the sector label None; its values can repeat values of a sector listed before.
     `claim_from_spinpack` therefore refuses a file of this layout that holds more than one sector label, or a line
-    without one, unless `sector=` picks one sector.
+    without one, unless `sector=` picks one sector. A token nan or inf among the eigenvalues makes the file refused.
     Checked against those documentation examples (tests/fixtures/ed_codes_real/spinpack_doc), not against a run.
 
   * `layout="table"` (default): a whitespace-separated text table with optional `#` comment lines; one line per
@@ -128,7 +128,10 @@ def _read_output_layout(path: str, lines: List[str]) -> Dict[str, object]:
         sectors += [label] * len(run)
     if not vals:
         raise FormatError(f"{path}: no 'eigenvals=' or 'E0=' result lines found (output layout)")
-    return {"energies": np.array(vals, dtype=float), "labels": None, "sectors": sectors, "layout": "output"}
+    w = np.array(vals, dtype=float)
+    if not np.all(np.isfinite(w)):
+        raise FormatError(f"{path}: non-finite eigenvalue tokens (nan or inf) in the result lines (output layout)")
+    return {"energies": w, "labels": None, "sectors": sectors, "layout": "output"}
 
 
 def read_spinpack_def(path: str) -> Dict[str, str]:
