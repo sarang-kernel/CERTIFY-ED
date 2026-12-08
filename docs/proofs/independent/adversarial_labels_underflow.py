@@ -10,6 +10,11 @@ outside the hypotheses, that must fail at least once each.
 
 Run: PYTHONPATH=. python docs/proofs/independent/adversarial_labels_underflow.py [--cases N] [--seed S]
 Exit code 1 when a check has a violation or a control did not fire.
+
+Changed after it was written, for the code that followed (round 15 of the review): ref_decision refuses a negative
+bound B, as eigenspace._label_decision does since e8c7519 (finding R-1 of this re-derivation). Before the change the
+runs at 238c4aa and d890d02 reported 209 violations in the X-decision check, all of them cases with B < 0 that the code
+refuses and the reference decided; the run record names the change and keeps that count.
 """
 import argparse
 import math
@@ -246,6 +251,8 @@ def ref_decision(est, B, lattice=None, values=None):
     Bx = ref_exact(B)
     es = [ref_exact(v) for v in est]
     if Bx is None or any(v is None for v in es):
+        return out
+    if Bx < 0:                          # amended in round 15: a negative bound is refused (code since e8c7519)
         return out
     out["es"] = es
     if values is not None:
@@ -1052,6 +1059,8 @@ def main(argv=None):
     print(f"# commit: {git_commit()}")
     print(f"# python: {sys.version.split()[0]}, numpy: {np.__version__}, scipy: {scipy.__version__}")
     print(f"# seed: {args.seed}, cases: {args.cases}")
+    print("# reference amended in round 15: ref_decision refuses B < 0 (the code does since e8c7519); before the")
+    print("# amendment the X-decision check reported 209 violations at 238c4aa and d890d02, all with B < 0")
     t = Tally()
     run_X(t, rng, 10 * args.cases)
     run_A(t, rng, 5 * args.cases)
