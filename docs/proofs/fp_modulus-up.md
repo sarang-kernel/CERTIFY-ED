@@ -531,10 +531,11 @@ step the result would be 2⁻¹⁰⁷⁴ < |z| (the second negative control catc
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_modulus-up_19dd855.txt; independent
-re-derivation: VERDICTS.md row fp_modulus-up, GAP resolved, the latest re-derivations AGREES for the first sentence,
-the refusals and the corrected tree sentence; review: round 17). None of these is a re-derivation by an author. The
-record below keeps the status labels of D-12 that held when each entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to aa4bc16 (machine check:
+docs/proofs/runs/verify_modulus-up_aa4bc16.txt; independent re-derivation: VERDICTS.md row fp_modulus-up, GAP; further
+re-derivation: docs/proofs/independent/fp_modulus-up.md, AGREES). Leg (3) is missing: review round 17 (head 65fed71)
+ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round 17b. None of these is a
+re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-11-18; machine-checked (sampled, exact rational checks: 199 953 random + 26 815 adversarial cases, 0 violations; negative controls: broken variants detected in 14 862 of 19 996, 1 166 and 87 of 26 815 cases, `np.abs` below |z| on 2 of the 3 reference arguments); independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, docs/proofs/VERDICTS.md); resolved 2026-11-18 by stating the corollary for finite moduli with the underflow term w·2⁻¹⁰⁷⁵ (absent without underflow), by rejecting inputs whose components are not binary64 numbers (TypeError) and stepping integer input up from 2⁵³, and, with the upper moduli in the bounds, by the rules for non-finite bounds on which this change builds (the records that rest on an infinite modulus are INCONCLUSIVE: S2, S3, V1 to V3, M1 to M3, N1, G2);
 Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
@@ -544,3 +545,11 @@ check; docs/proofs/independent/fp_modulus-up.md, last section; run docs/proofs/r
 the corollary's first sentence AGREES-WITH-REMARKS and its tree sentence GAP (an infinite intermediate value meeting a
 zero factor), closed on the same day by the two hypotheses added to the statement and a sentence of the proof; the
 inputs AGREES; the earlier finding RESOLVED. UNVERIFIED (D-12).
+Second re-derivation of the resolution on 2026-12-08 (written before the author's proof was read, not a human check;
+docs/proofs/independent/fp_modulus-up.md, section 'Re-derivation of the second resolution'; run
+docs/proofs/runs/adversarial_resolutions_second.txt): the first sentence and the refusals AGREES, the general sentence
+ERROR (a count taken along one path fails for (a·a)·(a·a) with a = 0x1.6a56bdd3cfbbbp+0), corrected on the same day by
+the recursive count. Re-derivation of the corrected sentence on 2026-12-08 (section 'Re-derivation of the corrected
+tree sentence'; run docs/proofs/runs/adversarial_tree_count.txt): AGREES, 4 804 checks, 0 violations, both controls
+detected. Review round 17: `verify_modulus-up.py` checks the corrected sentence (section 4), and the second script was
+changed on review request to check the recursive count (its record names the change). UNVERIFIED (D-12).

@@ -1,26 +1,54 @@
 # Changelog part: branch docs/d62-proofs (proof gaps, for 3.4.0)
 
-`certify_ed/sweep.py` (E-04). `h1_norm_bound` bounds the norm of a built H1 by the larger of its row and column sums,
-since the build need not be exactly Hermitian (before, the row sums alone). A sector scan builds its family from the
-Hermitian parts of the stored blocks, which are the matrices its certificates concern, for B and for the affinity
-defects; the record's `family` says so. `tube_at` intersects the tubes of the two grid points of a segment only when
-both ranks are certified and otherwise uses one grid point's tube. `certified_crossing_interval` labels a sample
-interval that ends at an interior grid point of a scan without certified ranks at both neighbouring points 'not
-separated', and every crossing interval carries `defect_points`, the grid points with a nonzero affinity defect where
-the order of the two levels can change without a crossing (named in the statement). Scan records and crossing records
-change accordingly; for exactly affine scans with certified ranks only the new key appears (`tests/test_sweep_e04.py`).
+Merge order: docs/d62-adopt (decision D-62, `docs/proofs/REVIEW_ROUNDS.md`) before this branch, whose Status lines and
+tests name that decision; fix/numerics-3.4 changes functions that four verify scripts of this branch check
+(C-07b, E-07, s4, c12), so whichever of the two merges second reruns those scripts with `tools/run_record.py`.
 
-`certify_ed/ozaki.py` (the D-03 draft, not used by `certify()`): the stored `upper` of `ozaki_residual` is the sum of
-the two norm bounds rounded up, no longer rounded to nearest (`tests/test_ozaki_upper.py`). The docstring of
-`variational._temple` names the proof route of the model shift; no change in behaviour.
+`certify_ed/sweep.py` (E-04). `h1_norm_bound` bounds the norm of a built H1 by the larger of its row and column sums,
+since the build need not be exactly Hermitian (before, the row sums alone), and `term_norm_bound` takes the larger of
+the row- and column-sum bounds of each local term, so that Lemma 4 needs no hypothesis on the letters (B can grow only
+for a custom local space with a letter whose row and column sums differ). A sector scan builds its family from the
+Hermitian parts of the stored blocks, which are the matrices its certificates concern, for B and for the affinity
+defects. `tube_at` intersects the tubes of the two grid points of a segment only when both ranks are certified and
+otherwise uses one grid point's tube. `certified_crossing_interval` records for each run whether the ranks of the two
+eigenvalues are certified (`rank_certified`), merges only samples with the same relation and the same flags, and gives
+a crossing interval only where the ranks are certified at every grid point of the two runs and of the interval
+between them; otherwise it lists the interval under the new key `crossings_withheld` with the reason. A crossing
+interval carries `defect_points`, the grid points with a positive affinity defect of either scan where the order of
+the two levels can change without a crossing (named in the statement). Record texts change for every scan, also for
+an exactly affine one with certified ranks: `B_source` ('row- and column-sum bound of the built H1 (+ builder shift)';
+for a sector scan 'row-sum bound of the Hermitian part of the block H1_s = V0^H H1 V0'), the `family` text of a
+sector scan, the `basis` and the `statement` of a crossing record (a relation without certified ranks reads 'the
+eigenvalue of A in the tube of position k (rank not certified)', a withheld interval 'no crossing interval for [..]:
+reason'), and the point and record hashes, since the certificate hash covers the fingerprint of the source
+(`tests/test_sweep_e04.py`, eleven test functions).
+
+`certify_ed/davis_kahan.py` (E-07): the statement text of `sin_theta_davis_kahan`, stored in the `davis_kahan_record`
+of an eigenspace record, names the spectral-norm form of Lemma 1′ with √(1 + η)σ when the model shift σ is positive
+(before, the Frobenius form in both cases); the bound is unchanged. `certify_ed/ozaki.py` (the D-03 draft, not used by
+`certify()`): the stored `upper` of `ozaki_residual` is the sum of the two norm bounds rounded up, no longer rounded to
+nearest, so `upper` and the `rel_bound` formed from it can grow by about a unit in the last place
+(`tests/test_ozaki_upper.py`). The docstring of `variational._temple` names the proof route of the model shift; no
+change in behaviour.
 
 Documents: the ten GAP and ERROR rows of `docs/proofs/VERDICTS.md` are completed and re-derived (C-04, E-04, E-07,
 int05, thm1, E-05, D-02, fp_modulus-up, s4_quantum-numbers, c12_labels); `C-07b_spectral_bounds.md` and
 `D-03_ozaki_draft.md` are independently re-derived; the verify scripts of C-04, thm1, D-02, int05, E-07, E-05 and E-04
-have new parts with negative controls and run records in `docs/proofs/runs/`; `tests/test_d62_records.py` pins the
-rows and the files. The general sentence of the corollary of `fp_modulus-up.md` now counts the roundings of a product
-of two compound factors as the sum of their counts plus one (the count along one path was too small, with an exact
-instance); Lemma U2b of `int05_underflow.md` and the corrected `upper` of D-03 have their independent re-derivations.
-Eleven of the twelve changed derivation documents state their status in the form of decision D-62 (run records of the
-verify scripts at 19dd855, the re-derivations in VERDICTS.md, review round 17); `c12_labels.md` stays UNVERIFIED
-(D-12), since INT-01 is checked in part. `tests/test_proofs_props.py` accepts the status phrase of D-62.
+have new parts with negative controls, and since review round 17 `verify_E-04.py` checks the crossing rules with
+ranks at some points (part G) and Lemma 4 without its hypothesis (part I), `verify_int05_underflow.py` has two
+controls on T_N, `verify_modulus-up.py` checks the general sentence of the corollary with the path count as a control,
+and `verify_E-05.py` a control that removes both σ terms. The general sentence of the corollary of `fp_modulus-up.md`
+now counts the roundings of a product of two compound factors as the sum of their counts plus one (the count along
+one path was too small, with an exact instance); Lemma U2b of `int05_underflow.md` and the corrected `upper` of D-03
+have their independent re-derivations. Two adversarial scripts of the re-derivations were changed by the author on
+review request, as their records state (`adversarial_resolutions_second.py`, `adversarial_completions_e04_e05_e07.py`).
+
+Status lines: `tools/run_record.py` runs a verify script and writes a record with the command, the commit, the exit
+status, the output and fingerprints of the script, of the content of the document and of its mapped functions, and
+checks a Status line against it. No document of the branch has the status of D-62 yet (round 17 ended without three
+APPROVE verdicts); eleven of the twelve changed documents state that legs (1) and (2) hold, with records made at
+aa4bc16 (int05 at 77b3bc9 and E-04 at 5fb29f2, commits that leave the other documents unchanged), and `c12_labels.md`
+stays UNVERIFIED (D-12), since INT-01 is checked in part. `tests/test_d62_records.py` checks these lines and accepts
+the status phrase of D-62 only in a Status line of the form the decision gives that passes the check, including its
+round in `docs/proofs/REVIEW_ROUNDS.md`; `tests/test_proofs_props.py` no longer removes the bare phrase before its word
+check.

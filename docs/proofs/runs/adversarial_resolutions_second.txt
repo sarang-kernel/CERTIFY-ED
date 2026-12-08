@@ -1,44 +1,30 @@
-python docs/proofs/independent/adversarial_resolutions_second.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 19dd855; the script was corrected 2 time(s) for errors of its own checking code before this run; the 12 violations are of the general sentence of the fp_modulus-up corollary as it stood before its correction of the same day, rechecked in adversarial_tree_count.txt)
+python docs/proofs/independent/adversarial_resolutions_second.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 77b3bc9 (commit 77b3bc9d0450717e493b0a3dfd02c54658973330, no tracked changes); exit status 1; the script was corrected 2 time(s) for errors of its own checking code before its first run; on review request (round 17, C F33-7) the author changed section A2 to check the recursive count of the corrected corollary and added the controls NC-A4 and NC-A5 on tight balanced trees and the informational NC-A5r; the two expectations not met are the short controls NC-A1 and NC-B3; the run at 19dd855, with 12 violations of the withdrawn sentence, is in the history of this file)
 adversarial_resolutions_second.py  certify_ed 3.3.1.dev0
 Python 3.11.17  NumPy 2.4.4  SciPy 1.17.1  mpmath 1.4.1
 seed 20261208  scale 1.0
 Section A: corollary of fp_modulus-up.md
   A1 row sum: checked 6683; observations 817; violations 0
-  [A2] VIOLATION of the stated constant: d_path=3 d_tot=7 computed=0x1.00000093c43b5p+2
-       tree=(((0x1.0000001caf450p+0 + 0x1.0000001b753a9p+0) * (0x1.0000001b753a9p+0 * 0x1.0000001dd7b51p+0)) * ((0x1.0000001dd7b51p+0 + 0x1.0000001caf450p+0) * (0x1.0000001090c77p+0 * 0x1.0000001090c77p+0)))
-  [A2] VIOLATION of the stated constant: d_path=2 d_tot=3 computed=0x1.0000003343a58p+2
-       tree=((0x1.0000002821661p+0 + 0x1.0000000b223f8p+0) * (0x1.0000000b223f8p+0 + 0x1.0000002821661p+0))
-  [A2] VIOLATION of the stated constant: d_path=3 d_tot=7 computed=0x1.0000008a16608p+3
-       tree=(((0x1.00000026d4868p+0 * 0x1.0000002100924p+0) + (0x1.0000002100924p+0 * 0x1.0000001fef706p+0)) * ((0x1.00000006bed0cp+0 + 0x1.00000031d4215p+0) * (0x1.00000031d4215p+0 + 0x1.0000002100924p+0)))
-  [A2] VIOLATION of the stated constant: d_path=2 d_tot=3 computed=0x1.00000055e6170p+2
-       tree=((0x1.0000002b807e2p+0 + 0x1.0000002f8527fp+0) * (0x1.000000254609fp+0 + 0x1.0000002b807e2p+0))
-  [A2] VIOLATION of the stated constant: d_path=3 d_tot=6 computed=0x1.0000009b1fc47p+2
-       tree=(((0x1.0000002138dd7p+0 + 0x1.00000013a0a6dp+0) * (0x1.0000003abf352p+0 * 0x1.00000006f3e4bp+0)) * (0x1.0000002138dd7p+0 * (0x1.000000349a316p+0 + 0x1.00000006f3e4bp+0)))
-  [A2] VIOLATION of the stated constant: d_path=3 d_tot=6 computed=0x1.33fb883a2e3b1p-2
-       tree=((0x1.1d624c56b846cp-3 + (0x1.ebb4655ae6c32p-1 * 0x1.1d624c56b846cp-3)) * ((0x1.ebb4655ae6c32p-1 + 0x1.1d624c56b846cp-3) + (0x1.31a79bfc3faf7p-7 * 0x1.1d624c56b846cp-3)))
-  [A2] VIOLATION of the stated constant: d_path=4 d_tot=14 computed=0x1.800001a65c739p+5
-       tree=((((0x1.0000002f9446ep+0 * 0x1.0000003332cc7p+0) + (0x1.0000001c59cf3p+0 * 0x1.0000001c3cdebp+0)) * ((0x1.0000002f9446ep+0 + 0x1.0000001c59cf3p+0) * (0x1.0000002f9446ep+0 + 0x1.000000219c6bfp+0))) * (((0x1.000000339d786p+0 * 0x1.0000003332cc7p+0) + (0x1.0000003332cc7p+0 + 0x1.000000339d786p+0)) * (0x1.0000001c59cf3p+0 + (0x1.000000339d786p+0 * 0x1.000000219c6bfp+0))))
-  [A2] VIOLATION of the stated constant: d_path=2 d_tot=3 computed=0x1.0000009a98ec8p+0
-       tree=((0x1.0000002b62a77p+0 * 0x1.00000023d9b49p+0) * (0x1.0000001ff9e90p+0 * 0x1.0000002b62a77p+0))
-  [A2] VIOLATION of the stated constant: d_path=3 d_tot=6 computed=0x1.0000004b54caep+2
-       tree=((0x1.00000007193bcp+0 + (0x1.00000017cd63dp+0 * 0x1.0000001a3ea04p+0)) * ((0x1.0000001a3ea04p+0 * 0x1.0000003389617p+0) + (0x1.00000008a318ap+0 * 0x1.00000007193bcp+0)))
-  [A2] VIOLATION of the stated constant: d_path=4 d_tot=13 computed=0x1.8000010065f2cp+5
-       tree=((((0x1.0000001e0c437p+0 + 0x1.000000392bb4bp+0) + (0x1.000000392bb4bp+0 + 0x1.0000002a9cdd6p+0)) * ((0x1.0000001e0c437p+0 * 0x1.0000002a9cdd6p+0) + (0x1.00000018d0c0ep+0 + 0x1.00000012baf1ep+0))) * (((0x1.0000001e0c437p+0 * 0x1.0000002a9cdd6p+0) + (0x1.0000002a9cdd6p+0 * 0x1.00000018d0c0ep+0)) * (0x1.0000000c12c08p+0 + 0x1.00000012baf1ep+0)))
-  [A2] VIOLATION of the stated constant: d_path=2 d_tot=3 computed=0x1.00000061679cap+1
-       tree=((0x1.000000185f1eep+0 + 0x1.00000022166bbp+0) * (0x1.00000022166bbp+0 * 0x1.00000022166bbp+0))
-  A2 tree: checked 7149; observations 4851; violations 11
-  [A3] VIOLATION of the stated tree bound with d_path = 2 (three multiplications):
-       a = b = c = e = 0x1.6a56bdd3cfbbbp+0   fl(a*a) = 0x1.006cb71f8f486p+1   fl((a*a)*(a*a)) = 0x1.00d99c6a242fcp+2
-       exact E = a^4;  (1 - gamma_2) E - computed = 4.226409945773911e-16
-  A3 directed tree search (F-G1): checked 1; observations 0; violations 1; tight balanced trees constructed 1
+  A2 tree: checked 7149; observations 4851; violations 0
+  [A3] the withdrawn bound (1 - gamma_2) E fails: a = 0x1.6a56bdd3cfbbbp+0, fl((a*a)*(a*a)) = 0x1.00d99c6a242fcp+2
+  A3 directed tree search (F-G1): checked 1; observations 0; violations 0; tight balanced trees constructed 1
   control NC-A1 (w*2^-1075 removed, all products subnormal): detected 189 of 200
   control NC-A2 (gamma_w halved): detected 1 of 200 (informational: the row sum uses far less than gamma_w of its budget on random data; no tight case is constructed for it)
-  control NC-A4 (tree constant lowered to gamma_2/2, tight balanced trees): detected 200 of 200
+  control NC-A4 (corrected tree constant lowered to gamma_3/2, tight balanced trees): detected 200 of 200
+  control NC-A5 (the withdrawn path count, gamma_2, on tight balanced trees): detected 200 of 200
+  control NC-A5r (the withdrawn path count on the random trees of A2): detected 3 of 2000 (informational: random trees whose two counts differ rarely lose more than gamma_{d_path})
 Section B: Theorem R of D-03_ozaki_draft.md
-  B1 upper and rel_bound: checked 2282; observations 209; violations 0
+  B1 upper and rel_bound: checked 2318; observations 222; violations 0
   B2 residual_report: checked 120; observations 0; violations 0
-  B3 upper vs the exact sum of the two norm bounds: checked 1415; observations 97; violations 0; inexact-sum cases collected 64
-  control NC-B3 (add_up replaced by the plain sum, on inexact sums): detected 45 of 120
+  B3 upper vs the exact sum of the two norm bounds: checked 1390; observations 103; violations 0; inexact-sum cases collected 64
+  control NC-B3 (add_up replaced by the plain sum, on inexact sums): detected 35 of 120
   control NC-B2 (upper reduced by 2u): detected 0 of 60 (informational: norm2_upper carries (1+gamma_{n+2})(1+8u) of slack over the exact norm; no tight case against ||R_c|| exists inside (H1)-(H4))
   control NC-B4 (rel_bound's 2*ULP_MIN removed): detected 0 of 60 (informational: the (1+4u) factor alone covers the division's rounding outside the subnormal range, which these inputs do not reach)
-violations: 12; expectations not met: 2; wall time 46.9 s
+violations: 0; expectations not met: 2; wall time 23.5 s
+
+stderr:
+<site-packages>\numpy\linalg\_linalg.py:2803: RuntimeWarning: overflow encountered in multiply
+  s = (x.conj() * x).real
+<site-packages>\numpy\linalg\_linalg.py:2767: RuntimeWarning: overflow encountered in dot
+  sqnorm = x.dot(x)
+<site-packages>\numpy\linalg\_linalg.py:2765: RuntimeWarning: overflow encountered in dot
+  sqnorm = x_real.dot(x_real) + x_imag.dot(x_imag)

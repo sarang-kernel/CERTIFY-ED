@@ -1,4 +1,4 @@
-python docs/proofs/independent/adversarial_completions_e04_e05_e07.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 05fa75e; the script was corrected 2 time(s) for errors of its own checking code before this run)
+python docs/proofs/independent/adversarial_completions_e04_e05_e07.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 77b3bc9 (commit 77b3bc9d0450717e493b0a3dfd02c54658973330, no tracked changes); exit status 0; the script was corrected 2 time(s) for errors of its own checking code before its first run; on review request (round 17, C F33-3 and C F33-8) the author replaced the control e04_unranked_right, which could not fire, by e04_unranked_rule_point_only, an edit of sweep._end_unranked, and marked e05_r_no_sigma and e05_temple_no_sigma informational with the reason the re-derivation gives in its section Runs)
 adversarial_completions_e04_e05_e07.py (one leg of the independent re-derivation; UNVERIFIED (D-12))
 certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; SciPy 1.17.1; mpmath 1.4.1
 seed 20261208; scale 1.0; mpmath dps 60; margin 1.0e-45
@@ -10,15 +10,15 @@ seed 20261208; scale 1.0; mpmath dps 60; margin 1.0e-45
   checked 160; observations 43; violations 0; script errors 0
 
 == E-04: tube_at, certified_crossing_interval, h1_norm_bound ==
-  checked 1219; observations 0; violations 0; script errors 0
+  checked 1224; observations 0; violations 0; script errors 0
 
 == negative controls ==
   e07_no_increment: detected 12 of 110
-  e05_r_no_sigma: detected 0 of 160
-  e05_temple_no_sigma: detected 0 of 160
+  e05_r_no_sigma: detected 0 of 160 (informational: the Temple bound subtracts sigma again explicitly, so the inequality keeps at least sigma of slack after this edit on the sampled inputs (section Runs of the re-derivation))
+  e05_temple_no_sigma: detected 0 of 160 (informational: with r = r_stored + sigma in place the Temple bound keeps its slack without the second sigma on the sampled inputs (section Runs of the re-derivation))
   e05_v2_no_sigma: detected 80 of 160
   e04_no_defect_slack: detected 30 of 70
   e04_inf_only: detected 4 of 5
-  e04_unranked_right: detected 0 of 1016 (informational: counts the cases with an unranked grid point; tube_at drops the right side by design, so the broken variant cannot be exercised without editing the code under test, which this script does not do)
+  e04_unranked_rule_point_only: detected 5 of 5
 
-violations: 0; expectations not met: 2; wall time 13.3 s
+violations: 0; expectations not met: 0; wall time 11.3 s

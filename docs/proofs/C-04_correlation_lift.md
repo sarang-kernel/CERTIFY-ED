@@ -185,10 +185,12 @@ E 2 929 cases, 0 violations; the negative control of part E is detected in every
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_C-04_19dd855.txt; independent
-re-derivation: VERDICTS.md row C-04_correlation_lift, GAP resolved, re-derivation of the completion AGREES; review:
-round 17). None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held
-when each entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to aa4bc16 (machine check:
+docs/proofs/runs/verify_C-04_aa4bc16.txt; independent re-derivation: VERDICTS.md row C-04_correlation_lift, GAP;
+further re-derivation: docs/proofs/independent/C-04_correlation_lift.md, AGREES). Leg (3) is missing: review round 17
+(head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round 17b.
+None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each
+entry was written.
 
 Derived on 2026-10-30; machine-checked (240 random + 14 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

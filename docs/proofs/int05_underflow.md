@@ -419,10 +419,12 @@ of x matters, not of the residual: x = (10¹⁵⁴, 0) has ‖x‖² = 10³⁰�
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_int05_underflow_19dd855.txt;
-independent re-derivation: VERDICTS.md row int05_underflow, ERROR resolved, re-derivation of the completion
-AGREES-WITH-REMARKS, Lemma U2b AGREES-WITH-REMARKS; review: round 17). None of these is a re-derivation by an author.
-The record below keeps the status labels of D-12 that held when each entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to 77b3bc9 (machine check:
+docs/proofs/runs/verify_int05_underflow_77b3bc9.txt; independent re-derivation: VERDICTS.md row int05_underflow, ERROR;
+further re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS). Leg (3) is missing: review
+round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round
+17b. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when
+each entry was written.
 
 Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).

@@ -253,9 +253,11 @@ the same accuracy as `fp.exact_dot` (2u|s|).
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_D-03_19dd855.txt; independent
-re-derivation: VERDICTS.md row D-03_ozaki_draft, AGREES-WITH-REMARKS, its GAP resolved and the resolution AGREES;
-review: round 17). None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to aa4bc16 (machine check:
+docs/proofs/runs/verify_D-03_aa4bc16.txt; independent re-derivation: VERDICTS.md row D-03_ozaki_draft,
+AGREES-WITH-REMARKS; further re-derivation: docs/proofs/independent/D-03_ozaki_draft.md, AGREES). Leg (3) is missing:
+review round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then
+await round 17b. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
 held when each entry was written.
 
 Derived 11 November 2026 (draft); machine-checked (1000 random + 14 adversarial cases, 4 negative controls detected,
@@ -268,3 +270,8 @@ Independent re-derivation on 2026-12-08 (written before the original proof was r
 run `docs/proofs/runs/adversarial_D-03_ozaki_draft.txt`): verdict AGREES-WITH-REMARKS overall, with a GAP on the stored
 `upper` of Theorem R (a sum rounded to nearest), corrected on the same day (end of section 3); the draft stays unused by
 `certify()`.
+Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a
+human check; docs/proofs/independent/D-03_ozaki_draft.md, section 'Re-derivation of the second resolution'; run
+docs/proofs/runs/adversarial_resolutions_second.txt): the stored `upper` rounded up AGREES, the GAP resolved. Review
+round 17: the line numbers of section 3 follow the code, and section 3 says that `rel_bound` can grow by about a unit
+in the last place.

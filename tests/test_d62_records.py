@@ -1,16 +1,43 @@
-"""The records of the proof-gap track of 3.4.0 (branch docs/d62-proofs): the ten GAP and ERROR rows of
-docs/proofs/VERDICTS.md carry their resolution and the verdict of its re-derivation, and C-07b and D-03 have rows,
-independent re-derivations, adversarial scripts and run records."""
+"""The records of the proof-gap track of 3.4.0 (branch docs/d62-proofs) and the gate of decision D-62.
+
+The ten GAP and ERROR rows of docs/proofs/VERDICTS.md carry their resolution and the verdict of its re-derivation;
+C-07b and D-03 have rows, independent re-derivations, adversarial scripts and run records. The status phrase of D-62
+stands only in a Status line of the form the decision gives, and every Status line in that form, or in the form that
+names legs (1) and (2), is checked by tools/run_record.py: the run record (made by the tool at the named commit
+without tracked changes, exit status 0, the summary line of a run without violations, every counted negative control
+detected), the fingerprints of the verify script, of the content and of the mapped functions against the tree, the
+verdict against the VERDICTS row (a GAP or ERROR only with a further re-derivation that agrees) and, for the full
+form, the round in docs/proofs/REVIEW_ROUNDS.md with three APPROVE verdicts for a head with the same content and
+mapped functions. Round, date and commit are read from the Status line, not fixed here."""
+import importlib.util
 import os
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROOFS = os.path.join(ROOT, "docs", "proofs")
+TRACK = ["C-04_correlation_lift", "C-07b_spectral_bounds", "D-02_matrix-free", "D-03_ozaki_draft",
+         "E-04_parameter_intervals", "E-05_variational", "E-07_davis_kahan", "fp_modulus-up", "int05_underflow",
+         "s4_quantum-numbers", "thm1_fp-accounting", "c12_labels"]
+E04 = "docs/proofs/E-04_parameter_intervals.md"
+
+
+def _tool():
+    spec = importlib.util.spec_from_file_location("run_record", os.path.join(ROOT, "tools", "run_record.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+RR = _tool()
+
+
+def _read(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+        return fh.read().replace("\r\n", "\n")
 
 
 def _rows():
-    with open(os.path.join(PROOFS, "VERDICTS.md"), encoding="utf-8") as fh:
-        return [line for line in fh.read().splitlines() if line.startswith("| ") and ".md |" in line]
+    return [line for line in _read("docs/proofs/VERDICTS.md").splitlines() if line.startswith("| ") and ".md |" in line]
 
 
 def test_gap_and_error_rows_carry_their_resolution():
@@ -35,33 +62,128 @@ def test_c07b_and_d03_have_rows_and_files():
                      os.path.join(PROOFS, "independent", script + ".py"),
                      os.path.join(PROOFS, "runs", script + ".txt")):
             assert os.path.exists(path), path
-        with open(os.path.join(PROOFS, "independent", doc + ".md"), encoding="utf-8") as fh:
-            text = fh.read()
+        text = _read(f"docs/proofs/independent/{doc}.md")
         assert "UNVERIFIED (D-12)" in text and "## Comparison with section 2" in text
 
 
-D62_STATUS = re.compile(r"Status: Verified under D-62 on 2026-12-08 \(machine check: "
-                        r"docs/proofs/runs/(\S+); independent re-derivation: VERDICTS\.md row (\S+), [^;]+; "
-                        r"review: round 17\)\. None of these is a re-derivation by an author\.")
+def _proof_documents():
+    out = []
+    for folder, _, files in os.walk(PROOFS):
+        out += [os.path.relpath(os.path.join(folder, name), ROOT).replace(os.sep, "/") for name in files
+                if name.endswith(".md")]
+    return sorted(out)
 
 
-def test_changed_documents_carry_the_d62_status():
-    """Every derivation document changed on the branch states its status in the form of D-62 (legs (1) and (2) named,
-    the run record and the VERDICTS row exist), or keeps UNVERIFIED (D-12) and names the missing leg."""
-    verified = ["C-04_correlation_lift", "C-07b_spectral_bounds", "D-02_matrix-free", "D-03_ozaki_draft",
-                "E-04_parameter_intervals", "E-05_variational", "E-07_davis_kahan", "fp_modulus-up", "int05_underflow",
-                "s4_quantum-numbers", "thm1_fp-accounting"]
-    rows = _rows()
-    for doc in verified + ["c12_labels"]:
-        with open(os.path.join(PROOFS, doc + ".md"), encoding="utf-8") as fh:
-            text = " ".join(fh.read().split())
-        found = D62_STATUS.findall(text)
+def test_the_phrase_of_d62_stands_only_in_status_lines_that_pass_the_check():
+    for document in _proof_documents():
+        form, problems = RR.check_document(document)
+        assert problems == [], (document, problems)
+        if RR.PHRASE in " ".join(_read(document).split()).lower():
+            assert form == "final", document
+
+
+def test_each_document_of_the_track_states_its_d62_form():
+    """Eleven documents name legs (1) and (2) of D-62 or carry the full status line; c12_labels keeps UNVERIFIED (D-12),
+    names the missing leg (2) and cites a record of its machine check that passes."""
+    for doc in TRACK:
+        document = f"docs/proofs/{doc}.md"
+        form, problems = RR.check_document(document)
+        assert problems == [], (doc, problems)
         if doc == "c12_labels":
-            assert not found and "Status: UNVERIFIED (D-12). Leg (2) of D-62 is missing:" in text, doc
-            continue
-        assert len(found) == 1, doc
-        run, row = found[0]
-        assert row == doc and [r for r in rows if r.startswith("| " + doc + ".md |")], doc
-        with open(os.path.join(PROOFS, "runs", run), encoding="utf-8") as fh:
-            record = fh.read()
-        assert "at 19dd855" in record.splitlines()[0] and "control" in record.lower(), (doc, run)
+            status = RR.status_paragraph(_read(document))
+            assert form == "none" and status.startswith("Status: UNVERIFIED (D-12). Leg (2) of D-62 is missing:")
+            run = re.search(r"machine check: docs/proofs/runs/(\S+?)\)", status).group(1)
+            assert RR.check_record(document, run)[0] == [], run
+        else:
+            assert form in ("final", "interim"), doc
+
+
+def test_each_document_of_the_track_has_mapped_functions_and_a_record_for_each():
+    for doc in TRACK:
+        text = _read(f"docs/proofs/{doc}.md")
+        assert len(RR.mapped_functions(text)) >= 5, doc
+        run = re.search(r"machine check: docs/proofs/runs/(\S+?)[;)]", RR.status_paragraph(text)).group(1)
+        rec = RR.parse_record(_read("docs/proofs/runs/" + run))
+        expected = {"script " + rec["command"].split()[1], f"content docs/proofs/{doc}.md"}
+        assert set(rec["fingerprints"]) == expected | {"function " + f for f in RR.mapped_functions(text)}, doc
+
+
+def _e04():
+    text = _read(E04)
+    assert RR.check_document(E04)[1] == []
+    run = re.search(r"machine check: docs/proofs/runs/(\S+?);", RR.status_paragraph(text)).group(1)
+    return text, _read("docs/proofs/runs/" + run)
+
+
+def test_the_gate_rejects_the_phrase_outside_its_status_line():
+    """Review round 17: a corollary of c12 called verified, a document outside the track calling itself verified, a
+    status line without evidence (C F33-4 g1 and g2, B F33-2)."""
+    c12 = _read("docs/proofs/c12_labels.md") + "\nCorollary C12 is verified under D-62.\n"
+    assert RR.check_document("docs/proofs/c12_labels.md", text=c12)[1]
+    thm2 = _read("docs/proofs/thm2_polar-factor.md") + "\nThis document is Verified under D-62.\n"
+    assert RR.check_document("docs/proofs/thm2_polar-factor.md", text=thm2)[1]
+    appa = _read("docs/proofs/appA_model-shift.md") + "\nStatus: Verified under D-62 on 2026-12-08 (no record).\n"
+    assert RR.check_document("docs/proofs/appA_model-shift.md", text=appa)[1]
+
+
+def test_the_gate_reads_the_result_of_the_record():
+    """A violation in the summary, a control detected in no case, a run with tracked changes (C F33-4 g3, A F33-7)."""
+    text, record = _e04()
+    seven = re.sub(r"(?m)^TOTAL: (\d+) cases, 0 violations", r"TOTAL: \1 cases, 7 violations", record)
+    assert seven != record and RR.check_document(E04, text=text, record=seven)[1]
+    missed = re.sub(r"detected in \d+ cases", "detected in 0 cases", record, count=1)
+    assert missed != record and RR.check_document(E04, text=text, record=missed)[1]
+    dirty = record.replace("tracked changes: none", "tracked changes: yes")
+    assert RR.check_document(E04, text=text, record=dirty)[1]
+
+
+def test_the_gate_compares_the_verdict_with_the_row():
+    """A verdict word that is not the row's, and an ERROR without the further re-derivation (C F33-4 g4)."""
+    text, record = _e04()
+    wrong = re.sub(r"(row\s+E-04_parameter_intervals,\s+)ERROR;", r"\1AGREES;", text)
+    assert wrong != text and RR.check_document(E04, text=wrong, record=record)[1]
+    alone = re.sub(r";\s+further\s+re-derivation:\s+\S+,\s+AGREES-WITH-REMARKS\)", ")", text)
+    assert alone != text and RR.check_document(E04, text=alone, record=record)[1]
+
+
+def test_the_gate_ties_the_record_to_the_content_and_the_mapped_functions():
+    text, record = _e04()
+    assert RR.check_document(E04, text=text, record=record)[1] == []
+    changed = text.replace("## 1 Statement\n", "## 1 Statement\n\nAn added sentence.\n", 1)
+    assert changed != text
+    assert any("fingerprint content" in p for p in RR.check_document(E04, text=changed, record=record)[1])
+    key = "fingerprint function certify_ed/sweep.py::certified_crossing_interval: "
+    line = next(item for item in record.split("\n") if item.startswith(key))
+    forged = record.replace(line, key + "0" * 64)
+    assert any("certified_crossing_interval" in p for p in RR.check_document(E04, text=text, record=forged)[1])
+
+
+def test_the_content_ignores_the_status_section_line_numbers_and_wrapping():
+    text = _read("docs/proofs/E-07_davis_kahan.md")
+    base = RR.content_fingerprint(text)
+    assert "(davis_kahan.py 53–78)" in text
+    assert RR.content_fingerprint(text.replace("(davis_kahan.py 53–78)", "(davis_kahan.py 54–80)")) == base
+    head, sep, _ = text.partition("## 6 Status")
+    assert RR.content_fingerprint(head + sep + "\n\nStatus: anything.\n") == base
+    k = text.index("\n", text.index("**Lemma 1"))
+    assert RR.content_fingerprint(text[:k] + " " + text[k + 1:]) == base
+    assert RR.content_fingerprint(text.replace("Frobenius form", "spectral form", 1)) != base
+
+
+def test_the_full_status_line_needs_a_listed_round_with_three_approvals():
+    text, record = _e04()
+    status = RR.status_paragraph(text)
+    evidence = status[status.index("content identical to"):status.index("). Leg (3) is missing")]
+    line = f"Status: Verified under D-62 on 2026-12-09; {evidence}; review: round 99; open conditions: none). " \
+           "Not a human check."
+    head, sep, _ = text.partition("## 6 Status")
+    final = head + sep + "\n\n" + line + "\n"
+    approved = RR._git(ROOT, "rev-parse", "HEAD") or "0000000"
+    table = ("| Round | Branch | Approved head | Reviewer A | Reviewer B | Reviewer C | Date |\n"
+             "|---|---|---|---|---|---|---|\n")
+    form, problems = RR.check_document(E04, text=final, record=record, rounds=table)
+    assert form == "final" and any("round 99 is not listed" in p for p in problems)
+    two = table + f"| 99 | docs/d62-proofs | {approved.strip()} | APPROVE | APPROVE | REQUEST_CHANGES | 2026-12-09 |\n"
+    assert any("three APPROVE" in p for p in RR.check_document(E04, text=final, record=record, rounds=two)[1])
+    three = two.replace("REQUEST_CHANGES", "APPROVE")
+    assert RR.check_document(E04, text=final, record=record, rounds=three)[1] == []

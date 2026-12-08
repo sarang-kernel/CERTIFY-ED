@@ -54,7 +54,22 @@ STATUS_RE = re.compile(r"independent re-derivation: done 2026-10-30 \(written be
                        + "|".join(re.escape(v) for v in VERDICTS) + r"), docs/proofs/VERDICTS\.md\); "
                        r"Sarang's check \(D-12\): pending\.")
 
-D62_PHRASE = "verified under d-62"     # the status form of decision D-62, which names its three legs
+
+
+def _d62_status_line():
+    spec = importlib.util.spec_from_file_location("run_record", os.path.join(ROOT, "tools", "run_record.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.FINAL
+
+
+D62_FINAL = _d62_status_line()      # the status line of decision D-62 in the form the decision gives
+
+
+def _without_d62_status(text):
+    """The text on one line without the status lines of D-62 in full form, so that the word check below still finds
+    the phrase anywhere else (tests/test_d62_records.py checks each such line against its evidence)."""
+    return D62_FINAL.sub("", " ".join(text.split()))
 
 
 @pytest.mark.parametrize("name", PROOF_DOCUMENTS)
@@ -73,8 +88,8 @@ def test_proof_documents_exist_with_the_six_sections(name):
     assert "independent re-derivation: pending" not in text
     # the status section never calls these results 'verified'; the six D-59 documents nowhere in the text
     scope = text if name in ORIGINAL_SIX else status
-    cleaned = scope.lower().replace("unverified", "").replace("not_verified", "").replace("machine-checked", "")
-    assert "verified" not in cleaned.replace(D62_PHRASE, ""), name
+    cleaned = _without_d62_status(scope).lower().replace("unverified", "").replace("not_verified", "")
+    assert "verified" not in cleaned.replace("machine-checked", ""), name
 
 
 def test_verdicts_table_lists_every_document_with_its_status_line_verdict():
@@ -102,13 +117,15 @@ def test_s4_quantum_numbers_document_has_the_format_and_its_independent_files():
         assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
     assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
     status = " ".join(text[text.index("Status", text.rindex("## 6")):].split())
-    assert "Derived on 2026-12-01; machine-checked (" in status
+    paragraphs = text[text.rindex("## 6"):].split("\n\n")
+    assert paragraphs[1].startswith("Status: ")
+    assert paragraphs[2].startswith("Derived on 2026-12-01; machine-checked (")
     assert ("independent re-derivation: done 2026-12-01 (written before the original proof was read, not a human "
             "check; verdict GAP on Lemma V") in status
     assert "docs/proofs/independent/s4_quantum-numbers.md, docs/proofs/VERDICTS.md)" in status
     assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
-    cleaned = status.lower().replace("unverified", "").replace("machine-checked", "")
-    assert "verified" not in cleaned.replace(D62_PHRASE, "")
+    cleaned = _without_d62_status(status).lower().replace("unverified", "").replace("machine-checked", "")
+    assert "verified" not in cleaned
     independent = os.path.join(PROOFS, "independent")
     for f in ("s4_quantum-numbers.md", "adversarial_s4_quantum-numbers.py"):
         assert os.path.exists(os.path.join(independent, f)), f
@@ -129,13 +146,15 @@ def test_c12_labels_document_has_the_format_and_its_independent_files():
         assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
     assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
     status = " ".join(text[text.index("Status", text.rindex("## 6")):].split())
-    assert "Derived on 2026-12-02; machine-checked (" in status
+    paragraphs = text[text.rindex("## 6"):].split("\n\n")
+    assert paragraphs[1].startswith("Status: ")
+    assert paragraphs[2].startswith("Derived on 2026-12-02; machine-checked (")
     assert ("independent re-derivation: done 2026-12-02 (written before the original proof was read, not a human "
             "check; verdict GAP on Corollary C12") in status
     assert "docs/proofs/independent/c12_labels.md, docs/proofs/VERDICTS.md)" in status
     assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
-    cleaned = status.lower().replace("unverified", "").replace("machine-checked", "")
-    assert "verified" not in cleaned.replace(D62_PHRASE, "")
+    cleaned = _without_d62_status(status).lower().replace("unverified", "").replace("machine-checked", "")
+    assert "verified" not in cleaned
     independent = os.path.join(PROOFS, "independent")
     for f in ("c12_labels.md", "adversarial_c12_labels.py"):
         assert os.path.exists(os.path.join(independent, f)), f
@@ -155,13 +174,15 @@ def test_fp_modulus_up_document_has_the_format_and_its_independent_files():
         assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
     assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
     status = text[text.index("Status", text.rindex("## 6")):]
-    assert "Derived on 2026-11-18; machine-checked (" in status
+    paragraphs = text[text.rindex("## 6"):].split("\n\n")
+    assert paragraphs[1].startswith("Status: ")
+    assert paragraphs[2].startswith("Derived on 2026-11-18; machine-checked (")
     assert ("independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human "
             "check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, "
             "docs/proofs/VERDICTS.md)") in status
     assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
-    cleaned = status.lower().replace("unverified", "").replace("machine-checked", "")
-    assert "verified" not in cleaned.replace(D62_PHRASE, "")
+    cleaned = _without_d62_status(status).lower().replace("unverified", "").replace("machine-checked", "")
+    assert "verified" not in cleaned
     independent = os.path.join(PROOFS, "independent")
     for f in ("fp_modulus-up.md", "adversarial_fp_modulus-up.py"):
         assert os.path.exists(os.path.join(independent, f)), f

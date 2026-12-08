@@ -314,10 +314,12 @@ rank condition; relations from unranked tubes written for λ_a (eight mutants, e
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_E-04_19dd855.txt; independent
-re-derivation: VERDICTS.md row E-04_parameter_intervals, ERROR resolved, re-derivation of the completion
-AGREES-WITH-REMARKS; review: round 17). None of these is a re-derivation by an author. The record below keeps the
-status labels of D-12 that held when each entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to 5fb29f2 (machine check:
+docs/proofs/runs/verify_E-04_5fb29f2.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals, ERROR;
+further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS). Leg (3) is missing:
+review round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then
+await round 17b. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
+held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative
 controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
@@ -330,3 +332,10 @@ completed proof was read, not a human check; Proposition 1 without ranks, Lemma 
 AGREES, Lemma 3′ AGREES-WITH-REMARKS, the ERROR resolved; observations on the input contract (letters outside Lemma 4,
 negative defects); docs/proofs/independent/E-04_parameter_intervals.md, last section; run
 docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
+Review round 17 (2026-12-08; UNVERIFIED, D-12): a crossing interval is given only where the ranks of both eigenvalues
+are certified at every grid point of the two runs and between them (otherwise an entry of `crossings_withheld` with the
+reason), the defect of scan B enters the defect point, Lemma 4 holds without its hypothesis (`term_norm_bound` with the
+row and the column sums), and Bound (ii) is restated; eleven test functions in `tests/test_sweep_e04.py`, eight
+single-line mutants detected; parts G and I of the verify script rewritten (section 4). These changes have no
+independent re-derivation of their own; on review request the author replaced the control e04_unranked_right of the
+completions script, which could not fire, by e04_unranked_rule_point_only (detected in 5 of 5 cases).
