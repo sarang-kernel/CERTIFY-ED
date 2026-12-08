@@ -1,12 +1,15 @@
-"""Write the three reference producer bundles under conformance/reference/ (run from the repository root).
+"""Write the four reference producer bundles under conformance/reference/ (run from the repository root).
 
-All three describe the same model, the S=1/2 Heisenberg chain on 6 sites (dimension 64), so that a third-party
+All four describe the same model, the S=1/2 Heisenberg chain on 6 sites (dimension 64), so that a third-party
 writer can diff its own bundle against a known-good one format by format:
 
   dense-arrays/    text files: eigenvalues.csv, eigenvectors.csv (columns), operator.txt (dense 64 x 64), spec.json
   npz/             eigenvalues.npz, eigenvectors.npz, operator.npz (scipy sparse CSR), spec.json
   matrix-free/     eigenvalues.csv, eigenvectors.csv, spec.json and no operator file: the statements concern the
                    reference matrix built from the declared model (S1 compares the two independent constructions)
+  complex-values/  as npz/, written from complex eigenvalues with two small imaginary parts: the bundle holds the
+                   real parts and meta.json the field dropped_imaginary_parts (since 3.4.0), which the certificate's
+                   claim record repeats
 
 Each bundle carries meta.json (schema certify-ed/producer-bundle/1.0) and expected.json with the statuses
 `certify-ed conform` must reproduce. The eigenpairs come from scipy.linalg.eigh of the dense matrix; the
@@ -16,6 +19,7 @@ import json
 import os
 import shutil
 import sys
+import warnings
 
 import scipy.linalg as la
 
@@ -56,6 +60,17 @@ def make(root=REFERENCE):
                  meta={"producer": PRODUCER, "preset": "lab-minimal",
                        "description": "Heisenberg chain, 6 sites: ground state, operator applied from spec.json"})
     out[d] = {"S1.model_fidelity": "CERTIFIED", "S2.eigenpairs": "CERTIFIED", "S3.completeness": "NOT_CHECKED"}
+    # 4. complex eigenvalues: the real parts and the record of the dropped imaginary parts (schema RFC 0001)
+    d = os.path.join(root, "complex-values")
+    shutil.rmtree(d, ignore_errors=True)
+    lam = w[:4].astype(complex)
+    lam[1], lam[2] = complex(w[1], 2.0 ** -50), complex(w[2], -(2.0 ** -48))
+    with warnings.catch_warnings():         # numpy's ComplexWarning when the real parts are taken (recorded instead)
+        warnings.simplefilter("ignore")
+        write_bundle(d, lam, V[:, :4], H, spec, fmt="npz", kind="lowest",
+                     meta={"producer": PRODUCER, "description": "Heisenberg chain, 6 sites: lowest 4 eigenpairs, "
+                                                                "complex eigenvalues with two imaginary parts dropped"})
+    out[d] = {"S1.model_fidelity": "CERTIFIED", "S2.eigenpairs": "CERTIFIED", "S3.completeness": "CERTIFIED"}
     for d, expected in out.items():
         with open(os.path.join(d, "expected.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(expected, f, indent=1)
