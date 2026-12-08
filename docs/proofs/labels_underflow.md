@@ -40,25 +40,28 @@ at most γ̇_k Σ|a_j||b_j| + κ k (1 + γ_{k−1}) u_min, with γ̇_k = γ_k an
 the largest finite binary64 number, F the binary64 numbers with ±∞.
 
 **Assumption C (the evaluation of complex inner products).** For complex data, each inner product of k terms that
-NumPy's BLAS or SciPy's sparse products compute differs from the exact one, in its δ-parts, by at most
-c_k Σ_j |a_j||b_j| with c_k = √2 γ_{k+1}. This holds when each complex product is formed first (four real products,
-with or without FMA, within √2γ₂|a||b|; Higham, section 3.6) and the products are summed per component in any order
-(by Minkowski's inequality the modulus of the error of the sums is at most γ_{k−1} Σ_j |t_j|, so c_k ≤ √2γ₂ + γ_{k−1}
-+ √2γ₂γ_{k−1} ≤ γ_{k+2} ≤ √2γ_{k+1}), which is the order of SciPy's sparse products and of the reference BLAS; it also
-holds when the four real sums Σ a_r b_r, Σ a_i b_i, Σ a_r b_i, Σ a_i b_r are accumulated separately and combined at the
-end (c_k ≤ √2γ_{k+1}, since (|a_r b_r| + |a_i b_i|)² + (|a_r b_i| + |a_i b_r|)² ≤ 2|a|²|b|²). It fails when each
-component is evaluated as one chain of 2k real products and sums (c_k = √2γ_{2k}, above the 2γ_{k+4} of `gamma_dot`
-for k ≥ 10). The library does not check which evaluation the BLAS uses: Assumption C is an assumption on it, like the
-eigensolver allowance on LAPACK. Under it, √2γ_{k+1} ≤ 2γ_{k+4} = γ̇_k. For real data c_k = γ_k = γ̇_k in any order,
-with or without FMA (Higham, Lemma 3.1), and nothing is assumed.
+NumPy's BLAS or SciPy's sparse products compute differs from the exact one, in its δ-parts, by at most c_k Σ_j
+|a_j||b_j| with c_k = √2 γ_{k+1}. This holds when each complex product is formed first (four real products, with or
+without FMA, within √2γ₂|a||b|; Higham, section 3.6) and the products are summed per component in any order (by
+Minkowski's inequality the modulus of the error of the sums is at most γ_{k−1} Σ_j |t_j|, so c_1 = √2γ₂ and, for k ≥ 2,
+c_k ≤ √2γ₂ + γ_{k−1} + √2γ₂γ_{k−1} ≤ γ_{k+2} ≤ √2γ_{k+1}), in blocks or not, which is the order of SciPy's sparse
+products and of the reference BLAS; it also holds when the four real sums Σ a_r b_r, Σ a_i b_i, Σ a_r b_i, Σ a_i b_r are
+accumulated separately and combined at the end (c_k ≤ √2γ_{k+1}, since (|a_r b_r| + |a_i b_i|)² + (|a_r b_i| + |a_i
+b_r|)² ≤ 2|a|²|b|²). It fails when each component is evaluated as one chain of 2k real products and sums (c_k =
+√2γ_{2k}, above the 2γ_{k+4} of `gamma_dot` for k ≥ 10). SciPy's sparse products form each complex product first, so for
+them Assumption C holds by their implementation; the library does not check which evaluation the BLAS uses: Assumption C
+is an assumption on it, like the eigensolver allowance on LAPACK. Under it, √2γ_{k+1} ≤ 2γ_{k+4} = γ̇_k. For real data
+c_k = γ_k = γ̇_k in any order, with or without FMA (Higham, Lemma 3.1), and nothing is assumed.
 
-**Lemma X (the label decision, exact).** Let e₁, …, e_g be binary64 numbers (the computed eigenvalues), B a binary64
-number, and either L a lattice spacing or V a set of allowed values, each given as a Python int, float, Fraction or
-Decimal, a NumPy integer or floating scalar or a 0-d array and read as the exact real number it is (`_exact_real`).
-`_label_decision(e, B, lattice=L)` and `_label_decision(e, B, allowed_values=V)` return ok = False with a reason when
-B, an e_i, L or an element of V is not a finite real number (a Decimal whose adjusted exponent lies outside [−2000,
-2000] is not read: its Fraction would grow with the exponent), when L ≤ 0 and when V is empty. Otherwise they set ℓ_i =
-k_i L with k_i the integer nearest to e_i/L (ties to even), or ℓ_i an element of V nearest to e_i, and
+**Lemma X (the label decision, exact).** Let e₁, …, e_g be binary64 numbers (the computed eigenvalues, which the callers
+pass as a binary64 array; the function reads `est` through `np.asarray(est, dtype=float)`, so a wider value is rounded
+first and is outside the lemma), B a binary64 number, and either L a lattice spacing or V a set of allowed values, each
+given as a Python int, float, Fraction or Decimal, a NumPy integer or floating scalar or a 0-d array and read as the
+exact real number it is (`_exact_real`). `_label_decision(e, B, lattice=L)` and `_label_decision(e, B,
+allowed_values=V)` return ok = False with a reason when B, an e_i, L or an element of V is not a finite real number (a
+Decimal whose adjusted exponent lies outside [−2000, 2000] is not read: its Fraction would grow with the exponent), when
+B < 0, when L ≤ 0 and when V is empty. Otherwise they set ℓ_i = k_i L with k_i the integer nearest to e_i/L (ties to
+even), or ℓ_i an element of V nearest to e_i, and
 
     ok  ⇔  B < h  and  |ℓ_i − e_i| ≤ B for every i,     h = L/2, or h = min_j (v_{j+1} − v_j)/2 over V sorted
 
@@ -80,13 +83,15 @@ rounded).
 `precision.summed`) and at most w stored entries per row (w = the number of columns for a dense W), w ≤ 2²⁶,
 `fp.inf_norm_upper(W)` ≥ ‖W‖_∞ = max_i Σ_j |W_ij|, with no hypothesis on the magnitude of the entries. Assumed, for
 sparse W: SciPy's row sum is the floating-point sum of the stored values of the row in some order (it multiplies by a
-vector of ones, each product exact).
+vector of ones, each product exact). The proof uses the factor `_GUARD` = 1 + 8u (at least 1 + 2u with (w + 2)² ≤ 2⁵³ is
+needed in the normal range; below it the additions are exact and no factor is needed).
 
-**Lemma K (the commutator bound).** Let H and S be stored n × n matrices with finite entries (after
-`precision.summed`), w_H and w_S the largest numbers of stored entries in a row of H and of S, and n ≤ 2²⁶ (so w_H,
-w_S ≤ 2²⁶), with Assumption C for complex data. Then c = `commutator_bound(H, S)`['bound'] is +∞ when H or S is not
-exactly Hermitian (the exact test `_is_hermitian`) or a stored entry of fl(HS) − fl(SH), fl(|H|↑|S|↑) or fl(|S|↑|H|↑) is
-not finite, and otherwise +∞ or
+**Lemma K (the commutator bound).** Let H and S be stored n × n matrices with finite entries (after `precision.summed`),
+w_H and w_S the largest numbers of stored entries in a row of H and of S, and n ≤ 2²⁶ (so w_H, w_S ≤ 2²⁶; the code
+returns +∞ for n > 2²⁶), with Assumption C for SciPy's complex sparse products (which hold it by their order of
+evaluation). Then c = `commutator_bound(H, S)`['bound'] is +∞ when H or S is not exactly Hermitian (the exact test
+`_is_hermitian`), n > 2²⁶, or a stored entry of fl(HS) − fl(SH), fl(|H|↑|S|↑) or fl(|S|↑|H|↑) is not finite, and
+otherwise +∞ or
 
     c ≥ ‖HS − SH‖_∞ ≥ ‖HS − SH‖₂ ,
 
@@ -110,29 +115,35 @@ the products,
 which is the first part of the rounding term of Lemma E of `s4_quantum-numbers.md` and is at most that of Lemma D of
 `c12_labels.md` (which carries a further factor 1 + 4u). The proof derives the relative part of Lemma 5 (b) of E-07
 again, with the additive parts: the two inner products compose to ĉ = c_w + c_n + c_w c_n ≤ γ_{w_S+n} (real) and ≤
-√2γ_{w_S+n+2} + γ_{w_S+1}γ_{n+1} (complex, Assumption C), and the Hermitian part adds at most u‖M̃‖_F + √2 g u_min
-with M̃ = (Z + Z^H)/2; the wording of Lemma 5 (b) (γ̇_{w_S+n} for the two products, u‖M̂‖_F for the Hermitian part)
-holds in the normal range and, for complex data, under Assumption C, not with the constant 2γ_{k+4} of each inner
-product composed (that gives 2γ_{w_S+n+8} + O(u²)). Without the condition on the entries of S the bound fails
-(section 5); without the finiteness of M̂ it fails too (S = [[Ω]], X = [[1]]: M̂ = +∞).
+√2γ_{w_S+n+2} + γ_{w_S+1}γ_{n+1} (complex, Assumption C), and the Hermitian part adds at most u‖M̃‖_F + √2 g u_min with
+M̃ = (Z + Z^H)/2; the wording of Lemma 5 (b) (γ̇_{w_S+n} for the two products, u‖M̂‖_F for the Hermitian part) holds in
+the normal range and, for complex data, under Assumption C, not with the constant 2γ_{k+4} of each inner product
+composed (that gives 2γ_{w_S+n+8} + O(u²)). The condition on the entries of S is sufficient, not necessary: the proof
+uses only S = 0 or S_r ≥ 2⁻⁹⁰⁰ (a margin of about 2⁸⁰ would allow 2⁻⁹⁸⁰), and without a lower bound on S_r the bound
+fails (section 5); g < 2²⁴ is not used, and η < 1 only bounds ‖x_i‖₂ ≤ √2; without the finiteness of M̂ it fails too (S
+= [[Ω]], X = [[1]]: M̂ = +∞).
 
 **Corollary S4′ (replaces the no-underflow hypothesis of Corollary S4).** In Corollary S4 of `s4_quantum-numbers.md` the
 hypothesis that the formation of M meets INT-01 is replaced by the hypothesis of Lemma F on S, which
 `certify_quantum_numbers` checks by `fp.underflow_scan` of S alone (a nonzero entry with a component below 2⁻⁹⁰⁰ makes
 the record INCONCLUSIVE with reason code UNDERFLOW_RISK; `underflow_check=False` assumes the hypothesis), and by the
 finiteness of M̂ (INCONCLUSIVE otherwise); the cluster vectors are no longer scanned. For complex data Assumption C is
-added, as it is (unstated until now) under Lemma E. With the eigensolver allowance (an assumption on LAPACK, as before)
-every sorted eigenvalue of M̂ is within B of the paired eigenvalue q_j of S on the cluster, and with Lemma X a CERTIFIED
-label record states the labels ℓ_j under the hypothesis that the q_j lie on the declared lattice or in the declared
-values.
+added, as it is (unstated until now) under Lemma E. The scan has to flag at least every nonzero S whose components are
+all below 2⁻⁹⁰⁰ (it flags more), and n ≤ 2²⁶ is assumed of the caller. The hypothesis that the q_j lie on the declared
+lattice or in the declared values refers to the exact numbers passed (Lemma X): the float 0.1 declares the lattice
+ℤ·fl(0.1), whose element 3·fl(0.1) is not 3/10; a lattice 1/10 is passed as Fraction(1, 10). With the eigensolver
+allowance (an assumption on LAPACK, as before) every sorted eigenvalue of M̂ is within B of the paired eigenvalue q_j of
+S on the cluster, and with Lemma X a CERTIFIED label record states the labels ℓ_j under the hypothesis that the q_j lie
+on the declared lattice or in the declared values.
 
 **Corollary C12′ (replaces the no-underflow hypothesis of Corollary C12).** In Corollary C12 of `c12_labels.md` the
-hypothesis on the formation of M̂ is replaced by that of Lemma F on S, checked by the scan of S alone and the
-finiteness of M̂ (with Assumption C for complex data), and the
-commutator bound c that `labels_hook` passes is a bound on ‖[A, S]‖₂ for the reference matrix A by Lemma K, in any
-range. The remaining hypotheses are the eigensolver allowance, a norm of S given by the caller, a commutator bound
-given by the caller to `approximate_symmetry_label` directly, and that the eigenvalues of S near the computed labels
-lie on the declared lattice or in the declared values (Lemma X).
+hypothesis on the formation of M̂ is replaced by that of Lemma F on S, checked by the scan of S alone and the finiteness
+of M̂ (with Assumption C for complex data), and the commutator bound c that `labels_hook` passes is a bound on ‖[A, S]‖₂
+for the reference matrix A by Lemma K, in any range. The remaining hypotheses are the eigensolver allowance, a norm of S
+given by the caller, a commutator bound given by the caller to `approximate_symmetry_label` directly, and that the
+eigenvalues of S near the computed labels lie on the declared lattice or in the declared values (Lemma X). Through
+`labels_hook`, the reference matrix is summed and widened exactly before `commutator_bound`, and no norm of S is given,
+so S = S_r and no norm hypothesis remains.
 
 ## 2 Proof
 
@@ -150,11 +161,12 @@ e_i| ≤ B. Then |q_i − ℓ_i| ≤ |q_i − e_i| + |e_i − ℓ_i| ≤ 2B < 2h
 L, two different ones are at least L = 2h apart, so q_i = ℓ_i. With values, two different elements of V are at least 2h
 apart, so again q_i = ℓ_i; with one element, ℓ_i is that element and q_i too. If two elements are equally near to e_i at
 distance t, they are 2t apart, so 2t ≥ 2h > 2B and t > B: the condition fails whichever is taken. A repeated element of
-V gives a difference 0, so h = 0 and B < h fails (B ≥ 0 is not required, but a negative B fails |ℓ_i − e_i| ≤ B). The
-recorded `certified_values` are `float(ℓ_i)`, the binary64 number nearest to ℓ_i (Python rounds a Fraction to nearest),
-computed only after the decision; when that conversion overflows (Python raises OverflowError), the decision is
-withdrawn with the reason that a label lies beyond the binary64 range, so no record carries an infinite label.
-`certified_values_exact` is recorded exactly when one of them differs from ℓ_i. ∎
+V gives a difference 0, so h = 0 and B < h fails (a negative B is refused before the labels are formed; for an empty e
+every condition on the labels would hold vacuously). The recorded `certified_values` are `float(ℓ_i)`, the binary64
+number nearest to ℓ_i (Python rounds a Fraction to nearest), computed only after the decision; when that conversion
+overflows (Python raises OverflowError), the decision is withdrawn with the reason that a label lies beyond the binary64
+range, so no record carries an infinite label. `certified_values_exact` is recorded exactly when one of them differs
+from ℓ_i. ∎
 
 **Lemma A.** By Lemma C (with the sign test) the count is converted to c̄ ≥ c, finite or +∞; a refusal or +∞ returns
 +∞. For finite c̄ ≥ 0, x := c̄·2⁻¹⁰⁷⁵ = c̄·u_min, and ℓ := `math.ldexp(c̄, −1075)` is one of the two binary64
@@ -185,6 +197,8 @@ a, G ≥ 1, monotonicity of the rounding gives T ≥ fl(m) = m ≥ Σ_j m_ij. So
 **Lemma K.** Write P_ij for the number of products in the (i, j) entry of HS (at most the number of stored entries in
 row i of H, so at most w_H) and Q_ij for SH (at most w_S), and P_i = Σ_j P_ij, Q_i = Σ_j Q_ij. Row i of H has at most
 w_H stored entries, each meeting a row of S with at most w_S entries, so P_i ≤ w_H w_S, and likewise Q_i ≤ w_S w_H.
+SciPy's CSR products form only the products of stored pairs, so the additive count is per product formed (a count per
+entry, Lemma U1 with k = w_H for each position, would give w_H² w_S).
 
 *The cases with c = +∞.* The code tests H and S for exact Hermitian symmetry and the stored entries of Ĉ, fl(|H|↑|S|↑)
 and fl(|S|↑|H|↑) for finiteness first, and returns +∞ when a test fails; below, H and S are Hermitian and these entries
@@ -221,8 +235,9 @@ Combining,
                ≤ W_ij + [(k_H + κ(1 + γ_{w_H})(1 + u)) P_ij + (k_S + κ(1 + γ_{w_S})(1 + u)) Q_ij] u_min.
 
 For w_H, w_S ≤ 2²⁶, k_H, k_S ≤ 2γ_{2²⁶+5}/(1 − γ_{2²⁶}) < 1 and κ(1 + γ_w)(1 + u) < κ + 1, so the bracket is at most (κ
-+ 2)(P_ij + Q_ij). Summing over j, Σ_j |[H, S]_ij| ≤ Σ_j W_ij + (κ + 2)(P_i + Q_i)u_min ≤ ‖W‖_∞ + 2w_H w_S(κ + 2)u_min.
-By Lemma I, `inf_norm_upper`(W) ≥ ‖W‖_∞; by Lemma A the second term is at most t_u; and `add_up` bounds their sum (Lemma
++ 2)(P_ij + Q_ij). (κ + 1 would suffice: the factors (1 + γ)(1 + u) and k_H, k_S add less than one u_min per product; κ
++ 2 is kept.) Summing over j, Σ_j |[H, S]_ij| ≤ Σ_j W_ij + (κ + 2)(P_i + Q_i)u_min ≤ ‖W‖_∞ + 2w_H w_S(κ + 2)u_min. By
+Lemma I, `inf_norm_upper`(W) ≥ ‖W‖_∞; by Lemma A the second term is at most t_u; and `add_up` bounds their sum (Lemma
 N); W has at most n stored entries per row, n ≤ 2²⁶, as Lemma I needs. So c ≥ ‖HS − SH‖_∞, or c = +∞ when a later step
 overflowed (the code maps a sum that is not finite to +∞). For Hermitian H and S, C = [H, S] satisfies C^H = SH − HS =
 −C, so ‖C‖₁ = ‖C^H‖_∞ = ‖C‖_∞ and ‖C‖₂ ≤ (‖C‖₁ ‖C‖_∞)^{1/2} = ‖C‖_∞. ∎
@@ -257,7 +272,10 @@ for Hermitian S, ‖X‖_F² = tr X^H X ≤ g(1 + η)).
 
 The Hermitian part: M̃ := (Z + Z^H)/2 satisfies ‖M̃ − M‖_F ≤ ‖Z − M‖_F, since M is Hermitian and M̃ − M = ((Z − M) + (Z
 − M)^H)/2. The code forms each entry as fl(fl(z_ij + z̄_ji)/2): the addition has η = 0 and a relative error at most u
-per component, the halving is exact unless its result is subnormal, where it errs by at most u_min per component. So
+per component, the halving is exact unless its result is subnormal, where it errs by at most u_min per component. M̂ is
+exactly Hermitian: its entries (i, j) and (j, i) are fl(fl(z_ij + z̄_ji)/2) and fl(fl(z_ji + z̄_ij)/2), and the second
+sum is the conjugate of the first (conjugation and the commutative addition are exact), so the eigensolver sees a
+Hermitian matrix. The example S = [[Ω]] of section 5 overflows because Z + Z^H is formed before the halving. So
 |M̂_ij − M̃_ij| ≤ u|M̃_ij| + √2 u_min and ‖M̂ − M̃‖_F ≤ u‖M̃‖_F + √2 g u_min, with ‖M̃‖_F ≤ ‖M‖_F + ‖Z − M‖_F ≤ (1 + ĉ)
 g(1 + η)S_r + ‖B‖_F (‖M‖_F ≤ √g ‖M‖₂ ≤ √g(1 + η)‖S‖₂ ≤ g(1 + η)S_r). Altogether
 
@@ -287,7 +305,7 @@ decision is Lemma X with B = t['bound']. ∎
 
 ## 3 Where the code implements it
 
-Branch `fix/numerics-3.4` (commits ee6da10, 3f7210d).
+Branch `fix/numerics-3.4` (commits 7db1767, ac9ed82 and e8c7519).
 
 | quantity | code | lemma |
 |---|---|---|
@@ -300,20 +318,20 @@ Branch `fix/numerics-3.4` (commits ee6da10, 3f7210d).
 | row sums | `fp.inf_norm_upper` (unchanged; stated here for any range): `fl(fl(m · fl(1 + gamma(w + 1))) · _GUARD)`, `_GUARD = 1 + 8u` | I |
 | commutator | `davis_kahan.commutator_bound`: `_is_hermitian` of H and S and finiteness of C, E1, E2 → else all fields +∞; `k = div_up(gamma_dot_up(w + 1, cplx), sub_down(1, gamma_dot_up(w, False)))`; `E1.data, E2.data = mul_up(·, k)`; `E = nextafter(E1 + E2, +∞)`; `W = nextafter(abs_up(C) + E, +∞)`; `t_u = umin_term(2 w_H w_S (8 if cplx else 3))`; `bound = add_up(inf_norm_upper(W), t_u)`, +∞ if not finite; field `hermitian` | K |
 
-Rounding direction: every new quantity is an upper bound by construction (Lemma N for each step, `nextafter`
-towards +∞ after each rounded sum of non-negative entries), and the decision has no rounding at all. The constants
-k_H, k_S and the count of t_u are those of the proof of Lemma K. The tests are in `tests/test_labels_underflow.py`
-(31 tests: the decision on the lattices 0.1, 1/3, Fraction(1, 10) and Decimal('0.1') and on values at and next to the
-boundary, equality with the 3.3.1 decision on 1/2, 1 and S(S+1), the counterexamples of section 5 (i) and (iii), the
-refusals, `umin_term` and `inf_norm_upper` in the subnormal range, the commutator in the subnormal range and its
-+∞ cases) and `tests/test_c12_labels_fp.py` (a subnormal cluster vector entry is covered by the rounding term in both
-label functions, no longer scanned).
+Rounding direction: every new quantity is an upper bound by construction (Lemma N for each step, `nextafter` towards +∞
+after each rounded sum of non-negative entries), and the decision has no rounding at all. The constants k_H, k_S and the
+count of t_u are those of the proof of Lemma K. The tests are in `tests/test_labels_underflow.py` (32 tests: the
+decision on the lattices 0.1, 1/3, Fraction(1, 10) and Decimal('0.1') and on values at and next to the boundary,
+equality with the 3.3.1 decision on 1/2, 1 and S(S+1), the counterexamples of section 5 (i) and (iii), the refusals (a
+negative B among them), `umin_term` and `inf_norm_upper` in the subnormal range, the commutator in the subnormal range
+and its +∞ cases) and `tests/test_c12_labels_fp.py` (a subnormal cluster vector entry is covered by the rounding term in
+both label functions, no longer scanned).
 
 ## 4 Computational verification
 
 `docs/proofs/verify_labels_underflow.py` (exact rationals, `fractions.Fraction`; square roots bracketed by integer
-square roots). Run of 2026-12-03 at commit ba5b103, `--cases 20000 --seed 7` (output in
-`docs/proofs/runs/labels_underflow.txt`, with the command and the commit at its top, 79 s):
+square roots). Run of 2026-12-08 at commit 9b9a18a, `--cases 20000 --seed 7` (output in
+`docs/proofs/runs/labels_underflow.txt`, with the command and the commit at its top, 107 s):
 
 - Lemma X: 20 000 decisions equal to an independent oracle in integers and Fractions; the labels are the nearest
   lattice points or values in all 20 000; the consequence (no other declared point within B) in all 20 000 (lattices
@@ -333,10 +351,11 @@ or general values, 687 cases; (b) `ldexp(c, −1075)` without + ULP_MIN is below
 commutator bound is below ‖HS − SH‖_∞, 79; (e) the commutator bound with `umin_term` set to 0 is below it, 14; (f) the
 formation error exceeds the bound for S = 5000·2⁻¹⁰⁷⁴·I on 256 sites, 1.
 
-The independent script `docs/proofs/independent/adversarial_labels_underflow.py` (section 6) at commit ba5b103
-(`docs/proofs/runs/adversarial_labels_underflow_ba5b103.txt`): 0 violations in every check of the amended statement
-(X1 to X6, A1, I1, K1, K2, F1, F2); 3 in F3 and 115 in F4, which test the statement as it was read (no finiteness
-hypothesis, and the wording u‖M̂‖_F); all four controls fired.
+The independent script `docs/proofs/independent/adversarial_labels_underflow.py` (section 6), written from the
+amended statement, at commit e8c7519 (`docs/proofs/runs/adversarial_labels_underflow.txt`, 33 s): 0 violations in every
+check except the decision check, whose 209 violations are the cases with B < 0 that the code refuses since e8c7519
+(finding R-1 of that re-derivation) while its reference decision, written before, returns labels with ok = False; with
+that reference changed to a refusal, 0 violations; all seven controls fired.
 
 ## 5 Analytic cross-check
 
@@ -368,25 +387,40 @@ bound of Lemma F is finite. The code reports INCONCLUSIVE.
 
 ## 6 Status
 
-Derived on 2026-12-03 (UNVERIFIED, D-12). Machine-checked: section 4 (20 000 + 20 000 + 2 000 + 424 + 200 random and
-adversarial cases, 0 violations, six controls detected). Independent re-derivation
-(`docs/proofs/independent/labels_underflow.md`, written from section 1 and the cited statements before sections 2 to 6
-were read; a fresh-context derivation, not a human check), with verdicts X, A, I AGREES-WITH-REMARKS, K GAP, F ERROR,
-S4′ and C12′ GAP. Its findings and what was done:
-- R-1 (a label beyond Ω): the values are computed after the decision, and such a label withdraws it (3f7210d; X6 0
-  at ba5b103); R-2 (Decimal exponents): bounded in `_exact_real`; R-3 (repeated values, both sets, an empty list,
-  falsy lattices): stated in Lemma X;
-- R-4 (`ldexp`): stated as an assumption, and the proof of Lemma A now needs faithful rounding only; R-5 (`_GUARD`
-  and SciPy's row sum): stated in Lemma I;
+Derived on 2026-12-03 and amended on 2026-12-08 (UNVERIFIED, D-12). Machine-checked: section 4 (20 000 + 20 000 +
+2 000 + 424 + 200 random and adversarial cases, 0 violations, six controls detected).
+
+The first working copy of the branch was lost on 2026-12-04 with its uncommitted files; the branch was rebuilt from the
+same changes, so the commits ee6da10, 74a1937, 3f7210d and ba5b103 named in the first round below correspond to
+7db1767, a18008a, ac9ed82 and c1e0155 here.
+
+First independent re-derivation (fresh context, from section 1 as first written and the cited statements, before
+sections 2 to 6 existed; not a human check): verdicts X, A, I AGREES-WITH-REMARKS, K GAP, F ERROR, S4′ and C12′ GAP.
+Its adversarial script, run at ee6da10's code (74a1937) and at ba5b103, found 123 and then 118 violations, all in
+three checks of the statement as then written (a label beyond Ω, 5, then 0; an overflow in the formation of M̂, 3,
+all with a non-finite M̂; the wording u‖M̂‖_F of the Hermitian part, 115), and every control fired. Its document and
+script were lost with the working copy. Its findings and what was done:
+- R-1 (a label beyond Ω): the values are computed after the decision, and such a label withdraws it; R-2 (Decimal
+  exponents): bounded in `_exact_real`; R-3 (repeated values, both sets, an empty list, falsy lattices): stated in
+  Lemma X;
+- R-4 (`ldexp`): stated as an assumption, and the proof of Lemma A needs faithful rounding only; R-5 (`_GUARD` and
+  SciPy's row sum): stated in Lemma I;
 - R-6 (widths): n ≤ 2²⁶ added to Lemma K; R-7 (non-finite products) and R-9 (Hermitian H and S): `commutator_bound`
-  returns +∞ in both cases (3f7210d); R-8 (the count has slack): noted, not changed;
-- R-10 (overflow): the finiteness of M̂ is a hypothesis of Lemma F, checked by both label functions (INCONCLUSIVE
-  otherwise); the three F3 cases of the independent script all have a non-finite M̂;
-- R-11 (complex constants): Assumption C is stated, and the proof of Lemma F composes the constants of Assumption C,
-  not those of `gamma_dot`; the assumption concerns every complex inner product of the library that uses `gamma_dot`
-  (Lemma E of `s4_quantum-numbers.md`, Lemma D of `c12_labels.md`, Lemma 5 of E-07 and others), recorded as an open
-  item;
-- R-12 (the Hermitian part): the statement now reads u‖M̃‖_F + √2 g u_min (F4 tested the old wording);
-- R-13 (conditions stronger than needed): section 5 (iv).
+  returns +∞ in both cases; R-8 (the count has slack): noted;
+- R-10 (overflow): the finiteness of M̂ is a hypothesis of Lemma F, checked by both label functions;
+- R-11 (complex constants): Assumption C is stated, and the proof of Lemma F composes its constants, not those of
+  `gamma_dot`; recorded as an open item for every complex inner product of the library;
+- R-12 (the Hermitian part): the statement reads u‖M̃‖_F + √2 g u_min; R-13 (conditions stronger than needed):
+  section 5 (iv).
+
+Second independent re-derivation (`docs/proofs/independent/labels_underflow.md`, from the amended section 1 at
+9b9a18a, before the proofs were read; not a human check): every lemma and both corollaries AGREES-WITH-REMARKS. What
+was done with its findings: R-1 (a negative B): refused by `_label_decision` (e8c7519, with a test); R-2 (e binary64),
+R-3 (the exact reading of a declared lattice), R-6 (the guard of `inf_norm_upper`), R-10 (Assumption C in Lemma K holds
+for SciPy's products by their order), R-11 (the case k = 1 of Assumption C), R-12 and R-13 (unused or stronger
+hypotheses of Lemma F), R-15 (what the scan must flag) and R-16 (the reference matrix and the norm of S through
+`labels_hook`): stated in section 1; R-5 (`ldexp`): the docstring of `umin_term` now says faithful rounding; R-7 (n ≤
+2²⁶ not checked): `commutator_bound` returns +∞ above it, and for Lemma F it is assumed of the caller; R-8, R-9 and
+R-14: added to the proofs of Lemmas K and F; R-4: no edit needed.
 
 Sarang's check (D-12): pending.

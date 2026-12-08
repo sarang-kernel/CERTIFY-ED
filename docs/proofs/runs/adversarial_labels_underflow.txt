@@ -1,0 +1,35 @@
+# adversarial_labels_underflow.py (independent re-derivation, rule D-12)
+# commit: e8c7519dcb80d3f6fe57f8dbc5f6e17de4c87532
+# python: 3.11.17, numpy: 2.4.4, scipy: 1.17.1
+# seed: 20261208, cases: 300
+check X-decision: cases 3031, violations 209
+check X-record: cases 807, violations 0
+check X-consequence: cases 807, violations 0
+check A-bound: cases 1311, violations 0
+check A-infinite-when-refused-or-above-Omega: cases 235, violations 0
+check A-ldexp-faithful (assumption): cases 423, violations 0
+check I-row-sums: cases 302, violations 0
+check K-bound: cases 280, violations 0
+check K-underflow-term: cases 217, violations 0
+check K-infinite-when-not-Hermitian: cases 26, violations 0
+check K-infinite-when-a-product-overflows: cases 33, violations 0
+check F-bound: cases 276, violations 0
+check S4'-scan-flags-a-component-below-2^-900: cases 4, violations 0
+check S4'-scan-accepts-components-at-least-2^-900: cases 4, violations 0
+check S4'-nonfinite-M-is-INCONCLUSIVE: cases 2, violations 0
+check S4'-scan-of-S-gives-UNDERFLOW_RISK: cases 1, violations 0
+check C12'-nonfinite-M-is-INCONCLUSIVE: cases 2, violations 0
+check C12'-scan-of-S-gives-UNDERFLOW_RISK: cases 1, violations 0
+check S4'-labels-recorded-exactly: cases 3, violations 0
+check C12'-labels-recorded-exactly: cases 3, violations 0
+control X-legacy-binary64-decision: cases 1502, fired 153
+control A-ldexp-without-ULP_MIN: cases 423, fired 315
+control I-plain-row-sum: cases 207, fired 139
+control K-without-umin_term: cases 217, fired 28
+control K-computed-inf-norm-only: cases 217, fired 58
+control F-subnormal-S: cases 8, fired 8
+control F-nonfinite-M: cases 1, fired 1
+first violation of X-decision: est=[1e-323, -1.7976931348623157e+308, -1.79 B=np.float64(-5e-324) L=Decimal('3.3E+2000')
+note: Lemma F cases outside the hypotheses, not counted: eta >= 1: 24, M-hat not finite: 0
+note: explore F outside the hypothesis on S (one entry 1, the others subnormal; not counted): cases 20, bound exceeded 0
+violations: 209, controls not fired: 0

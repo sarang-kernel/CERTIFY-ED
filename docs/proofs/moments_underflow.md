@@ -43,13 +43,14 @@ correct rounding of `fp.exact_sum` (Lemma U2b (iii)), Lemma M (`abs_up`, `modulu
 of Lemma 3 of C-07 and Lemma 7 of C-07b are not cited: they are proved under INT-01, so they are derived again below
 together with the additive parts (their constants are the same).
 
-**Implementation facts used** (properties of the code and of NumPy and SciPy, not stated by the cited lemmas):
-(F1) `fp._GUARD` = G = 1 + 2⁻⁵⁰ = 1 + 8u, and `up(x)` = fl(x·G) + 0.0; (F2) `abs_up(B)` has the stored pattern of B,
-and in each row `B @ Z` and `abs_up(B) @ m` sum at most w products, w = `max_nnz_per_row(B)` (a product with a stored
-zero is 0 and adding it is exact); (F3) a complex product in `B @ Z` uses four real products, with or without FMA, and
-`c * Z`, `(·) * s` with real c and s one real product per real component; (F4) a non-finite component of an argument
-makes the result of `exact_dot`, `modulus_up` and `norm2_upper` non-finite, and IEEE 754 operations propagate ±∞ and
-nan (∞·0 = nan), also inside `B @ Z`.
+**Implementation facts used** (properties of the code and of NumPy and SciPy, not stated by the cited lemmas): (F1)
+`fp._GUARD` = G = 1 + 2⁻⁵⁰ = 1 + 8u, and `up(x)` = fl(x·G) + 0.0; (F2) `abs_up(B)` (which `moments._abs` returns) has
+the stored pattern of B, and in each row `B @ Z` and `abs_up(B) @ m` sum at most w products, w = `max_nnz_per_row(B)` (a
+product with a stored zero is 0 and adding it is exact); (F3) a complex product in `B @ Z` uses four real products, with
+or without FMA, and `c * Z`, `(·) * s` with real c and s are equivalent to one real product per real component; (F4) a
+non-finite component of an argument makes the result of `exact_dot`, `modulus_up` and `norm2_upper` non-finite, and IEEE
+754 operations propagate ±∞ and nan (∞·0 = nan), so that an operation of `B @ Z` that overflowed cannot leave a finite
+component (an assumption on the kernels, which use IEEE 754 operations).
 
 **Lemma P (the norm power).** For finite non-negative binary64 x and y, r = `float(up(x * y)) + ULP_MIN` ≥ xy; r = +∞
 when fl(xy)·G overflows, in particular when xy does. The same holds when one of x, y is +∞ and the other positive (r =
@@ -90,26 +91,30 @@ e_i = the bound of Lemma V for O and x_i, ȳ_i = `norm2_upper`(ŷ_i), D_0,i = 0,
 ε_k,i) with ε_k,i from Lemma V for H and ẑ_i^{(k−1)}, (v_i, d_i) = `exact_dot`(ŷ_i, ẑ_i^{(k)}), m̂_k = fl(fl(Σ_i Re
 v_i)/g) (`exact_sum`, then one division), and the summation term R_k = γ̄_{g+1}·Σ_i|Re v_i| + u·|fl(Σ_i Re v_i)|
 (upward, γ̄_{g+1} = `gamma_dot_up`(g + 1, real), the sum of the moduli by one `add_up` per member). The record field
-M_norm_upper is `mul_up`(`mul_up`(Ō, Ō), h_k) ≥ ‖O‖²‖H‖ᵏ. (Here s is the sin θ bound of C-07; the scale of Lemma W is
-written s_c below.)
+M_norm_upper is `mul_up`(`mul_up`(Ō, Ō), h_k) ≥ ‖O‖²‖H‖ᵏ (the interval does not use it). (Here s is the sin θ bound of
+C-07; the scale of Lemma W is written s_c below.)
 
 **Lemma M5 (the M5 interval).** With the hypotheses of Lemma M1, let lo, hi, c and s_c be the interval, centre and scale
 of `chebyshev_interval`, where the declared `lower` and `upper`, if given, are proved bounds on the extreme eigenvalues
 of H (the caller's responsibility, Lemma 5 (b) of C-07b; `spectral_bounds_from_certificate` takes them from a
-certificate). Then for every j ≤ K the interval that `certified_chebyshev_moments` records for M5 contains τ_j = tr(P O
-T_j(A) O)/g, A = (H − cI)s_c, when its ends are finite, with no hypothesis on the magnitude of the intermediate
-quantities or of the Gershgorin row sums. The bound is b_j = (((P + F_j) + R_j)/g + 2u|τ̂_j|) + ULP_MIN as in Lemma M1,
-with P = (p·Ō)·Ō (‖T_j(A)‖₂ ≤ 1), F_j = Σ_i (((2ȳ_i + e_i)·e_i + ȳ_i·E_j,i) + d_i), δ_1,i = ε_1,i, δ_j,i =
-`add_up`(2ε_j,i, `mul_up`(ū, ζ_j,i)) for j ≥ 2 with ε_j,i from Lemma W for ẑ_i^{(j−1)}, ū = `div_up`(u, `sub_down`(1,
-u)) ≥ u (u would suffice) and ζ_j,i = `norm2_upper`(ẑ_i^{(j)}), and S_j = `add_up`(S_{j−1}, δ_j), E_j =
-`add_up`(E_{j−1}, S_j) (S_0 = E_0 = 0); the ends are fl(τ̂_j ∓ b_j) stepped towards ∓∞.
+certificate), converted outward by `lower_float` and `upper_float` (since e8c7519; before, `float` rounded them to
+nearest, so a declared bound that is not a binary64 number could cross an eigenvalue). Then for every j ≤ K the interval
+that `certified_chebyshev_moments` records for M5 contains τ_j = tr(P O T_j(A) O)/g, A = (H − cI)s_c, when its ends are
+finite, with no hypothesis on the magnitude of the intermediate quantities or of the Gershgorin row sums. The bound is
+b_j = (((P + F_j) + R_j)/g + 2u|τ̂_j|) + ULP_MIN as in Lemma M1, with P = (p·Ō)·Ō (‖T_j(A)‖₂ ≤ 1), F_j = Σ_i (((2ȳ_i +
+e_i)·e_i + ȳ_i·E_j,i) + d_i), δ_1,i = ε_1,i, δ_j,i = `add_up`(2ε_j,i, `mul_up`(ū, ζ_j,i)) for j ≥ 2 with ε_j,i from
+Lemma W for ẑ_i^{(j−1)}, ū = `div_up`(u, `sub_down`(1, u)) ≥ u (u would suffice) and ζ_j,i = `norm2_upper`(ẑ_i^{(j)}),
+and S_j = `add_up`(S_{j−1}, δ_j), E_j = `add_up`(E_{j−1}, S_j) (S_0 = E_0 = 0); the ends are fl(τ̂_j ∓ b_j) stepped
+towards ∓∞.
 
 **Remark (what stays).** The scan of the stored inputs X, H and O (nonzero components at least 2⁻⁹⁰⁰) remains in the
 code for all moment statements. The proofs of M1 and M5 do not use it (it makes them INCONCLUSIVE where they would hold;
 this is conservative), and the spectral interval of M5 is valid in any range (section 2, Lemma M5). M2 and M3 (Theorem 6
 on the formed matrices O², [O, [H, O]]) keep the no-underflow hypothesis INT-01 for their intermediate quantities, which
 their records state as an assumption; the scan is only a partial check of it (section 5 (iv)). The scan of the bounds
-h_k of 3.3.0 is removed: it guarded M1's norm power only, which Lemma P bounds in any range.
+h_k of 3.3.0 is removed: it guarded M1's norm power only, which Lemma P bounds in any range; where it fired it also made
+M2 and M3 INCONCLUSIVE, whose bounds do not use h_k, so removing it lifts those verdicts to the evaluation of M2 and M3
+under their own hypotheses.
 
 ## 2 Proof
 
@@ -151,10 +156,11 @@ shortfall is absorbed by this margin, as the code comment says).
 `mul_up`(√n̄, a) ≥ √n·a (n ≤ 2²⁶ is exact and √ correctly rounded, so succ(fl(√n)) ≥ √n), `umin_term` of it is at least
 √n·a·u_min (Lemma A) and the final `add_up` bounds the sum (Lemma N). ∎
 
-**Lemma W.** Fix z and k; X_k := (|H||z|)_k + |c||z_k|, (Az)_k = s((Hz)_k − cz_k). â(z) is finite, so fl(Hz), fl(cz) and
-their difference are finite (F4) and no operation overflowed. Let p_k = fl(Hz)_k with α_k = p_k − (Hz)_k, |α_k| ≤
-γ̇_w(|H||z|)_k + κw(1 + γ_{w−1})u_min (as V1); q_k = fl(cz_k) with |q_k − cz_k| ≤ u|c||z_k| + κ₁u_min, κ₁ = 1 (real) or
-√2 (complex, F3); r_k = fl(p_k − q_k) with |r_k − (p_k − q_k)| ≤ u|p_k − q_k| (E2, E3), |r_k| ≤ (1 + u)|p_k − q_k| and
+**Lemma W.** Fix z and k (w ≥ 1: for w = 0, fl(Hz)_k = 0 and 0 − fl(cz_k) is exact, and the claim is direct); X_k :=
+(|H||z|)_k + |c||z_k|, (Az)_k = s((Hz)_k − cz_k). â(z) is finite, so fl(Hz), fl(cz) and their difference are finite (F4)
+and no operation overflowed. Let p_k = fl(Hz)_k with α_k = p_k − (Hz)_k, |α_k| ≤ γ̇_w(|H||z|)_k + κw(1 + γ_{w−1})u_min
+(as V1); q_k = fl(cz_k) with |q_k − cz_k| ≤ u|c||z_k| + κ₁u_min, κ₁ = 1 (real) or √2 (complex, F3); r_k = fl(p_k − q_k)
+with |r_k − (p_k − q_k)| ≤ u|p_k − q_k| (E2, E3), |r_k| ≤ (1 + u)|p_k − q_k| and
 |p_k − q_k| ≤ X_k + |α_k| + |q_k − cz_k|; â_k = fl(s r_k) with |â_k − s r_k| ≤ us|r_k| + κ₁u_min. Since â_k − (Az)_k =
 s(α_k − (q_k − cz_k)) + s(r_k − (p_k − q_k)) + (â_k − s r_k),
 
@@ -242,7 +248,7 @@ b_j) stepped towards +∞ are lower and upper bounds on τ̂_j ∓ b_j (E1). For
 
 ## 3 Where the code implements it
 
-Branch `fix/numerics-3.4` (commits a18008a and c1e0155).
+Branch `fix/numerics-3.4` (commits a18008a, c1e0155 and e8c7519).
 
 | quantity | code | lemma |
 |---|---|---|
@@ -257,10 +263,11 @@ Branch `fix/numerics-3.4` (commits a18008a and c1e0155).
 
 Every bound of M1 and M5 is evaluated one step up per operation (Lemma N); the guard `up` remains only in h_k (Lemma P)
 and inside `_gram_defect_bounds`, `inf_norm_upper`, `norm2_upper`, which are covered in any range (thm2, Lemmas I and
-U3). Tests: `tests/test_moment_bound_stages.py` (26 tests: each stage of M1 and M5 against its exact counterpart in
+U3). Tests: `tests/test_moment_bound_stages.py` (27 tests: each stage of M1 and M5 against its exact counterpart in
 Fractions at scales whose intermediate quantities are subnormal, the recorded bounds equal to a replica written with
-`numpy.nextafter` bit for bit, and the +∞ of a modulus that overflows against a zero component) and
-`tests/test_underflow_observations.py` (the three regimes, now covered by Lemmas M1 and M5).
+`numpy.nextafter` bit for bit, and the +∞ of a modulus that overflows against a zero component, and the outward
+conversion of declared spectral bounds) and `tests/test_underflow_observations.py` (the three regimes, now covered by
+Lemmas M1 and M5).
 
 ## 4 Computational verification
 
@@ -283,8 +290,10 @@ part v alone is below a component of the exact error in Lemma V or W, 261; (c) t
 is below its exact value for a tiny ‖O‖, 543; (d) with `fp.TINY_BOUND` set to 0 an M1 or M5 interval misses its exact
 moment near ‖O‖ = 5e-159, 6 of 6.
 
-The independent script `docs/proofs/independent/adversarial_moments_underflow.py` (section 6) is run on the amended
-statement; its output is in `docs/proofs/runs/adversarial_moments_underflow.txt`.
+The independent script `docs/proofs/independent/adversarial_moments_underflow.py` (section 6), written from the amended
+statement, at commit e8c7519 (`docs/proofs/runs/adversarial_moments_underflow.txt`, `--cases 40`, 24 s): 0 violations in
+every check (Lemma P 6 000 products and 400 chains, Lemma V 402 cases, Lemma W 480, the Gershgorin discs 160, M1 375
+records, M5 363, the projector terms 738), and all four controls fired.
 
 ## 5 Analytic cross-check
 
@@ -295,9 +304,10 @@ error d_i of `exact_dot` carries 2⁻⁹⁶⁶ per product it leaves out (Lemma 
 near 1e-10 with K = 27: H̄²⁷ lies near the threshold 2⁻⁹⁰⁰ of the scan that 3.3.0 applied to h_k, which made M1
 INCONCLUSIVE; Lemma P bounds h_k in any range, and M1 is CERTIFIED there.
 
-(ii) *The projector term.* With s, η > 0 and Ō near 1e-160, p·Ō² is near 1e-320·p and p·Ō²·h_k rounds to 0 or to a
-few multiples of 2⁻¹⁰⁷⁴ below the exact value; the 3.3.1 form up(p·Ō·Ō·h_k) is then below it (control (c)), the form
-`mul_up` of Lemma N is not.
+(ii) *The projector term and the norm power.* For x = 5·2⁻¹⁰⁷⁴ and y = 1/2, xy = 2.5·2⁻¹⁰⁷⁴ rounds to 2·2⁻¹⁰⁷⁴ (ties to
+even) and up() keeps it, below xy; Lemma P's + ULP_MIN gives 3·2⁻¹⁰⁷⁴. With s, η > 0 and Ō near 1e-160, p·Ō² is near
+1e-320·p and p·Ō²·h_k rounds to 0 or to a few multiples of 2⁻¹⁰⁷⁴ below the exact value; the 3.3.1 form up(p·Ō·Ō·h_k) is
+then below it (control (c)), the form `mul_up` of Lemma N is not.
 
 (iii) *Normal magnitudes.* When every intermediate quantity is normal, the additive terms are of order √n·a·2⁻¹⁰⁷⁵ <
 2⁻¹⁰³⁰ and lie far below the ulp of every bound (the term T_N ≥ 2⁻⁵³⁷ of `norm2_upper` already dominates them), and the
@@ -312,15 +322,19 @@ verdicts of M2 and M3 rest on INT-01, which their records state and the scan che
 ## 6 Status
 
 Derived on 2026-12-03 and amended on 2026-12-08 (UNVERIFIED, D-12). Machine-checked: section 4 (100 000 + 1 000 +
-1 000 + 500 + 250 cases, 0 violations, four controls detected). A first independent re-derivation (fresh context, from
-section 1 as first written and the cited statements, before sections 2 to 6 existed; not a human check), with its
-adversarial script run at commits 74a1937 and ba5b103 (0 violations in every check, three controls fired), gave the
-verdicts P, M1, M5 and the remark AGREES-WITH-REMARKS, V and W ERROR (in the statement only). Its document and script
-were lost with the working copy before they were committed; its findings and what was done:
+1 000 + 500 + 250 cases, 0 violations, four controls detected).
+
+The first working copy of the branch was lost on 2026-12-04 with its uncommitted files; the branch was rebuilt from the
+same changes, so the commits 74a1937 and ba5b103 named below correspond to a18008a and c1e0155 here.
+
+First independent re-derivation (fresh context, from section 1 as first written and the cited statements, before
+sections 2 to 6 existed; not a human check), with its adversarial script run at 74a1937 and ba5b103 (0 violations in
+every check, three controls fired): verdicts P, M1, M5 and the remark AGREES-WITH-REMARKS, V and W ERROR (in the
+statement only). Its document and script were lost with the working copy. Its findings and what was done:
 - R-1 (Lemma P: the guard and the +∞ cases): G = 1 + 2⁻⁵⁰ ≥ (1 + u)² stated, "+∞ when fl(xy)·G overflows", the case
   of one factor +∞;
-- R-2 (V and W: nan, and a finite bound when fl(Bz) overflows): the lemmas now assume fl(Bz) (â(z)) finite, and a
-  value that is not finite is returned as +∞ (c1e0155, with a test); M1 and M5 need no change, since finite ends imply
+- R-2 (V and W: nan, and a finite bound when fl(Bz) overflows): the lemmas assume fl(Bz) (â(z)) finite, and a value
+  that is not finite is returned as +∞ (c1e0155, with a test); M1 and M5 need no change, since finite ends imply
   finite iterates;
 - R-3, R-5, R-6 (the constants of V and W, the denominator 1 − γ_{w+1}, s_c ≤ 2⁴¹): stated, the code comments
   corrected;
@@ -333,5 +347,15 @@ were lost with the working copy before they were committed; its findings and wha
 - R-12 (M2 and M3): section 5 (iv), recorded as an open item; R-13 (M1 and M5 refused when the scan fires although
   their proofs do not use it): kept, as a conservative gate.
 
-A second independent re-derivation, of the amended statement, is `docs/proofs/independent/moments_underflow.md`.
+Second independent re-derivation (`docs/proofs/independent/moments_underflow.md`, from the amended section 1 at
+9b9a18a, before the proofs were read; not a human check): P, V, W, M1 and the remark AGREES-WITH-REMARKS, M5 GAP. The
+gap (R-12): `chebyshev_interval` converted declared bounds with `float`, to nearest, so a declared bound that is not a
+binary64 number (a Decimal, a Fraction) could cross an eigenvalue; since e8c7519 it converts them outward
+(`lower_float`, `upper_float`) and refuses one that is not a real number, with the counterexample of that document as a
+test. Its remarks: R-3, R-5, R-8 (F2 to F4) and R-11 (M_norm_upper unused), R-15 (M2 and M3 after the removal of the
+h_k scan) stated in section 1; R-2 (an example where up() alone fails) in section 5 (ii); R-7 (w ≥ 1 in Lemma W) in
+the proof; R-4 (the shortfall needs no factor) in the code comment; R-1, R-9, R-10, R-13 and R-14 agree with the
+proofs as written (E2 gives z ≤ (1 + u)fl(z) at or above λ; the γ̄_{g+1} part of R_k is spare; the Gershgorin and
+propagation arguments are in section 2). R-6 (an assertion of `_GUARD` in the script) is left to the script.
+
 Sarang's check (D-12): pending.
