@@ -148,22 +148,22 @@ to the writing rules of `docs/project/STYLE.md`.
 | N-12 | AKLT honeycomb lattice: size and memory estimate, and a run if it fits this machine | 7 | application | M |  | no | now | estimate only (largest block 1293292 rows), not run |
 | N-13 | Bauer-Fike and the residual form of E-02 on Mathlib | 7 | 3.3 | M |  | no | now | done for Theorem 2, its residual form and Theorem 4 (b) (K2); the count is not formalized |
 | B-08 | Mutation testing in CI on a rotating sample with a survivor ledger and a verdict workflow (e6_classify/e6_recheck stamped) (partial) | 8 | 3.3 | M | 5 | no |  |  |
-| B-09 | Signed, reproducible releases (sigstore) and an SBOM; certificate records the package hash (partial) | 8 | 3.3 | S | 4 | no |  |  |
+| B-09 | Signed, reproducible releases (sigstore) and an SBOM; certificate records the package hash (partial) | 8 | 3.3 | S | 4 | no | now | on `feat/wave8-small`: `packaging/make_sbom.py` (CycloneDX 1.5, valid against the 1.5 schema) and `PACKAGE_HASHES`; every certificate records the package hash; signing stays a release step |
 | D-03 | Error-free dot products via the Ozaki scheme on BLAS (integer-split products) for compensated residual norms, 10-50x faster than fsum paths | 8 | 3.3 | M | 6 | no | now | prototype on `dev/3.3`, not the default, draft without independent re-derivation |
 | D-04 | Parallelism across pairs and sectors (multiprocessing; optional MPI via mpi4py) with memory caps per worker (portable.py job objects / RLIMIT_AS) | 8 | 3.3 | M | 4 | no | now | on `dev/3.3`, one worker by default; speed-up 1.77 (2 workers) to 2.75 (8) on 11 sector claims (22 Nov 2026; second run 2.80 with 8, 27 Nov) |
 | D-05 | GPU residuals (CuPy) with a GPU floating-point model probe (FMA, FTZ, rounding) and the same strict bounds | 8 | needs a GPU | L | 6 | yes |  |  |
 | D-07 | macOS support and testing of the memory-cap mechanism; documented cap semantics per OS (address space vs committed memory, as seen on E4 W4) | 8 | needs macOS | S | 3 | no |  |  |
-| F-02 | Importers for HPhi, DiagHam, SPINPACK and ALPS output files (eigenvalues, vectors, sector labels) (partial) | 8 | 3.3 | M | 6 | no |  |  |
+| F-02 | Importers for HPhi, DiagHam, SPINPACK and ALPS output files (eigenvalues, vectors, sector labels) (partial) | 8 | 3.3 | M | 6 | no | now | on `feat/wave8-small`: ALPS checked against output files of ALPS 3.0.0; HPhi and DiagHam against their writer code, SPINPACK against the result lines of its documentation; no run of these three |
 | F-03 | Julia package (CertifyED.jl): the independent verifier (B-01) plus importers for Sunny.jl, KrylovKit, Expokit.jl results | 8 | 3.4 | L | 7 | no |  |  |
 | F-04 | PETSc/SLEPc importer (binary vectors, parallel layouts) and a shift-invert window example | 8 | 3.4 | M | 5 | no |  |  |
 | F-06 | TeNPy / ITensor adapters producing variational claims for E-05 (energy, variance, bond dimension in the record) | 8 | 3.4 | M | 7 | no |  |  |
 | F-07 | NetKet / NQS adapter: energy and variance estimates with sampling error declared; certificate states what is deterministic and what is not | 8 | 3.4 | M | 5 | no |  |  |
 | F-08 | Header-only C/C++ and a Fortran module writing the producer bundle from in-house codes (arrays, spec, environment) | 8 | 3.4 | M | 5 | no |  |  |
 | G-08 | Reproducibility tooling as its own package (run manifests, provenance hashes, compare_runs classes, two-stack reports) | 8 | 3.4 | M | 6 | no |  |  |
-| G-10 | Benchmark page: tightness and cost against Arb, VERSOFT verifyeig and INTLAB from E3, updated per release | 8 | 3.3 | S | 6 | no | part now | script on `dev/3.3`, table of 4 small points |
+| G-10 | Benchmark page: tightness and cost against Arb, VERSOFT verifyeig and INTLAB from E3, updated per release | 8 | 3.3 | S | 6 | no | part now | script on `dev/3.3`, table of 4 small points; on `feat/wave8-small` the page `docs/results/BENCHMARKS.md` (6 E3 points, Arb and mpmath); VERSOFT and INTLAB need MATLAB and are not compared |
 | H-03 | Type hints with mypy strict, a stable public API list and semantic versioning | 8 | 3.3 | M | 3 | no |  |  |
 | H-04 | Performance regression tests from E2 points, run per release | 8 | 3.3 | S | 4 | no | now | on `dev/3.3`, behind `pytest --perf` |
-| H-06 | Deterministic environment capture in every certificate (library versions, FP probe, CPU model, cap mechanism) and a `certify-ed env --check` command | 8 | 3.3 | S | 5 | no |  |  |
+| H-06 | Deterministic environment capture in every certificate (library versions, FP probe, CPU model, cap mechanism) and a `certify-ed env --check` command | 8 | 3.3 | S | 5 | no | now | done on `feat/wave8-small` (record `certify-ed/environment/1.0`, RFC 0002) |
 | B-10 | Invite an external soundness audit (two groups, written report) and publish it with the responses | community | Sarang | S | 6 | no |  |  |
 | G-01 | Public release of 3.1.0: GitHub push (D-56), Zenodo version under the concept DOI, release notes (blocked) | community | Sarang | S | 6 | no |  |  |
 | G-02 | Software paper (JOSS or SciPost Codebases) for the package, separate from the physics paper | community | Sarang | M | 7 | no |  |  |
