@@ -13,14 +13,15 @@ Three terms are used below. The content of a derivation document is its statemen
 sections 1 to 3 of the D-59 form (for a document in another form, the paragraphs that give the statement, the proof and
 the mapping), compared up to line wrapping, line numbers, dates of corrections and status labels (any wording that marks
 a result as UNVERIFIED or as waiting for Sarang's check under D-12, and the status name that replaces it; the test of
-the Status lines, below, fixes the patterns). The mapped functions are the functions and module-level constants that the
-code mapping names; a mapping that names a file or a class means every function and module-level constant in it. The
-code mapping names every function and module-level constant of the package that a statement or a step of the proof
-relies on, and the review checks that it does. The source of a mapped function is compared up to the same status labels
-where they stand in a comment, a docstring or an assumption string. The evidence commit is the commit named in the run
-record of the machine check. A derivation document in `docs/proofs/` has the status `Verified under D-62` at a commit
-(the carrying commit) when its content and the source of every mapped function are the same at the carrying commit as at
-the evidence commit, and when three kinds of evidence exist.
+the Status lines, `tests/test_d62_records.py`, which comes with the first Status line, fixes the patterns). The mapped
+functions are the functions and module-level constants that the code mapping names; a mapping that names a file or a
+class means every function and module-level constant in it. The code mapping names every function and module-level
+constant of the package that a statement or a step of the proof relies on, and the review checks that it does. The
+source of a mapped function is compared up to the same status labels where they stand in a comment, a docstring or an
+assumption string. The evidence commit is the commit named in the run record of the machine check. A derivation document
+in `docs/proofs/` has the status `Verified under D-62` at a commit (the carrying commit) when its content and the source
+of every mapped function are the same at the carrying commit as at the evidence commit, and when three kinds of evidence
+exist.
 
 First, a machine check. A verify script that computes its reference values in exact rational arithmetic, or with at
 least 50 significant digits where a reference value is irrational (the precision named in the run record), exercises
@@ -62,10 +63,12 @@ status. The status belongs to the document as a whole. A statement that a proof 
 derivation document is either covered by that document's status at the same carrying commit, or named in a 'rests on'
 field of the Status line with its document; the status then says nothing about that statement. Both cases are evaluated
 at every commit: a named statement ends the status when the content of its document changes after the evidence commit of
-this status, or when the statement gets a counterexample, and the field names the document at that commit. A later
-change of the content or of the source of a mapped function ends the status until the evidence is renewed. A
-counterexample to a statement ends the status of its document at once. A Lean theorem at any level K is reported next to
-this evidence and does not replace any part of it.
+this status, or when the statement gets a counterexample, and the field names the document at that commit. Wherever the
+status of a document with a non-empty 'rests on' field is reported outside its Status line (a VERDICTS.md row, a table,
+or the code marker that replaces UNVERIFIED), the statements it rests on are named there too. A later change of the
+content or of the source of a mapped function ends the status until the evidence is renewed. A counterexample to a
+statement ends the status of its document at once. A Lean theorem at any level K is reported next to this evidence and
+does not replace any part of it.
 
 No person has checked any of the three kinds of evidence. None of them is a check by Sarang Vehale, and level H of
 `docs/project/README.md` (checked by a named person) is not claimed.
