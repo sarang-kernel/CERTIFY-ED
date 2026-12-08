@@ -25,8 +25,8 @@ certify_ed/certify.py	_diagnose_mismatch	abs(den)	not part of a bound
 certify_ed/certify.py	_diagnose_mismatch	abs(ai)	not part of a bound
 certify_ed/certify.py	_diagnose_mismatch	abs(c_)	not part of a bound
 certify_ed/certify.py	_diagnose_mismatch	abs(complex(*r['producer_minus_spec']))	not part of a bound
-certify_ed/certify.py	check_model_fidelity	abs(Hs - Hs.conj().T)	not part of a bound
-certify_ed/certify.py	check_model_fidelity	abs(Hp - Hp.conj().T)	not part of a bound
+certify_ed/certify.py	_check_model_fidelity	abs(Hs - Hs.conj().T)	not part of a bound
+certify_ed/certify.py	_check_model_fidelity	abs(Hp - Hp.conj().T)	not part of a bound
 certify_ed/certify.py	_spec_not_hermitian	np.abs(D.data.real)	real data only
 certify_ed/certify.py	_spec_not_hermitian	np.abs(D.data.imag)	real data only
 certify_ed/certify.py	_certify_lowest	np.abs(mu_sorted)	real data only

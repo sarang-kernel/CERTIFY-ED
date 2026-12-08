@@ -508,3 +508,42 @@ def test_labels_hook_adds_the_model_shift_term_only_when_sigma_is_positive():
     assert math.isfinite(q["hypothesis"]["record"]["bound"]) and math.isfinite(q["hypothesis"]["record"]
                                                                               ["model_shift"]["term"])
     assert q["status"] == "INCONCLUSIVE" and "the sum of the bound and the model-shift term overflows" in q["reason"]
+
+
+def _xx_yy_zz_labels(form, options):
+    """The 6-site Heisenberg chain of spec.heisenberg_chain ('+-', '-+', 'zz') or the same operator written with 'xx',
+    'yy' and 'zz' (the form of QuSpin users), complete claim, exact labels of S^z through certify: the S^z statuses of
+    the S4 clusters."""
+    import scipy.linalg as sla
+    import certify_ed as ce
+    from certify_ed.spec import heisenberg_chain
+    pm = heisenberg_chain(6)
+    zz = [t for t in pm.terms if t.op == "zz"][0]
+    bonds = [[c] + list(sites) for c, sites in zz.couplings]
+    spec = pm if form == "pm" else ce.ModelSpec.from_static(6, pm.local, [["xx", bonds], ["yy", bonds], ["zz", bonds]],
+                                                            name="xx yy zz")
+    sz = ce.build_bitwise(ce.ModelSpec.from_static(6, pm.local, [["z", [[1.0, i] for i in range(6)]]])).diagonal().real
+    H = ce.build_bitwise(spec)
+    assert form == "pm" or abs(H - ce.build_bitwise(pm)).max() == 0          # the same operator, bit for bit
+    w, V = sla.eigh(H.toarray())
+    cert = ce.certify(ce.Claim(w, V, kind="all"), spec, ce.Options(symmetries={"Sz": (sz, 1.0)}, **options))
+    assert cert.statements[0]["status"] == "CERTIFIED"
+    s4 = [s for s in cert.statements if s["id"] == "S4.eigenspaces"][0]
+    return [cl["quantum_numbers"]["Sz"] for cl in s4["evidence"]["clusters"]]
+
+
+def test_exact_labels_of_a_model_that_conserves_sz_through_cancelling_terms():
+    """S^x S^x + S^y S^y joins states of different S^z term by term, but the sum conserves S^z. Up to
+    Options.exact_max_dim states certify decides [H, S^z] = 0 on the exact matrix of the spec, so the 'xx', 'yy' form
+    keeps its 13 CERTIFIED S^z records, as the '+-', '-+' form and main do (round 15b refused them, reviewer B,
+    F31b-1); above the limit the test is on single contributions and the records are NOT-CERTIFIED with the note
+    (labels_underflow.md, Corollary S4')."""
+    for form in ("pm", "xy"):
+        qs = _xx_yy_zz_labels(form, {"eigenspaces": "all"})
+        assert len(qs) == 13 and all(q["status"] == "CERTIFIED" for q in qs)
+        assert not any("commutation_note" in q for q in qs)
+    qs = _xx_yy_zz_labels("xy", {"eigenspaces": "all", "exact_max_dim": 32})
+    assert len(qs) == 13 and all(q["status"] == "NOT-CERTIFIED (commutation unverified)" for q in qs)
+    assert all("exact_max_dim" in q["commutation_note"] for q in qs)
+    qs = _xx_yy_zz_labels("pm", {"eigenspaces": "all", "exact_max_dim": 32})
+    assert len(qs) == 13 and all(q["status"] == "CERTIFIED" for q in qs)

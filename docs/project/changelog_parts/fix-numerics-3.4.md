@@ -57,13 +57,18 @@ S4 concern the declared model, which lies within the model shift σ of S1 of the
 from the spec: `labels_hook` adds the term 2σ‖S‖₂, formed as `mul_up(2σ, s̄)` with s̄ = max(‖S‖₁, ‖S‖_∞) bounded above,
 to the commutator bound of a C-12 label and records it in the new field `hypothesis.record.model_shift` (`sigma`,
 `S_norm_bound`, `term`, `statement`); a record with σ = 0 is unchanged, and a σ that is not a non-negative number is
-taken as +∞. The commutation that an exact label of S4 needs is established for the declared model by the new
-`construct.contributions_cross` in addition to the test of the built matrix: a spec with a contribution between two
-values of S that cancels or underflows in the build has its exact labels NOT-CERTIFIED (commutation unverified), with
-the new field `commutation_note`. When S1 does not certify a producer matrix, the commutation test and the commutator
-bound use that matrix, whose clusters S4 describes; before, both used the reference built from the spec, and a
-producer matrix 10⁻⁹ away from a spec that conserves N had both kinds of labels of N CERTIFIED
-(`tests/test_labels_underflow.py`). This closes the open item of round 15 on the model shift.
+taken as +∞. The commutation that an exact label of S4 needs is established for the declared model in addition to the
+test of the built matrix: up to `Options.exact_max_dim` states on the exact matrix of the spec
+(`checker.exact_matrix`, the contributions summed exactly, so that terms that cancel are allowed: in the Heisenberg
+chain written with xx, yy and zz terms, the parts of S^x S^x and S^y S^y that change S^z by ±2 cancel), and above it
+by the new `construct.contributions_cross`, which asks that no nonzero contribution join two values of S; a spec that
+fails has its exact labels NOT-CERTIFIED (commutation unverified), with the new field `commutation_note`. Above
+`Options.exact_max_dim` a model written with terms that cancel (the Heisenberg chain written with xx, yy and zz terms)
+therefore keeps its exact labels NOT-CERTIFIED, with σ = 0 as well; below it the exact labels of such a model are
+decided as in 3.3.1. When S1 does not certify a producer matrix, the commutation test and the commutator bound use
+that matrix, whose clusters S4 describes; before, both used the reference built from the spec, and a producer matrix
+10⁻⁹ away from a spec that conserves N had both kinds of labels of N CERTIFIED (`tests/test_labels_underflow.py`).
+This closes the open item of round 15 on the model shift.
 
 `docs/proofs/verify_C-07b.py` has a new part R that checks the M5 intervals against the exact moments in Fractions for
 exact eigenvectors with s = η = 0, where the rounding term alone carries the bound, with a negative control that
@@ -121,7 +126,11 @@ is now +∞; a spec whose couplings are all 0 keeps the shift 0. S1 is FAILED fo
 exactly up to `Options.exact_max_dim` = 4000 states, 0.1 s at 2048 states, and through a necessary condition above;
 3.3.1 certified the Hermitian part of the build under the name of the declared model), with the new evidence field
 `spec_not_hermitian`, and for a spec with a leaving contribution whose amplitude or its square underflows (the leak is
-at least 2⁻¹⁰⁷⁴; 3.3.1 reported 0).
+at least 2⁻¹⁰⁷⁴; 3.3.1 reported 0). A model shift that is not finite (couplings of size about 10¹⁵⁴ and above, where
+the product of the row and column sums overflows) now makes S1 INCONCLUSIVE (NONFINITE_BOUND; its summary says that
+the model shift is not finite) where 3.3.1 certified it; no statement that rests on S1 is CERTIFIED (3.3.1 certified
+S2 against a producer accuracy target of +∞), and the exported radii are +∞ where they dropped the shift, also for a
+sector lift shift that is not finite, so that `crossings` and the sweep form no interval from them.
 
 Record changes of round 16, measured on 25 test files (the 21 above and four that call `_builder_shift` or
 `check_model_fidelity`; 1065 records matched, 320 of `_builder_shift` and 248 of `check_model_fidelity` among them):

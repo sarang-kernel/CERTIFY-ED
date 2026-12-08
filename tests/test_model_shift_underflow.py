@@ -99,9 +99,9 @@ def test_the_shift_covers_the_build_error_where_the_product_underflows(scale):
 
 
 def test_a_spec_whose_monomials_all_underflow():
-    """S^x with the coupling 2^-1074: every monomial, 2^-1075, is built as 0, so H_ref = 0, while ||H_spec||_2 = 2^-1075.
-    The shift (the additive term E alone) covers it, the 3.3.1 expression was 0; through certify the subnormal shift is
-    found by the scan of INT-01 and S2 is INCONCLUSIVE (UNDERFLOW_RISK)."""
+    """S^x with the coupling 2^-1074: every monomial, 2^-1075, is built as 0, so H_ref = 0, while
+    ||H_spec||_2 = 2^-1075. The shift (the additive term E alone) covers it, the 3.3.1 expression was 0; through
+    certify the subnormal shift is found by the scan of INT-01 and S2 is INCONCLUSIVE (UNDERFLOW_RISK)."""
     spec = ce.ModelSpec.from_static(2, LS.spin_space("1/2", "spin"), [["x", [[2.0 ** -1074, 0]]]], name="tiny")
     assert build_bitwise(spec).count_nonzero() == 0
     norm, _ = _error(spec)
@@ -175,12 +175,14 @@ def test_hermitian_specs_pass_both_tests():
 
 def test_a_sector_claim_of_a_spec_that_is_not_hermitian_fails_s1():
     spec = ce.ModelSpec.from_static(4, LS.spin_space("1/2", "spin"),
-                                    [["zz", [[1.0, i, i + 1] for i in range(3)]], ["+-", [[0.5, i, i + 1] for i in range(3)]]],
+                                    [["zz", [[1.0, i, i + 1] for i in range(3)]],
+                                     ["+-", [[0.5, i, i + 1] for i in range(3)]]],
                                     name="half_hopping")
     st = magnetization_state_set(spec, 0)
     idx = st.states_in_order()
     full = np.arange(spec.dim)
-    V = sp.csr_matrix((np.ones(len(idx)), (np.searchsorted(full, idx), np.arange(len(idx)))), shape=(spec.dim, len(idx)))
+    V = sp.csr_matrix((np.ones(len(idx)), (np.searchsorted(full, idx), np.arange(len(idx)))),
+                      shape=(spec.dim, len(idx)))
     Hs = hermitian_part(build_bitwise(spec, st)).toarray()
     w, X = la.eigh(Hs)
     claim = ce.Claim(w[:1], X[:, :1], kind="lowest", operator=sp.csr_matrix(Hs), sector_isometry=V)
@@ -229,3 +231,82 @@ def test_certify_refuses_a_spec_with_a_non_finite_coupling():
             ce.certify(ce.Claim(w[:1], V[:, :1], kind="lowest"), spec, Options())
         with pytest.raises(ValueError):
             check_model_fidelity(ce.Claim(w[:1], V[:, :1], kind="lowest"), spec, Options())
+
+
+def _heisenberg(J, N=4):
+    half = LS.spin_space("1/2", "spin")
+    return ce.ModelSpec.from_static(N, half, [["zz", [[J, i, i + 1] for i in range(N - 1)]],
+                                              ["+-", [[J / 2, i, i + 1] for i in range(N - 1)]],
+                                              ["-+", [[J / 2, i, i + 1] for i in range(N - 1)]]], name="heisenberg")
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_a_model_shift_that_is_not_finite_leaves_nothing_certified_and_exports_infinite_radii():
+    """Couplings 1e155: the build is finite, but the product of its row and column sums overflows and the shift is
+    +inf (branch (c)). S1 is INCONCLUSIVE and names the shift, no statement is CERTIFIED, the exported radii are +inf
+    and the crossings refuse them; before, S1 was CERTIFIED and, against a target +inf, S2 too, with finite exported
+    radii from which level_interval formed an interval for the declared model (appA_model-shift.md, section 3)."""
+    from certify_ed import crossings
+    spec = _heisenberg(1e155)
+    assert _builder_shift(spec) == math.inf
+    H = hermitian_part(build_bitwise(spec)).toarray()
+    w, V = la.eigh(H)
+    for kw in ({}, {"operator": H, "accuracy_target": math.inf}):
+        cert = ce.certify(ce.Claim(w[:2], V[:, :2], kind="lowest", **kw), spec, Options())
+        s1 = cert.statement("S1.model_fidelity")
+        assert s1["status"] == "INCONCLUSIVE" and s1["evidence"]["reason_code"] == "NONFINITE_BOUND"
+        assert "model shift" in s1["summary"] and s1["evidence"]["model_shift_bound"] == math.inf
+        assert not [s["id"] for s in cert.body["statements"] if s["status"] == "CERTIFIED"]
+        assert cert.statement("S2.eigenpairs")["evidence"]["model_shift"] == math.inf
+        assert np.all(np.asarray(cert.arrays["radius"]) == math.inf)
+        with pytest.raises(ValueError):
+            crossings.level_interval(cert, 0)
+        with pytest.raises(ValueError):
+            crossings.certified_crossing(cert, cert, 0)
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_the_sweep_has_no_tube_where_the_model_shift_is_not_finite():
+    """Through the sweep: every grid certificate has S1 INCONCLUSIVE and no certified interval, even against an
+    accuracy target +inf, so no tube and no crossing is formed from radii without the shift."""
+    from certify_ed import sweep
+    rec = sweep.certified_sweep(lambda c: _heisenberg(c * 1e155), [1.0, 2.0], k=2, accuracy_target=math.inf)
+    assert [p["S1"] for p in rec["points"]] == ["INCONCLUSIVE", "INCONCLUSIVE"]
+    assert all(p["S2"] != "CERTIFIED" and p["radius"] is None for p in rec["points"])
+    with pytest.raises(ValueError):
+        sweep.certified_crossing_interval(rec, 0, rec, 1)
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+@pytest.mark.parametrize("path", ["window", "all", "subset", "no_stored_reference", "sector"])
+def test_no_path_certifies_a_statement_on_a_model_shift_that_is_not_finite(path):
+    """The other kinds, the S1 without a stored reference (above reference_max_dim) and a sector claim, with couplings
+    1e155 (shift +inf): S1 is INCONCLUSIVE (NONFINITE_BOUND), S2 is not CERTIFIED and the exported radii are +inf.
+    Outside a sector nothing is CERTIFIED; on the sector path S3, S4, S7 and S8 take the shift 0 and concern the
+    producer's sector block (appA_model-shift.md, section 3). Options(matrix_free=True) has no model shift (D-02: the
+    rounding of the amplitudes is in the S2 radius)."""
+    from certify_ed import crossings
+    spec = _heisenberg(1e155)
+    opts = Options(reference_max_dim=8) if path == "no_stored_reference" else Options()
+    if path == "sector":
+        st = magnetization_state_set(spec, 0)
+        idx = st.states_in_order()
+        V = sp.csr_matrix((np.ones(len(idx)), (idx, np.arange(len(idx)))), shape=(spec.dim, len(idx)))
+        Hs = hermitian_part(build_bitwise(spec, st)).toarray()
+        w, X = la.eigh(Hs)
+        claim = ce.Claim(w[:2], X[:, :2], kind="lowest", operator=sp.csr_matrix(Hs), sector_isometry=V)
+    else:
+        w, X = la.eigh(hermitian_part(build_bitwise(spec)).toarray())
+        kind = "lowest" if path == "no_stored_reference" else path
+        sel = slice(1, 3) if kind == "subset" else slice(0, w.size if kind == "all" else 2)
+        window = (w[0] - abs(w[0]), (w[1] + w[2]) / 2) if kind == "window" else None
+        claim = ce.Claim(w[sel], X[:, sel], kind=kind, window=window)
+    cert = ce.certify(claim, spec, opts)
+    s1 = cert.statement("S1.model_fidelity")
+    assert s1["status"] == "INCONCLUSIVE" and s1["evidence"]["reason_code"] == "NONFINITE_BOUND"
+    certified = {s["id"] for s in cert.body["statements"] if s["status"] == "CERTIFIED"}
+    allowed = {"S3.completeness", "S4.eigenspaces", "S7.thermodynamics", "S8.degeneracy"} if path == "sector" else set()
+    assert certified <= allowed and cert.statement("S2.eigenpairs")["status"] != "CERTIFIED"
+    assert np.all(np.asarray(cert.arrays["radius"]) == math.inf)
+    with pytest.raises(ValueError):
+        crossings.level_interval(cert, 0)
