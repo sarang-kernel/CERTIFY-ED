@@ -1,8 +1,8 @@
 # Decisions
 
 The project keeps an append-only decision log, `project_docs/DECISIONS_LOG.md`, in which every entry records a
-decision, the alternatives rejected, the reason and the condition under which it would be reopened. Version 1.19 of 6
-November 2026 holds 61 entries, D-01 to D-61. The four files of this folder explain every entry in plain prose: what
+decision, the alternatives rejected, the reason and the condition under which it would be reopened. Version 1.20 of 8
+December 2026 holds 62 entries, D-01 to D-62. The five files of this folder explain every entry in plain prose: what
 was decided, why, what was rejected and what followed. They paraphrase the log and do not replace it; where the two
 differ, the log is the record.
 
@@ -16,8 +16,9 @@ still govern the project, above all D-12 (new mathematics counts as established 
 it) and D-16 (manuscript prose is Sarang's). D-17 to D-31 (September to October 2026) design version 2 and its
 evidence policy. D-32 to D-47 (15 to 21 October 2026) merge the project into one paper and one codebase, add the two
 applications and release 3.0.0. D-48 to D-61 (21 October to 6 November 2026) follow the independent review, the 3.1.0
-release, the expansion roadmap and the 3.2 evidence run. Three decisions define how every other document of this
-repository talks about results: D-12 and D-59 fix the status of the derivation documents, D-44 fixes what counts as
+release, the expansion roadmap and the 3.2 evidence run. D-62 (3 December 2026) replaces the person re-derivation of
+D-12 by three kinds of evidence for the derivation documents. Four decisions define how every other document of this
+repository talks about results: D-12, D-59 and D-62 fix the status of the derivation documents, D-44 fixes what counts as
 one evidence run, and D-61 records that the cited version is still 3.1.0 until Sarang decides.
 
 | Entry | Date | Subject | File |
@@ -83,3 +84,4 @@ one evidence run, and D-61 records that the cited version is still 3.1.0 until S
 | D-59 | 30 October 2026, recorded 3 November 2026 | clearing the D-12 backlog with derivation documents | [04_review_3.1_and_3.2.md](04_review_3.1_and_3.2.md) |
 | D-60 | 3 November 2026 | certify-ed 3.2.0 gets its own full run | [04_review_3.1_and_3.2.md](04_review_3.1_and_3.2.md) |
 | D-61 | 6 November 2026 | the 3.2 evidence run is the 3.2.1 run | [04_review_3.1_and_3.2.md](04_review_3.1_and_3.2.md) |
+| D-62 | 3 December 2026 | a derivation document is verified under D-62 by machine check, independent re-derivation and review | [06_d62_verified_derivations.md](06_d62_verified_derivations.md) |

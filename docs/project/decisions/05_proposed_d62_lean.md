@@ -1,4 +1,8 @@
-# A proposed decision on the Lean results (D-62, not adopted)
+# A proposed decision on the Lean results (superseded)
+
+This proposal was superseded on 3 December 2026 by decision D-62
+([06_d62_verified_derivations.md](06_d62_verified_derivations.md)), which covers every derivation document and not only
+those with a Lean theorem. The text below is kept as written on 18 November 2026.
 
 This file is a proposal. It is not an entry of `project_docs/DECISIONS_LOG.md`, and nothing in this repository treats it
 as decided. The decision belongs to Sarang Vehale, because it changes how rule D-12 is applied, and D-12 is his rule.
