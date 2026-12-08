@@ -26,13 +26,13 @@ Nothing in it changes the software or its run records.
 The research archive v5 (`archive_v5/`) is not part of the repository; `docs/project/sources/SOURCES.md` says why and
 where the generators look for it.
 
-The documents were written while the code and the record were two repositories, so they speak of "the code
-repository". Since the import that means the code of this repository: a commit id cited with it is a commit of this
-repository, except the ids of documents written before 21 October 2026, which the history rewrite of that day
-changed (`docs/project/HASH_MAP.csv` maps them), and four commits of the side branch `track/whole-spectrum`, which are
-only in the archived clone (`docs/project/sources/SOURCES.md`). A path of the form `code/certify-ed/...` is a path of the archived clone of the code at `a814d28`
-(`archive_v5/code/certify-ed/`). The folder `lean/` was named `reverification_lean/` before the import; comments in the
-Lean files keep the old name.
+The documents were written while the code and the record were two repositories, so they speak of "the code repository".
+Since the import that means the code of this repository: a commit id cited with it is a commit of this repository,
+except the ids of documents written before 21 October 2026, which the history rewrite of that day changed
+(`docs/project/HASH_MAP.csv` maps them), and four commits of the side branch `track/whole-spectrum`, which are only in
+the archived clone (`docs/project/sources/SOURCES.md`). A path of the form `code/certify-ed/...` is a path of the
+archived clone of the code at `a814d28` (`archive_v5/code/certify-ed/`). The folder `lean/` was named
+`reverification_lean/` before the import; comments in the Lean files keep the old name.
 
 ## Trust levels
 
@@ -57,9 +57,9 @@ it. None of these levels except H is a check by a person.
 ## Provenance of these documents
 
 The software, the derivation documents, the Lean files and these documents were drafted with tools, under the direction
-of Sarang Vehale (decision D-16). The record of that process (plans and working notes) is kept apart from the research
-material, in a separate private repository. A statement in this record is a human-checked result only where it names the
-person who checked it.
+of Sarang Vehale (decision D-16). The record of that process (plans, working notes and the review ledger of decision
+D-62) is kept apart from the research material, in a separate private repository. A statement in this record is a
+human-checked result only where it names the person who checked it.
 
 ## Building
 

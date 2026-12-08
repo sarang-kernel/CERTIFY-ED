@@ -4,7 +4,8 @@ Decision D-62 (`docs/project/decisions/06_d62_verified_derivations.md`) counts a
 document by three reviewers, ended with three APPROVE verdicts, as the third kind of evidence for a derivation document.
 The reviews are kept in the review ledger of the private record. This table lists every round that a Status line of
 `docs/proofs/` cites, with the head that the three reviewers approved, so that a citation can be checked without the
-ledger. The reviewers are named A, B and C; none of the reviews is a check by a person.
+ledger. A sub-round (for example 17b) has its own row. The reviewers are named A, B and C; none of the reviews is a
+check by a person.
 
 | Round | Branch | Approved head | Reviewer A | Reviewer B | Reviewer C | Date |
 |---|---|---|---|---|---|---|

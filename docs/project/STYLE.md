@@ -23,8 +23,8 @@ or a replay by leanchecker, level K+), "recomputed in Lean" (a compiled Lean pro
 `verified` and `proven` are not used in prose. The one exception is the name of the status that decision D-62 defines
 for a derivation document, written in backticks as `Verified under D-62`; that status rests on a machine check, an
 independent re-derivation and a review, and it is not a check by a person (rule 5). A derivation document without that
-status keeps the wording of D-12 (new mathematics counts as established only after a person has re-derived it). Never
-write that a check was made by a person when it was not.
+status keeps the label UNVERIFIED (D-12) and names the missing kind of evidence (decision D-62). Never write that a
+check was made by a person when it was not.
 
 Rule 5. The documents describe the work, not the writing process. They name no tool and describe no session, prompt or
 conversation through which a text was produced; the record of that process is kept apart, in a separate private
