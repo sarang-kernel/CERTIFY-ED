@@ -203,3 +203,16 @@ def test_a_leaving_contribution_that_underflows_is_a_leak(K):
     w, V = la.eigh(H)
     stmt, _, _ = check_model_fidelity(ce.Claim(w[:1], V[:, :1], kind="lowest", states=st), spec, Options())
     assert stmt["status"] == "FAILED" and "does not conserve" in stmt["summary"]
+
+
+def test_couplings_that_are_all_zero_give_the_shift_zero_and_a_nan_is_returned_as_inf():
+    """With every coupling 0, H_ref = H_spec = 0 and the shift is 0 (not the additive term, which the scan of INT-01
+    would flag); a row sum that is nan (a nan coupling) gives +inf, which is a bound, where 3.3.1 gave nan."""
+    spec = ce.ModelSpec.from_static(2, LS.spin_space("1", "spin"), [["zz", [[0.0, 0, 1]]], ["x", [[0.0, 0]]]],
+                                    name="zero")
+    assert _builder_shift(spec) == 0.0
+    try:
+        bad = ce.ModelSpec.from_static(2, LS.spin_space("1", "spin"), [["zz", [[float("nan"), 0, 1]]]], name="nan")
+    except (ValueError, TypeError):
+        pytest.skip("the spec refuses a nan coupling")
+    assert math.isnan(_shift_331(bad)) and _builder_shift(bad) == math.inf

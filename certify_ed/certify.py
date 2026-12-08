@@ -470,11 +470,12 @@ def _builder_shift(spec: ModelSpec, states: Optional[StateSet] = None) -> float:
     E <= u^2 sqrt(r c), the additive parts lie within the slack of the guards and the value is the formula of 3.3.1,
     bit for bit; otherwise (a spec whose scale lies near the underflow range, or whose monomials all underflow)
     gamma_W / (1 - gamma_W) sqrt(r + X) sqrt(c + X) + E with every operation one step up. A product r c that is not
-    finite keeps the formula of 3.3.1 (+inf or nan, as before)."""
+    finite keeps the formula of 3.3.1, +inf, and a nan is returned as +inf (a nan is not a bound). A spec whose
+    couplings are all 0 has H_ref = H_spec = 0 and the shift 0."""
     from .fp import div_up, gamma, mul_down, mul_up, sub_down
     op = SpecOperator(spec, states)
     n = op.shape[0]
-    if n == 0 or spec.n_terms == 0:
+    if n == 0 or spec.n_terms == 0 or all(c == 0 for t in spec.terms for c, _ in t.couplings):
         return 0.0
     max_len = max((len(t.op) for t in spec.terms), default=1)
     m = spec.n_terms * (2 ** max_len)
@@ -490,13 +491,15 @@ def _builder_shift(spec: ModelSpec, states: Optional[StateSet] = None) -> float:
                                                                              0.0)))):
         # six roundings (product, sqrt, product, 1 - gamma, division, product) covered by (1 + 4u)(1 + 8u) of up();
         # X and E lie within the remaining slack (Lemma A3')
-        return up(g * math.sqrt(row * col) / (1 - gamma(width)) * (1 + 4 * U))
+        val = up(g * math.sqrt(row * col) / (1 - gamma(width)) * (1 + 4 * U))
+        return math.inf if math.isnan(val) else val
     nu = width * U                                           # exact, below 1/2; 1 - nu is exact
     g_up = float(div_up(nu, 1.0 - nu))                       # >= gamma_W
     G = float(div_up(g_up, sub_down(1.0, g_up)))             # >= gamma_W / (1 - gamma_W)
     s_r = float(np.nextafter(math.sqrt(float(add_up(row, X))), np.inf))
     s_c = float(np.nextafter(math.sqrt(float(add_up(col, X))), np.inf))
-    return float(add_up(mul_up(G, mul_up(s_r, s_c)), E))
+    val = float(add_up(mul_up(G, mul_up(s_r, s_c)), E))
+    return math.inf if math.isnan(val) else val
 
 
 def _spec_not_hermitian(spec: ModelSpec, states: Optional[StateSet], Hb, shift: float, opts: Options):
