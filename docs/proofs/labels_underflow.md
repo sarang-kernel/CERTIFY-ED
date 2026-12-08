@@ -173,14 +173,15 @@ under the hypothesis √(1 + η) + δ < 2.5, which `certify` does not test; Coro
 model rest on it. Then ‖H − A‖₂ ≤ σ (σ bounds the distance of the declared model from the Hermitian part of the
 reference built from the spec, in any range: `appA_model-shift.md`, Lemmas A1′ to A3′ and Theorem A4 of its correction
 of 2026-12-08, under its Hypothesis H, a Hermitian declared model, which S1 tests exactly up to
-`Options.exact_max_dim` states and in part above), and `labels_hook` passes c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ =
-max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)) (binary64 numbers), a bound on ‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is
-recorded on its own (`hypothesis.record.model_shift`), and a σ that is not a non-negative real number is taken as +∞.
-With σ = 0 it passes c. Until 8be554f the code passed c in both cases (found in round 15). The remaining hypotheses
-are the eigensolver allowance, a norm of S given by the caller, a commutator bound given by the caller to
-`approximate_symmetry_label` directly, and that the eigenvalues of S near the computed labels lie on the declared
-lattice or in the declared values (Lemma X). Through `labels_hook`, the reference matrix is summed and widened exactly
-before `commutator_bound`, and no norm of S is given, so S = S_r and no norm hypothesis remains.
+`Options.exact_max_dim` states and in part above where it builds a stored reference, and not on the paths without one
+(section 1 of Appendix A)), and `labels_hook` passes c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S),
+`inf_norm_upper`(S^H)) (binary64 numbers), a bound on ‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is recorded on its own
+(`hypothesis.record.model_shift`), and a σ that is not a non-negative real number is taken as +∞. With σ = 0 it passes
+c. Until 8be554f the code passed c in both cases (found in round 15). The remaining hypotheses are the eigensolver
+allowance, a norm of S given by the caller, a commutator bound given by the caller to `approximate_symmetry_label`
+directly, and that the eigenvalues of S near the computed labels lie on the declared lattice or in the declared values
+(Lemma X). Through `labels_hook`, the reference matrix is summed and widened exactly before `commutator_bound`, and no
+norm of S is given, so S = S_r and no norm hypothesis remains.
 
 ## 2 Proof
 

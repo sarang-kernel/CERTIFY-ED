@@ -243,7 +243,7 @@ def _heisenberg(J, N=4):
 
 
 def _code(stmt):
-    return stmt.get("reason_code") or stmt["evidence"].get("reason_code")
+    return stmt["evidence"].get("reason_code")            # _stmt and check_model_fidelity store it in the evidence
 
 
 @pytest.mark.filterwarnings("ignore::RuntimeWarning")

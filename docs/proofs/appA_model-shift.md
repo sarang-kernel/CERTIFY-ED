@@ -185,8 +185,8 @@ accuracy test of S2 compares the sum of radius and shift, rounded to nearest, wi
 nearest in the default case, so it can keep CERTIFIED where the exact sum exceeds the target by a rounding; it decides
 only whether an enclosure meets the presumed accuracy, and the bound is the directed sum of the exported arrays (the
 evidence holds radius and shift separately, and the summary prints them, or their rounded sum on the sector path). On
-the sector path S2 to S4 and S7 concern the producer's sector block; the accuracy test of S2 and the exported radii
-include the shift to the full operator. `variational` scans the shift in the same way; `compose` does not scan
+the sector path S2 to S4, S7 and S8 concern the producer's sector block; the accuracy test of S2 and the exported
+radii include the shift to the full operator. `variational` scans the shift in the same way; `compose` does not scan
 m_build, which is an open condition there with the arithmetic model.
 
 ## 2 Proof
