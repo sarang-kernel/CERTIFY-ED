@@ -7,5 +7,5 @@ The reviews are kept in the review ledger of the private record. This table list
 ledger. A sub-round (for example 17b) has its own row. The reviewers are named A, B and C; none of the reviews is a
 check by a person.
 
-| Round | Branch | Approved head | Reviewer A | Reviewer B | Reviewer C | Date |
-|---|---|---|---|---|---|---|
+| Round | Branch | Approved head | Documents covered | Reviewer A | Reviewer B | Reviewer C | Date |
+|---|---|---|---|---|---|---|---|

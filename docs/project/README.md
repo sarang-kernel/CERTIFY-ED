@@ -48,11 +48,12 @@ mm3x3 project.
 | P | the number is in a Python run record of certify-ed and has not been recomputed in Lean |
 | H | checked by a named person |
 
-A level K theorem about a mathematical statement is a formal proof of that statement as written in Lean. Decision
-D-62 of 3 December 2026 ([decisions/06_d62_verified_derivations.md](decisions/06_d62_verified_derivations.md)) sets
-when a derivation document has the status `Verified under D-62`: a machine check, an independent re-derivation and a
-review by three reviewers. A Lean theorem at level K2 or K+ is reported next to that evidence and replaces no part of
-it. None of these levels except H is a check by a person.
+A level K theorem about a mathematical statement is a formal proof of that statement as written in Lean. Decision D-62
+of 3 December 2026 ([decisions/06_d62_verified_derivations.md](decisions/06_d62_verified_derivations.md)) sets when a
+derivation document has the status `Verified under D-62`: a machine check, an independent re-derivation and a review by
+three reviewers, none of which is a check by a person. A Lean theorem at any level K is reported next to that evidence
+and replaces no part of it. None of the levels of the table except H is a check by a person, and the status is not one
+of them.
 
 ## Provenance of these documents
 
