@@ -1,0 +1,245 @@
+"""G-10: benchmark page. Tightness and cost of the certify-ed enclosures against Arb (python-flint) and mpmath on the
+E3 points, generated per release (packaging/RELEASE_CHECKLIST.md, step 3).
+
+    python experiments/g10_benchmarks.py [--md docs/results/BENCHMARKS.md] [--quick] [--arb-eig-max-dim 256]
+                                         [--mp-eig-max-dim 70] [--out DIR]
+
+The points are the models of E3 (experiments/e3_tightness.py, parts (b) and (c)) at N = 12: the Heisenberg chain with
+J2 = 0.2 in the Sz = 0 block, the transverse-field Ising chain with h = 1 in the full space and the spinless fermion
+t-V chain with V = 1.5 at half filling; and the same models at N = 8, where the dense eigenvalue routines of Arb and
+mpmath finish in seconds. Each point claims its k = 6 lowest eigenpairs from scipy's dense eigh (k is raised to the
+end of a degenerate level). For every point the script measures, in this process and single runs:
+
+  certify-ed   the Theorem 1 radii of enclosure.enclose (binary64 with outward rounding; the standard model of
+               floating-point arithmetic is a hypothesis, checked by the run-time probe) and the wall time; then the
+               full certify() call (S1 to S4 and S8 of the default preset) with its statuses and time;
+  Arb          the same radii ||A x - mu x|| / ||x|| in ball arithmetic at 128 bits (rigorous.arb_residual_radii: no
+               floating-point hypothesis), upper and lower ends; and, up to --arb-eig-max-dim, rigorous enclosures of
+               every eigenvalue of the dense matrix (rigorous.arb_eigenvalues, acb_mat.eig with clusters);
+  mpmath       the radii at 50 decimal digits (not rigorous: the roundings at 50 digits are not bounded), and, up to
+               --mp-eig-max-dim, the eigenvalues of the dense matrix at 50 digits (mp.eigsy, not rigorous), used with
+               the Arb midpoints as the reference for the actual error of the claimed eigenvalues.
+
+The tightness column is the ratio of the certify-ed radius to Arb's rigorous radius (how much the binary64 error terms
+add); the actual error shows how far the radius is from the true distance. VERSOFT (verifyeig) and INTLAB need
+MATLAB, which is not available on the release machines, so they are not compared; the page says so.
+"""
+import argparse
+import os
+import statistics
+import sys
+import time
+import warnings
+
+import numpy as np
+import scipy.linalg as la
+
+warnings.filterwarnings("ignore")
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+
+import certify_ed as ce  # noqa: E402
+from certify_ed.basis import magnetization_state_set  # noqa: E402
+from certify_ed.enclosure import OperatorAdapter, enclose  # noqa: E402
+
+K = 6
+ABBR = {"CERTIFIED": "C", "FAILED": "F", "INCONCLUSIVE": "I", "NOT_CHECKED": "N", "CORROBORATED": "R"}
+MATLAB_NOTE = ("VERSOFT (verifyeig) and INTLAB are MATLAB toolboxes; MATLAB is not available on the release "
+               "machines, so they are not part of this comparison.")
+
+
+def points(sizes=(8, 12)):
+    """(label, spec, state set) of the benchmark points: the three E3 models at each size."""
+    out = []
+    for n in sizes:
+        sp_h = ce.heisenberg_chain(n, J2=0.2)
+        out.append((f"Heisenberg J2=0.2 N={n} Sz=0", sp_h, magnetization_state_set(sp_h, 0)))
+        sp_t = ce.tfim_chain(n, h=1.0)
+        out.append((f"TFIM h=1 N={n}", sp_t, ce.full_state_set(sp_t)))
+        sp_f = ce.spinless_fermion_chain(n, V=1.5, boundary="periodic")
+        out.append((f"t-V V=1.5 N={n} nf={n // 2}", sp_f, ce.u1_state_set(sp_f, n // 2)))
+    return out
+
+
+def _timed(f, *a, **kw):
+    t = time.perf_counter()
+    r = f(*a, **kw)
+    return r, time.perf_counter() - t
+
+
+def mp_residual_radii(H, mu, X, dps=50):
+    """||H x - mu x|| / ||x|| per column at `dps` decimal digits (mpmath; not rigorous)."""
+    import mpmath as mp
+    import scipy.sparse as sp
+    A = sp.csr_matrix(H)
+    out = []
+    with mp.workdps(dps):
+        for j in range(X.shape[1]):
+            x = [mp.mpf(float(v)) for v in X[:, j]]
+            m = mp.mpf(float(mu[j]))
+            s2 = mp.mpf(0)
+            for i in range(A.shape[0]):
+                lo, hi = A.indptr[i], A.indptr[i + 1]
+                acc = mp.fsum(mp.mpf(float(a)) * x[c] for a, c in zip(A.data[lo:hi], A.indices[lo:hi])) - m * x[i]
+                s2 += acc * acc
+            out.append(float(mp.sqrt(s2) / mp.sqrt(mp.fsum(v * v for v in x))))
+    return np.array(out)
+
+
+def mp_eigenvalues(H, dps=50):
+    """Eigenvalues of the dense matrix at `dps` digits (mpmath eigsy; not rigorous), as floats, ascending."""
+    import mpmath as mp
+    M = H.toarray() if hasattr(H, "toarray") else np.asarray(H)
+    with mp.workdps(dps):
+        E, _ = mp.eigsy(mp.matrix(M.tolist()))
+        return np.array(sorted(float(e) for e in E))
+
+
+def measure_point(label, spec, states, k=K, arb_eig_max_dim=256, mp_eig_max_dim=70, with_mp=True):
+    from certify_ed.rigorous import arb_eigenvalues, arb_residual_radii
+    H = ce.build_bitwise(spec, states)
+    d = H.shape[0]
+    w, V = la.eigh(H.toarray())
+    while k < d and w[k] - w[k - 1] < 1e-8:
+        k += 1
+    mu, X = w[:k], V[:, :k]
+    row = {"point": label, "dim": int(d), "nnz": int(H.nnz), "k": int(k)}
+    E, t = _timed(enclose, OperatorAdapter(H), mu, X)
+    row["ce_radius"] = [float(r) for r in E.radius]
+    row["ce_seconds"] = t
+    c, t = _timed(ce.certify, ce.Claim(mu, X, operator=H, kind="lowest", states=states), spec,
+                  ce.Options(inertia_method="sparse"))
+    row["certify_seconds"] = t
+    row["statuses"] = {s["id"]: s["status"] for s in c.statements}
+    up, t = _timed(arb_residual_radii, H, mu, X)
+    row["arb_residual_upper"] = [float(r) for r in up]
+    row["arb_residual_seconds"] = t
+    row["arb_residual_lower"] = [float(r) for r in arb_residual_radii(H, mu, X, lower=True)]
+    if with_mp:
+        r, t = _timed(mp_residual_radii, H, mu, X)
+        row["mp_residual"] = [float(x) for x in r]
+        row["mp_residual_seconds"] = t
+    ref = None
+    if d <= arb_eig_max_dim:
+        enc, t = _timed(arb_eigenvalues, H)
+        enc = enc[:k]
+        row["arb_eig_halfwidth"] = [(hi - lo) / 2 for lo, hi in enc]
+        row["arb_eig_seconds"] = t
+        row["arb_eig_contains_claim_within_ce_radius"] = all(
+            lo - rr <= m <= hi + rr for (lo, hi), m, rr in zip(enc, mu, E.radius))
+        ref = np.array([(lo + hi) / 2 for lo, hi in enc])
+    if with_mp and d <= mp_eig_max_dim:
+        ev, t = _timed(mp_eigenvalues, H)
+        row["mp_eig_seconds"] = t
+        mref = ev[:k]
+        row["mp_eig_minus_arb_mid"] = None if ref is None else float(np.max(np.abs(mref - ref)))
+        ref = mref if ref is None else ref
+    if ref is not None:
+        row["actual_error"] = [float(abs(a - b)) for a, b in zip(mu, ref)]
+    return row
+
+
+def summary(row):
+    """The numbers of one table row: max radius, ratio to Arb, actual error, times."""
+    ce_r, arb_r = np.array(row["ce_radius"]), np.array(row["arb_residual_upper"])
+    out = {"ce_max": float(ce_r.max()), "arb_max": float(arb_r.max()),
+           "ratio_max": float(np.max(ce_r / arb_r)), "ratio_median": float(statistics.median(ce_r / arb_r)),
+           "mp_max": float(max(row["mp_residual"])) if "mp_residual" in row else None,
+           "arb_eig_max": float(max(row["arb_eig_halfwidth"])) if "arb_eig_halfwidth" in row else None,
+           "err_max": float(max(row["actual_error"])) if "actual_error" in row else None}
+    return out
+
+
+def _f(x, fmt=".2e"):
+    return "" if x is None else format(x, fmt)
+
+
+def markdown(rows, meta):
+    lines = ["# Benchmarks: certify-ed enclosures against Arb and mpmath (roadmap G-10)", "",
+             f"Generated by `experiments/g10_benchmarks.py` for certify-ed {meta['certify_ed']} "
+             f"(computational source {meta['source_hash']}, environment capture {meta['capture_sha256'][:16]}) on "
+             f"{meta['cpu']} with Python {meta['python']}, NumPy {meta['numpy']}, SciPy {meta['scipy']}, "
+             f"python-flint {meta['python_flint']} (FLINT {meta['flint_c_library']}) and mpmath {meta['mpmath']}. "
+             "Single runs in one process; the times depend on the machine and are given for orientation.", "",
+             "Each point claims its k lowest eigenpairs from a dense eigh. The radii are the Theorem 1 radii "
+             "||A x - mu x|| / ||x||: certify-ed computes them in binary64 with outward rounding (enclosure.enclose; "
+             "the standard model of floating-point arithmetic is a hypothesis, checked by the run-time probe), Arb in "
+             "ball arithmetic at 128 bits (an enclosure with no floating-point hypothesis), mpmath at 50 digits "
+             "(accurate, with no bound on its own rounding). "
+             "The ratio is the certify-ed radius over Arb's upper end (largest and median over the k pairs). The Arb "
+             "eigenvalue column is the largest half-width of Arb's enclosures of the k lowest eigenvalues of the "
+             "dense matrix (acb_mat.eig), computed where it finishes in seconds; the actual error is the largest "
+             "distance of a claimed eigenvalue from the reference (Arb midpoints, else mpmath at 50 digits). In the "
+             "last column C is CERTIFIED, I INCONCLUSIVE, N NOT_CHECKED, F FAILED.", "",
+             "| point | dim | k | certify-ed radius (max) | Arb radius (max) | ratio max / median | mpmath radius (max) "
+             "| Arb eigenvalue half-width (max) | actual error (max) | statuses S1 S2 S3 S4 S8 |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    order = ("S1.model_fidelity", "S2.eigenpairs", "S3.completeness", "S4.eigenspaces", "S8.degeneracy")
+    for r in rows:
+        s = summary(r)
+        st = " ".join(ABBR.get(r["statuses"].get(i), "-") for i in order)
+        lines.append(f"| {r['point']} | {r['dim']} | {r['k']} | {_f(s['ce_max'])} | {_f(s['arb_max'])} | "
+                     f"{_f(s['ratio_max'], '.3g')} / {_f(s['ratio_median'], '.3g')} | {_f(s['mp_max'])} | "
+                     f"{_f(s['arb_eig_max'])} | {_f(s['err_max'])} | {st} |")
+    lines += ["", "Cost (seconds):", "",
+              "| point | certify-ed radii | certify() | Arb radii | mpmath radii | Arb eigenvalues | mpmath eigenvalues |",
+              "|---|---|---|---|---|---|---|"]
+    for r in rows:
+        lines.append(f"| {r['point']} | {_f(r['ce_seconds'], '.3f')} | {_f(r['certify_seconds'], '.2f')} | "
+                     f"{_f(r['arb_residual_seconds'], '.2f')} | {_f(r.get('mp_residual_seconds'), '.2f')} | "
+                     f"{_f(r.get('arb_eig_seconds'), '.2f')} | {_f(r.get('mp_eig_seconds'), '.2f')} |")
+    bad = [r["point"] for r in rows if min(np.array(r["ce_radius"]) - np.array(r["arb_residual_lower"])) < 0]
+    lines += ["", "Checks: every certify-ed radius is at least the lower end of Arb's ball for the same quantity "
+              + ("(all points)." if not bad else f"(FAILS at {', '.join(bad)})."),
+              "Every claimed eigenvalue lies within its certify-ed radius of an Arb eigenvalue enclosure where Arb's "
+              "enclosures were computed: "
+              + ("yes." if all(r.get("arb_eig_contains_claim_within_ce_radius", True) for r in rows) else "NO."),
+              "", MATLAB_NOTE, ""]
+    return "\n".join(lines)
+
+
+def meta_record():
+    from certify_ed.envcapture import capture_environment
+    cap = capture_environment()
+    libs = cap["libraries"]
+    return {"certify_ed": libs["certify_ed"], "source_hash": cap["package"]["hash"] or "unknown",
+            "capture_sha256": cap["capture_sha256"], "cpu": cap["cpu"]["model"] or cap["cpu"]["machine"],
+            "python": cap["python"]["version"], "numpy": libs["numpy"], "scipy": libs["scipy"],
+            "python_flint": libs["python_flint"], "flint_c_library": libs["flint_c_library"], "mpmath": libs["mpmath"]}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--md", help="write the benchmark page (Markdown) here")
+    ap.add_argument("--quick", action="store_true", help="the N = 8 points only")
+    ap.add_argument("--arb-eig-max-dim", type=int, default=256)
+    ap.add_argument("--mp-eig-max-dim", type=int, default=70)
+    ap.add_argument("--out", help="results folder (default: the harness default)")
+    a = ap.parse_args(argv)
+    from harness import Run
+    rows = []
+    with Run("g10_benchmarks", outdir=a.out) as run:
+        for label, spec, states in points((8,) if a.quick else (8, 12)):
+            row = measure_point(label, spec, states, arb_eig_max_dim=a.arb_eig_max_dim,
+                                mp_eig_max_dim=a.mp_eig_max_dim)
+            rows.append(row)
+            s = summary(row)
+            run.log(f"{label}: d={row['dim']} k={row['k']} ce {s['ce_max']:.2e} arb {s['arb_max']:.2e} "
+                    f"ratio {s['ratio_max']:.3g} certify {row['certify_seconds']:.2f} s")
+        meta = meta_record()
+        run.record("meta", meta)
+        run.record("rows", rows)
+        run.record("matlab", MATLAB_NOTE)
+        md = markdown(rows, meta)
+        with open(os.path.join(run.dir, "BENCHMARKS.md"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(md)
+        if a.md:
+            with open(a.md, "w", encoding="utf-8", newline="\n") as f:
+                f.write(md)
+    print(md)
+    return rows
+
+
+if __name__ == "__main__":
+    main()
