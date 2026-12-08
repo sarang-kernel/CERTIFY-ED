@@ -18,6 +18,12 @@ check. If the check of `docs/proofs/D-01_sparse-residual.md` finds a gap, the tw
 revert to the a-priori bound and a 3.2.2 needs its own run (decision D-61). The five GAP rows need proof text that
 only Sarang writes (decision D-59).
 
+Added in 3.3.0.dev0 and open in the same sense: `docs/proofs/C-07b_spectral_bounds.md` (statements M5 and M6, the
+Chebyshev moments and the bounds on the spectral distribution; machine check `docs/proofs/verify_C-07b.py`). It has no
+independent re-derivation yet. The points to check first are Lemma 7 (the error of the shifted and scaled product
+fl(s(fl(Hz) − fl(cz))), the constant γ̇_{w+2}), Lemma 5 (b) (the lowest eigenvalue read from a certificate whose S2 and
+S3 are CERTIFIED) and Lemma 8 (c) (de Casteljau with rounding down).
+
 ## The E6 survivors
 
 No person has yet given verdicts on the mutation survivors that need inspection: 15 of the 26 survivors of the 3.1.0
@@ -144,11 +150,14 @@ the count theorems of the three kernel certificates and the refinement of `Certi
 certificate is affected, and adding the two tests to the kernel checks is open. nanoda could not finish
 `npz_S2` and `npz_theorem1` under the limit of 4096 MiB.
 
-On the side of scale, the worker pool of D-04 has not shown a speed-up yet, because the machine had no free cores during
-the measurement, and the thresholds of the performance tests (`pytest --perf`) were not tried on an idle machine; the
-baseline is to be recorded again on an idle machine, since the 3.2.2 and 3.2.3 runs shared the machine with other work. One comparison at a relative tolerance of 1e-12 in
-`tests/test_whole_spectrum.py` failed once on the loaded machine and passed when run again, which marks it as a test that
-can fail by chance.
+On the side of scale, the worker pool of D-04 was measured on 22 and 27 November 2026 on 16 pinned cores of a shared
+Linux host (`docs/results/RESULT_d04_speedup.md`, two runs, each configuration once per run): on eleven sector claims
+of the chain of 16 sites it gives a speed-up of 1.77 with 2 workers and 2.75 with 8 (second run: 1.77 and 2.80),
+bounded by the longest claim, and the certificates equal the one-worker ones. The
+thresholds of the performance tests (`pytest --perf`) were not tried on an idle machine; the baseline is to be recorded
+again on an idle machine, since the 3.2.2 and 3.2.3 runs shared the machine with other work. One comparison at a
+relative tolerance of 1e-12 in `tests/test_whole_spectrum.py` failed once on the loaded machine and passed when run
+again, which marks it as a test that can fail by chance.
 
 ## Non-finite claimed values in certificates
 
@@ -172,3 +181,68 @@ sector composition and, since the changelog section "Dropped imaginary parts: re
 ComplexWarning, as in 3.x. `write_bundle` (a bundle holds the real parts only) still drops such parts without a record;
 a bundle manifest field would close that, which is a schema decision (`docs/SCHEMA_RFC_PROCESS.md`).
 `tests/test_dropped_parts_records.py` keeps this list complete.
+
+## Packaging
+
+The `test` and `dev` extras of `pyproject.toml` do not list mpmath, although four test files use it for
+high-precision references (`tests/test_entanglement.py`, `test_nonhermitian.py`, `test_proofs_props.py`,
+`test_thermo.py`) and skip those tests without it, so an install with `pip install .[test]` runs fewer tests. The
+container recipes install it. Adding `"mpmath>=1.2"` to both extras is open.
+
+## Follow-ups of round 8 of the review (27 November 2026)
+
+Two items of round 8 are left for later. Part A of `docs/proofs/verify_C-07b.py` checks the M5 enclosure on tilted
+vectors; a control that isolates the rounding term (exact eigenvectors, s = eta = 0, the rounding term removed) needs a
+separate oracle for the floating-point products and is open. Since 3.3.1.dev0 `spectral_bounds.distribution_bounds`
+compares the `record_sha256` of a record whose M5 is CERTIFIED with its body and refuses a changed record;
+`check_record=False` is the entry for negative controls that change intervals on purpose.
+
+## Follow-ups of round 9 of the review (28 November 2026)
+
+`enclosure._cluster_bound` formed the square of the Frobenius bound of the stored vectors with the library power
+(`fro_upper(Xg) ** 2`) under an `up`, which covers it as long as the power is within about one ulp. Since 3.3.1.dev0 it
+is a product, `xf * xf`, as in `moments._gram_defect_bounds` since 3.3.0, and so are the squares of the same form in
+`compose.certify_low_energy`, `sectors.audit_sector` and `sectors.audit_label`. On the Windows workstation the library
+power was one ulp off the correctly rounded square in 2 of 2000 random cases, so certificates on these paths can change
+in their last bits. Two powers under an upward rounding remained, in `eigenspace.certify_quantum_numbers` and in
+`variational.py`. In the bound of the S4 quantum numbers, `up(2 sin_theta^2 S + (2 kappa + kappa^2)(1 + eta) S + rnd)`,
+`kappa = 1/sqrt(1 - eta) - 1` was evaluated by round to nearest with cancellation: for eta below 2^-54 the computed
+kappa was 0 while the exact one is about eta/2, and in general it was short by a few u in absolute terms, which a
+relative factor cannot cover; and the path of the kappa term had seven operations (ten with those of kappa), among them
+the library square of kappa, whose error has no established bound, under one `up` that covers about six roundings. The
+round-12b readings found no input with a wrong bound: the allowance `rnd` (documented for the eigensolver, 10 g^2 u S)
+carried the shortfall, with a thin margin in the smallest case (a shortfall up to about 3.5 u S against an allowance of
+16 u S for g = n = 1). Since 3.3.1.dev0 the bound is evaluated upward (`eigenspace.quantum_number_bound`): 2
+kappa + kappa^2 is formed as eta/(1 - eta), which equals it, and every operation takes one step outward; in
+`variational.py` the denominator `(xl - e) ** 2` of the Lemma 5 term is formed from `sub_down` and a product bounded
+below. The account is `docs/proofs/s4_quantum-numbers.md` (new mathematics, UNVERIFIED until Sarang's check, D-12; its
+independent re-derivation is recorded in `docs/proofs/VERDICTS.md`). Round 13 of the review noted what remains outside
+that account (not changed by the branch): the label decision after the bound, `bound < half_gap` and
+`|snapped - est| <= bound`, uses differences and `est / lattice` rounded to nearest; this is exact for the lattices 1/2
+and 1 and the S(S+1) values the library passes (dyadic numbers; the differences are exact by Sterbenz where the test
+can pass), but not for a general lattice or general allowed values given by a caller, which are taken as exact binary64
+numbers. The eigensolver allowance 10 g^2 u ||S|| stays an assumption on LAPACK. The labels of approximately conserved
+operators (C-12, `davis_kahan.approximate_symmetry_label`, reached through `labels_hook`) have had the same treatment
+since 3.3.1.dev0 (`docs/proofs/c12_labels.md`: the bound evaluated upward, the arguments converted outward, the
+infinity norm in the rounding term, the exact Hermitian test, the record fields); their comparison with half the
+spacing and with |snapped - est| is the one described above and has the same limits. The commutator bound of
+`commutator_bound` (Lemma 5 (a) of E-07) keeps one guard over at most four rounded operations on non-negative
+quantities; in the subnormal range a product |H||S| loses its relative accuracy, which that guard does not cover. Both
+label corollaries assume the part of the no-underflow hypothesis that the scan of S and the cluster vectors does not
+see (entries of S above 2⁻⁹⁰⁰ whose products with the vector entries underflow). Round 14 of the review (reviewer C)
+suggests that for the formation of M this part can be derived instead: with every nonzero entry of S at least 2⁻⁹⁰⁰ in
+modulus, an underflowing product adds at most 2⁻¹⁰⁷⁵ per operation, far below the part of the rounding term that the
+index shift +4 leaves unused (in 598 exact cases the error of the computed M stayed below an eighth of the first part
+of the rounding term, γ S_r (1 + η) g (1 + 4u), which also covers the ordinary rounding errors). Neither document has
+such a lemma yet; the eigensolver allowance and the commutator bound would remain hypotheses.
+
+The moments keep the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`). The scan of
+the bounds on ‖H‖ᵏ in M1 (3.3.0) is a partial proxy: in round 10 of the review, inputs that pass every scan (a small
+‖O‖, or a small ‖H‖ with a large k together with a small ‖O‖) made quantities of the M1 and M5 bounds subnormal, and
+every exact moment stayed in its interval. `tests/test_underflow_observations.py` (since 3.3.1.dev0) records three
+regimes: containment is trivial near ‖O‖ = 1e-170, carried by the additive term of `exact_dot` near 1e-160, and by
+that term or T_N of `norm2_upper` for a small ‖H‖ with K = 27 (controls with the terms set to zero fail). The
+products ‖O‖²h_k (M_norm_upper) and the projector term of M1 round to zero for a tiny ‖O‖ and come first. An upward
+step for every product of the two bounds (+ ULP_MIN, as for the norm power), or a derivation from the additive terms
+of INT-05 (errors of a few u_min per operation against T_N in every norm bound), would remove the hypothesis there;
+neither is done, and the observations are not a derivation (UNVERIFIED, D-12).

@@ -17,7 +17,6 @@ site index):
     spectrum.py:103        And->Or         38    'counted' flag of a merged interval
     checker.py:535         Add->Sub       494    separation test of the witness count below the top claim
 """
-import math
 from fractions import Fraction
 
 import numpy as np
@@ -88,17 +87,25 @@ def test_audit_sector_real_data_keeps_real_constants():
 # ---------------------------------------------------------------- eigenspace.py:151, :147
 
 def _qn_formula(ec, X, S, S_norm):
-    """certify_quantum_numbers' bound written out (same operations, same order)."""
+    """certify_quantum_numbers' bound written out (same operations, same order; since 3.3.1.dev0 every operation is
+    followed by one step outward, written here with np.nextafter and not with the library helpers)."""
+    hi = lambda v: float(np.nextafter(v, np.inf))       # noqa: E731
+    lo = lambda v: float(np.nextafter(v, -np.inf))      # noqa: E731
     Xg = X[:, ec.members]
     eta = ec.eta
-    kappa = 1.0 / math.sqrt(1.0 - eta) - 1.0
+    q = hi(eta / lo(1.0 - eta))                         # 2 kappa + kappa^2 = eta / (1 - eta)
     n = Xg.shape[0]
     cplx = np.iscomplexobj(Xg)
     width = n if not sp.issparse(S) else int(np.diff(sp.csr_matrix(S).indptr).max())
     g = len(ec.members)
-    rnd = gamma_dot(width + n + 4, cplx) * S_norm * (1 + eta) * g
-    rnd += 10 * g ** 2 * U * S_norm * (1 + eta)
-    return up(2 * ec.sin_theta ** 2 * S_norm + (2 * kappa + kappa ** 2) * (1 + eta) * S_norm + rnd)
+    m = width + n + 4 + (4 if cplx else 0)
+    gam = hi(m * U / lo(1.0 - m * U)) * (2.0 if cplx else 1.0)
+    one_eta = hi(1.0 + eta)
+    t_s = hi(2.0 * hi(ec.sin_theta * ec.sin_theta) * S_norm)
+    t_k = hi(hi(q * one_eta) * S_norm)
+    rnd = hi(hi(hi(gam * S_norm) * one_eta) * g)
+    rnd = hi(rnd + hi(hi(10.0 * g * g * U * S_norm) * one_eta))
+    return up(hi(hi(t_s + t_k) + rnd))
 
 
 def _cert(g, eta=0.0, s=0.0, projector_error=0.0):

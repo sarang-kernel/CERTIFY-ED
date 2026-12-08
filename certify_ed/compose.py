@@ -232,7 +232,8 @@ def certify_low_energy(spec: ModelSpec, sectors: Sequence[SectorResult], E_cut: 
     covered = int(W.shape[1])
     G = (W.conj().T @ W - sp.identity(covered, format="csc")).tocsr()
     wmax = int(np.diff(W.indptr).max()) if covered else 1
-    eta = up(fro_upper(G) + gamma_dot(wmax, cplx) * fro_upper(W) ** 2)
+    wf = fro_upper(W)
+    eta = up(fro_upper(G) + gamma_dot(wmax, cplx) * (wf * wf))      # a product, not a library power (3.3.1.dev0)
     # ||H W - W B||_2 <= ||.||_F = ||(inv_1, ..., inv_m)||_2 (block columns); norm2_upper covers the roundings of
     # the sum of squares and their underflow (was up(sqrt(sum of squares)) before track/backlog-proofs)
     D = norm2_upper(np.array([p["invariance_defect"] for p in per], dtype=float))

@@ -22,7 +22,10 @@ final operation cannot make the bound too small.
 
 from __future__ import annotations
 
+import decimal
 import math
+import numbers
+from fractions import Fraction
 import numpy as np
 import scipy.sparse as sp
 
@@ -108,6 +111,18 @@ def gamma_dot(n: int, complex_arith: bool) -> float:
     return 2.0 * gamma(n + 4) if complex_arith else gamma(n)
 
 
+def gamma_dot_up(n: int, complex_arith: bool) -> float:
+    """An upper bound on the exact constant of gamma_dot (gamma_dot rounds 1 - n u and the quotient to nearest):
+    n u is exact, 1 - n u is bounded below and the quotient above, one step each (sub_down, div_up)."""
+    n = max(int(n), 1)
+    m = n + 4 if complex_arith else n
+    nu = m * U
+    if nu >= 0.5:
+        raise ValueError(f"gamma_{m} undefined: n*u = {nu} too large")
+    g = float(div_up(nu, sub_down(1.0, nu)))
+    return 2.0 * g if complex_arith else g
+
+
 # Directed rounding of one addition or subtraction. Under round-to-nearest the computed a +/- b is within
 # half an ulp of the exact value, so one step outward (nextafter) bounds the exact value. Interval
 # endpoints (mu - r, mu + r), shifts (sigma - beta) and separations are formed with these, so that a
@@ -130,6 +145,88 @@ def sub_up(a, b):
 def add_down(a, b):
     """Lower bound on the exact a + b."""
     return np.nextafter(np.add(a, b), -np.inf)
+
+
+# The same one step for a product and a quotient, which are correctly rounded as well (3.3.1.dev0,
+# docs/proofs/s4_quantum-numbers.md, Lemma N; UNVERIFIED until Sarang's check, D-12). A result that overflows to inf
+# or underflows to 0 is still bounded: the exact value lies beyond the largest finite number, or below half the
+# smallest subnormal, and the step reaches past it.
+def mul_up(a, b):
+    """Upper bound on the exact a * b (elementwise for arrays)."""
+    return np.nextafter(np.multiply(a, b), np.inf)
+
+
+def mul_down(a, b):
+    """Lower bound on the exact a * b."""
+    return np.nextafter(np.multiply(a, b), -np.inf)
+
+
+def div_up(a, b):
+    """Upper bound on the exact a / b (b != 0)."""
+    return np.nextafter(np.divide(a, b), np.inf)
+
+
+def upper_float(x, nonnegative: bool = False):
+    """(f, ok): a binary64 number f >= x for a real number x given as a Python int, float, Fraction or Decimal, a
+    NumPy integer or floating scalar, or a 0-d array (docs/proofs/s4_quantum-numbers.md, Lemma C). float() is exact for
+    binary16, binary32 and binary64 values and for integers below 2^53; otherwise f is stepped up once when it is below
+    x (the comparison is exact: NumPy integers are converted to Python integers and finite Decimals to Fractions first,
+    and Python compares floats with integers and Fractions exactly, NumPy floats in the wider type). A nonzero Decimal
+    with |x| >= 10^309 or |x| < 10^-324 is decided from its adjusted exponent without the Fraction, whose size grows
+    with the exponent. (inf, False) for nan, a bool, a NumPy duration or date, a string, a complex value or any other
+    object, and with nonnegative=True for x < 0 (tested on the exact value before the conversion to binary64, so that a
+    negative value that rounds to -0.0 is refused); (inf, True) for +inf or a value above the binary64 range."""
+    if isinstance(x, np.ndarray) and x.ndim == 0:
+        x = x[()]
+    if (isinstance(x, (bool, np.bool_, np.timedelta64, np.datetime64))
+            or not isinstance(x, (numbers.Real, decimal.Decimal))):
+        return math.inf, False                         # a duration or a date is not a bound, though NumPy counts it
+    try:
+        if isinstance(x, np.integer):
+            x = int(x)                                 # exact
+        if isinstance(x, decimal.Decimal):
+            if x.is_nan():
+                return math.inf, False
+            neg = x.is_signed() and not x.is_zero()
+            if nonnegative and neg:
+                return math.inf, False
+            if x.is_infinite():
+                x = -math.inf if neg else math.inf
+            elif not x.is_zero() and x.adjusted() > 308:          # |x| >= 10^309 > Omega
+                return (-float(np.finfo(np.float64).max), True) if neg else (math.inf, True)
+            elif not x.is_zero() and x.adjusted() < -324:         # 0 < |x| < 10^-324 < 2^-1074
+                return (-0.0, True) if neg else (math.ldexp(1.0, -1074), True)
+            else:
+                x = Fraction(x)                        # exact, and no float operation under a trapping context
+        if nonnegative and x < 0:
+            return math.inf, False
+        f = float(x)
+    except OverflowError:                              # an integer or a Fraction beyond the binary64 range
+        return (math.inf, True) if x > 0 else (-float(np.finfo(np.float64).max), True)
+    except (TypeError, ValueError, ArithmeticError):
+        return math.inf, False
+    if math.isnan(f):
+        return math.inf, False
+    if f < x:
+        with np.errstate(over="ignore", under="ignore"):   # the steps to +inf and to 2^-1074 are the intended values
+            f = float(np.nextafter(f, np.inf))
+    return f, True
+
+def lower_float(x):
+    """(f, ok): the greatest binary64 number f <= x for a real number x of the types upper_float takes
+    (docs/proofs/c12_labels.md, Lemma L), as -upper_float(-x) with -x formed exactly: a NumPy integer is converted to a
+    Python integer first, a Decimal is negated by copy_negate, which uses no context. (-inf, False) for what
+    upper_float refuses; (-inf, True) for -inf or a value below -Omega, (Omega, True) for a finite value above Omega.
+    A zero of any type gives +0.0 (the negation of upper_float(0) would be -0.0 for a zero that is not a float)."""
+    if isinstance(x, np.ndarray) and x.ndim == 0:
+        x = x[()]
+    if (isinstance(x, (bool, np.bool_, np.timedelta64, np.datetime64))
+            or not isinstance(x, (numbers.Real, decimal.Decimal))):
+        return -math.inf, False
+    if isinstance(x, np.integer):
+        x = int(x)                                     # exact; the negation of the least np.int64 would overflow
+    f, ok = upper_float(x.copy_negate() if isinstance(x, decimal.Decimal) else -x)
+    return -f + 0.0, ok                               # -0.0 + 0.0 = +0.0; every other value unchanged
 
 
 def up(x: float) -> float:
