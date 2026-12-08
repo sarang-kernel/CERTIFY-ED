@@ -113,6 +113,34 @@ def e6_verdict_table(text, record):
     return head, rows
 
 
+def e6_rows_closed(rows, version, pin):
+    """The rows (of e6_verdict_table) that the pin-check record closes: rows whose verdict is 'test gap' or
+    'soundness-relevant' and for which an entry of the same module that names '<version>:<line>' among its survivors
+    was killed with at least one of the row's tests among its FAILED tests (named_failed; parameters ignored)."""
+    out = []
+    for r in rows:
+        if r["verdict"] not in ("test gap", "soundness-relevant") or not r["tests"]:
+            continue
+        tok = f"{version}:{r['line']}"
+        for m in (pin or {}).get("mutants", []):
+            failed = {t.split("::")[-1].split("[")[0] for t in m.get("named_failed", [])}
+            if (m.get("module") == r["module"] and tok in str(m.get("survivors", "")).split()
+                    and m.get("outcome") == "killed" and failed & set(r["tests"])):
+                out.append(r)
+                break
+    return out
+
+
+def e6_pin_record_current(pin, tree):
+    """True when the pin-check record ran on a clean tree whose source and tests hashes are those of tree (the
+    source_fingerprint of the tree the numbers are produced from) and its baseline passed."""
+    pv = (pin or {}).get("provenance") or {}
+    return (bool(pv.get("source_hash")) and pv.get("source_hash") == (tree or {}).get("source_hash")
+            and bool(pv.get("tests_hash")) and pv.get("tests_hash") == (tree or {}).get("tests_hash")
+            and pv.get("source_dirty") is False and pv.get("tests_dirty") is False
+            and ((pin or {}).get("baseline") or {}).get("returncode") == 0)
+
+
 def write_pending(path, items):
     """generated/numbers_todo.tex: the macros still waiting for a record, each as \\todo{reason}; an empty
     file (comment only) when every macro of the manuscript is emitted. main.tex inputs it unconditionally."""
@@ -536,7 +564,7 @@ else:
             SKIPPED.append(f"E6 inspection ({cats['needs inspection']} survivors await a human verdict)")
         else:
             vhead, vrows = vt
-            same = bool(vhead["source_hash"]) and vhead["source_hash"] == env6.get("source_hash", vhead["source_hash"])
+            same = bool(vhead["source_hash"]) and vhead["source_hash"] == env6.get("source_hash")
             check(same, "E6 verdicts (docs/results/E6_verdicts.md) refer to the computational source of the E6 run "
                         f"({env6.get('source_hash')})")
             if vhead["tests_hash"] and env6.get("tests_hash"):
@@ -554,15 +582,17 @@ else:
             if os.path.exists(ppath):
                 with open(ppath, encoding="utf-8") as f:
                     pin = json.load(f)
-            killed = {(m["module"], tok) for m in pin.get("mutants", []) if m.get("outcome") == "killed"
-                      for tok in str(m.get("survivors", "")).split()}
             gaps = [r for r in vrows if r["verdict"] in ("test gap", "soundness-relevant")]
-            closed = sum(1 for r in gaps if r["tests"] and (r["module"], f"{vhead['version']}:{r['line']}") in killed)
+            closed = len(e6_rows_closed(vrows, vhead["version"], pin))
             check(closed == len(gaps), "E6: every test gap and soundness-relevant survivor has a test that kills its "
-                                       "mutant (docs/results/e6_pin_check.json)")
+                                       "mutant with a FAILED named test (docs/results/e6_pin_check.json)")
             verdicts["test added, mutant now killed"] = closed
-            pv = pin.get("provenance") or {}
-            STAMPS["E6_verdicts.md"] = same and bool(pv.get("source_hash")) and bool(pv.get("tests_hash"))
+            sys.path.insert(0, ROOT)
+            from certify_ed.provenance import source_fingerprint
+            current = e6_pin_record_current(pin, source_fingerprint(ROOT))
+            check(current, "E6 pin-check record ran on this tree (source and tests hashes equal, both clean, baseline "
+                           "passed)")
+            STAMPS["E6_verdicts.md"] = same and current
             macro("MutVerdictEquivalent", verdicts["equivalent"])
             macro("MutVerdictBenign", verdicts["benign"])
             macro("MutVerdictTestGap", verdicts["test gap"])
@@ -576,7 +606,7 @@ else:
         macro("MutGapsClosedStamped", verdicts.get("test added, mutant now killed", 0),
               note="E6 inspection.json summary 'test added, mutant now killed', with inspection.json and "
                    "recheck.json stamped (source_hash, tests_hash), or docs/results/E6_verdicts.md with "
-                   "docs/results/e6_pin_check.json")
+                   "docs/results/e6_pin_check.json made on this tree")
     else:
         pending("MutGapsClosedStamped", "E6 inspection.json / recheck.json of this run carry no provenance stamp, "
                 "and no verdict section with a stamped pin-check record stands in for them (MS-N03)")

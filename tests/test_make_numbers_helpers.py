@@ -3,7 +3,9 @@
 The scripts run on import (they read a results directory), so the tests execute only their helper
 prefix (everything above the first experiment section) in a namespace pointed at an empty directory.
 """
+import glob
 import os
+import re
 import sys
 
 import pytest
@@ -222,3 +224,38 @@ def test_e6_verdicts_file_has_a_verdict_per_survivor(ma, record, n):
     assert len(rows) == n and len({r["id"] for r in rows}) == n
     assert all(r["verdict"] in ma["E6_VERDICT_CLASSES"] for r in rows)
     assert all(r["tests"] for r in rows if r["verdict"] in ("test gap", "soundness-relevant"))
+    defined = set()
+    for path in glob.glob(os.path.join(ROOT, "tests", "*.py")):
+        with open(path, encoding="utf-8") as f:
+            defined |= set(re.findall(r"^def (test_\w+)", f.read(), re.M))
+    assert {name for r in rows for name in r["tests"]} <= defined
+
+
+def _pin(outcome="killed", named_failed=("tests/test_e6_verdicts.py::test_a",), survivors="3.3.0:849"):
+    return {"mutants": [{"module": "certify.py", "survivors": survivors, "outcome": outcome,
+                         "named_failed": list(named_failed)}]}
+
+
+def test_e6_rows_closed_needs_a_failed_named_test(ma):
+    _, rows = ma["e6_verdict_table"](_SECTION, "e6_mutation_X")
+    closed = ma["e6_rows_closed"]
+    assert [r["id"] for r in closed(rows, "3.3.0", _pin())] == ["330-02"]
+    assert [r["id"] for r in closed(rows, "3.3.0", _pin(named_failed=("tests/x.py::test_b[1-False]",)))] == ["330-02"]
+    assert closed(rows, "3.3.0", _pin(named_failed=("tests/test_e6_verdicts.py::test_other",))) == []
+    assert closed(rows, "3.3.0", _pin(outcome="not killed")) == []
+    assert closed(rows, "3.3.0", _pin(survivors="3.2.3:849")) == []
+    assert closed(rows, "3.3.0", {}) == []
+
+
+def test_e6_pin_record_current_compares_with_the_tree(ma):
+    cur = ma["e6_pin_record_current"]
+    tree = {"source_hash": "s1", "tests_hash": "t1"}
+    pin = {"provenance": {"source_hash": "s1", "tests_hash": "t1", "source_dirty": False, "tests_dirty": False},
+           "baseline": {"returncode": 0}}
+    assert cur(pin, tree)
+    assert not cur(pin, {"source_hash": "s2", "tests_hash": "t1"})
+    assert not cur(pin, {"source_hash": "s1", "tests_hash": "t2"})
+    assert not cur(dict(pin, provenance=dict(pin["provenance"], tests_dirty=True)), tree)
+    assert not cur(dict(pin, provenance=dict(pin["provenance"], source_dirty=None)), tree)
+    assert not cur(dict(pin, baseline={"returncode": 1}), tree)
+    assert not cur({}, tree)
