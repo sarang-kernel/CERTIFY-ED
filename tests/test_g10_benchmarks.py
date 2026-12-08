@@ -78,9 +78,11 @@ def test_page_gives_the_error_interval_multiplicity_and_the_checked_points(row):
     assert row["actual_error_reference"] == "arb"
     assert s["err_lower"] <= s["err_max"] <= s["err_upper"]
     assert s["err_upper"] - s["err_lower"] <= 2 * max(row["arb_eig_halfwidth"]) + 1e-30
+    assert row["actual_error_lower"] == [max(0.0, e - h) for e, h in zip(row["actual_error"], row["arb_eig_halfwidth"])]
     md = G.markdown([row], dict(G.meta_record(), record="docs/results/g10_x.json"))
     assert f"[{G._f(s['err_lower'])}, {G._f(s['err_upper'])}]" in md and "`docs/results/g10_x.json`" in md
-    assert "At the 1 of 1 points where Arb enclosed" in md and "kind " in md
+    from certify_ed.envcapture import package_record
+    assert "At the 1 of 1 points where Arb enclosed" in md and f"kind {package_record()['hash_kind']}:" in md
     spec = ce.heisenberg_chain(6, J2=0.2)
     w = np.linalg.eigvalsh(ce.build_bitwise(spec, magnetization_state_set(spec, 0)).toarray())
     assert row["largest_multiplicity"] == G._largest_multiplicity(w)
@@ -92,4 +94,5 @@ def test_points_above_the_dimension_limit_say_not_run():
     r = G.measure_point("H4", spec, magnetization_state_set(spec, 0), k=2, arb_eig_max_dim=0, mp_eig_max_dim=0)
     assert r["arb_eig_run"] is False and r["mp_eig_run"] is False and "actual_error" not in r
     md = G.markdown([r], G.meta_record())
-    assert "| not run |" in md and "Arb enclosed the eigenvalues at no point" in md
+    assert md.count("| not run |") == 2 and "| not run | not run |" in md      # Arb column; both cost cells
+    assert "Arb enclosed the eigenvalues at no point" in md
