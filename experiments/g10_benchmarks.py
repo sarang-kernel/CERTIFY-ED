@@ -96,7 +96,7 @@ def mp_eigenvalues(H, dps=50):
         return np.array(sorted(float(e) for e in E))
 
 
-def measure_point(label, spec, states, k=K, arb_eig_max_dim=256, mp_eig_max_dim=70, with_mp=True):
+def measure_point(label, spec, states, k=K, arb_eig_max_dim=70, mp_eig_max_dim=70, with_mp=True):
     from certify_ed.rigorous import arb_eigenvalues, arb_residual_radii
     H = ce.build_bitwise(spec, states)
     d = H.shape[0]
@@ -122,13 +122,18 @@ def measure_point(label, spec, states, k=K, arb_eig_max_dim=256, mp_eig_max_dim=
         row["mp_residual_seconds"] = t
     ref = None
     if d <= arb_eig_max_dim:
-        enc, t = _timed(arb_eigenvalues, H)
-        enc = enc[:k]
-        row["arb_eig_halfwidth"] = [(hi - lo) / 2 for lo, hi in enc]
-        row["arb_eig_seconds"] = t
-        row["arb_eig_contains_claim_within_ce_radius"] = all(
-            lo - rr <= m <= hi + rr for (lo, hi), m, rr in zip(enc, mu, E.radius))
-        ref = np.array([(lo + hi) / 2 for lo, hi in enc])
+        t0 = time.perf_counter()
+        try:
+            enc = arb_eigenvalues(H)[:k]
+        except ArithmeticError:
+            enc = None                      # acb_mat.eig did not isolate the eigenvalues up to 1024 bits
+        row["arb_eig_seconds"] = time.perf_counter() - t0
+        row["arb_eig_isolated"] = enc is not None
+        if enc is not None:
+            row["arb_eig_halfwidth"] = [(hi - lo) / 2 for lo, hi in enc]
+            row["arb_eig_contains_claim_within_ce_radius"] = all(
+                lo - rr <= m <= hi + rr for (lo, hi), m, rr in zip(enc, mu, E.radius))
+            ref = np.array([(lo + hi) / 2 for lo, hi in enc])
     if with_mp and d <= mp_eig_max_dim:
         ev, t = _timed(mp_eigenvalues, H)
         row["mp_eig_seconds"] = t
@@ -151,6 +156,12 @@ def summary(row):
     return out
 
 
+def _arb_eig_cell(row, s):
+    if row.get("arb_eig_isolated") is False:
+        return "not isolated"
+    return _f(s["arb_eig_max"])
+
+
 def _f(x, fmt=".2e"):
     return "" if x is None else format(x, fmt)
 
@@ -169,10 +180,13 @@ def markdown(rows, meta):
              "(accurate, with no bound on its own rounding). "
              "The ratio is the certify-ed radius over Arb's upper end (largest and median over the k pairs). The Arb "
              "eigenvalue column is the largest half-width of Arb's enclosures of the k lowest eigenvalues of the "
-             "dense matrix (acb_mat.eig), computed where it finishes in seconds; the actual error is the largest "
+             f"dense matrix (acb_mat.eig, multiple=True, 128 bits doubled up to 1024 bits), run up to dimension "
+             f"{meta.get('arb_eig_max_dim', 70)} (\"not isolated\" where it gave no enclosure at 1024 bits); "
+             "the actual error is the largest "
              "distance of a claimed eigenvalue from the reference (Arb midpoints, else mpmath at 50 digits). In the "
              "last column C is CERTIFIED, I INCONCLUSIVE, N NOT_CHECKED, F FAILED.", "",
-             "| point | dim | k | certify-ed radius (max) | Arb radius (max) | ratio max / median | mpmath radius (max) "
+             "| point | dim | k | certify-ed radius (max) | Arb radius (max) | ratio max / median "
+             "| mpmath radius (max) "
              "| Arb eigenvalue half-width (max) | actual error (max) | statuses S1 S2 S3 S4 S8 |",
              "|---|---|---|---|---|---|---|---|---|---|"]
     order = ("S1.model_fidelity", "S2.eigenpairs", "S3.completeness", "S4.eigenspaces", "S8.degeneracy")
@@ -181,9 +195,10 @@ def markdown(rows, meta):
         st = " ".join(ABBR.get(r["statuses"].get(i), "-") for i in order)
         lines.append(f"| {r['point']} | {r['dim']} | {r['k']} | {_f(s['ce_max'])} | {_f(s['arb_max'])} | "
                      f"{_f(s['ratio_max'], '.3g')} / {_f(s['ratio_median'], '.3g')} | {_f(s['mp_max'])} | "
-                     f"{_f(s['arb_eig_max'])} | {_f(s['err_max'])} | {st} |")
+                     f"{_arb_eig_cell(r, s)} | {_f(s['err_max'])} | {st} |")
     lines += ["", "Cost (seconds):", "",
-              "| point | certify-ed radii | certify() | Arb radii | mpmath radii | Arb eigenvalues | mpmath eigenvalues |",
+              "| point | certify-ed radii | certify() | Arb radii | mpmath radii | Arb eigenvalues "
+              "| mpmath eigenvalues |",
               "|---|---|---|---|---|---|---|"]
     for r in rows:
         lines.append(f"| {r['point']} | {_f(r['ce_seconds'], '.3f')} | {_f(r['certify_seconds'], '.2f')} | "
@@ -213,7 +228,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--md", help="write the benchmark page (Markdown) here")
     ap.add_argument("--quick", action="store_true", help="the N = 8 points only")
-    ap.add_argument("--arb-eig-max-dim", type=int, default=256)
+    ap.add_argument("--arb-eig-max-dim", type=int, default=70)
     ap.add_argument("--mp-eig-max-dim", type=int, default=70)
     ap.add_argument("--out", help="results folder (default: the harness default)")
     a = ap.parse_args(argv)
@@ -226,8 +241,10 @@ def main(argv=None):
             rows.append(row)
             s = summary(row)
             run.log(f"{label}: d={row['dim']} k={row['k']} ce {s['ce_max']:.2e} arb {s['arb_max']:.2e} "
-                    f"ratio {s['ratio_max']:.3g} certify {row['certify_seconds']:.2f} s")
+                    f"ratio {s['ratio_max']:.3g} certify {row['certify_seconds']:.2f} s "
+                    f"arb eig {row.get('arb_eig_seconds', float('nan')):.1f} s")
         meta = meta_record()
+        meta["arb_eig_max_dim"] = a.arb_eig_max_dim
         run.record("meta", meta)
         run.record("rows", rows)
         run.record("matlab", MATLAB_NOTE)
