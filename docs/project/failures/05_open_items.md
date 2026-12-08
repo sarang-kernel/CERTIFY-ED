@@ -267,9 +267,12 @@ its slack, and adds them otherwise), the leak of `build_bitwise` is at least 2�
 size, and S1 tests that the declared model is Hermitian (Hypothesis H). Open conditions of Hypothesis H, where S1 does
 not test it: above `Options.exact_max_dim` states a departure below 2Δ_builder, and every departure when Δ_builder is
 +∞; the paths without a stored reference (D-02, and the matrix-free reference above `reference_max_dim`); the sector
-path when the caller supplies the full reference; `compose`, `variational` and `sweep`. In `compose` and `variational`
-the arithmetic model (gradual underflow, round to nearest) is not probed, and `compose` does not scan its build shift
-against 2⁻⁹⁰⁰.
+path when the caller supplies the full reference; `compose`, `variational` and `sweep`. The leak (leak = 0) is not
+tested on the same paths without a stored reference, nor in `compose`, `variational` and `sweep`, and on the sector
+path with a full reference supplied by the caller neither the leak nor that this matrix is CERTIFY-ED's build is
+tested (found by further re-derivations, remark R-4 of `docs/proofs/independent/appA_model-shift_r16g.md` and R-2 of
+`appA_model-shift_r16i.md`; they predate the branch). In `compose` and `variational` the arithmetic model (gradual
+underflow, round to nearest) is not probed, and `compose` does not scan its build shift against 2⁻⁹⁰⁰.
 
 Open (found in round 16 by the second independent re-derivation of `docs/proofs/appA_model-shift.md`, remarks R-10
 and R-11 of `docs/proofs/independent/appA_model-shift_r16.md`; they predate the branch): step (v) of E-05
@@ -283,3 +286,10 @@ R-13 of `docs/proofs/independent/appA_model-shift_r16b.md`; it predates the bran
 given by the producer, an infinite model shift (a build whose sums overflow) leaves S2 CERTIFIED with an infinite
 radius, and the exported radii, which `crossings` reads as including the shift, drop a shift that is not finite (the
 export of `arrays` in `certify`). A remedy is to export +∞ there, or to require a finite shift for CERTIFIED.
+
+Open (found in round 16 by further independent re-derivations of section 1 of `docs/proofs/appA_model-shift.md`,
+remark R-4 of `docs/proofs/independent/appA_model-shift_r16d.md` and R-7 of `appA_model-shift_r16e.md`; it predates
+the branch): when a probe of the floating-point environment fails, `certify` makes the CERTIFIED statements
+INCONCLUSIVE at its end, after it has formed them, but the records formed with them (the enclosures, the Kato-Temple
+bounds, the gap, spectrum and truncation records, the exported arrays) stay in the certificate. A remedy is to
+withdraw them, or to mark them as resting on the failed probe.
