@@ -246,3 +246,24 @@ products ‖O‖²h_k (M_norm_upper) and the projector term of M1 round to zero 
 step for every product of the two bounds (+ ULP_MIN, as for the norm power), or a derivation from the additive terms
 of INT-05 (errors of a few u_min per operation against T_N in every norm bound), would remove the hypothesis there;
 neither is done, and the observations are not a derivation (UNVERIFIED, D-12).
+
+## The proof-gap track of 3.4.0 (8 December 2026)
+
+Branch `docs/d62-proofs` completes the ten GAP and ERROR rows of `docs/proofs/VERDICTS.md`: the proofs of C-04, thm1,
+D-02 and int05 (upper moduli and the overflow case), E-07 (Lemma 1′ and the model shift), E-05 (Lemma 3 (v) for the
+declared model directly, with r ≥ r_stored + σ) and E-04 (Lemma 3 for eigenvalue branches, Lemma 3′ with the affinity
+defects, the crossing statement, Bound (i), the hypothesis of Lemma 4 and the sector family of Hermitian parts, with
+five changes in `certify_ed/sweep.py`), and re-derives the resolutions of fp_modulus-up, s4 and c12. Each completion
+and each resolution has a re-derivation written before the completed proof was read, an adversarial script and a run
+record; the verdicts are in the rows. `docs/proofs/C-07b_spectral_bounds.md` and `docs/proofs/D-03_ozaki_draft.md` now
+have independent re-derivations (both AGREES-WITH-REMARKS; for D-03 after the stored `upper` of Theorem R was rounded
+up in `certify_ed/ozaki.py`), so the two paragraphs above that say otherwise describe the state before this branch.
+
+Still open after the branch: Sarang's check (D-12) of every document; Lemma U2b of `docs/proofs/int05_underflow.md`
+(2026-11-21) has no independent re-derivation; the no-underflow hypothesis INT-01 for the products formed later (the
+label matrix of C-12, the iterates of M5) is checked by the 2⁻⁹⁰⁰ scan only in part; the code of E-04 does not check
+its input contract (letters of a custom local space outside the hypothesis of Lemma 4, negative or non-finite defects
+in a scan record built by hand); `sin_theta_davis_kahan` has no refusal for subnormal intermediates, where the guard of
+`fp.up` is no margin; `C-07b_spectral_bounds.md` has sections 1 to 3 only. Three counted negative controls of the
+re-derivations detected nothing in their final runs because the bounds have slack there (`u3_no_T_N`, `NC-B2′`, the
+two controls without σ in r for E-05); the run records say so. UNVERIFIED (D-12).
