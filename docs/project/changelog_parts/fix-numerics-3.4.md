@@ -136,4 +136,9 @@ Record changes of round 16, measured on 25 test files (the 21 above and four tha
 `check_model_fidelity`; 1065 records matched, 320 of `_builder_shift` and 248 of `check_model_fidelity` among them):
 against 8be554f no status change and no change of a value other than the 78 C-12 records of round 15b; the records of
 `_builder_shift` and `check_model_fidelity` are unchanged bit for bit. Against the code of round 15b none of the 497
-records matched there changes (`docs/proofs/runs/record_changes_numerics-3.4_r16.csv`).
+records matched there changes (`docs/proofs/runs/record_changes_numerics-3.4_r16.csv`). Against c80841e (round 16b;
+the same 25 files, 983 records matched) the records of four tests whose model shift is +∞ change, as intended: S1 goes
+from CERTIFIED to INCONCLUSIVE (NONFINITE_BOUND), in `tests/test_nonfinite_followups.py` and
+`tests/test_small_followups.py`; no other status and no value changes. The 25 files contain no model written with
+cancelling terms, whose exact labels round 16b certifies again below `Options.exact_max_dim`
+(`docs/proofs/runs/record_changes_numerics-3.4_r16b.csv`).
