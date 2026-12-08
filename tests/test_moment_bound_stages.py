@@ -169,7 +169,7 @@ def test_m1_bound_stages_in_exact_rationals(seed, cplx, hscale, oscale):
         assert F(e_y[i]) ** 2 >= _norm2_sq(_vec(Y[:, i]), yex[i])       # Lemma V for fl(O x)
     yn = [float(norm2_upper(Y[:, i])) for i in range(g)]
     s_, eta_ = rec["state"]["sin_theta_bound"], rec["state"]["eta_used"]
-    proj_norm1 = nx(nx(2.0 * g * s_) + nx(float(g) * eta_))
+    proj_norm1 = 0.0 if s_ == 0.0 and eta_ == 0.0 else nx(nx(2.0 * g * s_) + nx(float(g) * eta_))
     Z, D, Hk = Y.copy(), [0.0] * g, 1.0
     zex = [_vec(Y[:, i]) for i in range(g)]                             # H^k y_hat exactly
     for k in range(4):
@@ -193,7 +193,7 @@ def test_m1_bound_stages_in_exact_rationals(seed, cplx, hscale, oscale):
         for i in range(g):
             assert F(t1[i]) >= F(Hn) ** k * (2 * F(yn[i]) + F(e_y[i])) * F(e_y[i])
             assert F(t2[i]) >= F(yn[i]) * F(D[i])
-        proj = nx(nx(nx(proj_norm1 * On) * On) * Hk)
+        proj = 0.0 if proj_norm1 == 0.0 else nx(nx(nx(proj_norm1 * On) * On) * Hk)
         value, bound = _last_stages(Y, Z, t1, t2, g, proj)
         m = rec["moments"][k]
         assert (m["value"], m["bound"]) == (value, bound), (k, m["value"], value, m["bound"], bound)
@@ -227,7 +227,7 @@ def test_m5_bound_stages_in_exact_rationals(seed, cplx, oscale):
     e_y = err_bounds(absO, X, wO, cplx)
     yn = [float(norm2_upper(Y[:, i])) for i in range(g)]
     s_, eta_ = rec["state"]["sin_theta_bound"], rec["state"]["eta_used"]
-    proj = nx(nx(nx(nx(2.0 * g * s_) + nx(float(g) * eta_)) * On) * On)
+    proj = 0.0 if s_ == 0.0 and eta_ == 0.0 else nx(nx(nx(nx(2.0 * g * s_) + nx(float(g) * eta_)) * On) * On)
     step1 = [nx(nx(2 * yn[i] + e_y[i]) * e_y[i]) for i in range(g)]
     for i in range(g):
         assert F(step1[i]) >= (2 * F(yn[i]) + F(e_y[i])) * F(e_y[i])
@@ -353,3 +353,17 @@ def test_declared_spectral_bounds_are_converted_outward():
     assert F(lo) <= F(L) and F(hi) >= F(U)
     with pytest.raises(ValueError):
         sb.chebyshev_interval(H, lower=float("nan"))
+
+
+def test_the_projector_term_is_exactly_zero_for_s_and_eta_zero():
+    """With s = eta = 0 the projector term is 0 exactly (a product with an exact zero is exact); one step up per product
+    would make it ULP_MIN ||O||^2 h_k, a multiple of 1e-24 for ||O|| near 1e150 (about 1e276 for 1e300)."""
+    H = sp.csr_matrix(np.diag([1.0, 2.0, 3.0]))
+    O = sp.csr_matrix(np.diag([1e150, 1.0, 1.0]))
+    X = np.eye(3)[:, 1:2]
+    rec = mo.certified_moments(H, O, X, 0.0, 0.0, K=2, sum_rules=False)
+    assert all(m["terms"]["projector"] == 0.0 for m in rec["moments"])
+    rec5 = sb.certified_chebyshev_moments(H, O, X, 0.0, 0.0, K=2)
+    assert all(m["terms"]["projector"] == 0.0 for m in rec5["chebyshev"]["moments"])
+    rec = mo.certified_moments(H, O, X, 2.0 ** -60, 0.0, K=2, sum_rules=False)
+    assert all(m["terms"]["projector"] > 0.0 for m in rec["moments"])

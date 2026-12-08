@@ -262,7 +262,9 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
     e_y = _apply_error_bounds(absO, X, wO, cplx)
     ynorm = np.array([float(norm2_upper(Y[:, i])) for i in range(g)])
     s_up, eta_up = upper_float(s)[0], upper_float(eta)[0]
-    proj = float(mul_up(mul_up(add_up(mul_up(2.0 * g, s_up), mul_up(float(g), eta_up)), On), On))   # ||T_j(A)|| <= 1
+    # ||T_j(A)|| <= 1; exactly 0 when s = eta = 0 (as in moments.certified_moments)
+    proj = 0.0 if s_up == 0.0 and eta_up == 0.0 else float(mul_up(mul_up(add_up(mul_up(2.0 * g, s_up),
+                                                                                 mul_up(float(g), eta_up)), On), On))
     step1 = np.array([float(mul_up(add_up(2.0 * ynorm[i], e_y[i]), e_y[i])) for i in range(g)])
     u_q = float(div_up(U, sub_down(1.0, U)))                  # >= u / (1 - u)
     S = np.zeros(g)                                           # sum of the local errors delta_1..delta_j
@@ -300,7 +302,7 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
                                     mul_up(2 * U, abs(t_hat))), ULP_MIN))
         lo, hi = float(np.nextafter(t_hat - bound, -np.inf)), float(np.nextafter(t_hat + bound, np.inf))
         moments.append({"j": j, "value": float(t_hat), "bound": bound, "interval": [lo, hi],
-                        "terms": {"projector": float(div_up(proj, float(g))),
+                        "terms": {"projector": 0.0 if proj == 0.0 else float(div_up(proj, float(g))),
                                   "rounding": float(div_up(add_up(fp_terms, sum_rnd), float(g)))}})
     finite = all(math.isfinite(v) for m in moments for v in (m["value"], m["bound"], *m["interval"]))
     if not finite:

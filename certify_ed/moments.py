@@ -344,7 +344,9 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
     D = np.zeros(g)                                       # ||z_k - H^k y_hat||_2 bounds
     moments = []
     s_up, eta_up = upper_float(s)[0], upper_float(eta)[0]
-    proj_norm1 = float(add_up(mul_up(2.0 * g, s_up), mul_up(float(g), eta_up)))   # trace-norm bound on P - X X^H
+    # trace-norm bound on P - X X^H; exactly 0 when s = eta = 0 (a product with an exact zero is exact, and mul_up would
+    # step it to ULP_MIN, which the factors ||O||^2 h_k can make large)
+    proj_norm1 = 0.0 if s_up == 0.0 and eta_up == 0.0 else float(add_up(mul_up(2.0 * g, s_up), mul_up(float(g), eta_up)))
     Hk = 1.0                                              # upper bound on ||H||^k
     for k in range(K + 1):
         if k > 0:
@@ -368,13 +370,13 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
         total = exact_sum(vals)                           # rounded exact sum; inf/nan for such terms, nan beyond range
         sum_rnd = float(add_up(mul_up(gamma_dot_up(g + 1, False), _sum_up(abs_vals)), mul_up(U, abs(total))))
         m_hat = total / g
-        proj_term = float(mul_up(mul_up(mul_up(proj_norm1, On), On), Hk))
+        proj_term = 0.0 if proj_norm1 == 0.0 else float(mul_up(mul_up(mul_up(proj_norm1, On), On), Hk))
         # |m_hat - total/g| <= 2u |m_hat| + ULP_MIN (a quotient in the subnormal range has an absolute error u_min)
         bound = float(add_up(add_up(div_up(add_up(add_up(proj_term, fp_terms), sum_rnd), float(g)),
                                     mul_up(2 * U, abs(m_hat))), ULP_MIN))
         moments.append({"k": k, "value": float(m_hat), "bound": bound,
                         "interval": [float(sub_down(m_hat, bound)), float(add_up(m_hat, bound))],
-                        "terms": {"projector": float(div_up(proj_term, float(g))),
+                        "terms": {"projector": 0.0 if proj_term == 0.0 else float(div_up(proj_term, float(g))),
                                   "rounding": float(div_up(add_up(fp_terms, sum_rnd), float(g)))},
                         "M_norm_upper": float(mul_up(mul_up(On, On), Hk))})
     def _finite(m):

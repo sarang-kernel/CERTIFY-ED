@@ -84,15 +84,15 @@ intervals of m_0, …, m_k that `certified_moments` records for M1 have finite e
 `add_up`(m̂_k, b_k)] contains m_k = tr(P O Hᵏ O)/g, with no hypothesis on the magnitude of the intermediate quantities
 (ŷ_i = fl(Ox_i), the iterates ẑ_i^{(k)}, the error bounds, the products of bounds, the norm powers h_k and the sums).
 The code certifies M1 only when every interval is finite. The bound is b_k = (((P_k + F_k) + R_k)/g + 2u|m̂_k|) +
-ULP_MIN, each operation one step up, with the projector term P_k = ((p·Ō)·Ō)·h_k, p = 2g·s + g·η (upward; Ō =
-`inf_norm_upper`(O) ≥ ‖O‖₂, H̄ = `inf_norm_upper`(H) ≥ ‖H‖₂, h_k of Lemma P), the floating-point term F_k = Σ_i
-(((h_k·(2ȳ_i + e_i))·e_i + ȳ_i·D_k,i) + d_i) (each product and sum upward, the sum over i by one `add_up` per member),
-e_i = the bound of Lemma V for O and x_i, ȳ_i = `norm2_upper`(ŷ_i), D_0,i = 0, D_k,i = `add_up`(`mul_up`(H̄, D_{k−1,i}),
-ε_k,i) with ε_k,i from Lemma V for H and ẑ_i^{(k−1)}, (v_i, d_i) = `exact_dot`(ŷ_i, ẑ_i^{(k)}), m̂_k = fl(fl(Σ_i Re
-v_i)/g) (`exact_sum`, then one division), and the summation term R_k = γ̄_{g+1}·Σ_i|Re v_i| + u·|fl(Σ_i Re v_i)|
-(upward, γ̄_{g+1} = `gamma_dot_up`(g + 1, real), the sum of the moduli by one `add_up` per member). The record field
-M_norm_upper is `mul_up`(`mul_up`(Ō, Ō), h_k) ≥ ‖O‖²‖H‖ᵏ (the interval does not use it). (Here s is the sin θ bound of
-C-07; the scale of Lemma W is written s_c below.)
+ULP_MIN, each operation one step up, with the projector term P_k = ((p·Ō)·Ō)·h_k, p = 2g·s + g·η (upward, and exactly 0
+when s = η = 0, in which case P_k = 0 and the recorded term is 0; Ō = `inf_norm_upper`(O) ≥ ‖O‖₂, H̄ =
+`inf_norm_upper`(H) ≥ ‖H‖₂, h_k of Lemma P), the floating-point term F_k = Σ_i (((h_k·(2ȳ_i + e_i))·e_i + ȳ_i·D_k,i) +
+d_i) (each product and sum upward, the sum over i by one `add_up` per member), e_i = the bound of Lemma V for O and x_i,
+ȳ_i = `norm2_upper`(ŷ_i), D_0,i = 0, D_k,i = `add_up`(`mul_up`(H̄, D_{k−1,i}), ε_k,i) with ε_k,i from Lemma V for H and
+ẑ_i^{(k−1)}, (v_i, d_i) = `exact_dot`(ŷ_i, ẑ_i^{(k)}), m̂_k = fl(fl(Σ_i Re v_i)/g) (`exact_sum`, then one division), and
+the summation term R_k = γ̄_{g+1}·Σ_i|Re v_i| + u·|fl(Σ_i Re v_i)| (upward, γ̄_{g+1} = `gamma_dot_up`(g + 1, real), the
+sum of the moduli by one `add_up` per member). The record field M_norm_upper is `mul_up`(`mul_up`(Ō, Ō), h_k) ≥ ‖O‖²‖H‖ᵏ
+(the interval does not use it). (Here s is the sin θ bound of C-07; the scale of Lemma W is written s_c below.)
 
 **Lemma M5 (the M5 interval).** With the hypotheses of Lemma M1, let lo, hi, c and s_c be the interval, centre and scale
 of `chebyshev_interval`, where the declared `lower` and `upper`, if given, are proved bounds on the extreme eigenvalues
@@ -101,11 +101,11 @@ certificate), converted outward by `lower_float` and `upper_float` (since e8c751
 nearest, so a declared bound that is not a binary64 number could cross an eigenvalue). Then for every j ≤ K the interval
 that `certified_chebyshev_moments` records for M5 contains τ_j = tr(P O T_j(A) O)/g, A = (H − cI)s_c, when its ends are
 finite, with no hypothesis on the magnitude of the intermediate quantities or of the Gershgorin row sums. The bound is
-b_j = (((P + F_j) + R_j)/g + 2u|τ̂_j|) + ULP_MIN as in Lemma M1, with P = (p·Ō)·Ō (‖T_j(A)‖₂ ≤ 1), F_j = Σ_i (((2ȳ_i +
-e_i)·e_i + ȳ_i·E_j,i) + d_i), δ_1,i = ε_1,i, δ_j,i = `add_up`(2ε_j,i, `mul_up`(ū, ζ_j,i)) for j ≥ 2 with ε_j,i from
-Lemma W for ẑ_i^{(j−1)}, ū = `div_up`(u, `sub_down`(1, u)) ≥ u (u would suffice) and ζ_j,i = `norm2_upper`(ẑ_i^{(j)}),
-and S_j = `add_up`(S_{j−1}, δ_j), E_j = `add_up`(E_{j−1}, S_j) (S_0 = E_0 = 0); the ends are fl(τ̂_j ∓ b_j) stepped
-towards ∓∞.
+b_j = (((P + F_j) + R_j)/g + 2u|τ̂_j|) + ULP_MIN as in Lemma M1, with P = (p·Ō)·Ō (‖T_j(A)‖₂ ≤ 1; P = 0 when s = η = 0),
+F_j = Σ_i (((2ȳ_i + e_i)·e_i + ȳ_i·E_j,i) + d_i), δ_1,i = ε_1,i, δ_j,i = `add_up`(2ε_j,i, `mul_up`(ū, ζ_j,i)) for j ≥ 2
+with ε_j,i from Lemma W for ẑ_i^{(j−1)}, ū = `div_up`(u, `sub_down`(1, u)) ≥ u (u would suffice) and ζ_j,i =
+`norm2_upper`(ẑ_i^{(j)}), and S_j = `add_up`(S_{j−1}, δ_j), E_j = `add_up`(E_{j−1}, S_j) (S_0 = E_0 = 0); the ends are
+fl(τ̂_j ∓ b_j) stepped towards ∓∞.
 
 **Remark (what stays).** The scan of the stored inputs X, H and O (nonzero components at least 2⁻⁹⁰⁰) remains in the
 code for all moment statements. The proofs of M1 and M5 do not use it (it makes them INCONCLUSIVE where they would hold;
@@ -192,7 +192,9 @@ arguments (F4), so ŷ_i and every ẑ_i^{(l)} are finite, and Lemma V applies to
 *The projector part.* By Lemmas 1 and 2 of C-07, |m_k − σ_k/g| ≤ (2s + η)‖O‖₂²‖H‖₂ᵏ with σ_k := Σ_i⟨y_i, Hᵏy_i⟩, y_i =
 Ox_i. For Hermitian O and H, ‖O‖₂ ≤ ‖O‖_∞ ≤ Ō and ‖H‖₂ ≤ H̄ (Lemma I), and h_k ≥ H̄ᵏ (Lemma P). p ≥ g(2s + η) (2g and g
 are exact, s and η binary64 after `upper_float`) and P_k ≥ pŌ²h_k (Lemma N three times, in any range; the 3.3.1 form
-up(p·Ō·Ō·h_k) is 0 for a tiny Ō). So |m_k − σ_k/g| ≤ P_k/g; likewise M_norm_upper ≥ ‖O‖₂²‖H‖₂ᵏ.
+up(p·Ō·Ō·h_k) is 0 for a tiny Ō). When s = η = 0 the code sets p = P_k = 0, which is exact: a step up of a product with
+an exact zero would give ULP_MIN, and the factors Ō²h_k could make that large (about 10²⁷⁶ for Ō near 10³⁰⁰). So |m_k −
+σ_k/g| ≤ P_k/g; likewise M_norm_upper ≥ ‖O‖₂²‖H‖₂ᵏ.
 
 *One member.* Let f_i := ŷ_i − y_i, so ‖f_i‖ ≤ e_i (Lemma V; the complex flag of the code is set when any of H, O, X is
 complex, a superset). Let r_i := ẑ_i^{(k)} − Hᵏŷ_i = (ẑ_i^{(k)} − Hẑ_i^{(k−1)}) + H r_i^{(k−1)}; Lemma V and ‖H‖₂ ≤ H̄
