@@ -62,3 +62,12 @@ def test_arb_isolation_failure_is_reported(monkeypatch):
     r = G.measure_point("H4", spec, magnetization_state_set(spec, 0), k=2, arb_eig_max_dim=64, with_mp=False)
     assert r["arb_eig_isolated"] is False and "arb_eig_halfwidth" not in r and r["arb_eig_seconds"] >= 0
     assert "| not isolated |" in G.markdown([r], G.meta_record())
+
+
+def test_k_is_extended_past_a_degenerate_cluster():
+    spec = ce.heisenberg_chain(4)
+    states = magnetization_state_set(spec, 0)
+    w = np.linalg.eigvalsh(ce.build_bitwise(spec, states).toarray())
+    k = next(i for i in range(1, w.size) if w[i] - w[i - 1] < 1e-8)        # a cut inside a cluster
+    r = G.measure_point("H4", spec, states, k=k, arb_eig_max_dim=0, with_mp=False)
+    assert r["k"] > k and (r["k"] == w.size or w[r["k"]] - w[r["k"] - 1] > 1e-8)
