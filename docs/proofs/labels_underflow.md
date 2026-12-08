@@ -150,26 +150,26 @@ contributions that cancel exactly in the declared model are refused as well (con
 built matrix in all three cases.
 
 **Corollary C12′ (replaces the no-underflow hypothesis of Corollary C12).** In Corollary C12 of `c12_labels.md` the
-hypothesis on the formation of M̂ is replaced by that of Lemma F on S, checked by the scan of S alone and the finiteness
-of M̂ (with Assumption C for complex data), and the commutator bound c that `labels_hook` passes is a bound on ‖[A, S]‖₂
-by Lemma K, in any range, for A = `construct.hermitian_part`(H_ref): the matrix H_ref that `certify` passes (the matrix
-the statements refer to, as in Corollary S4′: built from the spec when S1 adds a model shift or there is no producer
-operator, else the producer's matrix used for the bounds) when it equals its adjoint exactly, and
-otherwise (H_ref + H_ref^H)/2 with one rounding per entry, which is the matrix `certify` certifies when it bounds H_ref
-itself (it symmetrises a matrix that is not exactly Hermitian the same way). Where S1 certified the operator against
-the spec outside a sector, the cluster refers to the declared model H, and S4 delivers J, sep, s and η for H (Theorem 4
-and Proposition 1 with the model shift σ = ε₃). Then ‖H − A‖₂ ≤ σ (σ bounds the distance of the declared model from the
-Hermitian part of the reference built from the spec, `appA_model-shift.md`, Lemmas A1 to A3 and Theorem A4, under the
-hypotheses there: a Hermitian declared model, and products and sums of the build and of `_builder_shift` that do not
-underflow, which S1 and the scan of INT-01 check only in part; open item), and `labels_hook` passes
-c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)) (binary64 numbers), a bound on
-‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is recorded on its own (`hypothesis.record.model_shift`), and a σ that is not a
-non-negative real number is taken as +∞. With σ = 0 it passes c. Until 8be554f the code passed c in both cases (found
-in round 15). The remaining hypotheses are the eigensolver allowance, a norm of S
-given by the caller, a commutator bound given by the caller to `approximate_symmetry_label` directly, and that the
-eigenvalues of S near the computed labels lie on the declared lattice or in the declared values (Lemma X). Through
-`labels_hook`, the reference matrix is summed and widened exactly before `commutator_bound`, and no norm of S is given,
-so S = S_r and no norm hypothesis remains.
+hypothesis on the formation of M̂ is replaced by that of Lemma F on S, checked by the scan of S alone and the
+finiteness of M̂ (with Assumption C for complex data), and the commutator bound c that `labels_hook` passes is a bound
+on ‖[A, S]‖₂ by Lemma K, in any range, for A = `construct.hermitian_part`(H_ref): the matrix H_ref that `certify`
+passes (the matrix the statements refer to, as in Corollary S4′: built from the spec when S1 certified the operator
+against the spec outside a sector or there is no producer operator, else the producer's matrix used for the bounds)
+when it equals its adjoint exactly, and otherwise (H_ref + H_ref^H)/2 with one rounding per entry, which is the matrix
+`certify` certifies when it bounds H_ref itself (it symmetrises a matrix that is not exactly Hermitian the same way).
+Where S1 certified the operator against the spec outside a sector, the cluster refers to the declared model H, and S4
+delivers J, sep, s and η for H (Theorem 4 and Proposition 1 with the model shift σ = ε₃). Then ‖H − A‖₂ ≤ σ (σ bounds
+the distance of the declared model from the Hermitian part of the reference built from the spec, in any range:
+`appA_model-shift.md`, Lemmas A1′ to A3′ and Theorem A4 of its correction of 2026-12-08, under its Hypothesis H, a
+Hermitian declared model, which S1 tests exactly up to `Options.exact_max_dim` states and in part above), and
+`labels_hook` passes c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)) (binary64
+numbers), a bound on ‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is recorded on its own (`hypothesis.record.model_shift`), and a σ
+that is not a non-negative real number is taken as +∞. With σ = 0 it passes c. Until 8be554f the code passed c in both
+cases (found in round 15). The remaining hypotheses are the eigensolver allowance, a norm of S given by the caller, a
+commutator bound given by the caller to `approximate_symmetry_label` directly, and that the eigenvalues of S near the
+computed labels lie on the declared lattice or in the declared values (Lemma X). Through `labels_hook`, the reference
+matrix is summed and widened exactly before `commutator_bound`, and no norm of S is given, so S = S_r and no norm
+hypothesis remains.
 
 ## 2 Proof
 
@@ -503,3 +503,17 @@ says that the contributions test is added); R-10 (the term with min_t ‖S − t
 adopted. The independent C-12 script `adversarial_c12_labels.py`, whose call-site section runs `certify` with a spec,
 and so with a model shift, in half of its runs, was rerun at 15d16b6: 0 violations, the counts of its earlier runs
 (`docs/proofs/runs/adversarial_c12_labels_r15b.txt`).
+
+Round 16 (2026-12-08, 18e18f7, 4af383a and 835f3e9): Appendix A is corrected for entries of any magnitude
+(`appA_model-shift.md`, the correction of 2026-12-08: Lemmas A1′ to A3′, Hypothesis H and the leak), and Corollary
+C12′ cites it. The cases of R-1 are covered: a spec all of whose contributions underflow to 0 now has a positive σ
+(10·2⁻¹⁰⁷⁴ for one S^x term with the coupling 2⁻¹⁰⁷⁴), which the scan of INT-01 flags, and a spec whose row sums lie
+below about 2⁻⁵¹¹ gets the second evaluation of `_builder_shift`, a bound in any range. R-5 is resolved (the leak of
+`build_bitwise` is at least 2⁻¹⁰⁷⁴ for a leaving contribution of any size) and so is R-7 (S1 tests Hypothesis H,
+exactly up to `Options.exact_max_dim` states and through a necessary condition above; the places where it is not
+tested are open conditions, section 1 of Appendix A). The independent re-derivation of the correction
+(`docs/proofs/independent/appA_model-shift_r16.md`, from the statement and the code at 18e18f7, before the proofs were
+written; not a human check) took Corollary C12′ as one of the uses of the model shift: AGREES. The GAP of the third
+round is resolved; what remains of the premise ‖H − A‖₂ ≤ σ are the open conditions of Hypothesis H. The records of
+C-12 are unchanged by the correction (`docs/proofs/runs/record_changes_numerics-3.4_r16.csv`, against 8be554f: only
+the changes of round 15b).
