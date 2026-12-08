@@ -10,9 +10,11 @@ t-V chain with V = 1.5 at half filling; and the same models at N = 8, where the 
 mpmath finish in seconds. Each point claims its k = 6 lowest eigenpairs from scipy's dense eigh (k is raised to the
 end of a degenerate level). For every point the script measures, in this process and single runs:
 
-  certify-ed   the Theorem 1 radii of enclosure.enclose (binary64 with outward rounding; the standard model of
-               floating-point arithmetic is a hypothesis, checked by the run-time probe) and the wall time; then the
-               full certify() call (S1 to S4 and S8 of the default preset) with its statuses and time;
+  certify-ed   the Theorem 1 radii of enclosure.enclose (`existence_radius`, binary64 with outward rounding; the
+               standard model of floating-point arithmetic is a hypothesis, checked by the run-time probe), its
+               reported radii (`radius`: the Theorem 1 radius of an isolated pair, the cluster radius of Theorems 2
+               and 2' for a member of a degenerate cluster) and the wall time; then the full certify() call (S1 to S4
+               and S8 of the default preset) with its statuses and time;
   Arb          the same radii ||A x - mu x|| / ||x|| in ball arithmetic at 128 bits (rigorous.arb_residual_radii: no
                floating-point hypothesis), upper and lower ends; and, up to --arb-eig-max-dim, rigorous enclosures of
                every eigenvalue of the dense matrix (rigorous.arb_eigenvalues, acb_mat.eig with clusters);
@@ -20,9 +22,9 @@ end of a degenerate level). For every point the script measures, in this process
                --mp-eig-max-dim, the eigenvalues of the dense matrix at 50 digits (mp.eigsy, not rigorous), used with
                the Arb midpoints as the reference for the actual error of the claimed eigenvalues.
 
-The tightness column is the ratio of the certify-ed radius to Arb's rigorous radius (how much the binary64 error terms
-add); the actual error shows how far the radius is from the true distance. VERSOFT (verifyeig) and INTLAB need
-MATLAB, which is not available on the release machines, so they are not compared; the page says so.
+The tightness column is the ratio of the certify-ed Theorem 1 radius to Arb's ball for the same quantity (how much the
+binary64 error terms add); the actual error shows how far the radius is from the true distance. VERSOFT (verifyeig)
+and INTLAB need MATLAB, which is not available on the release machines, so they are not compared; the page says so.
 """
 import argparse
 import json
@@ -107,7 +109,11 @@ def measure_point(label, spec, states, k=K, arb_eig_max_dim=70, mp_eig_max_dim=7
     mu, X = w[:k], V[:, :k]
     row = {"point": label, "dim": int(d), "nnz": int(H.nnz), "k": int(k)}
     E, t = _timed(enclose, OperatorAdapter(H), mu, X)
-    row["ce_radius"] = [float(r) for r in E.radius]
+    row["ce_radius"] = [float(r) for r in E.radius]                       # reported: cluster radius for members
+    row["ce_existence_radius"] = [float(r) for r in E.existence_radius]   # Theorem 1, what Arb's ball encloses
+    gaps = np.diff(w)
+    row["cluster_members"] = int(sum(1 for i in range(k) if (i > 0 and gaps[i - 1] < 1e-8)
+                                     or (i + 1 < d and gaps[i] < 1e-8)))
     row["ce_seconds"] = t
     c, t = _timed(ce.certify, ce.Claim(mu, X, operator=H, kind="lowest", states=states), spec,
                   ce.Options(inertia_method="sparse"))
@@ -164,8 +170,8 @@ def _largest_multiplicity(w, tol=1e-8):
 
 def summary(row):
     """The numbers of one table row: max radius, ratio to Arb, actual error, times."""
-    ce_r, arb_r = np.array(row["ce_radius"]), np.array(row["arb_residual_upper"])
-    out = {"ce_max": float(ce_r.max()), "arb_max": float(arb_r.max()),
+    ce_r, arb_r = np.array(row["ce_existence_radius"]), np.array(row["arb_residual_upper"])
+    out = {"ce_max": float(ce_r.max()), "reported_max": float(max(row["ce_radius"])), "arb_max": float(arb_r.max()),
            "ratio_max": float(np.max(ce_r / arb_r)), "ratio_median": float(statistics.median(ce_r / arb_r)),
            "mp_max": float(max(row["mp_residual"])) if "mp_residual" in row else None,
            "arb_eig_max": float(max(row["arb_eig_halfwidth"])) if "arb_eig_halfwidth" in row else None,
@@ -211,14 +217,21 @@ def markdown(rows, meta):
              "Single runs in one process; the times depend on the machine and are given for orientation."
              + (f" The numbers of this page, with every radius, are in `{meta['record']}`." if meta.get("record")
                 else ""), "",
-             "Each point claims its k lowest eigenpairs from a dense eigh. The radii are the Theorem 1 radii "
+             "Each point claims its k lowest eigenpairs from a dense eigh (k raised to the end of a degenerate level; "
+             "the column \"cluster members\" counts the claimed pairs in a degenerate level). The radii compared are "
+             "the Theorem 1 radii "
              "||A x - mu x|| / ||x||: certify-ed computes them in binary64 with outward rounding (enclosure.enclose; "
              "the standard model of floating-point arithmetic is a hypothesis, checked by the run-time probe), Arb in "
              "ball arithmetic at 128 bits (an enclosure with no floating-point hypothesis), mpmath at 50 digits "
              "(accurate, with no bound on its own rounding). "
-             "The ratio is the certify-ed radius over Arb's upper end (largest and median over the k pairs). The Arb "
+             "certify-ed's Theorem 1 radius is enclose().existence_radius; the radius it reports (enclose().radius) "
+             "is that radius for an isolated pair and the cluster radius of Theorems 2 and 2' for a member of a "
+             "degenerate cluster, a different quantity, shown in its own column. The ratio is certify-ed's Theorem 1 "
+             "radius over Arb's upper end (largest and median over the k pairs). The Arb "
              "eigenvalue column is the largest half-width of Arb's enclosures of the k lowest eigenvalues of the "
-             "dense matrix (acb_mat.eig with multiple=True, at 128 bits, retried at 256, 512 and 1024 bits), run up "
+             "dense matrix (acb_mat.eig with multiple=True, at 128 bits, retried at 256, 512 and 1024 bits), rounded "
+             "outward to binary64 by rigorous.arb_eigenvalues (so a half-width is at least about one unit in the last "
+             "place of the eigenvalue, not the width of the 128-bit ball), run up "
              f"to dimension {amax}. \"not isolated\" means that acb_mat.eig gave no enclosure even at 1024 bits: "
              "it has to separate the clusters of equal eigenvalues of the whole dense spectrum, and the column "
              "\"largest multiplicity\" gives the size of the largest cluster (consecutive gaps below 1e-8). "
@@ -227,17 +240,18 @@ def markdown(rows, meta):
              f"half-width), else as the distance to mpmath's eigenvalues at 50 digits (mp.eigsy, run up to dimension "
              f"{mmax}), and \"no reference\" where neither ran. In the last column C is "
              "CERTIFIED, I INCONCLUSIVE, N NOT_CHECKED, F FAILED.", "",
-             "| point | dim | k | largest multiplicity | certify-ed radius (max) | Arb radius (max) "
-             "| ratio max / median | mpmath radius (max) "
+             "| point | dim | k | cluster members | largest multiplicity | certify-ed Theorem 1 radius (max) "
+             "| Arb radius (max) | ratio max / median | mpmath radius (max) | certify-ed reported radius (max) "
              "| Arb eigenvalue half-width (max) | actual error (max) | statuses S1 S2 S3 S4 S8 |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     order = ("S1.model_fidelity", "S2.eigenpairs", "S3.completeness", "S4.eigenspaces", "S8.degeneracy")
     for r in rows:
         s = summary(r)
         st = " ".join(ABBR.get(r["statuses"].get(i), "-") for i in order)
-        lines.append(f"| {r['point']} | {r['dim']} | {r['k']} | {r.get('largest_multiplicity', '')} | "
-                     f"{_f(s['ce_max'])} | {_f(s['arb_max'])} | "
+        lines.append(f"| {r['point']} | {r['dim']} | {r['k']} | {r.get('cluster_members', '')} | "
+                     f"{r.get('largest_multiplicity', '')} | {_f(s['ce_max'])} | {_f(s['arb_max'])} | "
                      f"{_f(s['ratio_max'], '.3g')} / {_f(s['ratio_median'], '.3g')} | {_f(s['mp_max'])} | "
+                     f"{_f(s['reported_max'])} | "
                      f"{_arb_eig_cell(r, s)} | {_error_cell(r, s)} | {st} |")
     lines += ["", "Cost (seconds):", "",
               "| point | certify-ed radii | certify() | Arb radii | mpmath radii | Arb eigenvalues "
@@ -248,15 +262,16 @@ def markdown(rows, meta):
                      f"{_f(r['arb_residual_seconds'], '.2f')} | {_f(r.get('mp_residual_seconds'), '.2f')} | "
                      f"{_seconds_cell(r, 'arb_eig_seconds', 'arb_eig_run')} | "
                      f"{_seconds_cell(r, 'mp_eig_seconds', 'mp_eig_run')} |")
-    bad = [r["point"] for r in rows if min(np.array(r["ce_radius"]) - np.array(r["arb_residual_lower"])) < 0]
+    bad = [r["point"] for r in rows
+           if min(np.array(r["ce_existence_radius"]) - np.array(r["arb_residual_lower"])) < 0]
     checked = [r for r in rows if "arb_eig_contains_claim_within_ce_radius" in r]
     within = all(r["arb_eig_contains_claim_within_ce_radius"] for r in checked)
     iso = sorted({r["largest_multiplicity"] for r in rows if r.get("arb_eig_isolated") is True})
     noiso = sorted({r["largest_multiplicity"] for r in rows if r.get("arb_eig_isolated") is False})
-    lines += ["", "Checks: every certify-ed radius is at least the lower end of Arb's ball for the same quantity "
-              + ("(all points)." if not bad else f"(FAILS at {', '.join(bad)})."),
+    lines += ["", "Checks: every certify-ed Theorem 1 radius is at least the lower end of Arb's ball for the same "
+              "quantity " + ("(all points)." if not bad else f"(FAILS at {', '.join(bad)})."),
               (f"At the {len(checked)} of {len(rows)} points where Arb enclosed the eigenvalues, every claimed "
-               "eigenvalue lies within its certify-ed radius of its Arb enclosure: "
+               "eigenvalue lies within its certify-ed reported radius of its Arb enclosure: "
                + ("yes." if within else "NO.")) if checked else
               "Arb enclosed the eigenvalues at no point, so the claimed eigenvalues were not checked against them."]
     if iso or noiso:
@@ -294,7 +309,7 @@ def main(argv=None):
                                 mp_eig_max_dim=a.mp_eig_max_dim)
             rows.append(row)
             s = summary(row)
-            run.log(f"{label}: d={row['dim']} k={row['k']} ce {s['ce_max']:.2e} arb {s['arb_max']:.2e} "
+            run.log(f"{label}: d={row['dim']} k={row['k']} ce thm1 {s['ce_max']:.2e} arb {s['arb_max']:.2e} "
                     f"ratio {s['ratio_max']:.3g} certify {row['certify_seconds']:.2f} s "
                     f"arb eig {row.get('arb_eig_seconds', float('nan')):.1f} s")
         meta = meta_record()
