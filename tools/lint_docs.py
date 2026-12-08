@@ -51,6 +51,8 @@ _CASED_SHA256 = frozenset(("11fb682be0a0233d5fb899721ecfc1827d20f0d2ff2e093310ef
 _WORD = re.compile(r"[a-z0-9]+")
 _UPPER = re.compile(r"\b[A-Z][A-Z0-9]+\b")
 CLAIM = ["verified", "proven"]
+# The status phrase that decision D-62 defines is not a loose claim.
+DEFINED_STATUS = re.compile(r"\bverified under d-62\b")
 # The private address of the author is never written here: a candidate "local part@" is compared by its SHA-256.
 _PRIVATE_SHA256 = "c8491228ab3de827c6ef569bf05ef7a5222512e0ce0a2fabef89719783e58b16"
 _LOCAL_PART = re.compile(r"[a-z0-9._%+-]+@", re.I)
@@ -119,8 +121,9 @@ def lint(text, bundle=None, allow_process=False):
         for p in PHRASES:
             if p in low:
                 probs.append((i, "banned phrase: " + p, raw[:80]))
+        low_claim = DEFINED_STATUS.sub("", low)
         for w in CLAIM:
-            if re.search(r"\b" + w + r"\b", low):
+            if re.search(r"\b" + w + r"\b", low_claim):
                 probs.append((i, "claim word: " + w, raw[:80]))
         if not allow_process:
             for w in PROCESS:
