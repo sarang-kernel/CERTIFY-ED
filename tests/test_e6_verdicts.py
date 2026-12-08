@@ -17,12 +17,13 @@ import scipy.sparse as sp
 import certify_ed as ce
 from certify_ed.basis import CyclicSymmetry, cyclic_isometry, magnetization_state_set, translation
 from certify_ed.certify import Claim, Options
-from certify_ed.checker import _plan_points, exact_matrix, exact_recheck_lowest, is_hermitian_exact
+from certify_ed.checker import _plan_points, certify_by_counts, exact_matrix, exact_recheck_lowest, is_hermitian_exact
 from certify_ed.compose import SectorResult, certify_low_energy
 from certify_ed.construct import StateSet, build_bitwise, full_state_set, hermitian_part
 from certify_ed.eigenspace import EigenspaceCertificate, certify_quantum_numbers, commutes_signed_permutation
 from certify_ed.exact_sectors import _unit, exact_recheck_sector_lowest
-from certify_ed.fp import U, fro_upper, gamma_dot, inf_norm_upper, up
+from certify_ed.fp import U, fro_upper, gamma_dot, inf_norm_upper, modulus_up, up
+from certify_ed.inertia import inertia_sparse
 from certify_ed.localops import LocalSpace
 from certify_ed.sectors import audit_sector, restrict_to_u1, trace_moments_check
 from certify_ed.spec import ModelSpec, local_space_from_quspin_basis
@@ -137,11 +138,12 @@ def test_exact_matrix_keeps_a_unit_imaginary_entry():
 
 
 def test_exact_recheck_refuses_a_non_hermitian_declared_model():
-    """1j n on one fermion site: the declared model diag(0, i) is not Hermitian. Without its only entry (the mutant)
-    it would be the zero matrix, and the claim 'lowest eigenvalue 0' would be CERTIFIED."""
+    """1j n on one fermion site: the declared model diag(0, i) is not Hermitian and is refused before any exact
+    arithmetic. Without its only entry (the mutant) it is the zero matrix, whose eigenvalue 0 is double, and the
+    claim 'the two lowest eigenvalues are 0 and 0' is CERTIFIED."""
     spec = ModelSpec.from_static(1, LocalSpace.fermion_space(), [["n", [[1.0j, 0]]]])
-    r = exact_recheck_lowest(spec, np.array([0.0]), np.array([[1.0], [0.0]]), next_hint=1.0)
-    assert r["status"] != "CERTIFIED"
+    r = exact_recheck_lowest(spec, np.array([0.0, 0.0]), np.eye(2), next_hint=1.0)
+    assert r["status"] == "NOT_CHECKED"
 
 
 # ---------------------------------------------------------------- checker.py:421 _weighted_shift_matrix (3.2.3)
@@ -155,6 +157,25 @@ def test_exact_recheck_fails_a_claim_that_omits_the_lowest_eigenvalue():
     spec = _pauli(2, [["x", [[-2.0, 0], [-1.0, 1]]]])
     r = exact_recheck_lowest(spec, np.array([-1.0]), np.array([[1.0], [-1.0], [1.0], [-1.0]]), next_hint=1.0)
     assert r["status"] == "FAILED"
+
+
+# ---------------------------------------------------------------- checker.py:541 certify_by_counts (3.3.0)
+# And->Or: the witness count below the top component was also taken for a top multiplet
+
+def test_no_witness_count_below_a_top_multiplet():
+    """Counts of a spectrum -5, -3 - 4e-11, -3, -3 + 3e-11, 1 (each count exact, delta 1e-14) for the claim of one
+    eigenvalue at -5 and two at -3. The three lowest eigenvalues match the claim at the precision of the multiplet's
+    brackets (without -3 + 3e-11 the same claim is CERTIFIED); the eigenvalue above them makes the result
+    INCONCLUSIVE. A witness point just below the multiplet (the mutant) counts its member -3 - 4e-11 as a missing
+    level: a wrong FAILED."""
+    ev = [Fraction(e) for e in (-5.0, -3.0 - 4e-11, -3.0, -3.0 + 3e-11, 1.0)]
+
+    def count_at(g):
+        return sum(1 for e in ev if e < g), Fraction(1e-14)
+    comps = [[Fraction(-5), Fraction(-5), 1], [Fraction(-3), Fraction(-3), 2]]
+    status, _, _, counts = certify_by_counts(comps, None, count_at)
+    assert status == "INCONCLUSIVE"
+    assert not any(c.get("witness_below_top") for c in counts)
 
 
 # ---------------------------------------------------------------- checker.py:456, 461, 476 _plan_points (3.2.1, 3.2.3)
@@ -251,6 +272,20 @@ def test_sector_recheck_of_complex_claimed_vectors():
     assert r["status"] == "CERTIFIED" and r["radii"][0] < 1e-12
 
 
+@needs_flint
+def test_sector_recheck_of_an_imaginary_vector_of_the_conjugate_sector():
+    """x = i Re(v), v the lowest eigenvector of the k = -pi/2 sector (eigenvalue -1.125), declared in k = pi/2, whose
+    lowest eigenvalue is -0.875. The projection of x on k = pi/2 is not an eigenvector for -1.125: INCONCLUSIVE.
+    With the sign of the imaginary part of the projection changed (exact_sectors.py:349, Add->Sub, 3.3.0) the
+    projected vector is the k = -pi/2 eigenvector, of radius 0, and the claim 'lowest in k = pi/2 is -1.125' is
+    CERTIFIED: a wrong CERTIFIED."""
+    spec, st, H, T, blocks = _chiral_ring(0.25j, 0.125, 0.25)
+    V3, w3, Y3 = blocks[3]
+    x = 1j * np.real(np.asarray(V3 @ Y3[:, :1]))
+    r = exact_recheck_sector_lowest(spec, st, [T], {0: 1}, w3[:1], x, next_hint=-0.5)
+    assert r["status"] == "INCONCLUSIVE"
+
+
 # ---------------------------------------------------------------- basis.py:155 cyclic_isometry (3.1.0)
 # Mult->Div: phases accumulated as ph / p instead of ph * p, the same for the phases +-1 of the built-in generators
 
@@ -319,7 +354,7 @@ def test_low_energy_builder_shift_is_the_largest_sector_shift():
     for total in range(5):
         V = _u1_isometry(spec, total)
         Hs = (V.T @ H @ V).tocsr()
-        w, Y = la.eigh(Hs.toarray())
+        w, Y = np.linalg.eigh(Hs.toarray())                   # scipy 1.8 to 1.10 refuse a 1 x 1 block
         sel = np.flatnonzero(w < -1.5)
         secs.append(SectorResult(f"nup={total}", V, Hs, w[sel], Y[:, sel]))
     res = certify_low_energy(spec, secs, -1.5)                 # spectrum -2, -1 (x3), ...: the cut is in the gap
@@ -523,6 +558,24 @@ def test_s4_bound_moves_by_the_proven_lipschitz_factor(monkeypatch):
     assert recs[0]["eigenvalue_bound"] == float(up(eps + lip * shift))
 
 
+# ---------------------------------------------------------------- certify.py:1654 S4 cluster interval (3.2.3)
+# Or->And: a cluster whose interval meets another claimed pair was refused only when it also met the window edge
+
+def test_s4_refuses_a_cluster_whose_interval_meets_another_claimed_pair():
+    """Two spin-1/2 sites with fields 1024 + 13 2^-42 and 1024: the two middle levels, 13 2^-42 apart, are claimed as
+    separate pairs, and their S4 cluster intervals (eps includes 3.5 times the builder shift of S1) overlap. The
+    original refuses both clusters; with 'and' (the mutant) both are certified through the Davis-Kahan bound."""
+    fields = [[1024 + 13 * 2.0 ** -42, 0], [1024.0, 1]]
+    spec = ModelSpec.from_static(2, LocalSpace.spin_space("1/2", "spin"), [["z", fields]])
+    H = build_bitwise(spec)
+    d = H.diagonal().real
+    order = np.argsort(d)[:3]
+    c = ce.certify(Claim(d[order], np.eye(4)[:, order], operator=H, kind="lowest"), spec, Options(eigenspaces="all"))
+    s4 = _statement(c, "S4.eigenspaces")
+    assert s4["status"] == "INCONCLUSIVE"
+    for cl in s4["evidence"]["clusters"][1:]:
+        assert cl["status"] == "INCONCLUSIVE" and "overlaps other claimed pairs" in cl["reason"]
+
 # ---------------------------------------------------------- eigenspace.py:68 commutes_signed_permutation (3.2.3, 3.3.0)
 # Sub->Add: the check compared A with -P^T A P
 
@@ -574,6 +627,13 @@ def test_two_sum_sequence_recovers_every_rounding_error():
     assert Fraction(s) + sum(Fraction(float(e)) for e in err) == sum(Fraction(float(t)) for t in T)
 
 
+def test_exact_sum_of_negligible_terms_and_two_large_ones():
+    """4998 terms 1e-200, then 0.25 and 1.0: the sum is 1.25. With the wrong TwoSum errors (the mutant) the remainder
+    is negligible except one term twice the second-to-last, the interval test passes, and exact_sum returned 1.75."""
+    T = np.array([1e-200] * 4998 + [0.25, 1.0])
+    assert FP.exact_sum(T) == math.fsum(T) == 1.25
+
+
 # ---------------------------------------------------------------- certify.py:267 _kt_block (3.2.3; benign, pinned)
 
 def test_kato_temple_block_fits_the_memory_budget():
@@ -609,3 +669,41 @@ def test_observable_statement_text_names_the_certified_interval():
     rec = certify_observable(_cert(1, projector_error=0.25), np.eye(3)[:, :1], sp.diags([2.0, 0.0, 1.0]).tocsr(), "O")
     lo, hi = rec["value"] - rec["bound"], rec["value"] + rec["bound"]
     assert rec["statement"] == f"tr(P O) in [{lo:.15g}, {hi:.15g}]"
+
+
+def test_apriori_backward_error_of_the_sparse_inertia():
+    """inertia.py:217 (constant 2 -> 3, looser): the a-priori beta of the sparse path for diag(1, 2, 4, 8) - 3 I,
+    replicated from SuperLU's factors; its last term is 2 u max|S_ii|."""
+    import scipy.sparse.linalg as spla
+    A = sp.diags([1.0, 2.0, 4.0, 8.0]).tocsc()
+    r = inertia_sparse(A, 3.0, residual="apriori")
+    S = (A - 3.0 * sp.identity(4, format="csc")).tocsc()
+    f = spla.splu(S, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0, options={"SymmetricMode": True, "Equil": False})
+    L, Uf = f.L.tocsr(), f.U.tocsr()
+    D = np.real(Uf.diagonal())
+    w = int(np.diff(L.indptr).max())
+    Lf, Uff = fro_upper(L), fro_upper(Uf)
+    asym = (Uf - sp.diags(D) @ L.conj().T).tocsr()
+    asym_f = fro_upper(asym) if asym.nnz else 0.0
+    beta = up(gamma_dot(w + 1, False) * Lf * Uff + Lf * asym_f
+              + Lf * gamma_dot(2, False) * (Uff + float(np.max(np.abs(D))) * Lf)
+              + U * float(np.max(modulus_up(S.diagonal()))) * 2)
+    assert (r.negative, r.beta) == (2, beta)
+
+
+def test_final_probe_widens_when_the_backward_error_reaches_half_the_margin(monkeypatch):
+    """certify.py:666 (GtE->Gt): one claimed pair (0, e_0) of diag(0, 1, 2), whose radius is negligible, so the final
+    probe is at sigma = 1e-8. A count there with beta = (sigma - hi)/2 = 5e-9 exactly moves the probe to
+    hi + 4 beta = 2e-8; with '>' (the mutant) the probe stays at 1e-8 and another next lower bound is certified."""
+    IR = importlib.import_module("certify_ed.inertia").InertiaResult
+    seen = []
+
+    def fake(A, sigma, method=None, budget_mb=None):
+        seen.append(float(sigma))
+        return IR(float(sigma), 1, float(sigma) / 2 if len(seen) == 1 else 0.0, "fake", 0.0, True)
+    monkeypatch.setattr(CERTIFY, "inertia_count", fake)
+    A = sp.diags([0.0, 1.0, 2.0]).tocsr()
+    c = ce.certify(Claim([0.0], np.eye(3)[:, :1], operator=A, kind="lowest"), None,
+                   Options(only=("S2", "S3"), kato_temple=False, gap_fractions=()))
+    assert seen[:2] == [1e-8, 2e-8]
+    assert _statement(c, "S3.completeness")["status"] == "CERTIFIED"
