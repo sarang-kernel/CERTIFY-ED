@@ -496,4 +496,13 @@ with the shift has no derivation document; open items). No round found an error 
 4af383a; one test was added (`certify` refuses a spec with a non-finite coupling). The twelfth round:
 AGREES-WITH-REMARKS; the thirteenth, on the amendment that followed it: GAP (the S4 sentence); the fourteenth, on the
 text as it stands: AGREES-WITH-REMARKS (`docs/proofs/VERDICTS.md`).
+Round 16b (ruling of 2026-12-08, e686152 to 46ed5dc): a model shift that is not finite makes S1 INCONCLUSIVE where it
+would be CERTIFIED and is exported as +∞ (section 3), and Corollary S4′ of `labels_underflow.md` tests the commutation
+for the declared model exactly up to `exact_max_dim` states. The fifteenth to eighteenth re-derivations
+(`docs/proofs/independent/appA_model-shift_r16n.md` to `appA_model-shift_r16q.md`; not a human check), each on the
+change with the code and then on the answers to the round before: GAP, GAP, AGREES-WITH-REMARKS, AGREES-WITH-REMARKS.
+The answers changed the code once (a lift shift that is not finite is +∞; the comment and the label of S2; the note of
+the commutation test), the tests (claims that split no multiplet, the reason code of each statement, a save and a
+load) and the text (sections 1 and 3, Corollaries S4′ and C12′, the limitation of 3.4.0); no round found an error in a
+bound (`docs/proofs/VERDICTS.md`).
 Sarang's check (D-12): pending.
