@@ -90,21 +90,23 @@ leading axes, without a copy of the input, which bounds the temporaries and does
 with the weaker m ≥ |z|(1 + 3u); the independent re-derivation proves m ≥ |z|(1 + 4u) for two nonzero components.
 
 **Corollary (no rounding count for moduli).** Let a_ij be the stored entries of row i of a matrix A, x_j the stored
-entries of a vector x, and w the number of stored entries in row i. Let m_ij ≥ |a_ij| and m_j ≥ |x_j| be finite
-binary64 numbers (from `modulus_up` or `abs_up`; exact for real data). Then the computed sum of the w products
-m_ij m_j, each product and each addition rounded once in binary64, in any order, satisfies
+entries of a vector x, and w the number of stored entries in row i (wu < 1/2, so that γ_w is defined). Let m_ij ≥ |a_ij|
+and m_j ≥ |x_j| be finite binary64 numbers (from `modulus_up` or `abs_up`; exact for real data). Then the computed sum
+of the w products m_ij m_j, each product and each addition rounded once in binary64, in any order, satisfies
 
     fl(Σ_j m_ij m_j) ≥ (1 − γ_w) Σ_j |a_ij||x_j| − w·2⁻¹⁰⁷⁵,
 
 and the term w·2⁻¹⁰⁷⁵ is absent when no exact product m_ij m_j is a nonzero number below 2⁻¹⁰²² (no product underflows).
-So a bound that needs only upper bounds on the moduli counts the products and the additions, and nothing for the
-moduli. More generally, let E be built from non-negative arguments by sums and products along a fixed tree in which
-every path from the root to a leaf passes at most d operations. If the arguments are finite and no product in the
-tree underflows, the computed value at the moduli bounds is at least (1 − γ_d) times E at the exact moduli. If a
-modulus bound is ∞, the computed value can be ∞ or nan (∞ · 0 = nan); the corollary then says nothing, and a caller
-must treat such a value as no bound (Risks and limits). An analysis that uses the corollary carries the term
-w·2⁻¹⁰⁷⁵ or a no-underflow hypothesis: Theorem 1 (S2) carries the underflow terms η of `int05_underflow.md`; for the
-other analyses the treatment is the one each document states (not re-checked here).
+So a bound that needs only upper bounds on the moduli counts the products and the additions, and nothing for the moduli.
+More generally, let E be built from non-negative arguments by sums and products along a fixed tree in which every path
+from the root to a leaf passes at most d operations. If the arguments are finite, du < 1/2, no product in the tree
+underflows and no intermediate value is infinite (2¹⁰²³ · 2¹⁰²³ · 0 gives nan otherwise), the computed value at the
+moduli bounds is at least (1 − γ_d) times E at the exact moduli (the two hypotheses on u and on infinite intermediate
+values were added on 2026-12-08 after the re-derivation of the resolution). If a modulus bound is ∞, the computed value
+can be ∞ or nan (∞ · 0 = nan); the corollary then says nothing, and a caller must treat such a value as no bound (Risks
+and limits). An analysis that uses the corollary carries the term w·2⁻¹⁰⁷⁵ or a no-underflow hypothesis: Theorem 1 (S2)
+carries the underflow terms η of `int05_underflow.md`; for the other analyses the treatment is the one each document
+states (not re-checked here).
 
 **What is not claimed.**
 
@@ -280,18 +282,21 @@ applies, which gives the second half of (ii). The unscaled branch never returns 
 These assignments come after the branches, so they hold whatever the branches computed; this is (iv). An infinite
 component makes |z| = ∞, and the code returns ∞. ∎
 
-**Proof of the corollary.** Write P_j := m_ij m_j. Then P_j ≥ |a_ij||x_j| ≥ 0, by Lemma M (i) or because real moduli
-are exact. By the model of FP-M, fl(P_j) ≥ P_j(1 − u) − 2⁻¹⁰⁷⁵, and fl(P_j) ≥ P_j(1 − u) when P_j is 0 or at least
-2⁻¹⁰²² (an overflow to ∞ only helps). The sum of two non-negative binary64 numbers is rounded with one factor 1 + δ,
-|δ| ≤ u, and no additive term: when the exact sum is below 2⁻¹⁰²² it is a binary64 number and is exact. In any order
-of summation each term passes at most w − 1 additions, and every computed partial sum is non-negative, so
-
-    fl(Σ_j m_ij m_j) ≥ (1 − u)^(w−1) Σ_j fl(P_j) ≥ (1 − u)^w Σ_j P_j − w·2⁻¹⁰⁷⁵ ≥ (1 − γ_w) Σ_j |a_ij||x_j| − w·2⁻¹⁰⁷⁵,
-
-since (1 − u)^(w−1) ≤ 1 and (1 − u)^w ≥ 1 − wu ≥ 1 − γ_w (Higham 2002, Lemma 3.1). Without underflow the term
-w·2⁻¹⁰⁷⁵ is not needed. The general form follows by the same induction over the tree, since E is non-decreasing in
-each argument. The counterexample to the form without the term: a = x = 2⁻⁶⁰⁰ (exact moduli), fl(2⁻⁶⁰⁰·2⁻⁶⁰⁰) = 0 <
-(1 − γ_1)·2⁻¹²⁰⁰ (independent re-derivation, section 2.7). ∎
+**Proof of the corollary.** Write P_j := m_ij m_j. Then P_j ≥ |a_ij||x_j| ≥ 0, by Lemma M (i) or because real moduli are
+exact. By the model of FP-M, fl(P_j) ≥ P_j(1 − u) − 2⁻¹⁰⁷⁵, and fl(P_j) ≥ P_j(1 − u) when P_j is 0 or at least 2⁻¹⁰²²
+(an overflow to ∞ only helps). The sum of two non-negative binary64 numbers is rounded with one factor 1 + δ, |δ| ≤ u,
+and no additive term: when the exact sum is below 2⁻¹⁰²² it is a binary64 number and is exact. In any order of summation
+each term passes at most w − 1 additions, and every computed partial sum is non-negative, so fl(Σ_j m_ij m_j) ≥ (1 −
+u)^(w−1) Σ_j fl(P_j) ≥ (1 − u)^w Σ_j P_j − w·2⁻¹⁰⁷⁵ ≥ (1 − γ_w) Σ_j |a_ij||x_j| − w·2⁻¹⁰⁷⁵, since (1 − u)^(w−1) ≤ 1 and
+(1 − u)^w ≥ 1 − wu ≥ 1 − γ_w (Higham 2002, Lemma 3.1). Without underflow the term w·2⁻¹⁰⁷⁵ is not needed. The general
+form follows by the same induction over the tree, since E is non-decreasing in each argument. The counterexample to the
+form without the term: a = x = 2⁻⁶⁰⁰ (exact moduli), fl(2⁻⁶⁰⁰·2⁻⁶⁰⁰) = 0 < (1 − γ_1)·2⁻¹²⁰⁰ (independent re-derivation,
+section 2.7). ∎ The tree form under its hypotheses (finite arguments, du < 1/2, no product underflowing and no
+intermediate value infinite, as stated since 2026-12-08): every operation of the tree then has a finite result in the
+standard model, a product or a sum of non-negative values rounded once, so by induction over the tree the computed value
+at a node of depth e is at least (1 − u)^e times the exact value of its subtree at the moduli bounds, which is at least
+the exact value at the exact moduli; (1 − u)^d ≥ 1 − du ≥ 1 − γ_d. Without the hypothesis on infinite values the
+computed value can be nan, (2¹⁰²³ · 2¹⁰²³) · 0, which the induction does not reach.
 
 **Tightness and slack.** The constant 12 is the first-order count 11 plus room for the second-order terms. The count
 11 is the guard 8u plus 3u from the five roundings: the two squares and the sum together move the sum of squares by
@@ -510,3 +515,9 @@ step the result would be 2⁻¹⁰⁷⁴ < |z| (the second negative control catc
 
 Derived on 2026-11-18; machine-checked (sampled, exact rational checks: 199 953 random + 26 815 adversarial cases, 0 violations; negative controls: broken variants detected in 14 862 of 19 996, 1 166 and 87 of 26 815 cases, `np.abs` below |z| on 2 of the 3 reference arguments); independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, docs/proofs/VERDICTS.md); resolved 2026-11-18 by stating the corollary for finite moduli with the underflow term w·2⁻¹⁰⁷⁵ (absent without underflow), by rejecting inputs whose components are not binary64 numbers (TypeError) and stepping integer input up from 2⁵³, and, with the upper moduli in the bounds, by the rules for non-finite bounds on which this change builds (the records that rest on an infinite modulus are INCONCLUSIVE: S2, S3, V1 to V3, M1 to M3, N1, G2);
 Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
+
+Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a human
+check; docs/proofs/independent/fp_modulus-up.md, last section; run docs/proofs/runs/adversarial_resolutions_upward.txt):
+the corollary's first sentence AGREES-WITH-REMARKS and its tree sentence GAP (an infinite intermediate value meeting a
+zero factor), closed on the same day by the two hypotheses added to the statement and a sentence of the proof; the
+inputs AGREES; the earlier finding RESOLVED. UNVERIFIED (D-12).

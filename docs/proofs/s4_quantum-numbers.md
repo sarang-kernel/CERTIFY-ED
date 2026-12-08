@@ -60,14 +60,14 @@ arithmetic, is at least γ_m = mu/(1 − mu) (2γ_{n+4} for complex arithmetic),
 
     q ≥ η/(1 − η) = 2κ + κ²,    κ = (1 − η)^(−1/2) − 1.
 
-**Lemma C (the conversion).** For a real number x given as a Python int, float, Fraction or Decimal, a NumPy integer
-or floating scalar, or a 0-d array, `fp.upper_float(x)` returns (f, True) with f the least binary64 number ≥ x (so
-f = x when x is a binary64 number, binary16 and binary32 values included), or f = +∞ above the binary64 range; for
-nan, a bool, a NumPy duration or date, a string, a complex value or any other object it returns (+∞, False), and with
-`nonnegative=True` also for x < 0 (tested on the exact value of x, before the conversion to binary64). An infinite
-float or Decimal x gives (x, True), the least binary64 value ≥ x (with `nonnegative=True`, −∞ is refused). A
-`numbers.Real` of another type is converted by its own float() and compared with the result by its own comparison;
-Lemma C claims nothing for such types (wording added on 2026-12-03).
+**Lemma C (the conversion).** For a real number x given as a Python int, float, Fraction or Decimal, a NumPy integer or
+floating scalar, or a 0-d array, `fp.upper_float(x)` returns (f, True) with f the least binary64 number ≥ x (so f = x
+when x is a binary64 number, binary16 and binary32 values included), or f = +∞ above the binary64 range, or f = −Ω, the
+most negative finite binary64 number, below −Ω; for nan, a bool, a NumPy duration or date, a string, a complex value or
+any other object it returns (+∞, False), and with `nonnegative=True` also for x < 0 (tested on the exact value of x,
+before the conversion to binary64). An infinite float or Decimal x gives (x, True), the least binary64 value ≥ x (with
+`nonnegative=True`, −∞ is refused). A `numbers.Real` of another type is converted by its own float() and compared with
+the result by its own comparison; Lemma C claims nothing for such types (wording added on 2026-12-03).
 
 **Lemma E (the bound).** Let s, η, S and S_r be real numbers (S = ∞ and S_r = ∞ allowed), g, n, w ≥ 1 integers with
 g < 2²⁴ and (w + n + 8)u < 1/2, and c a flag for complex arithmetic. Then B = `quantum_number_bound(s, η, S, g, n, w,
@@ -282,3 +282,9 @@ the independent re-derivation did not cover; the independent re-derivation of C-
 term needs the no-underflow hypothesis, which the corollary now names and a scan checks in part; Sarang's check (D-12):
 pending. UNVERIFIED (D-12) until that check. Proposition 7 itself, the rounding term rnd and its eigensolver allowance
 are outside this document and keep their status.
+
+Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a human
+check; docs/proofs/independent/s4_quantum-numbers.md, last section; run
+docs/proofs/runs/adversarial_resolutions_upward.txt): Lemma C AGREES-WITH-REMARKS (the branch below −Ω now named), Lemma
+V AGREES, Corollary S4 AGREES-WITH-REMARKS; the Lemma V finding RESOLVED, INT-01 a hypothesis that the scan checks in
+part. UNVERIFIED (D-12).

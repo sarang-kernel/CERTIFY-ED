@@ -471,3 +471,182 @@ Suggested edits (for the author; none changes the inequalities of Lemmas N to E 
 
 *Erratum to section 2.5, step 3 (wording only, found on re-reading; sections 0 to 5 are left as saved):* p =
 `mul_up(s, s)` is +∞ exactly when s² > Ω − ulp(Ω)/2, not "for s² ≥ Ω − ...". Nothing else depends on it.
+
+## Re-derivation of the resolution (2026-12-08)
+
+Not a human check. Written from the current section 1 and the code of branch docs/d62-proofs only; the author's proof
+of the resolution not read; the comparison follows below once written.
+
+### Proofs
+
+**Lemma C (the conversion).** Hypotheses: x of one of the listed types; binary64 round to nearest. Claim: f is the
+least binary64 number ≥ x. Proof. Let f₀ = float(x). For a Python int, a Fraction or a finite Decimal converted to a
+Fraction, float() rounds to nearest, so f₀ is one of the two neighbours of x and |f₀ − x| ≤ ulp; in particular
+f₀ ≥ x or succ(f₀) ≥ x, and the test `f < x` at line 210 is exact (Python compares float with int and Fraction
+exactly; NumPy integers are turned into Python ints at 185-186, finite Decimals into Fractions at 200). If f₀ ≥ x
+then f₀ is the least binary64 ≥ x, because f₀ is a neighbour of x; if f₀ < x then succ(f₀) is the least binary64
+≥ x, which is what 210-212 returns. For a binary16, binary32 or binary64 value float() is exact, so f = x. Above
+the binary64 range float() raises OverflowError and 204-205 returns (+∞, True) for x > 0, which is the least
+element of F that is ≥ x; for x < −Ω it returns (−Ω, True) — note −Ω is **not** ≥ x, so Lemma C's claim "least
+binary64 ≥ x" fails there; but with `nonnegative=True` (every call site in the two bounds) such x is refused at
+201-202, and without it the value is used only where a negative argument is refused downstream. Remark, not a
+defect of the bounds, but the statement should say so. For nan, bool, timedelta64, datetime64, str, complex or any
+other object, 181-183 and 188-189 and 208-209 return (+∞, False), as stated. The Decimal shortcuts at 195-198 are
+upward: adjusted() > 308 implies |x| ≥ 10³⁰⁸ > Ω so (+∞, True) is correct for x > 0; adjusted() < −324 implies
+0 < |x| < 10⁻³²³ < 2⁻¹⁰⁷⁴ wait — 10⁻³²⁴ < 2⁻¹⁰⁷⁴ ≈ 4.94·10⁻³²⁴, so adjusted() < −324 gives |x| < 10⁻³²⁴ < 2⁻¹⁰⁷⁴
+and the return 2⁻¹⁰⁷⁴ is the least binary64 > x > 0: correct. The `nonnegative=True` test is on the exact value
+(201 before the float at 203; for Decimal at 190-192 on the sign), so a negative value rounding to −0.0 is refused,
+as the statement says. Lemma C **AGREES**, with the remark on x < −Ω.
+
+**Lemma V (the Lemma 5 term).** Hypotheses: r, x̄, x̲, H̄, M finite binary64, r, x̄, H̄, M ≥ 0; e the output of
+`_contraction_error_upper`. Step 1 (the earlier gap): `_contraction_error_upper` (226-234) calls
+`upper_float(e, nonnegative=True)` and returns (∞, False) when `not ok or not f >= 0.0`. nan gives ok = False at
+208-209 → e = ∞; a negative ε is refused at 201-202 → e = ∞; an np.float32 ε is a `numbers.Real` and float() of it
+is exact, so f is a **Python float** — binary64 — and the subsequent `sub_down(xl, e)` runs in binary64. Both halves
+of the earlier gap are closed by line 232 and the test at 233, and line 402 (`e = e_up`) makes the binary64 value
+the one used. Step 2: e > 0 is tested at 400, so the recorded term exists; d = pred(fl(x̲ − e)) at 409 is ≤ x̲ − e
+(Lemma N); if d ≤ 0 then den = 0 (410) and θ_d = ∞ (416), consistent with the claim "x̲ > e whenever θ_d is
+finite" — indeed den > 0 forces d > 0 hence x̲ − e ≥ d > 0. Step 3: den = pred(fl(d·d)) ≤ d² ≤ (x̲ − e)² when
+d > 0 (squaring is monotone on non-negatives). Step 4: the numerator at 412-413 is
+succ(fl(succ(fl(2r·x̄))·e)) + … with every step `mul_up`/`add_up`, hence ≥ the exact 2r x̄ e + (H̄ + M)e² by
+Lemma N and monotonicity of products and sums in non-negative arguments — all factors here are ≥ 0 (r, x̄, e > 0,
+H̄ ≥ 0, M = max(|th_lo|, |th_hi|) ≥ 0 at 413). Step 5: `div_up` at 414 with den > 0 gives ≥ num/den ≥ the exact
+quotient, since num ≥ exact numerator ≥ 0 and 0 < den ≤ (x̲ − e)². Hence θ_d ≥ (2r x̄ e + (H̄ + M)e²)/(x̲ − e)².
+Needed hypotheses not in the statement: **2r must be exact**, which the statement does give ("2r is formed
+exactly, or +∞ when r ≥ 2¹⁰²³"); but at 412 `2.0 * r_stored` is a plain multiplication — exact for r < 2¹⁰²³ and
++∞ otherwise, and then mul_up(∞, x̄) = ∞ unless x̄ = 0, where it is nan. x̄ = 0 is possible (a zero stored vector
+gives norm2_upper = 0). Then num = nan and θ_d = nan, which line 417 maps to… `float(dth) if math.isfinite(dth)
+else math.inf` — nan is not finite, so ∞ is recorded. The record is safe; the lemma's phrase "+∞ or nan, which the
+record stores as +∞" covers it. Step 6 (the E-05 link): with r ≥ r(ψ̂), x̄ ≥ ‖ψ̂‖ ≥ x̲, e ≥ ‖ψ − ψ̂‖, H̄ ≥ ‖H‖,
+M ≥ |θ(ψ̂)|, the right-hand side is monotone increasing in r, x̄, e, H̄, M and decreasing in x̲, hence ≥ the
+Lemma 5 bound at the exact quantities, **provided x̲ ≤ ‖ψ̂‖ and ‖ψ̂‖ − e > 0**. The statement now names r ≥ r(ψ̂),
+as the earlier remark asked. Monotonicity in e needs e ≥ ‖ψ − ψ̂‖ **and** ‖ψ̂‖ − e > 0: if e ≥ x̲ the computed
+denominator is ≤ 0 and θ_d = ∞, so no claim is made. Lemma V **AGREES**.
+
+**Corollary S4.** Hypotheses: s, η, S, S_r bound the stated quantities, η < 1, S Hermitian, c set, plus the
+no-underflow hypothesis INT-01 for the formation of M. The code checks S = S^H exactly (216, `_is_hermitian`
+180-186: a binary64 difference is 0 only for equal operands, so the check is exact), sets cplx from the vectors
+and S (219), passes S_round = inf_norm_upper(S) ≥ ‖S‖_∞ (213, 227), and S_2 = S_inf or the caller's norm
+(215), refusing (223-224) when Lemma C fails, when it is negative (`nonnegative=True` at 215) or when it is below
+`_entry_bound_below(S)` = max_ij max(|Re|, |Im|) ≤ ‖S‖₂ (188-194; the inequality holds since |e_i^H S e_j| ≤ ‖S‖₂
+and both real and imaginary parts are ≤ that modulus). By Lemma E the returned B ≥ E at the converted arguments,
+and E is monotone increasing in s, η, S, S_r (each appears with a non-negative coefficient; η in η(1+η)/(1−η) and
+in (1+η)), so B ≥ the Proposition 7 right-hand side plus rnd at the exact quantities. The INT-01 hypothesis is now
+named in the statement, and the code checks it in part: `underflow_scan` of S and of the cluster vectors (225),
+making the record INCONCLUSIVE with UNDERFLOW_RISK (240-243). Re-derivation of the sufficiency of the scan: a
+product S_ik X_kj underflows only if |S_ik||X_kj| < 2⁻¹⁰²²; with both factors ≥ 2⁻⁹⁰⁰ the product is ≥ 2⁻¹⁸⁰⁰ —
+**not** ≥ 2⁻¹⁰²². So the scan at 2⁻⁹⁰⁰ does **not** exclude underflow; it only excludes the easiest instances.
+The statement is honest about this ("checks the hypothesis in part … the part of the no-underflow hypothesis that
+the scan does not see … remains a hypothesis" — in c12_labels; here: "checks the hypothesis in part"). I verify the
+earlier counterexample is caught: S = 5000·2⁻¹⁰⁷⁴ I has nonzero entries 5000·2⁻¹⁰⁷⁴ < 2⁻⁹⁰⁰, so the scan fires and
+the record is INCONCLUSIVE, not CERTIFIED. Corollary S4 **AGREES-WITH-REMARKS** (the scan is a partial check, as
+stated; a pair of entries each just above 2⁻⁹⁰⁰ still underflows — see Findings).
+
+### Code
+
+- Lemma C: `fp.py:169-213`; the 0-d unwrap `179-180`, the refusals `181-183`, the NumPy-integer exactification
+  `185-186`, the Decimal path `187-200`, the sign test on the exact value `201-202`, the one upward step `210-212`.
+- `_contraction_error_upper`: `variational.py:226-234` (line 232 the conversion, 233 the test). Call site: `400`
+  (e > 0), `402` (e = e_up, binary64), `409` d = sub_down(xl, e), `410` den = mul_down(d, d) with the d > 0 guard,
+  `412-413` the numerator (mul_up/add_up only), `414` div_up and the guard `up`, `416` the ∞ branch, `417` the
+  nan → ∞ mapping in the record, `421-424` the note for an invalid error.
+- Lemma E / Corollary S4: `eigenspace.py:163-166` (Lemma C with the sign test), `167-168` (refusal, η ∈ [0,1)),
+  `169` q = η/(1−η) as a quotient (no cancellation), `170-175` the terms with one directed step each, `176-177` the
+  final guard and the non-finite → ∞ mapping. Call site: `213` S_inf, `215` S_2, `216` Hermitian, `218` width,
+  `219` cplx, `221-224` the refusals, `225` the underflow scan, `226-227` the bound, `228-231` the record fields,
+  `240-243` INCONCLUSIVE/UNDERFLOW_RISK, `244-245` a non-finite bound → INCONCLUSIVE.
+
+### Comparison with section 2 (read after the above)
+
+**Lemma C.** The author's proof and mine agree throughout and in the same order: exactification of 0-d arrays, NumPy
+integers and finite Decimals; the sign test on the exact value; exactness of float() for binary64 and for integers
+below 2⁵³; nearest rounding otherwise; the exact comparison f < x; and the two cases f ≥ x (f is already least) and
+f < x (succ(f) is least, because f was nearest). The author adds one justification I did not give: NumPy compares a
+float with a *wider* NumPy float in the wider type, which contains every binary64 number, so the test is exact for
+binary16/32 and for wider NumPy reals as well. That closes a case I had passed over silently.
+
+On the Decimal shortcuts the author is more careful than I was about the direction of the second one: for adjusted
+exponent a < −324 the proof returns 2⁻¹⁰⁷⁴ for x > 0 **and −0 for x < 0**, and states that in each case the value is
+the least binary64 ≥ x. For x < 0 with |x| < 10⁻³²⁴, −0 is indeed the least binary64 ≥ x. My paragraph treated only
+the positive case (and contained a false start on 10⁻³²⁴ versus 2⁻¹⁰⁷⁴ that the author's inequality 10⁻³²⁴ < 2⁻¹⁰⁷⁴
+settles in the same direction). Agreed.
+
+On x < −Ω the author states the behaviour plainly — OverflowError, "−Ω for x < 0" — and asserts it is the least
+binary64 ≥ x. That is correct, and my Finding 2 already withdrew the suspicion: −Ω ≥ −10⁴⁰⁰. My remark stands only as
+wording: the statement should say the overflow branch returns −Ω and flags ok = True, since a reader who expects
+"least binary64 ≥ x" to be attainable may be surprised that it is not the rounded value of x. No disagreement on the
+mathematics.
+
+**Lemma V.** The author's proof is mine, with the same chain: d > 0 ⟹ x̲ − e ≥ d > 0 (Lemma N); (x̲ − e)² ≥ d² ≥ den
+by monotonicity of squaring on non-negatives and Lemma N; the numerator at least 2 r x̄ e + (H̄ + M)e² by Lemma N and
+monotonicity in non-negative arguments; div_up and then up(), which does not decrease a non-negative finite number;
+and +∞ when d ≤ 0 or den ≤ 0. The author's treatment of 2r is sharper in one detail: "2r is exact below Ω/2; above,
+2r = +∞ and θ_d = +∞". I had traced the sub-case x̄ = 0, where mul_up(∞, 0) is nan rather than +∞, and noted that
+line 417 maps a non-finite θ_d to +∞ so the record is safe. The author's sentence does not name that sub-case; it is
+covered by the statement's own phrase "+∞ or nan, which the record stores as +∞", so this is a completeness remark on
+the proof, not a defect. The final sentence of the author's proof names exactly the monotonicity hypotheses I needed,
+including x̲ ≤ ‖ψ̂‖ and ‖ψ̂‖ − e ≥ x̲ − e > 0, and r ≥ r(ψ̂) via E-05.
+
+**Corollary S4.** Here the author supplies the piece I had left as an assertion: for Hermitian S,
+‖S‖₂ ≤ (‖S‖₁‖S‖_∞)^(1/2) = ‖S‖_∞, which is why one call of `inf_norm_upper` legitimately serves as both S and S_r.
+My re-derivation used ‖S‖₂ ≤ ‖S‖_∞ without proof. The rest coincides: 2κ + κ² = η/(1 − η), monotonicity of
+η ↦ η(1 + η)/(1 − η) on [0, 1), monotonicity of R in s, η, S, the exact Hermitian test (a − b = 0 only for a = b) and
+the consistency refusal via |S_ij| ≤ ‖S‖₂. The author's proof does not discuss the 2⁻⁹⁰⁰ scan at all — it assumes
+INT-01 as a hypothesis — which is consistent with my Finding 1: the scan is a partial check of a hypothesis the proof
+simply takes, and nothing in section 2 claims otherwise.
+
+### Runs
+
+Scale 1, seed 20261208. Section B: checked 14953, observations 2280, violations 0, exceptions of the code under test
+0, script errors 0. The printed observations are the two expected kinds: a Decimal with exact value 0 passing the
+non-negativity test (`Decimal('-0.0000')`), and θ_d non-finite, which the statement allows as +∞. No case inside the
+hypotheses gave a bound below the exact quantity.
+
+Negative controls. NC-B1 (upper_float without the step up) detected 1497 of 3000; the misses are inputs where
+float(x) is already ≥ x (exact conversions, and roundings that happen to go up), so the inequality has slack there and
+the control is informational on those inputs. NC-B3 (the cancelling κ formula of 3.3.0) detected 1621 of 2000 and
+NC-B4 (η/(1 − η) to nearest) detected 1459 of 3000, with the same reading: the misses are the inputs where the
+deleted directed step was not needed.
+
+Two controls detected nothing. **NC-B2** (denominator rounded to nearest, guard up() kept) detected 0 of 1500 and
+**NC-B2′** (same, without the final up()) detected 0 of 4000. These are informational, not ill-posed: the bound has
+structural slack at that point. The four directed steps of the numerator and the quotient, plus the guard
+`up()` = (1 + 8u) at `variational.py:414`, leave about 9u of relative slack, while one subtraction and one squaring
+rounded to nearest lose at most about 3.1u. So no admissible input makes the inequality tight enough for the
+perturbation to cross it, and the control cannot fire — the inequality is simply not tight there. NC-B2′ shows the
+same with the guard removed, which drops the slack by 8u and still leaves about 1u against 3.1u… that margin is not
+in fact comfortable, and the run's 0 of 4000 is therefore weaker evidence than NC-B2's: it says the sampled inputs
+did not reach the tight corner, not that none exists. I record NC-B2′ as **informational with an open question**
+rather than as a settled slack argument; it is a candidate for a targeted search over near-tight d and den.
+**NC-B5** (the eigensolver allowance lowered to g²u) detected 400 of 400 but is marked informational: the constant is
+an assumption on LAPACK, not a rounded quantity, so the comparison is a tautology and tells us nothing about the
+rounding analysis. The run's "expectations not met: 1" is NC-B2′ under this reading.
+
+### Findings
+
+1. **The 2⁻⁹⁰⁰ scan does not exclude underflow in fl(X^H S X).** Unchanged, and confirmed by section 2, which
+   assumes INT-01 outright. Exact instance: S = 2⁻⁶⁰⁰ I₂ with cluster components 2⁻⁶⁰⁰; every scanned magnitude is
+   ≥ 2⁻⁹⁰⁰, the scan is empty, yet S₁₁X₁₁ = 2⁻¹²⁰⁰ flushes. Observation, not a violation; a sound pairwise criterion
+   is min|S| · min|X| ≥ 2⁻¹⁰²².
+2. **Lemma C for x < −Ω.** No finding; section 2 states the branch explicitly and −Ω ≥ x holds. Remark on wording
+   only. None.
+3. **Earlier gap of Lemma V (nan, np.float32):** resolved, as before (`variational.py:232-233`, `402`). None.
+4. **2·r_stored with x̄ = 0.** The author's "2r = +∞ and θ_d = +∞" omits the nan sub-case; the statement covers it
+   and line 417 maps it to +∞. Completeness remark on the proof. None.
+5. **NC-B2′ (denominator to nearest, no final guard) detected nothing in 4000 cases.** The slack argument that makes
+   NC-B2 informational leaves only ≈1u against ≈3.1u once the (1 + 8u) guard is removed, so the absence of detection
+   is not explained by slack. Either the sampler does not reach the tight corner or the remaining margin is larger
+   than this crude count suggests. Open; no counterexample in hand.
+
+### Verdict
+
+- **Lemma C:** AGREES-WITH-REMARKS (the author's wider-type comparison argument adopted; the x < −Ω branch is correct
+  and should be named in the statement). Earlier finding **RESOLVED**.
+- **Lemma V:** AGREES — the author's proof is mine, with 2r handled more briefly; the x̄ = 0 nan sub-case is covered
+  by the statement. Earlier finding **RESOLVED**.
+- **Corollary S4:** AGREES-WITH-REMARKS — section 2 supplies ‖S‖₂ ≤ ‖S‖_∞ for Hermitian S, which I had assumed;
+  remark unchanged: INT-01 is a hypothesis and the 2⁻⁹⁰⁰ scan checks it only in part (Finding 1). Earlier finding
+  **RESOLVED** for the parts it named.
+
+**Verdict: AGREES-WITH-REMARKS; the earlier Lemma V gap is RESOLVED; one control (NC-B2′) left open.**
+UNVERIFIED (D-12).

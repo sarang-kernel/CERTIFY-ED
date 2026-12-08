@@ -260,3 +260,8 @@ every record, and the corrections of section 1 (η tested after its conversion, 
 of the proofs (s ≥ 1 in Proposition 2 (b), an infinite conversion of J); Sarang's check (D-12): pending. UNVERIFIED
 (D-12) until that check. Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance are outside this document and
 keep their status.
+
+Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a human
+check; docs/proofs/independent/c12_labels.md, last section; run docs/proofs/runs/adversarial_resolutions_upward.txt):
+Lemmas L and D AGREES, Corollary C12 AGREES-WITH-REMARKS (INT-01 named and checked in part: PARTLY RESOLVED), the call
+site AGREES (RESOLVED). UNVERIFIED (D-12).

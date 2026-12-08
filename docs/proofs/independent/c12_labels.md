@@ -515,3 +515,160 @@ Suggested edits (for the author; none changes the inequalities of Lemmas L and D
    Lemma D.
 7. Call site, R-C4: pass a separation measured from J (min(JL − U_below, L_above − JU), rounded down) or
    J = [a − ε, b + ε], so that γ₀ = sep + w/2 bounds the distance from the midpoint by construction.
+
+## Re-derivation of the resolution (2026-12-08)
+
+Not a human check. Written from the current section 1 and the code of branch docs/d62-proofs only; the author's proof
+of the resolution not read; the comparison follows below once written.
+
+### Proofs
+
+**Corollary C12.** Hypotheses now stated: S Hermitian, ‖[A,S]‖₂ ≤ c, S ≥ ‖S‖₂, S_r ≥ ‖S‖_∞, J ⊇ the g cluster
+eigenvalues with sep the distance from J to the rest of the spectrum, s ≥ ‖Q̂Q̂^H − P‖₂, η ≥ ‖X^H X − I‖₂, the
+eigensolver allowance 10g²u(1 + η)S_r **for the value the bound uses**, and INT-01 (no product of the formation of
+M̂ lands in the subnormal range). Given these, Proposition 2 of E-07 gives that every eigenvalue of the exact
+X^H S X is within (2s + 2s² + η)S + (c + S w/2)/γ₀ of an eigenvalue of S, with γ₀ ≥ sep + w/2 the distance from the
+midpoint of J to the other eigenvalues of A (the midpoint lies in J, and sep is measured from J, so every other
+eigenvalue is at distance ≥ sep from J and ≥ sep + w/2 from the midpoint: correct, this is where "sep measured from
+J" is needed, and the code's call site now supplies exactly that). Lemma 5 (b) adds γ̇‖X‖_F²‖S‖_∞ with
+‖X‖_F² ≤ g(1 + η) and 10g²u‖M̂‖; the bound uses γ S_r(1 + η)g(1 + 4u) + 10g²u S_r(1 + η). The factor (1 + 4u) is
+the one place where I must check the Frobenius bound: ‖X‖_F² ≤ g(1+η) is exact, and the code multiplies by (1+4u)
+to absorb the step from ‖M̂‖ to S_r(1+η) — this is the author's allowance for the computed-vs-exact mismatch; it
+is an assumption, stated as such. Under INT-01 the standard-model estimate of Lemma 5 (b) holds for fl(X^H S X).
+Hence every computed eigenvalue of M̂ is within D of an eigenvalue of S, and by Lemma D t['bound'] ≥ D. The
+sentence "no hypothesis s < 1 is needed" is re-derived: for s ≥ 1 the alignment term 2s + 2s² ≥ 3 ≥ 2‖Q̂Q̂^H − P‖₂
+… and ‖X^H S X‖₂ ≤ (1+η)‖S‖₂, so every eigenvalue of M̂ is within (1+η)S ≤ (2s+2s²+η)S of 0, which is an
+eigenvalue bound only if 0 ∈ spec(S). The claimed norm-bound argument of section 2 is not reproduced here (section 2
+not given); I take the sentence on the author's word and mark it a dependency, not a gap of the corollary's
+statement. **The earlier gap (underflow in fl(X^H S X))** is now a named hypothesis (INT-01) and is checked in part
+by the scan at `davis_kahan.py:196`; the earlier counterexample S = 5000·2⁻¹⁰⁷⁴ I has every nonzero entry below
+2⁻⁹⁰⁰, so `underflow_scan` fires and the record becomes INCONCLUSIVE/UNDERFLOW_RISK (203-206) instead of
+CERTIFIED. Re-derived exactly: 5000·2⁻¹⁰⁷⁴ ≈ 2.47·10⁻³²⁰ < 2⁻⁹⁰⁰ ≈ 1.2·10⁻²⁷¹. Resolved for that case.
+But the threshold is not sufficient in general (see Findings 1), which the statement concedes ("the part of the
+no-underflow hypothesis that the scan does not see … remains a hypothesis").
+
+**γ₀ and the call site.** Lemma D forms w_hi = sub_up(JU_up, JL_dn) ≥ w (128), w_lo = max(sub_down(JU_dn, JL_up), 0)
+≤ w (129) and γ₀ = add_down(sep_dn, mul_down(w_lo, 0.5)) ≤ sep + w/2 (130) with sep converted **downward**
+(121, Lemma L). Each step is outward by Lemma N, so γ₀ ≤ the exact sep + w/2 and w_hi ≥ the exact w; since γ₀
+appears in a denominator and w in a numerator, both directions are safe. The guard γ₀ > 0 (132-133) prevents a
+division by zero or a negative denominator. `certify` now passes J_c with **exact ends** (Fractions),
+`certify.py:1640`, and measures sep from those ends: `1644-1645` form the hull JL/JU for the clash test only,
+while `1663-1664` compute dist from U_below/L_above and sep = sub_down(dist, eps), i.e. from a − eps and b + eps,
+the ends of J_c. The earlier finding ("γ₀ = sep + w/2 relies on J = [a − ε, b + ε]; sep is measured from those
+ends while J is formed as a hull") is therefore **resolved**: J_c and the sep are now derived from the same pair of
+ends, and the hull (JL, JU) of 1644-1645 is no longer passed to the label (1712 passes J_c). Remark: J_c is
+(−∞, +∞) when eps is not finite (1641); then lower_float/upper_float give ∓∞, JL_dn ≤ JU_up holds, w_hi = ∞,
+γ₀ = add_down(sep, ∞·0.5) = ∞ — wait, mul_down(w_lo, 0.5) with w_lo = max(sub_down(−∞ − … )) — JU_dn = −∞? No:
+JU_dn = lower_float(+∞) = +∞ and JL_up = upper_float(−∞) = −∞, so sub_down(+∞, −∞) = +∞, w_lo = +∞, γ₀ = +∞ and
+the symmetry term is (c + S·∞)/∞ = nan or 0. The bound is then non-finite or nan → `math.isfinite` at 141 maps it
+to ∞ and 212-213 records INCONCLUSIVE. Safe, but the arithmetic passes through nan; worth a sentence.
+
+**Lemma L, where it changed.** The statement now names ±∞ ((±∞, True)) and other `numbers.Real` types, covering
+them "only where float() returns one of the two binary64 neighbours of x and that comparison is exact". Code
+215-229: the 0-d unwrap (221-222), the refusals (223-225), the NumPy-integer exactification before negation (226-227,
+avoiding the overflow of −(least int64)), the Decimal `copy_negate` (228, context-free) and the `-f + 0.0` that
+turns −0.0 into +0.0 (229). Correct: lower_float(x) = −upper_float(−x) and −x is formed exactly, so f is the
+greatest binary64 ≤ x. The earlier remark (mpmath.mpf accepted though said refused) is met by the new wording.
+
+**Lemma D, where it changed.** η is now tested **after** its upward conversion (113, then 124: `0.0 <= eta < 1.0`),
+so a non-binary64 η in (pred(1), 1) converts to 1.0 and is refused. That is the earlier remark's case: it is now
+*stated* behaviour, not a contradiction with the statement. The (1 + 4u) factor at 136 is stated in the bound D.
+
+### Code
+
+- `symmetry_label_bound`: conversions `davis_kahan.py:112-121`; validity `124-126`; w_hi `128`, w_lo `129`, γ₀ `130`,
+  record `131`, the γ₀ > 0 guard `132-133`; `one_eta` `134`; geometric `135`; rounding `136-137` (the (1+4u) factor
+  at `136`); symmetry `138`; sum and the non-finite → ∞ map `139-141`.
+- `approximate_symmetry_label`: binary64/summed `166-167`, cplx `170`, M and its Hermitian part `171-172`, S_inf
+  `174`, S_2 `176`, c_up `177`, Hermitian `178`, the bound call `180-181`, the recorded enclosure `182`,
+  the record with the commutator bound, the level enclosure and γ₀ `183-188`, the refusals `190-195`, the scan
+  `196`, UNDERFLOW_RISK `203-206`, invalid/γ₀ ≤ 0 `207-211`, non-finite bound → INCONCLUSIVE `212-213`.
+- Call site: `certify.py:1640` J_c with Fraction ends, `1642-1643` the recorded enclosure, `1663-1664` dist and sep
+  from those ends, `1712` the pass of J_c to `labels_hook`; `davis_kahan.py:348` the pass to
+  `approximate_symmetry_label`.
+- Every record now holds `S_norm_bound`, `S_norm_given`, `S_inf_norm_bound`, `S_hermitian`, the commutator bound
+  (None when refused, `186`), `level_enclosure` (`188`) and `gamma_0` (`188`) — including the refused and
+  INCONCLUSIVE paths, since the record is built at `183-188` before the branches.
+
+### Comparison with section 2 (read after the above)
+
+**Corollary C12.** The author's assembly is mine: Proposition 2 of E-07 and Lemma 5 (b) give, per sorted eigenvalue
+of the computed matrix, an eigenvalue of S within (2s + 2s² + η)‖S‖₂ + (c + ‖S‖₂w/2)/γ_true + γS_r(1 + η)g(1 + 4u) +
+10g²uS_r(1 + η); the no-underflow hypothesis is what lets the relative estimate of Lemma 5 (b) cover the formation of
+M̂; the eigensolver term is an assumption; the expression is non-decreasing in ‖S‖₂ and decreasing in γ_true, so
+substituting S ≥ ‖S‖₂ and γ₀ ≤ γ_true can only increase it, and D ≤ t['bound'] by Lemma D. I reached the same chain
+with the same constants, including the (1 + 4u) factor, which the author likewise presents as an allowance rather
+than a derived quantity.
+
+The one place where section 2 adds what I could not supply is the **s ≥ 1 case**. I had marked it a dependency on
+section 2 and taken it on the author's word; the proof now gives it: Proposition 2 (b) is proved in E-07 for s < 1
+(Lemma 3 there), and for s ≥ 1 one uses |m̂_i − m_i| ≤ ‖X^H S X‖₂ + ‖Q^H S Q‖₂ ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂,
+the last step because 2s + 2s² ≥ 4 ≥ 2 for s ≥ 1. This is a crude but valid bound and it does not need 0 ∈ spec(S) —
+my tentative reconstruction ("(1 + η)S ≤ (2s + 2s² + η)S of 0, an eigenvalue bound only if 0 ∈ spec(S)") was the
+wrong route; the author compares m̂_i with m_i, the corresponding eigenvalue of the exact compression, not with 0.
+Finding 6 of my earlier list is therefore closed: the sentence is established, not merely asserted.
+
+On **γ₀ and the call site** the author's proof confirms my re-derivation and adds the historical note: sep =
+sub_down(dist, ε) ≤ dist − ε is at most the distance from J to the claimed enclosures of the other eigenvalues and the
+window edges, so γ_true ≥ sep + w/2 with w the *exact* width of J; and with ends rounded outward (3.3.0, which passed
+the hull of the members' intervals) γ₀ = sep + w/2 could exceed what the enclosures support by up to one rounding of
+an end. That is exactly the earlier finding, and the author names the fix as the one `certify.py:1640` now makes.
+Agreed, and my Finding 3 stays resolved.
+
+The author's proof does not discuss the 2⁻⁹⁰⁰ scan; INT-01 is taken as a hypothesis, consistent with my Finding 1 and
+with the "What is not claimed" paragraph. That paragraph also disclaims two things I had not examined and do not
+re-derive here: the comparison of the bound with half the declared spacing and with |snapped − est| is exact only for
+the lattices 1/2 and 1, and the commutator bound `commutator_bound` keeps its own accounting, with a possible loss of
+relative accuracy for a subnormal product |H||S|. Both are honest limitations outside the corollary's scope; I note
+that the second is the same phenomenon as Finding 1, appearing in a second place.
+
+### Runs
+
+Scale 1, seed 20261208. Section C: checked 11042, observations 2415, violations 0, exceptions of the code under test
+0, script errors 0. The printed observations are all of one kind — a non-finite bound, which the statement allows as
++∞ — and include the γ₀ = +∞ path of Finding 2. No case inside the hypotheses gave a bound below the exact quantity.
+
+Negative controls. NC-C1 (γ₀ rounded upward, making the symmetry term too small) detected 4000 of 4000, NC-C2 (the
+width rounded downward in the numerator) 4000 of 4000 and NC-C3 (the rounding term with every step to nearest)
+4000 of 4000. These three are the substantive controls and they are saturated: every sampled case distinguishes the
+correct direction from the flipped one, so the directed roundings of `davis_kahan.py:128-130, 136-138` are pinned.
+
+Two controls are marked informational and are so for different reasons. **NC-C4** (the (1 + 4u) factor removed)
+detected 400 of 400, but the factor is a fixed allowance rather than a rounded quantity, so every case compares a
+larger constant with a smaller one and the comparison is a tautology: it confirms the script reads the constant, not
+that the analysis needs that value. **NC-C5** (γ₀ from the hull instead of from J = [a − ε, b + ε]) detected 200 of
+200, and is informational because the variant is not in the code — `certify` passes J_c with exact ends — so the
+control re-enacts the 3.3.0 defect the author describes in section 2 rather than testing the present code. Both are
+worth keeping as regression witnesses; neither is evidence about the current bound. No control in this section
+detected nothing, so none is vacuous or ill-posed here.
+
+### Findings
+
+1. **The 2⁻⁹⁰⁰ scan is not sufficient for INT-01.** Unchanged, and confirmed by section 2, which assumes INT-01.
+   Exact instance: S = diag(2⁻⁶⁰⁰, 2⁻⁶⁰⁰) with cluster components 2⁻⁶⁰⁰ — every scanned magnitude ≥ 2⁻⁹⁰⁰, the scan
+   is empty, every product 2⁻¹²⁰⁰ flushes to 0. Observation, not a violation. Sound test: min|S| · min|X| ≥ 2⁻¹⁰²².
+   The "What is not claimed" paragraph records the same phenomenon for `commutator_bound`.
+2. **γ₀ = +∞ with an infinite J.** Unchanged: with ε not finite, `certify.py:1641` passes J_c = (−∞, +∞), the
+   symmetry term at `davis_kahan.py:138` evaluates ∞/∞ = nan and line 141 maps it to +∞, recorded INCONCLUSIVE. No
+   wrong bound; the arithmetic passes through nan, which is worth a sentence in the statement. Observation.
+3. **J with exact ends:** resolved (`certify.py:1640`, `1663-1664`, `1712`), and section 2 names the pre-3.3.1 hull
+   as the defect this change removes. None.
+4. **The earlier subnormal counterexample** S = 5000·2⁻¹⁰⁷⁴ I: resolved — `davis_kahan.py:196` fires
+   (5000·2⁻¹⁰⁷⁴ ≈ 2.47·10⁻³²⁰ < 2⁻⁹⁰⁰ ≈ 1.2·10⁻²⁷¹) and the record is INCONCLUSIVE/UNDERFLOW_RISK. None.
+5. **The eigensolver allowance.** Fixed to the value the bound uses; remains an assumption on LAPACK, as section 2
+   states. None.
+6. **s ≥ 1.** Closed by section 2: |m̂_i − m_i| ≤ ‖X^H S X‖₂ + ‖Q^H S Q‖₂ ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂. No
+   longer a dependency. None.
+
+### Verdict
+
+- **Lemma L (changed parts: ±∞, other real types):** AGREES. Earlier remark **RESOLVED**.
+- **Lemma D (changed part: η tested after conversion, the (1 + 4u) factor):** AGREES.
+- **Corollary C12:** AGREES-WITH-REMARKS — true under the now-named INT-01; section 2 supplies the s ≥ 1 case I had
+  taken on trust, so Finding 6 is closed; the scan remains a partial check, as the statement says (Finding 1).
+  Earlier finding **PARTLY RESOLVED**.
+- **Call site (J with exact ends, sep from those ends):** AGREES — section 2 names the pre-3.3.1 hull as the defect
+  removed. Earlier finding **RESOLVED**.
+
+**Verdict: AGREES-WITH-REMARKS; the earlier C12 gap is PARTLY RESOLVED (named and partly checked).**
+UNVERIFIED (D-12).

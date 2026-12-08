@@ -366,3 +366,147 @@ exact; everything else is.
   it INCONCLUSIVE (S2, S3, S1 on a sector isometry, the variational and moment records; `tests/test_nonfinite_bounds.py`
   and, with an infinite upper modulus, `tests/test_nonfinite_moduli.py`), as edit 1 asks for a nan bound. Lemma M is
   unchanged.
+
+## Re-derivation of the resolution (2026-12-08)
+
+Not a human check. Written from the current section 1 and the code of branch docs/d62-proofs only; the author's proof
+of the resolution not read; the comparison follows below once written.
+
+### Proofs
+
+**Corollary (no rounding count for moduli), first sentence.** Hypotheses as stated: a_ij, x_j stored entries, w the
+number of stored entries of row i, m_ij ≥ |a_ij| and m_j ≥ |x_j| **finite** binary64 numbers. All m are ≥ 0 (a
+modulus bound that is finite and ≥ an absolute value is non-negative). Under (M-U) of `int05_underflow.md` each
+product satisfies fl(m_ij m_j) = m_ij m_j(1 + δ) + η with |δ| ≤ u, |η| ≤ 2⁻¹⁰⁷⁵, δη = 0; the operands are finite and
+non-negative, so the exact product is ≥ 0 and fl of it is ≥ m_ij m_j(1 − u) − 2⁻¹⁰⁷⁵ ≥ |a_ij||x_j|(1 − u) − 2⁻¹⁰⁷⁵.
+A sum of non-negative finite binary64 numbers never underflows (the exact sum of two non-negative numbers of the
+grid is ≥ the larger, hence its rounding is exact or above the larger; in particular no η term arises for additions
+with non-negative operands): fl(p + q) ≥ (p + q)(1 − u) for p, q ≥ 0 finite. Summing the w products in any order
+uses w − 1 additions; each value on a path from a leaf to the root meets at most 1 product and at most w − 1
+additions, so by the standard product-of-(1 − u) estimate (Higham, Lemma 3.1, applied downward) the computed sum is
+at least (1 − u)^w Σ_j m_ij m_j − (number of products)·2⁻¹⁰⁷⁵·(1 − u)^{w−1}. Since (1 − u)^w ≥ 1 − γ_w and
+(1 − u)^{w−1} ≤ 1, the computed sum is ≥ (1 − γ_w) Σ_j |a_ij||x_j| − w·2⁻¹⁰⁷⁵. The hypothesis wu < 1 (needed for
+γ_w = wu/(1 − wu) to be defined and for 1 − γ_w ≤ (1 − u)^w) is **not stated**; for w ≥ 2⁵³ the inequality is
+vacuous or γ_w undefined. This is a wording gap, not a false bound. With the hypothesis "no exact product
+m_ij m_j is a nonzero number below 2⁻¹⁰²²" every η is 0 (a product that is exactly representable or normal is
+rounded with relative error only, under (M-U) δη = 0 and η ≠ 0 only in the subnormal range), so the additive term
+is absent, as the statement says. One subtlety: a product may be exactly 0 (m_ij = 0), which is "not a nonzero
+number below 2⁻¹⁰²²"; then η = 0 as well. Correct.
+
+The earlier finding is met: finiteness of every m is now a hypothesis of the sentence, and the additive term
+w·2⁻¹⁰⁷⁵ makes the inequality true at a = x = 2⁻⁶⁰⁰ (m m rounds to 0, right-hand side (1 − γ₁)2⁻¹²⁰⁰ − 2⁻¹⁰⁷⁵ < 0).
+
+**Corollary, general sentence (trees).** Hypotheses: arguments finite, non-negative, no product in the tree
+underflows, every root-to-leaf path passes at most d operations, (d)u < 1 (again not stated, needed for γ_d).
+By induction on the tree: each node value v̂ satisfies v̂ ≥ (1 − u)^{k} v with k the number of operations on the
+longest path below it, since sums of non-negative numbers lose at most (1 − u) per addition and products at most
+(1 − u) per product with no η (no-underflow hypothesis), and (1 − u)^d ≥ 1 − γ_d. Also needed: no intermediate
+value overflows — if a node overflows to +∞ the claim still holds (∞ ≥ anything), so overflow is harmless here as
+long as no ∞ meets a 0 factor; with all arguments finite and non-negative, a product ∞·0 can only arise if a
+subtree overflowed and a sibling argument is 0, and then the node is nan, which is **not** ≥ anything. The
+statement does not exclude this. It is covered in substance by the last sentence ("If a modulus bound is ∞ …"),
+which however speaks of an infinite *modulus bound*, not of an infinite *intermediate*. GAP (small, wording): the
+general sentence needs "no intermediate value is infinite", or the reader must read the ∞·0 sentence as covering
+internal overflow too.
+
+**Refusals.** The statement now rejects object arrays, scipy sparse, and complex types wider than complex128 with
+TypeError, and treats integers by `np.abs(z.astype(float64))` with one step up from 2⁵³ (never `np.abs` on the
+integer type, so the most negative integer does not wrap). I re-derive: for |z| < 2⁵³ the conversion int → float64
+is exact and `np.abs` exact, so m = |z|; for |z| ≥ 2⁵³ the conversion rounds to nearest, so the result is within
+one ulp, and one `nextafter` upward gives m ≥ |z| (equality when the conversion was exact). Correct, and the three
+earlier code findings are now stated hypotheses or refusals.
+
+### Code
+
+- Refusal of sparse: `fp.py:292-293`. Real floating branch (exact `np.abs`): `296-298`; the NumPy scalar for a type
+  wider than binary64 is returned unrounded (`298`, test `nmant <= 52`).
+- Integer/boolean branch: `299-304`; `300` converts before `np.abs` (no wrap), `301-303` step up from 2⁵³.
+- Refusal of object and other dtypes: `305-306`; refusal of complex wider than complex128: `307-308`.
+- Scalar complex: `309-313`; array: `314-316`, blocked by `_modulus_up_into` `319-343`.
+- The five roundings and the guard: `_modulus_up_block` `353-358` (squares `353-354`, sum `355`, sqrt `357`, guard
+  `358`); the scaled branch `_modulus_up_scaled` `247-264` with the final upward step for subnormal results `261-263`.
+- Zero components exactly: `363-367`; infinite components forced to ∞ **before** the zero overwrite, `362` — note
+  the order: `362` sets ∞ where a component is infinite, then `363-367` can overwrite with the other component. For
+  x = 0, y = ∞ this writes m = y = ∞ (fine); for x = ∞, y = 0 it writes m = x = ∞ (fine). No case turns an ∞ into a
+  finite value, since the overwrite copies the *other* component and that component is the one left.
+- The corollary itself is not code; it is used by callers that form Σ m_ij m_j. The hypotheses "finite" and "no
+  product underflows" must be discharged at each call site; `fp.py:593-599` (`underflow_scan`) is the mechanism the
+  S4/C-12 paths use.
+
+### Comparison with section 2 (read after the above)
+
+The author's proof of the corollary matches mine step for step and with the same constants. Both use P_j = m_ij m_j
+≥ |a_ij||x_j| ≥ 0, the model fl(P_j) ≥ P_j(1 − u) − 2⁻¹⁰⁷⁵ of FP-M (my (M-U) of `int05_underflow.md`), and the
+remark that an addition of two non-negative binary64 numbers carries no additive term. The author's justification of
+that remark is sharper than mine and is the better one: when the exact sum of two non-negative binary64 numbers is
+below 2⁻¹⁰²², the sum is itself a binary64 number and is exact. My argument ("the exact sum is ≥ the larger operand,
+hence its rounding is exact or above") gives the same conclusion for the no-underflow case but is not the clean
+reason; I adopt the author's.
+
+Two differences of bookkeeping, neither affecting the constant. (i) The author factors the estimate as
+(1 − u)^(w−1) Σ_j fl(P_j), i.e. the w − 1 additions first and the w products afterwards; I counted along a
+root-to-leaf path. Both give (1 − u)^w Σ_j P_j − w·2⁻¹⁰⁷⁵ and both use (1 − u)^(w−1) ≤ 1 to carry the additive term
+across the additions. (ii) The author passes from (1 − u)^w to 1 − γ_w through 1 − wu: "(1 − u)^w ≥ 1 − wu ≥ 1 − γ_w".
+The first inequality is Bernoulli and needs nothing; the second needs γ_w ≥ wu, i.e. γ_w = wu/(1 − wu) with
+wu < 1. So the author's chain exhibits the same unstated hypothesis I flagged (Finding 1): at wu = 1 the middle term
+1 − wu = 0 is still a true lower bound, but γ_w is undefined and the final inequality has no meaning. The gap is one
+of wording in both the statement and the proof, and the route through 1 − wu makes the missing hypothesis plain.
+
+The author's counterexample for the form without the additive term is mine: a = x = 2⁻⁶⁰⁰, fl(2⁻¹²⁰⁰) = 0 <
+(1 − γ₁)2⁻¹²⁰⁰. The author cites it to the re-derivation's own section 2.7, so the two agree on the need for the
+term.
+
+The general (tree) form is dispatched in one sentence — "the same induction over the tree, since E is non-decreasing
+in each argument". My induction is the same. The sentence does not address the case an internal node overflows to ∞
+and meets a zero sibling factor, which is Finding 2; monotonicity of E in each argument is a statement about the
+exact expression and does not cover a computed nan. The author's proof therefore does not close that gap, and my
+verdict on the general sentence stands.
+
+The author's proof says nothing about the refusals and the integer path; those are section 3 material and my
+re-derivation of them is unchanged.
+
+### Runs
+
+Scale 1, seed 20261208, certify_ed 3.3.1.dev0, wall time 21.8 s. Section A: checked 11474, observations 2288,
+violations 0, exceptions of the code under test 0, script errors 0. The observations are of two kinds, both outside
+the hypotheses of the no-underflow variant: rows in which a product underflows (so the additive term w·2⁻¹⁰⁷⁵ is the
+one that carries the bound, w = 3, 6, 7 among those printed) and rows whose moduli or sum are not finite (w = 4, 8).
+No case inside the hypotheses was below the bound.
+
+Negative controls for this section. NC-A1 (the term w·2⁻¹⁰⁷⁵ removed, on rows with an underflowing product) detected
+600 of 600 — the strongest control here, and the one that pins the term. NC-A3 (relative slack removed, γ_w → 0)
+detected 305 of 600: the misses are cases where the sum happens to round upward or is exact, so the inequality has
+genuine slack there and the control is informational for those inputs, not ill-posed. NC-A2 (modulus without the
+(1 + 8u) guard) detected 2842 of 4000 and NC-A4 (integer conversion without the step up from 2⁵³) detected 723 of
+1500: in both, the misses are the inputs where the deleted correction was not needed (an exactly representable
+modulus; an integer below 2⁵³ or one whose conversion happens to be exact), so again slack rather than ill-posedness.
+Every control here detected something, so none is vacuous.
+
+### Findings
+
+1. **No hypothesis wu < 1 (resp. du < 1) in the corollary.** Unchanged, and confirmed by section 2: the author's
+   chain (1 − u)^w ≥ 1 − wu ≥ 1 − γ_w uses γ_w ≥ wu, which holds exactly when wu < 1. Exact instance: w = 2⁵³ gives
+   wu = 1 and γ_w undefined. Wording gap in statement and proof; add (w)u < 1/2 as elsewhere.
+2. **Internal overflow in the general (tree) sentence.** Unchanged. Exact instance: d = 2, tree (a·b)·c with
+   a = b = 2¹⁰²³, c = 0. No product underflows; the computed value is ∞·0 = nan and "nan ≥ (1 − γ₂)·0" is false.
+   Section 2 dispatches the tree form by monotonicity of the exact expression E, which does not reach a computed
+   nan, so the gap is not closed by the author's proof. Fix: add "and no intermediate value is infinite".
+3. **Earlier finding (a = x = 2⁻⁶⁰⁰, ∞·0 = nan, non-finite moduli):** resolved; section 2 uses the same
+   counterexample for the additive term.
+4. **Object arrays, integer wrap, np.clongdouble:** resolved by the refusals (`fp.py:292-293, 305-308`) and the
+   integer path (`fp.py:300`). None.
+5. Lemma M itself (unchanged) re-verified as before, and untouched by section 2: none.
+6. Runs: no violation inside the hypotheses; one control (NC-A3) with partial detection explained by slack. None.
+
+### Verdict
+
+- Corollary, first sentence (sum over a row, with w·2⁻¹⁰⁷⁵): **AGREES-WITH-REMARKS** — the author's proof is my
+  proof with the same constants, and its better reason for "no additive term in an addition of non-negatives" is
+  adopted; remark: the hypothesis wu < 1 is used in both and stated in neither. Earlier finding **RESOLVED**.
+- Corollary, general sentence (tree of depth d): **GAP** — an internal overflow meeting a zero factor gives nan
+  inside the stated hypotheses (Finding 2); section 2's one-sentence induction does not cover it. Earlier finding
+  **PARTLY RESOLVED**.
+- Refusals and inputs (object arrays, integers, wider complex): **AGREES**. Earlier finding **RESOLVED**.
+
+**Verdict: AGREES-WITH-REMARKS overall, with one small GAP in the general sentence of the corollary.**
+UNVERIFIED (D-12).
