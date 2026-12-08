@@ -85,7 +85,7 @@ Source `acbef11af991c860`, tests not recorded here; commit `e860a83`. 64 mutants
 ## Run run_full_20261105 (3.2.1), record e6_mutation_20261105_154612
 
 Source `cb73dec3e4433a3b`, tests `9da2ba19ca572962`; commit `f3c478b`. 64 mutants, 36 killed, 28 survived, 18 classed
-'needs inspection'. Verdicts: equivalent 2, benign 1, test gap 7, soundness-relevant 8.
+'needs inspection'. Verdicts: equivalent 1, benign 2, test gap 7, soundness-relevant 8.
 
 | id | site | site index | function | mutation | verdict | reading | test |
 |---|---|---|---|---|---|---|---|
@@ -101,7 +101,7 @@ Source `cb73dec3e4433a3b`, tests `9da2ba19ca572962`; commit `f3c478b`. 64 mutant
 | 321-10 | `sectors.py:179` | 16 | `restrict_to_u1` | drop Not | test gap | V25 | `test_restrict_to_u1_takes_a_one_sector_support` |
 | 321-11 | `checker.py:443` | 291 | `_plan_points.tight` | constant 4->5 | test gap | V26 | `test_plan_points_bracket_a_multiplet_next_to_a_single_value` |
 | 321-12 | `sectors.py:120` | 65 | `trace_moments_check` | Mult->Div | soundness-relevant | V27 | `test_trace_check_tolerance_scales_with_the_frobenius_norm` |
-| 321-13 | `enclosure.py:537` | 185 | `nonfinite_columns` | Eq->NotEq | equivalent | V28 | none |
+| 321-13 | `enclosure.py:537` | 185 | `nonfinite_columns` | Eq->NotEq | benign | V28 | none |
 | 321-14 | `exact_sectors.py:202` | 26 | `_count_sector_below` | FloorDiv->Mult | soundness-relevant | V29 | `test_complex_sector_block_count_through_real_embedding` (test_e6_pins) |
 | 321-15 | `certify.py:558` | 301 | `_certify_lowest` | constant 16->17 | test gap | V05 | `test_minimal_margin_is_sixteen_radii` |
 | 321-16 | `localops.py:189` | 232 | `LocalSpace.shift_components` | constant 0.0->1.0 | benign | V30 | `test_fermion_letter_amplitudes_are_pinned` (test_e6_pins) |
@@ -111,7 +111,7 @@ Source `cb73dec3e4433a3b`, tests `9da2ba19ca572962`; commit `f3c478b`. 64 mutant
 ## Run run_full_20261112b (3.2.3), record e6_mutation_20261113_083548
 
 Source `bfc115e824386443`, tests `2568eaf5bf36745b`; commit `9f42adc`. 64 mutants, 37 killed, 27 survived, 19 classed
-'needs inspection'. Verdicts: equivalent 3, benign 3, test gap 7, soundness-relevant 6.
+'needs inspection'. Verdicts: equivalent 2, benign 4, test gap 7, soundness-relevant 6.
 
 | id | site | site index | function | mutation | verdict | reading | test |
 |---|---|---|---|---|---|---|---|
@@ -131,7 +131,7 @@ Source `bfc115e824386443`, tests `2568eaf5bf36745b`; commit `9f42adc`. 64 mutant
 | 323-14 | `checker.py:438` | 288 | `_plan_points` | Mult->Div | test gap | V43 | `test_plan_points_default_hint_above_the_top` |
 | 323-15 | `eigenspace.py:60` | 46 | `commutes_signed_permutation` | Sub->Add | soundness-relevant | V44 | `test_commutes_signed_permutation_on_commuting_and_anticommuting_pairs` |
 | 323-16 | `checker.py:458` | 366 | `_plan_points` | constant 2->3 | test gap | V45 | `test_plan_points_bracket_a_multiplet_next_to_a_single_value` |
-| 323-17 | `enclosure.py:541` | 185 | `nonfinite_columns` | Eq->NotEq | equivalent | V28 | none |
+| 323-17 | `enclosure.py:541` | 185 | `nonfinite_columns` | Eq->NotEq | benign | V28 | none |
 | 323-18 | `exact_sectors.py:289` | 113 | `_unit` | drop USub | soundness-relevant | V46 | `test_unit_character_values`<br>`test_full_space_recheck_counts_both_complex_momenta` |
 | 323-19 | `certify.py:257` | 610 | `_kt_block` | constant 2->3 | benign | V47 | `test_kato_temple_block_fits_the_memory_budget` |
 
@@ -370,10 +370,10 @@ diag(2, 3), blocks [2] and [3 + 1e-11]: a difference of 1e-11 lies within 1e-10 
 `tests/test_e6_verdicts.py::test_trace_check_tolerance_scales_with_the_frobenius_norm`.
 
 **V28.** `nonfinite_columns`, Eq->NotEq; 3.2.1 `enclosure.py:537` (site 185); 3.2.3 `enclosure.py:541` (site 185);
-head `enclosure.py:675` (site 209). Verdict: **equivalent**. Only the bytes per entry passed to column_blocks change
-(16 and 8 swapped), hence the width of the column blocks in which the claimed vectors are scanned for non-finite
-entries. Every column is scanned once whatever the block width, and the returned list of bad columns is the same; only
-the memory of the scan changes. No test.
+head `enclosure.py:675` (site 209). Verdict: **benign**. Only the bytes per entry passed to column_blocks change (16
+and 8 swapped), hence the width of the column blocks in which the claimed vectors are scanned for non-finite entries.
+Every column is scanned once whatever the block width, and the returned list of bad columns is the same; only the
+memory of the scan changes. A change of the memory alone is benign by the class definitions. No test.
 
 **V29.** `_count_sector_below`, FloorDiv->Mult; 3.2.1 `exact_sectors.py:202` (site 26); head `exact_sectors.py:203`
 (site 27). Verdict: **soundness-relevant**. Pinned since 3.2.2 (N-02). The count of a complex sector block from its
@@ -403,14 +403,21 @@ an existence-only interval that overlap. Test:
 
 **V33.** `certify (S4 model shift)`, Add->Sub; 3.2.3 `certify.py:1393` (site 833); head `certify.py:1634` (site 931).
 Verdict: **test gap**. In the factor that moves the S4 cluster bound from the producer operator to the declared model,
-lip = max(3.5, sqrt(r) + r) with r = (1 + eta)/(1 - eta), the mutant uses sqrt(r) + 1. The two agree (3.5) for eta <
-0.371; above, the mutant's factor is smaller than the one the derivation of the model-shift step proves, but it is
-still at least 3.5. The recorded eigenvalue_bound is nevertheless true: the eigenvalues of the declared model lie
-within shift = ||H_spec - H_prod||_2 of those of the operator used (Weyl's inequality), so eps(H_prod) + c shift
-bounds the eigenvalue error of H_spec for every factor c >= 1. The mutant's statement is shown true by that argument,
-hence test gap. Input where the value changes: the Heisenberg chain N = 6, the ground state and the triplet claimed
-with the basis t1, 0.4 t1 + sqrt(0.84) t2, t3 (cluster eta 0.566), model shift of S1 positive. The factor's other uses
-(the separation from the other clusters) were not re-derived here. Test:
+lip = max(3.5, sqrt(r) + r) with r = (1 + eta)/(1 - eta), the mutant uses sqrt(r) + 1. sqrt(r) + r exceeds 3.5 for eta
+> 0.347, and the mutant's factor stays 3.5 up to eta = 0.723, so the two differ for every eta > 0.347; the mutant's
+factor is smaller than the one the derivation of the model-shift step proves, but it is always at least 3.5. Every
+number the factor enters is still true. The factor is used once, in eps = up(eps + lip * shift), so the mutant's eps
+is at least eps of the operator used plus 3.5 shift, with shift >= ||H_spec - H_prod||_2. (i) The eigenvalues of the
+declared model lie within shift of those of the operator used (Weyl's inequality), so the recorded eigenvalue_bound
+and the interval J_c = [a - eps, b + eps] still hold the cluster's eigenvalues of H_spec for every factor c >= 1; the
+clash test and the bounds below and above the cluster read from J_c stay valid. (ii) Apart from the enclosure, eps
+enters only as sep = dist - eps, where it stands for a bound w on the distance of the Ritz values of range(X) from the
+claimed values (the comment at certify.py:1661 states w <= eps); for the declared model those Ritz values differ from
+the ones of the operator used by at most shift (the difference of the two operators compressed by an orthonormal basis
+has norm at most shift), so w_spec <= w_prod + shift <= eps_prod + shift <= eps, and sep and the sin theta bound built
+on it stay valid. The mutant's statements are shown true by these arguments, hence test gap. Input where the value
+changes: the Heisenberg chain N = 6, the ground state and the triplet claimed with the basis t1, 0.4 t1 + sqrt(0.84)
+t2, t3 (cluster eta 0.566, where the factors are 5.51 and 3.5), model shift of S1 positive. Test:
 `tests/test_e6_verdicts.py::test_s4_bound_moves_by_the_proven_lipschitz_factor`.
 
 **V34.** `tiny_nonzero`, constant 2->3; 3.2.3 `fp.py:292` (site 229); head `fp.py:562` (site 338). Verdict:
@@ -477,17 +484,21 @@ the mutant records a non-positive separation_lower_bound). The Davis-Kahan route
 uses dist and the residual widths w', not eps, and the code applies it only when dist > w'; dist is measured to the
 other claimed pairs' residual intervals and the S3 bound, which S2 and S3 certify to hold every other eigenvalue. Its
 bound is therefore true whenever it is recorded, with or without a clash of the eps-intervals, so the mutant's
-CERTIFIED clusters state true bounds: test gap. Input: two spin-1/2 sites with z fields 1024 + 13 2^-42 and 1024, the
-three lowest levels claimed with unit vectors, operator the built matrix, kind 'lowest', eigenspaces 'all' (S1
-CERTIFIED with model shift 9.09e-13, S3 CERTIFIED). Original: the two middle clusters INCONCLUSIVE (interval overlap),
-S4 INCONCLUSIVE. Mutant: both certified by the Davis-Kahan bound (sin theta 0.8), S4 CERTIFIED. Test:
+CERTIFIED clusters state true bounds. The label bound of C-12 also takes the separation, through gamma_0 = sep + w/2 =
+dist + (b - a)/2 with J_c = [a - eps, b + eps]; that stays positive and is at most the distance from the midpoint of
+J_c to the rest of the spectrum, which is all the label bound needs, so it is true as well: test gap. Input: two
+spin-1/2 sites with z fields 1024 + 13 2^-42 and 1024, the three lowest levels claimed with unit vectors, operator the
+built matrix, kind 'lowest', eigenspaces 'all' (S1 CERTIFIED with model shift 9.09e-13, S3 CERTIFIED). Original: the
+two middle clusters INCONCLUSIVE (interval overlap), S4 INCONCLUSIVE. Mutant: both certified by the Davis-Kahan bound
+(sin theta 0.8), S4 CERTIFIED. Test:
 `tests/test_e6_verdicts.py::test_s4_refuses_a_cluster_whose_interval_meets_another_claimed_pair`.
 
 **V43.** `_plan_points`, Mult->Div; 3.2.3 `checker.py:438` (site 288); head `checker.py:456` (site 292). Verdict:
 **test gap**. Without a usable next_hint the hint above the top component is top + max(1e-6, 1e-6 |top|); the mutant
 uses 1e-6 / |top|. For top = 0 it divides by zero (ZeroDivisionError in exact_recheck_lowest and S6); for 0 < |top| <
-1 the top count point and the certified next_lower_bound move. Input: a component [0, 0] (claim 0 with radius 0) and
-next_hint None. Test: `tests/test_e6_verdicts.py::test_plan_points_default_hint_above_the_top`.
+1 the top count point and the certified next_lower_bound move; every count is exact (as for V26), so the bound read
+from the moved point is still true. Input: a component [0, 0] (claim 0 with radius 0) and next_hint None. Test:
+`tests/test_e6_verdicts.py::test_plan_points_default_hint_above_the_top`.
 
 **V44.** `commutes_signed_permutation`, Sub->Add; 3.2.3 `eigenspace.py:60` (site 46); 3.3.0 `eigenspace.py:65` (site
 46); head `eigenspace.py:68` (site 51). Verdict: **soundness-relevant**. D = A + P^T A P instead of A - P^T A P: the
@@ -554,10 +565,8 @@ negligible the wrong errors stay negligible except one term equal to twice the s
 test passes. Input: 4998 terms 1e-200 followed by 0.25 and 1.0: exact_sum returns 1.75 under the mutant, 1.25 under
 the original and math.fsum (136 of 200 random sums of this shape are wrong under the mutant, none under the original).
 exact_dot inherits it: for x = (2^-150, ..., 2^-150, 2^-10, 1) of dimension 5000 the mutant's exact_dot(x, x) is
-1.0000028610229492 with an error bound of 2.2e-16, the true value 1.0000009536743164; reviewer C reports that certify
-then records, for the claim 1.0 of diag(10, ..., 10, 2, 1), a Kato-Temple interval that excludes the eigenvalue 1.0. A
-wrong result of an exact routine: soundness-relevant. Test:
-`tests/test_e6_verdicts.py::test_two_sum_sequence_recovers_every_rounding_error`,
+1.0000028610229492 with an error bound of 2.2e-16, the true value 1.0000009536743164. A wrong result of an exact
+routine: soundness-relevant. Test: `tests/test_e6_verdicts.py::test_two_sum_sequence_recovers_every_rounding_error`,
 `tests/test_e6_verdicts.py::test_exact_sum_of_negligible_terms_and_two_large_ones`.
 
 **V52.** `_certify_window`, And->Or; 3.3.0 `certify.py:780` (site 201); head `certify.py:782` (site 201). Verdict:
@@ -589,11 +598,11 @@ there: a wrong CERTIFIED. For the true lowest pair of k = pi/2 of the ring with 
 These nine survivors were classed by the rules of `e6_classify.py` and do not await a verdict for
 `make_numbers_apps.py`; they are read here because 3.3.0 is the cited version. A rule class is not a verdict. The
 rules misread four of these lines (two f-string lines that are not messages, eigenspace.py:142 and spec.py:201, and
-two rounding terms that the mutant makes smaller, compose.py:235 and fp.py:329), and three of the nine rows are
-soundness-relevant (compose.py:235, fp.py:329 and eigenspace.py:142). The class 'rounding allowance in a worst-case
-bound' does not tell the direction of a change: two of its five members here make the allowance smaller. The
-rule-classified survivors of the 3.2.1 run (10) and the 3.2.3 run (8) have not been read; until they are, their rule
-classes are not verdicts.
+two rounding terms that the mutant makes smaller, compose.py:235 and fp.py:329), and four of the nine rows are
+soundness-relevant (compose.py:235, fp.py:329, eigenspace.py:142 and spec.py:201). The class 'rounding allowance in a
+worst-case bound' does not tell the direction of a change: two of its five members here make the allowance smaller.
+The rule-classified survivors of the 3.2.1 run (10) and the 3.2.3 run (8) have not been read; until they are, their
+rule classes are not verdicts.
 
 | site (3.3.0) | site index | function | mutation | rule class | verdict | test |
 |---|---|---|---|---|---|---|
@@ -604,7 +613,7 @@ classes are not verdicts.
 | `inertia.py:217` | 114 | `inertia_sparse` | constant 2->3 | rounding allowance in a worst-case bound | test gap | `test_apriori_backward_error_of_the_sparse_inertia` |
 | `certify.py:664` | 488 | `_certify_lowest` | GtE->Gt | strict vs non-strict comparison | test gap | `test_final_probe_widens_when_the_backward_error_reaches_half_the_margin` |
 | `compose.py:235` | 91 | `certify_low_energy` | Pow->Mult | rounding allowance in a worst-case bound | soundness-relevant | `tests/test_cluster_square.py::test_the_eta_of_certify_low_energy_pins_the_product` |
-| `spec.py:201` | 59 | `local_space_from_quspin_basis` | constant 2->3 | no effect on statements | test gap | `test_quspin_spin_three_halves_basis_is_spin_three_halves` |
+| `spec.py:201` | 59 | `local_space_from_quspin_basis` | constant 2->3 | no effect on statements | soundness-relevant | `test_quspin_spin_three_halves_basis_is_spin_three_halves` |
 | `fp.py:329` | 285 | `residual_entry_count` | Add->Sub | rounding allowance in a worst-case bound | soundness-relevant | `test_residual_entry_count_formula` |
 
 **`certify.py:233`** (head certify.py:235 (site 580)). The elapsed time printed in the progress line becomes time() +
@@ -636,8 +645,9 @@ one, so eta and the decomposition shift can be below their bounds. The head comp
 (fix/cluster-square, 3.3.1.dev0); its mutant Mult->Div (compose.py:236, site 91) is killed by the existing value test.
 
 **`spec.py:201`** (head spec.py:201 (site 59)). (sps - 1) % 3 instead of % 2 decides whether 2S is odd: for sps = 4
-the QuSpin importer reads S = 1 (q = 3) instead of 3/2, so the declared model has the wrong local dimension and S1
-fails (FAILED, not a wrong CERTIFIED: the dimensions disagree). The rule classed the line by its f-string.
+the QuSpin importer reads S = 1 (q = 3) instead of 3/2, so the declared model it returns is not the user's. A correct
+producer matrix of the spin-3/2 model then gets S1 FAILED against that spec (the dimensions disagree), where the right
+spec gives CERTIFIED: a wrong FAILED, soundness-relevant by the class rule. The rule classed the line by its f-string.
 
 **`fp.py:329`** (head fp.py:426 (site 314)). The term 2 g w (1 + gamma_w)(1 + 4u) of the entry count is subtracted:
 c_w falls below the count of Lemma U4 (int05_underflow.md), so the additive underflow term of the Theorem 1 radius is
