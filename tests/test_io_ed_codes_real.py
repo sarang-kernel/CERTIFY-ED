@@ -1,5 +1,6 @@
-"""F-02: the readers on output files written by the codes themselves (tests/fixtures/ed_codes_real, each folder with
-its PROVENANCE.md). Where a code could not be built or run, its reader is tested only against the documented layout
+"""F-02: the readers on files from the codes themselves (tests/fixtures/ed_codes_real, each folder with its
+PROVENANCE.md): ALPS output files from runs, and the SPINPACK result lines printed in SPINPACK's documentation. Where
+a code could not be built or run, its reader is tested only against the documented layout or the writer source
 (tests/test_io_ed_codes.py); docs/integrations/ed_codes.md says which."""
 import os
 
@@ -74,3 +75,27 @@ def test_alps_claim_records_parameters_and_its_lowest_energies_certify(chain8):
     bad[0] += 1e-3
     cert = ce.certify(ce.Claim(bad, V[:, :k], operator=H, kind="lowest", states=states), spec)
     assert _status(cert, "S2") != "CERTIFIED"
+
+
+# ============================================================================== SPINPACK, documentation examples
+SPINPACK_DOC = os.path.join(REAL, "spinpack_doc")
+
+
+def test_spinpack_output_lines_of_the_documentation():
+    """The eigenvalues that the SPINPACK documentation prints for the periodic N = 5 chain (all states, a4) are the
+    spectra of certify-ed's matrices of the same sectors to the 8 printed decimals; nud=a,b has a up spins."""
+    from certify_ed.io import read_spinpack_energies
+    path = os.path.join(SPINPACK_DOC, "example_lc5_results.txt")
+    r = read_spinpack_energies(path, layout="output")
+    spec = ce.heisenberg_chain(5)
+    for nup in (0, 1, 2):
+        sel = [e for e, s in zip(r["energies"], r["sectors"]) if s == f"nud={nup},{5 - nup}"]
+        ref = np.linalg.eigvalsh(ce.build_bitwise(spec, ce.u1_state_set(spec, nup)).toarray())
+        assert len(sel) == ref.size                                  # wrapped lines continue the list
+        np.testing.assert_allclose(np.sort(sel), ref, rtol=0, atol=5.1e-9)
+    assert r["sectors"][-2:] == [None, None] and r["energies"][-2:].tolist() == [-0.75, 1.25]
+    claim = ce.claim_from_spinpack(path, layout="output", sector="nud=2,3", states=ce.u1_state_set(spec, 2))
+    assert claim.eigenvalues.size == 10 and claim.producer["layout"] == "output"
+    assert set(claim.producer["sectors"]) == {"nud=2,3"}
+    r2 = read_spinpack_energies(os.path.join(SPINPACK_DOC, "example_lc2_results.txt"), layout="output")
+    assert r2["energies"].tolist() == [-1.5, 0.5, 0.5] and r2["sectors"] == ["nud=1,1", "nud=1,1", "nud=0,2"]
