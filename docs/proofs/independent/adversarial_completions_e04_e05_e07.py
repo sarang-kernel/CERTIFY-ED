@@ -526,8 +526,64 @@ def _e04_tube(rng: np.random.Generator, controls: Dict[str, Dict[str, int]], nca
                 viol += 1
                 emit(f"  VIOLATION tube case {t}: level {lev} at c={cf}: exact {exact} not in [{lo!r}, {hi!r}] "
                      f"(ranked {ranked})")
-            if not all(ranked):
-                controls["e04_unranked_right"]["m"] += 1
+    return {"checked": checked, "obs": obs, "viol": viol, "scr": scr}
+
+
+def _e04_unranked_rule(controls: Dict[str, Dict[str, int]]) -> Dict[str, int]:
+    """The rule for intervals that end at a grid point without ranks on both sides (sweep._end_unranked). Control
+    added on review request (round 17, C F33-3): the rule weakened to test the grid point itself only must be detected.
+
+    Scan A = diag(-10 t, -1.5 t + c) on [0, 2t], exactly affine; the point c = 0 has no certified ranks and its
+    enclosure holds lambda_1 = -1.5 t, the points t and 2t are ranked (lambda_0 = -10 t). Scan B = (-c), ranked. The
+    tube of [0, t] holds lambda_1 of A, which rises through lambda_0(B) at 0.75 t: no relation may be certified on
+    [0, t]. The weakened rule takes the margin at c = t from lambda_0 and certifies '<' there.
+    """
+    checked = obs = viol = scr = 0
+    for t in (F(1), F(1, 2), F(3), F(1, 8), F(5, 4)):
+        try:
+            ev = diag_family(2, [F(-10) * t, F(-3, 2) * t], [F(0), F(1)])
+            cs = [F(0), t, 2 * t]
+            rec_a = build_scan("c", cs, [[ev(F(0))[1]], [ev(t)[0]], [ev(2 * t)[0]]], 1, [F(0), F(0)],
+                               [False, True, True], F(1))
+            evb = diag_family(1, [F(0)], [F(-1)])
+            rec_b = build_scan("c", [F(0), 2 * t], [evb(F(0)), evb(2 * t)], 1, [F(0)], [True, True], F(1))
+        except Exception:
+            scr += 1
+            emit(f"  [script] unranked-rule case t={t}: setup raised\n{traceback.format_exc(limit=2)}")
+            continue
+
+        def wrong(x: Dict[str, Any]) -> bool:
+            for cq in (t / 2, F(4, 5) * t):
+                diff = (F(-3, 2) * t + cq) - (-cq)          # lambda_1(A) - lambda_0(B) on segment 0
+                for r in x["runs"]:
+                    inside = frac_of(r["interval"][0]) <= cq <= frac_of(r["interval"][1])
+                    if r["relation"] != "not separated" and inside and (r["relation"] == "<") != (diff < 0):
+                        return True
+            return False
+        try:
+            x = sweep.certified_crossing_interval(rec_a, 0, rec_b, 0, samples_per_segment=1)
+        except Exception:
+            viol += 1
+            emit(f"  VIOLATION unranked-rule case t={t}: raised\n{traceback.format_exc(limit=2)}")
+            continue
+        checked += 1
+        if wrong(x):
+            viol += 1
+            emit(f"  VIOLATION unranked-rule case t={t}: runs {x['runs']}")
+        real = sweep._end_unranked
+
+        def weak(rec: Dict[str, Any], c_end: float) -> bool:
+            cps, pts = rec["couplings"], rec["points"]
+            return any(cps[k] == c_end and not pts[k]["rank_certified"] for k in range(1, len(cps) - 1))
+        controls["e04_unranked_rule_point_only"]["m"] += 1
+        sweep._end_unranked = weak
+        try:
+            y = sweep.certified_crossing_interval(rec_a, 0, rec_b, 0, samples_per_segment=1)
+            controls["e04_unranked_rule_point_only"]["n"] += int(wrong(y))
+        except Exception:
+            controls["e04_unranked_rule_point_only"]["n"] += 1
+        finally:
+            sweep._end_unranked = real
     return {"checked": checked, "obs": obs, "viol": viol, "scr": scr}
 
 
@@ -684,7 +740,8 @@ def run_e04(rng: np.random.Generator, scale: float, controls: Dict[str, Dict[str
     tot = {"checked": 0, "obs": 0, "viol": 0, "scr": 0}
     for res in (_e04_tube(rng, controls, max(8, int(round(140 * scale)))),
                 _e04_crossing(rng, controls, max(6, int(round(70 * scale)))),
-                _e04_h1(rng, controls, max(4, int(round(24 * scale))))):
+                _e04_h1(rng, controls, max(4, int(round(24 * scale)))),
+                _e04_unranked_rule(controls)):
         for key in tot:
             tot[key] += res[key]
     emit(f"  checked {tot['checked']}; observations {tot['obs']}; violations {tot['viol']}; "
@@ -717,7 +774,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "e05_v2_no_sigma": {"n": 0, "m": 0},
         "e04_no_defect_slack": {"n": 0, "m": 0},
         "e04_inf_only": {"n": 0, "m": 0},
-        "e04_unranked_right": {"n": 0, "m": 0},
+        "e04_unranked_rule_point_only": {"n": 0, "m": 0},
     }
 
     totals = {"checked": 0, "obs": 0, "viol": 0, "scr": 0}
@@ -733,9 +790,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     emit("")
     emit("== negative controls ==")
     informational = {
-        "e04_unranked_right": "counts the cases with an unranked grid point; tube_at drops the right side by "
-                              "design, so the broken variant cannot be exercised without editing the code under "
-                              "test, which this script does not do",
+        "e05_r_no_sigma": "the Temple bound subtracts sigma again explicitly, so the inequality keeps at least sigma "
+                          "of slack after this edit on the sampled inputs (section Runs of the re-derivation)",
+        "e05_temple_no_sigma": "with r = r_stored + sigma in place the Temple bound keeps its slack without the "
+                               "second sigma on the sampled inputs (section Runs of the re-derivation)",
     }
     unmet = 0
     for key, cnt in controls.items():

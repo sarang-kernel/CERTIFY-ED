@@ -289,3 +289,14 @@ def test_fidelity_interval_contains_the_exact_value_for_planted_rotations():
         eta2 = np.linalg.norm(X2.T @ X2 - np.eye(g), 2) * (1 + 1e-12)
         rec = dk.certified_fidelity(X1, math.sin(a1) * (1 + 1e-12), eta1, X2, math.sin(a2) * (1 + 1e-12), eta2)
         assert rec["interval"][0] <= exact <= rec["interval"][1]
+
+
+def test_statement_names_the_spectral_form_with_a_model_shift():
+    """With sigma > 0 the bound rests on Lemma 1' (spectral norm), not on the Frobenius route (review round 17, C F33-10);
+    without a shift the statement keeps the Frobenius form."""
+    rec = dk.sin_theta_davis_kahan(1e-3, 1e-3, 0.01, 0.005, 0.1, 1.0, model_shift=1e-6)
+    assert "Lemma 1'" in rec["statement"] and "sqrt(1 + eta) sigma" in rec["statement"]
+    assert "Frobenius" not in rec["statement"]
+    rec0 = dk.sin_theta_davis_kahan(1e-3, 1e-3, 0.01, 0.005, 0.1, 1.0)
+    assert "Frobenius form" in rec0["statement"] and rec0["bound"] < rec["bound"]
+

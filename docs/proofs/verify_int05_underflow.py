@@ -8,6 +8,8 @@ U2  exact_dot on tiny, subnormal and mixed-scale vectors (|s - exact| <= err), i
 U2b exact_dot at the top of the range (factors >= 2^995, products >= 2^996, real and complex) and exact_sum with
     overflowing partial sums: |s - exact| <= err and the nearest value, or not finite when the exact value is beyond
 U3  norm2_upper >= ||v|| >= norm2_lower for vectors whose squares underflow (incl. 10^4 entries of 2^-540); the scalar inequality of T_N on a grid
+    (2026-12-08, review round 17) negative controls on T_N: norm2_lower without T_N on vectors whose squares round up,
+    norm2_upper without T_N on vectors whose squares flush to 0
 U5  residuals on scaled operators and LAPACK-like vectors: rel^2 ||x||^2 >= ||r||^2, upper >= ||r||, E_i + c_w u_min >= |Rc_i - r_i|
 U6  radii never shrink against the pre-branch formula, difference <= D, bit identity for normal radii
 U5o (2026-12-03) the overflow case of Lemma U3 and Theorem U5: vectors whose sum of squares overflows (entries up to
@@ -311,6 +313,44 @@ def residual_check(A, x, mu, counters, adversarial, tag):
     counters["U5"].add(adversarial, ok and ok_e, f"U5 {tag}: rel={rel} ok={ok} entrywise={ok_e}")
 
 
+def check_tn_controls(rng, counters):
+    """Two negative controls on the term T_N of Lemma U3 (review round 17, A F33-2): norm2_lower without T_N on vectors
+    whose squares round up in the subnormal range (v_j = c_j 2^-537 with c_j^2 in (1/2, 1): fl(v_j^2) = 2^-1074 >
+    v_j^2), which then exceeds the exact norm; and norm2_upper without T_N on vectors whose squares all flush to 0,
+    which is then 0. fp.norm2_lower and fp.norm2_upper with T_N are checked on the same vectors (U3)."""
+    cases = [np.full(n, math.sqrt(0.75) * 2.0 ** -537) for n in (1, 2, 3, 5, 8)]
+    for _ in range(45):
+        n = int(rng.integers(1, 12))
+        cases.append(np.array([float(rng.uniform(0.71, 0.99)) for _ in range(n)]) * 2.0 ** -537)
+    det_lo = 0
+    for v in cases:
+        s2 = sum(F(x) ** 2 for x in v)
+        s = float(np.linalg.norm(v))
+        lo_no_t = max(0.0, s * (1.0 - float(gam(v.size + 2))) / (1.0 + 8 * 2.0 ** -53))
+        det_lo += int(F(lo_no_t) ** 2 > s2)
+        counters["U3"].add(True, F(norm2_lower(v)) ** 2 <= s2 and F(norm2_upper(v)) ** 2 >= s2,
+                           f"squares rounding up, n={v.size}")
+    flushed = [np.array([5e-324] * 3 + [2.0 ** -600] * 7), np.array([2.0 ** -600] * 4), np.array([5e-324])]
+    for _ in range(47):
+        n = int(rng.integers(1, 12))
+        flushed.append(np.array([math.ldexp(float(rng.uniform(0.5, 1.0)), int(rng.integers(-1074, -540)))
+                                 for _ in range(n)]))
+    det_up = 0
+    for v in flushed:
+        s2 = sum(F(x) ** 2 for x in v)
+        s = float(np.linalg.norm(v))
+        up_no_t = s * (1.0 + float(gam(v.size + 2))) * (1.0 + 8 * 2.0 ** -53)
+        det_up += int(F(up_no_t) ** 2 < s2)
+        counters["U3"].add(True, F(norm2_lower(v)) ** 2 <= s2 and F(norm2_upper(v)) ** 2 >= s2,
+                           f"squares flushing to 0, n={v.size}")
+    print(f"U3 negative control (norm2_lower without T_N, squares rounding up): above the exact norm in {det_lo} of "
+          f"{len(cases)} cases")
+    print(f"U3 negative control (norm2_upper without T_N, squares flushing to 0): below the exact norm in {det_up} of "
+          f"{len(flushed)} cases")
+    counters["U3"].add(True, det_lo > 0, f"negative control (lower without T_N) detected in {det_lo} of {len(cases)}")
+    counters["U3"].add(True, det_up > 0, f"negative control (upper without T_N) detected in {det_up} of {len(flushed)}")
+
+
 def check_residuals(rng, counters):
     n = int(rng.integers(1, 6))
     M = rng.standard_normal((n, n))
@@ -447,6 +487,7 @@ def main():
             print(f"  ... {i} cases", flush=True)
     check_norm_scalar(counters)
     check_overflow(rng, counters, max(20, args.cases // 50))
+    check_tn_controls(rng, counters)
     # adversarial
     A3 = np.array([[2.0, -1.0, 0.0], [-1.0, 2.0, -1.0], [0.0, -1.0, 2.0]])
     for _ in range(50):

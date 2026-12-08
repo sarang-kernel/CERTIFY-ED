@@ -74,13 +74,14 @@ def derivative_spec(spec_fn: Callable[[float], ModelSpec], c0: float, c1: float)
 
 
 def term_norm_bound(spec: ModelSpec, op: str) -> float:
-    """Upper bound on ||o_1 ... o_m||_2 for an operator string on distinct sites: the product of the local letters'
-    infinity norms (tensor product; Jordan-Wigner signs are unitary), rounded up. The float local matrices differ
-    from the exact letters by a relative u per entry, covered by the factor (1 + 4u)."""
+    """Upper bound on ||o_1 ... o_m||_2 for an operator string on distinct sites: the product over the local letters
+    of max(||M||_1, ||M||_inf) >= ||M||_2 (tensor product; Jordan-Wigner signs are unitary), rounded up; no hypothesis
+    on the letters (Lemma 4 of docs/proofs/E-04_parameter_intervals.md). The float local matrices differ from the exact
+    letters by a relative u per entry, covered by the factor (1 + 4u)."""
     bnd = 1.0
     for letter in op:
-        M = spec.local.matrix(letter)
-        bnd *= inf_norm_upper(modulus_up(M))
+        M = modulus_up(spec.local.matrix(letter))
+        bnd *= max(inf_norm_upper(M), inf_norm_upper(M.T))
     return float(up(bnd * (1 + 4 * U)))
 
 
@@ -369,18 +370,51 @@ def next_level_lower_bound_at(rec: dict, c: float) -> Optional[float]:
 
 # ------------------------------------------------------------------------------------------------ crossings
 
+def _end_defect(rec: dict, c_end: float) -> float:
+    """The affinity defect d_k of the segment of rec that ends at c_end when c_end is an interior grid point, else 0."""
+    cps = rec["couplings"]
+    for k in range(1, len(cps) - 1):
+        if cps[k] == c_end:
+            return float(rec["affinity_defects"][k - 1])
+    return 0.0
+
+
+def _end_unranked(rec: dict, c_end: float) -> bool:
+    """True when c_end is an interior grid point of rec without S3 at both neighbouring points: the tube there may hold
+    an eigenvalue of another index than the tube of the segment that ends there (tube_at), so Lemma 3' does not apply
+    to a sample interval that ends there."""
+    cps, pts = rec["couplings"], rec["points"]
+    return any(cps[k] == c_end and not (pts[k - 1]["rank_certified"] and pts[k]["rank_certified"])
+               for k in range(1, len(cps) - 1))
+
+
+def _unranked_points(rec: dict, x0: float, x1: float) -> List[float]:
+    """Grid points of the segments of rec that meet [x0, x1] whose ranks S3 does not certify."""
+    cps, pts = rec["couplings"], rec["points"]
+    out = set()
+    for k in range(len(cps) - 1):
+        if cps[k] <= x1 and cps[k + 1] >= x0:
+            out.update(float(cps[q]) for q in (k, k + 1) if not pts[q]["rank_certified"])
+    return sorted(out)
+
+
 def certified_crossing_interval(rec_a: dict, level_a: int, rec_b: Optional[dict] = None, level_b: Optional[int] = None,
                                 samples_per_segment: int = 200) -> Dict[str, Any]:
     """Where the tube of level_a (scan rec_a) and the tube of level_b (scan rec_b, default rec_a) are certified apart.
 
     The margin m_<(c) = upper_a(c) - lower_b(c) is 2B-Lipschitz (B = max of the two scans' B); on a sample interval
     [c_i, c_{i+1}] of width D the relation a < b holds throughout when max(m_<(c_i), m_<(c_{i+1})) + B D + d_a + d_b < 0
-    (docs/proofs/E-04_parameter_intervals.md, Lemma 3; d_a, d_b the affinity defects of the segments of the two
-    scans that end at c_{i+1}, zero unless c_{i+1} is an interior grid point of that scan), and likewise for '>'. Returns the maximal runs where '<'
-    or '>' is certified, the remaining 'not separated' runs, and `crossing_intervals`: not-separated runs with '<'
-    certified on one side and '>' on the other (each contains a crossing of the branches of one segment family, or one
-    of its `defect_points`, where the two levels lie within the recorded defect sum). An interval that ends at an
-    interior grid point of a scan without certified ranks at both neighbouring points is 'not separated' (Lemma 3').
+    (docs/proofs/E-04_parameter_intervals.md, Lemma 3'; d_a, d_b the affinity defects of the segments of the two scans
+    that end at c_{i+1}, added only when one of them is positive, i.e. when c_{i+1} is an interior grid point of a
+    scan with a defect there), and likewise for '>'. An interval that ends at an interior grid point of a scan without
+    certified ranks at both neighbouring points is 'not separated'. Returns the maximal runs where '<' or '>' is
+    certified (each with the rank flags of the two tubes: a relation from a tube without certified ranks concerns the
+    eigenvalue of uncertified index that the tube holds, Proposition 1), the remaining 'not separated' runs, and
+    `crossing_intervals`: not-separated runs with '<' certified on one side and '>' on the other, given only when S3
+    certifies the ranks at every grid point of both scans that the run and its two flanking runs use. Each contains a
+    crossing of the branches of one segment family, or one of its `defect_points` (grid points with a positive
+    affinity defect in either scan), where the two levels lie within the recorded defect sum. Such runs whose ranks
+    are not certified are listed in `crossings_withheld` with the reason, and the statement says so.
     """
     rec_b = rec_a if rec_b is None else rec_b
     level_b = level_a if level_b is None else level_b
@@ -395,96 +429,114 @@ def certified_crossing_interval(rec_a: dict, level_a: int, rec_b: Optional[dict]
         cs += [float(x) for x in np.linspace(a, b, samples_per_segment + 1)[:-1]]
     cs.append(float(grid[-1]))
     B = max(float(rec_a["B"]), float(rec_b["B"]))
-    m_lt, m_gt = [], []
+    m_lt, m_gt, rk_a, rk_b = [], [], [], []
     for c in cs:
-        ta = tube_at(rec_a, level_a, c)["interval"]
-        tb = tube_at(rec_b, level_b, c)["interval"]
-        m_lt.append(float(np.nextafter(ta[1] - tb[0], np.inf)))      # upper_a - lower_b, rounded up
-        m_gt.append(float(np.nextafter(tb[1] - ta[0], np.inf)))      # upper_b - lower_a, rounded up
+        ta = tube_at(rec_a, level_a, c)
+        tb = tube_at(rec_b, level_b, c)
+        m_lt.append(float(np.nextafter(ta["interval"][1] - tb["interval"][0], np.inf)))   # upper_a - lower_b, up
+        m_gt.append(float(np.nextafter(tb["interval"][1] - ta["interval"][0], np.inf)))   # upper_b - lower_a, up
+        rk_a.append(bool(ta["rank_certified"]))
+        rk_b.append(bool(tb["rank_certified"]))
     # At an interior grid point c_{k+1} of a scan, tube_at switches from the segment-k family F_k to F_{k+1}, whose
     # value at c_{k+1} is H(c_{k+1}); the margin of the segment-k branches at that end is therefore only known up to
     # the segment's affinity defect d_k (|lambda_j(F_k(c_{k+1})) - lambda_j(H(c_{k+1}))| <= d_k, Weyl). The sample
     # interval ending there gets d_k of every scan with a grid point there added to its slack (independent
     # re-derivation 2026-10-30, docs/proofs/VERDICTS.md, E-04: without it a crossing of the segment-k branches
     # inside the last sample interval before a grid point with d_k > 0 was certified away).
-    def _end_defect(rec: dict, c_end: float) -> float:
-        cps = rec["couplings"]
-        for k in range(1, len(cps) - 1):
-            if cps[k] == c_end:
-                return float(rec["affinity_defects"][k - 1])
-        return 0.0
-
-    def _end_unranked(rec: dict, c_end: float) -> bool:
-        # without S3 at both points around an interior grid point the tube there may hold an eigenvalue of another
-        # index than the tube of the segment that ends there (tube_at), so Lemma 3' does not apply to that interval
-        cps, pts = rec["couplings"], rec["points"]
-        return any(cps[k] == c_end and not (pts[k - 1]["rank_certified"] and pts[k]["rank_certified"])
-                   for k in range(1, len(cps) - 1))
-
-    labels = []
+    labels, flags = [], []
     for i in range(len(cs) - 1):
+        flags.append((rk_a[i] and rk_a[i + 1], rk_b[i] and rk_b[i + 1]))
         if _end_unranked(rec_a, cs[i + 1]) or _end_unranked(rec_b, cs[i + 1]):
             labels.append("not separated")
             continue
         D = float(np.nextafter(cs[i + 1] - cs[i], np.inf))
         slack = float(up(B * D))
-        slack = float(add_up(slack, add_up(_end_defect(rec_a, cs[i + 1]), _end_defect(rec_b, cs[i + 1]))))
+        da, db = _end_defect(rec_a, cs[i + 1]), _end_defect(rec_b, cs[i + 1])
+        if da > 0 or db > 0:
+            slack = float(add_up(slack, add_up(da, db)))
         if max(m_lt[i], m_lt[i + 1]) + slack < 0:
             labels.append("<")
         elif max(m_gt[i], m_gt[i + 1]) + slack < 0:
             labels.append(">")
         else:
             labels.append("not separated")
-    runs = []
+    runs, keys = [], []
     for i, lab in enumerate(labels):
-        if runs and runs[-1]["relation"] == lab:
+        key = (lab, None if lab == "not separated" else flags[i])
+        if runs and keys[-1] == key:
             runs[-1]["interval"][1] = cs[i + 1]
         else:
             runs.append({"relation": lab, "interval": [cs[i], cs[i + 1]]})
-    crossings = []
+            if lab != "not separated":
+                runs[-1]["rank_certified"] = {"a": bool(flags[i][0]), "b": bool(flags[i][1])}
+            keys.append(key)
+    crossings, withheld = [], []
     for j, r in enumerate(runs):
         if r["relation"] == "not separated" and 0 < j < len(runs) - 1:
             left, right = runs[j - 1]["relation"], runs[j + 1]["relation"]
             if {left, right} == {"<", ">"}:
                 a_, b_ = r["interval"]
-                # at a grid point with a nonzero affinity defect the branches jump (to the next segment family), and the
-                # relation may change there without a crossing; the two levels of H(c_g) then lie within the defect sum
-                # (E-04, Lemma 3' and the crossing remark), recorded with the interval
-                jumps = [{"coupling": g, "defect_sum": dsum} for g in grid if a_ <= g <= b_
-                         for dsum in [float(add_up(_end_defect(rec_a, g), _end_defect(rec_b, g)))] if dsum > 0]
+                x0, x1 = runs[j - 1]["interval"][0], runs[j + 1]["interval"][1]
+                ua, ub = _unranked_points(rec_a, x0, x1), _unranked_points(rec_b, x0, x1)
+                if ua or ub:
+                    # Proposition 1: without S3 a tube may hold an eigenvalue of another index at each grid point, so
+                    # a change of the relation need not be a crossing of level_a and level_b
+                    withheld.append({"interval": list(r["interval"]), "from": left, "to": right,
+                                     "reason": "ranks not certified at the grid points " + "; ".join(
+                                         f"{pa if s == 'A' else pb} = {g!r} of scan {s}"
+                                         for s, gs in (("A", ua), ("B", ub)) for g in gs) +
+                                     ", which the run and its two flanking runs use"})
+                    continue
+                # at a grid point with a positive affinity defect the branches jump (to the next segment family), and
+                # the relation may change there without a crossing; the two levels of H(c_g) then lie within the
+                # defect sum (E-04, Lemma 3' and the crossing remark), recorded with the interval
+                jumps = []
+                for g in grid:
+                    if a_ <= g <= b_:
+                        da, db = _end_defect(rec_a, g), _end_defect(rec_b, g)
+                        if da > 0 or db > 0:
+                            jumps.append({"coupling": g, "defect_sum": float(add_up(da, db))})
                 crossings.append({"interval": list(r["interval"]), "from": left, "to": right, "defect_points": jumps})
     ranked = all(p["rank_certified"] for p in rec_a["points"] if p["lower"] is not None) and \
         all(p["rank_certified"] for p in rec_b["points"] if p["lower"] is not None)
     out = {"schema": "certify-ed/sweep-crossing/1.0", "level_a": int(level_a), "level_b": int(level_b),
            "scan_a": rec_a.get("record_sha256"), "scan_b": rec_b.get("record_sha256"), "same_scan": rec_b is rec_a,
            "range": [lo_c, hi_c], "samples_per_segment": int(samples_per_segment), "B": B,
-           "runs": runs, "crossing_intervals": crossings, "ranks_certified": bool(ranked),
-           "statement": _crossing_statement(runs, crossings, level_a, level_b, pa if pa == pb else f"{pa}/{pb}"),
+           "runs": runs, "crossing_intervals": crossings, "crossings_withheld": withheld,
+           "ranks_certified": bool(ranked),
+           "statement": _crossing_statement(runs, crossings, withheld, level_a, level_b,
+                                            pa if pa == pb else f"{pa}/{pb}"),
            "basis": ("interval comparison of the certified tubes; between sample points the 2B-Lipschitz bound on the "
                      "margin and the affinity defects at grid points certify the relation on the whole sample interval "
-                     "(Lemma 3' of docs/proofs/E-04_parameter_intervals.md); a not-separated run flanked by opposite "
-                     "certified relations contains a crossing of the branches of one segment family (continuity of the "
-                     "sorted eigenvalues in c) or one of its defect_points, where the two levels of H(c_g) lie within "
-                     "the recorded defect sum")}
+                     "(Lemma 3' of docs/proofs/E-04_parameter_intervals.md); a relation from a tube without certified "
+                     "ranks concerns the eigenvalue of uncertified index that the tube holds (Proposition 1); a "
+                     "not-separated run flanked by opposite certified relations, with ranks certified by S3 at every "
+                     "grid point of both scans that the run and its flanking runs use, contains a crossing of the "
+                     "branches of one segment family (continuity of the sorted eigenvalues in c) or one of its "
+                     "defect_points, where the two levels of H(c_g) lie within the recorded defect sum; without those "
+                     "ranks no crossing interval is given (crossings_withheld)")}
     return out
 
 
-def _crossing_statement(runs, crossings, la, lb, pname) -> str:
+def _crossing_statement(runs, crossings, withheld, la, lb, pname) -> str:
     parts = []
     for r in runs:
         a, b = r["interval"]
-        if r["relation"] == "<":
-            parts.append(f"lambda_{la}(A) < lambda_{lb}(B) for {pname} in [{a!r}, {b!r}]")
-        elif r["relation"] == ">":
-            parts.append(f"lambda_{la}(A) > lambda_{lb}(B) for {pname} in [{a!r}, {b!r}]")
-        else:
+        if r["relation"] == "not separated":
             parts.append(f"not separated for {pname} in [{a!r}, {b!r}]")
+            continue
+        rk = r.get("rank_certified", {"a": True, "b": True})
+        sa = f"lambda_{la}(A)" if rk["a"] else f"the eigenvalue of A in the tube of position {la} (rank not certified)"
+        sb = f"lambda_{lb}(B)" if rk["b"] else f"the eigenvalue of B in the tube of position {lb} (rank not certified)"
+        parts.append(f"{sa} {r['relation']} {sb} for {pname} in [{a!r}, {b!r}]")
     if crossings:
         parts.append("crossing interval(s): " + ", ".join(
             f"[{c['interval'][0]!r}, {c['interval'][1]!r}]" + "".join(
                 f" (or the two levels within {d['defect_sum']!r} at the grid point {pname} = {d['coupling']!r})"
                 for d in c.get("defect_points", [])) for c in crossings))
-    else:
+    for w in withheld:
+        parts.append(f"no crossing interval for [{w['interval'][0]!r}, {w['interval'][1]!r}]: {w['reason']}")
+    if not crossings and not withheld:
         parts.append("no certified crossing")
     return "; ".join(parts)
 

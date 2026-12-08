@@ -10,14 +10,15 @@ Section A -- the corollary of docs/proofs/fp_modulus-up.md, both sentences.
       near-overflow moduli, complex entries.
   A2 (tree): random and adversarial trees of sums and products over non-negative binary64 leaves, with the stated
       hypotheses enforced (finite leaves, no product underflow, no infinite intermediate, d u < 1/2).  Two depth
-      notions are measured: d_path, the maximum number of operations on a root-to-leaf path (the statement's d), and
-      d_tot, the total number of operations in the tree.  The exact value E is a Fraction.  Checked:
-      (i) computed >= (1 - gamma_{d_path}) E   -- the statement as written; a failure is a violation;
-      (ii) computed >= (1 - gamma_{d_tot}) E   -- the re-derivation's repaired constant; a failure is a violation.
+      notions are measured: d_path, the maximum number of operations on a root-to-leaf path (the statement's d until
+      2026-12-08), and d_rec, the recursive count of the corrected statement (max(d1, d2) + 1 at a sum, d1 + d2 + 1 at a
+      product).  The exact value E is a Fraction.  Checked: computed >= (1 - gamma_{d_rec}) E, a failure is a
+      violation.  The withdrawn constant gamma_{d_path} is the negative control NC-A5 (changed on review request,
+      round 17, C F33-7: before, a failure of the withdrawn constant was counted as a violation).
   A3 (finding F-G1): a directed search for leaves near 1 whose square rounds down by close to a full half-ulp
       (kept by rejection in exact rationals), then the balanced tree (a*b)*(c*e) of d_path = 2 but three
-      multiplications.  Decides whether the stated bound (1 - gamma_2) E is violated and prints the exact instance
-      in hexadecimal when it is.
+      multiplications (d_rec = 3).  Checks (1 - gamma_3) E and prints the exact instances in hexadecimal on which the
+      withdrawn bound (1 - gamma_2) E fails (counted by NC-A5).
 
 Section B -- Theorem R of docs/proofs/D-03_ozaki_draft.md, the stored `upper` and `rel_bound`.
   B1: ozaki.ozaki_residual on random and adversarial (H, mu, X) inside (H1)-(H4); the exact residual column
@@ -207,6 +208,14 @@ def tree_ops_total(t: Any) -> int:
     return 0 if t[0] == "L" else 1 + tree_ops_total(t[1]) + tree_ops_total(t[2])
 
 
+def tree_count_rec(t: Any) -> int:
+    """The rounding count of the corrected corollary: 0 at a leaf, max + 1 at a sum, d1 + d2 + 1 at a product."""
+    if t[0] == "L":
+        return 0
+    a, b = tree_count_rec(t[1]), tree_count_rec(t[2])
+    return max(a, b) + 1 if t[0] == "+" else a + b + 1
+
+
 def tree_exact(t: Any) -> Fraction:
     if t[0] == "L":
         return Fraction(t[1])
@@ -269,23 +278,23 @@ def check_tree(rng: random.Random, tally: Tally, broken: Optional[str] = None,
         tally.obs += 1
         return None
     E = tree_exact(t)
-    g_path, g_tot = gamma_exact(d_path), gamma_exact(d_tot)
+    d_rec = tree_count_rec(t)
+    g_rec = gamma_exact(d_rec)
     if broken == "gamma_half":
-        g_path, g_tot = g_path / 2, g_tot / 2
-    ok_path = Fraction(computed) >= (1 - g_path) * E
-    ok_tot = Fraction(computed) >= (1 - g_tot) * E
+        g_rec = g_rec / 2
+    elif broken == "path":
+        if d_path == d_rec:
+            return None                      # the two counts agree: no case for the control
+        g_rec = gamma_exact(d_path)
+    ok_rec = Fraction(computed) >= (1 - g_rec) * E
     if broken is None:
         tally.checked += 1
-        if not ok_path:
+        if not ok_rec:
             tally.viol += 1
-            emit(f"  [A2] VIOLATION of the stated constant: d_path={d_path} d_tot={d_tot} computed={computed.hex()}")
-            emit(f"       tree={tree_hex(t)}")
-        if not ok_tot:
-            tally.viol += 1
-            emit(f"  [A2] VIOLATION of the repaired constant d_tot={d_tot}: computed={computed.hex()}")
+            emit(f"  [A2] VIOLATION of the corrected constant: d_rec={d_rec} d_path={d_path} computed={computed.hex()}")
             emit(f"       tree={tree_hex(t)}")
         return None
-    return (f"d_path={d_path} d_tot={d_tot}", not (ok_path and ok_tot))
+    return (f"d_path={d_path} d_rec={d_rec} d_tot={d_tot}", not ok_rec)
 
 
 def square_rel_error(a: float) -> Fraction:
@@ -309,7 +318,7 @@ def fg1_search(rng: random.Random, tally: Tally, tries: int) -> Tuple[int, List[
     leaves = bad_square_leaves(rng, Fraction(1, 64), tries)
     tight: List[float] = []
     viol = 0
-    g2 = gamma_exact(2)
+    g3 = gamma_exact(3)
     for a in leaves:
         p = a * a
         if square_rel_error(p) > -(1 - Fraction(1, 8)) * U:
@@ -322,20 +331,23 @@ def fg1_search(rng: random.Random, tally: Tally, tries: int) -> Tuple[int, List[
             continue
         E = tree_exact(t)
         tally.checked += 1
-        if Fraction(computed) < (1 - g2) * E:
+        if Fraction(computed) < (1 - g3) * E:
             viol += 1
             tally.viol += 1
-            emit("  [A3] VIOLATION of the stated tree bound with d_path = 2 (three multiplications):")
+            emit("  [A3] VIOLATION of the corrected tree bound with d_rec = 3 (three multiplications):")
             emit(f"       a = b = c = e = {a.hex()}   fl(a*a) = {p.hex()}   fl((a*a)*(a*a)) = {computed.hex()}")
-            emit(f"       exact E = a^4;  (1 - gamma_2) E - computed = {float((1 - g2) * E - Fraction(computed))!r}")
+        elif len(tight) <= 3 and Fraction(computed) < (1 - gamma_exact(2)) * E:
+            emit(f"  [A3] the withdrawn bound (1 - gamma_2) E fails: a = {a.hex()}, fl((a*a)*(a*a)) = {computed.hex()}")
     return viol, tight
 
 
-def fg1_control(a: float) -> bool:
-    """Control for A3: the stated bound with the constant lowered to gamma_2/2 must fail on a tight tree."""
+def fg1_control(a: float, kind: str = "half") -> bool:
+    """Controls for A3 on a tight tree (a*a)*(a*a): the corrected constant lowered to gamma_3/2 ("half"), or the path
+    count of the withdrawn sentence, gamma_2 ("path"); each must fail."""
     t = ("*", ("*", ("L", a), ("L", a)), ("*", ("L", a), ("L", a)))
     computed, _, _ = tree_fp(t)
-    return Fraction(computed) < (1 - gamma_exact(2) / 2) * tree_exact(t)
+    g = gamma_exact(3) / 2 if kind == "half" else gamma_exact(2)
+    return Fraction(computed) < (1 - g) * tree_exact(t)
 
 
 # --------------------------------------------------------------------------------------------------
@@ -628,11 +640,20 @@ def main() -> int:
                               "is constructed for it")
     if tight_leaves:
         d4, m4, info4 = run_control(
-            "NC-A4 (tree constant lowered to gamma_2/2, tight balanced trees)",
+            "NC-A4 (corrected tree constant lowered to gamma_3/2, tight balanced trees)",
             lambda: ("tight", fg1_control(tight_leaves[rng.randrange(len(tight_leaves))])),
             max(1, int(200 * sc)))
         if not info4 and d4 < m4:
             unmet += 1
+        d5, m5, info5 = run_control(
+            "NC-A5 (the withdrawn path count, gamma_2, on tight balanced trees)",
+            lambda: ("tight", fg1_control(tight_leaves[rng.randrange(len(tight_leaves))], "path")),
+            max(1, int(200 * sc)))
+        if not info5 and d5 < m5:
+            unmet += 1
+        run_control("NC-A5r (the withdrawn path count on the random trees of A2)",
+                    lambda: check_tree(rng, tA2, "path"), max(1, int(2000 * sc)),
+                    informational="random trees whose two counts differ rarely lose more than gamma_{d_path}")
     else:
         emit("  control NC-A4: detected 0 of 0 (informational: no tight balanced tree was constructed)")
 

@@ -11,7 +11,8 @@ Parts (exact rational arithmetic where the quantity is rational, mpmath at 60 di
   F  model shift (Lemma 3 (v), 2026-12-03): a stored H_ref that is not Hermitian (H_spec + E, E not Hermitian, at
      rounding level or larger), sigma >= ||H_ref - H_spec||_2 (exact); the code's V1, V2, V3 values against the exact
      eigenvalues of H_spec; NEGATIVE CONTROLS on H_ref = H_spec -+ sigma0 I + E: V1 without + sigma, V2 radius without
-     sigma, V3 without the final - sigma
+     sigma, V3 without the final - sigma; (review round 17) on x in the span of the two lowest eigenvectors with a
+     rank-one shift that hides sigma of the residual: V3 without both sigma terms (r = r_stored, no final - sigma)
 Run from the repository root: python docs/proofs/verify_E-05.py [--cases N] [--seed S]
 """
 from __future__ import annotations
@@ -335,6 +336,43 @@ def main():
                 lb = mp.mpf(s3["evidence"]["lower_bound"]) + mp.mpf(sigma)
                 ncF["V3 without the final - sigma"][0] += int(lb > lam[0])
 
+    # adversarial (review round 17, C F33-8): x = cos(phi) v_0 + sin(phi) v_1 (Temple is an equality for H_spec on
+    # this span) and H_ref = H_spec + E with the rank-one E = -c (H_spec - theta I) x x^H / ||x||^2, which leaves the
+    # Rayleigh quotient unchanged and makes the stored residual (1 - c) r_spec while sigma = ||E||_2 = c r_spec: the
+    # stored radius understates the residual of H_spec by sigma, and r^2 / (rho - sigma - theta) is the larger term
+    ncF["V3 without both sigma terms (r = r_stored, no final - sigma)"] = [0, 0]
+    v3_r_only = [0, 0]
+    for case in range(max(10, a.cases // 3)):
+        n = int(rng.integers(2, 6))
+        H_spec = rand_herm(rng, n, True)
+        lam, Q = eigh(to_mp(H_spec))
+        if lam[1] - lam[0] < mp.mpf(10) ** -3:
+            continue
+        v0 = np.array([complex(Q[i, 0]) for i in range(n)])
+        v1 = np.array([complex(Q[i, 1]) for i in range(n)])
+        phi = float(rng.uniform(0.02, 0.25))
+        x = np.cos(phi) * v0 + np.sin(phi) * v1
+        theta = complex(np.vdot(x, H_spec @ x)).real / float(np.vdot(x, x).real)
+        res = H_spec @ x - theta * x
+        c = float(rng.uniform(0.3, 0.8))
+        H_ref = H_spec - c * np.outer(res, x.conj()) / float(np.vdot(x, x).real)
+        sigma = exact_shift(H_ref, H_spec)
+        rho = float(lam[1])
+        if mp.mpf(rho) > lam[1]:
+            rho = float(np.nextafter(rho, -np.inf))
+        v = shifted_values(H_ref, x, sigma, rho)
+        s3 = v["v3"]
+        ok = mp.mpf(lam[0]) <= mp.mpf(v["upper"]) and any(mp.mpf(v["v2"][0]) <= lv <= mp.mpf(v["v2"][1]) for lv in lam)
+        if s3["status"] == "CERTIFIED_UNDER_HYPOTHESIS":
+            ok = ok and mp.mpf(s3["evidence"]["lower_bound"]) <= lam[0]
+            den = mp.mpf(rho) - mp.mpf(sigma) - mp.mpf(v["th_hi"])
+            both = mp.mpf(v["th_lo"]) - mp.mpf(v["r_stored"]) ** 2 / den
+            ncF["V3 without both sigma terms (r = r_stored, no final - sigma)"][1] += 1
+            ncF["V3 without both sigma terms (r = r_stored, no final - sigma)"][0] += int(both > lam[0])
+            v3_r_only[1] += 1
+            v3_r_only[0] += int(both - mp.mpf(sigma) > lam[0])
+        cF.add(True, ok, f"rank-one shift case {case}: a V1/V2/V3 value fails for H_spec")
+
     ok = True
     ok &= cA.report("A Rayleigh quotient enclosure and upper bound")
     ok &= cB.report("B existence radius")
@@ -347,6 +385,9 @@ def main():
     for name, (hit, tot) in ncF.items():
         print(f"   negative control ({name}): bound broken in {hit}/{tot} shifted cases")
         ok &= hit > 0
+    print(f"   informational (V3 with r = r_stored and the final - sigma kept, rank-one shift cases): bound broken in "
+          f"{v3_r_only[0]}/{v3_r_only[1]}; to first order in sigma the kept - sigma covers the missing sigma in r, "
+          f"so this edit alone is not detectable")
     total_r = cA.random + cB.random + cC.random + cD.random + cE.random + cF.random
     total_a = cA.adversarial + cB.adversarial + cC.adversarial + cD.adversarial + cE.adversarial + cF.adversarial
     print(f"TOTAL: {total_r} random + {total_a} adversarial cases; violations: {0 if ok else 'see above'}")
