@@ -103,10 +103,12 @@ Every body that is valid under 2.1 is valid under 2.2: 2.2 only adds values, and
 string. `Certificate.load` therefore validates bodies of both versions under 2.2, and a 2.1 file that holds one of the
 five values, written by 3.3, now loads with its default validation; its hashes are checked as before, and it keeps
 its schema string. A 2.1 validator rejects 2.2 bodies (the `schema` constant), which is the intended signal to
-upgrade; a writer that targets 2.1 validates against the frozen 2.1 file and does not use what 2.2 adds. No migration
-is needed. `tests/test_records_3_4.py` loads the ten stored 2.1 certificates, checks their hashes and their scope, and
-checks that the six that conform to the 2.1 file still do and that the 2.1 file refuses the other four for exactly
-the values listed above; it also pins the SHA-256 of the 2.1 file.
+upgrade; a writer that targets 2.1 validates against the 2.1 file and does not use what 2.2 adds. No migration
+is needed. `tests/test_records_3_4.py` of the reference implementation loads the ten stored 2.1 certificates,
+checks their hashes and their scope, and checks that the six that conform to the 2.1 file still do and that the 2.1
+file refuses the other four for exactly the values listed above; it also pins the SHA-256 of the 2.1 file. On 3.4.0
+that pin is a structural check instead: the 2.1 file keeps every key and value of the 3.3.0 file and may only gain
+optional fields and definitions.
 
 Two readers outside the package are affected. `cecheck` (`lean/CertifyCore/Check.lean`) already treats `single` and
 `existence-only` groups alike and `cluster` groups with their bound, so nothing changes there. The C verifier
@@ -122,8 +124,8 @@ gains `NONFINITE_CLAIM`; no record writes it. The producer bundle stays 1.0, as 
 A record of earlier practice: seven reason codes (`MISSING_DEPENDENCY`, `UNDERFLOW_RISK`, `FP_GUARD_RANGE`,
 `ILL_CONDITIONED_EIGENVECTORS`, `NONFINITE_BOUND`, `UNRESOLVED_VECTOR_NORM`, `DECLARED_ESTIMATE`) were added in 3.2 and
 3.3 while the certificate stayed at 2.1, and the 2.1 file was re-rendered each time
-(`git log -- schema/certificate-2.1.schema.json`). This RFC does not undo that; from 2.2 on, the 2.1 file is frozen
-and tested.
+(`git log -- schema/certificate-2.1.schema.json`). This RFC does not undo that; from 2.2 on, the 2.1 file gains no
+enumeration value, constraint or required field (optional fields remain possible), which a test checks.
 
 ## Alternatives considered
 
