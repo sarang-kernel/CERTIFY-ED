@@ -199,3 +199,11 @@ such products subnormal (‖O‖ near 1e-160 or 1e-170) are recorded in `tests/t
 3.3.1.dev0): every exact moment is inside its interval, near 1e-160 only because of the additive term of `exact_dot`
 (with it set to zero the intervals fail). Why this holds in general is not derived (UNVERIFIED, D-12); an upward step
 for every product, or a derivation from the additive terms of INT-05, is an open item.
+
+Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
+`docs/proofs/independent/C-07b_spectral_bounds.md`, adversarial script
+`docs/proofs/independent/adversarial_C-07b_spectral_bounds.py`, run
+`docs/proofs/runs/adversarial_C-07b_spectral_bounds.txt`): verdict AGREES-WITH-REMARKS (Lemmas 5 to 8, Proposition 3,
+the corollary, M5 and M6; the remarks concern slack, unnamed hypotheses such as the order of summation and the underflow
+of derived quantities, the interval of Lemma 5 (b) that the code widens in the safe direction, and the scope of the
+integrity check of M6). Sarang's check (D-12): pending; UNVERIFIED (D-12).

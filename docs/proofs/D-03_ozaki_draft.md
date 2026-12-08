@@ -158,7 +158,8 @@ remainders are |Re| + |Im| of exact components, an upper bound on |z| with one a
 γ_{w+6} is kept, with spare counts.
 
 **Correction (2026-12-08), the stored `upper` of Theorem R; UNVERIFIED (D-12).** `ozaki_residual` formed
-`upper = R_up + E_up` with one rounding to nearest, which can give a value below the exact sum of the two norm bounds and
+`upper = R_up + E_up` with one rounding to nearest, which can give a value below the exact sum of the two norm bounds
+and
 so is not established as an upper bound on ‖H x_c − μ_c x_c‖₂ (the independent re-derivation of 2026-12-08; no input
 was found where the result fell below the exact residual norm, because `norm2_upper` carries slack). The sum is now
 rounded up (`fp.add_up`, line 553); `rel_bound` is unchanged. `tests/test_ozaki_upper.py` sets the two norm bounds to
@@ -257,7 +258,8 @@ Derived 11 November 2026 (draft); machine-checked (1000 random + 14 adversarial 
 `certify()`; no default changes.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
 Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
-`docs/proofs/independent/D-03_ozaki_draft.md`, adversarial script `docs/proofs/independent/adversarial_D-03_ozaki_draft.py`,
+`docs/proofs/independent/D-03_ozaki_draft.md`, adversarial script
+`docs/proofs/independent/adversarial_D-03_ozaki_draft.py`,
 run `docs/proofs/runs/adversarial_D-03_ozaki_draft.txt`): verdict AGREES-WITH-REMARKS overall, with a GAP on the stored
 `upper` of Theorem R (a sum rounded to nearest), corrected on the same day (end of section 3); the draft stays unused by
 `certify()`.
