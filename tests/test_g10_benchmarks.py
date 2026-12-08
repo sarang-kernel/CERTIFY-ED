@@ -71,3 +71,25 @@ def test_k_is_extended_past_a_degenerate_cluster():
     k = next(i for i in range(1, w.size) if w[i] - w[i - 1] < 1e-8)        # a cut inside a cluster
     r = G.measure_point("H4", spec, states, k=k, arb_eig_max_dim=0, with_mp=False)
     assert r["k"] > k and (r["k"] == w.size or w[r["k"]] - w[r["k"] - 1] > 1e-8)
+
+
+def test_page_gives_the_error_interval_multiplicity_and_the_checked_points(row):
+    s = G.summary(row)
+    assert row["actual_error_reference"] == "arb"
+    assert s["err_lower"] <= s["err_max"] <= s["err_upper"]
+    assert s["err_upper"] - s["err_lower"] <= 2 * max(row["arb_eig_halfwidth"]) + 1e-30
+    md = G.markdown([row], dict(G.meta_record(), record="docs/results/g10_x.json"))
+    assert f"[{G._f(s['err_lower'])}, {G._f(s['err_upper'])}]" in md and "`docs/results/g10_x.json`" in md
+    assert "At the 1 of 1 points where Arb enclosed" in md and "kind " in md
+    spec = ce.heisenberg_chain(6, J2=0.2)
+    w = np.linalg.eigvalsh(ce.build_bitwise(spec, magnetization_state_set(spec, 0)).toarray())
+    assert row["largest_multiplicity"] == G._largest_multiplicity(w)
+    assert G._largest_multiplicity([0.0, 1e-12, 2e-12, 1.0, 1.0, 2.0]) == 3
+
+
+def test_points_above_the_dimension_limit_say_not_run():
+    spec = ce.heisenberg_chain(4)
+    r = G.measure_point("H4", spec, magnetization_state_set(spec, 0), k=2, arb_eig_max_dim=0, mp_eig_max_dim=0)
+    assert r["arb_eig_run"] is False and r["mp_eig_run"] is False and "actual_error" not in r
+    md = G.markdown([r], G.meta_record())
+    assert "| not run |" in md and "Arb enclosed the eigenvalues at no point" in md
