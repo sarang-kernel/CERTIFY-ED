@@ -387,8 +387,11 @@ bound of Lemma F is finite. The code reports INCONCLUSIVE.
 
 ## 6 Status
 
-Derived on 2026-12-03 and amended on 2026-12-08 (UNVERIFIED, D-12). Machine-checked: section 4 (20 000 + 20 000 +
-2 000 + 424 + 200 random and adversarial cases, 0 violations, six controls detected).
+Derived on 2026-12-03, amended on 2026-12-08; machine-checked (sampled, exact rational checks: 20 000 + 20 000 + 2 000 +
+424 + 200 cases, 0 violations; six negative controls detected, section 4); independent re-derivation: done 2026-12-08
+(written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS on Lemmas X, A, I, K and F
+and on Corollaries S4′ and C12′, docs/proofs/independent/labels_underflow.md, docs/proofs/VERDICTS.md), after a first
+round on the statement as first written (below); Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
 
 The first working copy of the branch was lost on 2026-12-04 with its uncommitted files; the branch was rebuilt from the
 same changes, so the commits ee6da10, 74a1937, 3f7210d and ba5b103 named in the first round below correspond to
@@ -422,5 +425,3 @@ hypotheses of Lemma F), R-15 (what the scan must flag) and R-16 (the reference m
 `labels_hook`): stated in section 1; R-5 (`ldexp`): the docstring of `umin_term` now says faithful rounding; R-7 (n ≤
 2²⁶ not checked): `commutator_bound` returns +∞ above it, and for Lemma F it is assumed of the caller; R-8, R-9 and
 R-14: added to the proofs of Lemmas K and F; R-4: no edit needed.
-
-Sarang's check (D-12): pending.

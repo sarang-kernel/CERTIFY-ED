@@ -321,8 +321,12 @@ verdicts of M2 and M3 rest on INT-01, which their records state and the scan che
 
 ## 6 Status
 
-Derived on 2026-12-03 and amended on 2026-12-08 (UNVERIFIED, D-12). Machine-checked: section 4 (100 000 + 1 000 +
-1 000 + 500 + 250 cases, 0 violations, four controls detected).
+Derived on 2026-12-03, amended on 2026-12-08; machine-checked (sampled, exact rational checks: 100 000 + 1 000 + 1 000 +
+500 + 250 cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-08
+(written before the original proof was read, not a human check; verdict GAP on Lemma M5, AGREES-WITH-REMARKS on Lemmas
+P, V, W and M1 and on the remark, docs/proofs/independent/moments_underflow.md, docs/proofs/VERDICTS.md), after a first
+round on the statement as first written (below); resolved 2026-12-08 by the outward conversion of the declared spectral
+bounds (e8c7519); Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
 
 The first working copy of the branch was lost on 2026-12-04 with its uncommitted files; the branch was rebuilt from the
 same changes, so the commits 74a1937 and ba5b103 named below correspond to a18008a and c1e0155 here.
@@ -357,5 +361,3 @@ h_k scan) stated in section 1; R-2 (an example where up() alone fails) in sectio
 the proof; R-4 (the shortfall needs no factor) in the code comment; R-1, R-9, R-10, R-13 and R-14 agree with the
 proofs as written (E2 gives z ≤ (1 + u)fl(z) at or above λ; the γ̄_{g+1} part of R_k is spare; the Gershgorin and
 propagation arguments are in section 2). R-6 (an assertion of `_GUARD` in the script) is left to the script.
-
-Sarang's check (D-12): pending.

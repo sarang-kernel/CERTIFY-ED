@@ -166,6 +166,35 @@ def test_fp_modulus_up_document_has_the_format_and_its_independent_files():
     assert "UNVERIFIED (D-12)" in open(os.path.join(independent, "fp_modulus-up.md"), encoding="utf-8").read()
 
 
+@pytest.mark.parametrize("name,verdict,date,first", [
+    ("labels_underflow", "AGREES-WITH-REMARKS", "2026-12-08", "verdict AGREES-WITH-REMARKS on Lemmas X, A, I, K and F"),
+    ("moments_underflow", "GAP", "2026-12-08", "verdict GAP on Lemma M5, AGREES-WITH-REMARKS on Lemmas P, V, W and M1")])
+def test_underflow_documents_have_the_format_and_their_independent_files(name, verdict, date, first):
+    """docs/proofs/labels_underflow.md and moments_underflow.md (2026-12-03, amended 2026-12-08): the six sections, the
+    UNVERIFIED (D-12) marking, the status line with the independent re-derivation and its verdicts, Sarang's check
+    pending, nowhere 'verified' in the status; the verify script and its run, the independent derivation, its
+    adversarial script and run, and one VERDICTS.md row with the verdict."""
+    text = open(os.path.join(PROOFS, name + ".md"), encoding="utf-8").read()
+    for num, title in enumerate(("Statement", "Proof", "Where the code implements it", "Computational verification",
+                                 "Analytic cross-check", "Status"), start=1):
+        assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
+    assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
+    status = " ".join(text[text.index("Status", text.rindex("## 6")):].split())
+    assert status.startswith("Status Derived on 2026-12-03, amended on 2026-12-08; machine-checked (")
+    assert (f"independent re-derivation: done {date} (written before the original proof was read, not a human "
+            f"check; {first}") in status
+    assert f"docs/proofs/independent/{name}.md, docs/proofs/VERDICTS.md)" in status
+    assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
+    cleaned = status.lower().replace("unverified", "").replace("machine-checked", "")
+    assert "verified" not in cleaned
+    for f in (os.path.join("independent", name + ".md"), os.path.join("independent", f"adversarial_{name}.py"),
+              f"verify_{name}.py", os.path.join("runs", f"{name}.txt"), os.path.join("runs", f"adversarial_{name}.txt")):
+        assert os.path.exists(os.path.join(PROOFS, f)), f
+    table = open(os.path.join(PROOFS, "VERDICTS.md"), encoding="utf-8").read()
+    rows = [line for line in table.splitlines() if line.startswith(f"| {name}.md |")]
+    assert len(rows) == 1 and f"| {verdict} |" in rows[0]
+
+
 # ------------------------------------------------------------------------------------------- Lemma 17 pins
 def test_atanh_series_argument_range_is_enforced():
     with pytest.raises(ValueError):

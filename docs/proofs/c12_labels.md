@@ -258,6 +258,5 @@ every record, and the corrections of section 1 (η tested after its conversion, 
 of the proofs (s ≥ 1 in Proposition 2 (b), an infinite conversion of J); since 2026-12-03 the no-underflow
 hypothesis of the formation of M̂ is replaced by Lemma F and Corollary C12′ of `docs/proofs/labels_underflow.md`, the
 decision is exact and the commutator bound holds in any range (Lemmas X and K there; UNVERIFIED, D-12); Sarang's check
-(D-12): pending. UNVERIFIED
-(D-12) until that check. Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance are outside this document and
-keep their status.
+(D-12): pending. UNVERIFIED (D-12) until that check. Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance
+are outside this document and keep their status.
