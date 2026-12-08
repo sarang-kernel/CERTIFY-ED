@@ -127,7 +127,7 @@ These theorems connect two parts of the work. The kernel-reducible checks `pairO
 | per-pair radius check implies Theorem 1, also with model shift and radius | complete | K2 | `pairOK_theorem1`, `pairOK_theorem1_shift_rad` | cluster radii (Theorems 2 and 2') not refined |
 | the lowest-window check implies Theorem 1 and the S2 conclusion | complete | K+ | `checkLowest_theorem1`, `checkLowest_S2`, `pairOK_theorem1_shift` |  |
 | the three kernel certificates (matrix-free, dense arrays, npz) | complete | K+ | `matrixFree_theorem1`, `denseArrays_theorem1`, `npz_theorem1`, `matrixFree_S2`, `denseArrays_S2`, `npz_S2` | nanoda stopped at the memory limit for `npz_S2`, `npz_theorem1` |
-| the added checks of symmetry and nonzero vectors | complete | K+ | `symOK_rejects_asymmetric`, `vecOK_rejects_zero_vector` |  |
+| the added checks of symmetry and nonzero vectors | complete | K+ | `symOK_rejects_asymmetric`, `vecOK_rejects_zero_vector`; since 3.4.0 part of `checkLowest` and `pairOK` (`symOK_of_checkLowest`, `vecOK_of_checkLowest`, and the controls of `CertifyCore/Kernel/Controls.lean`) | nanoda not rerun on the changed theorems |
 | pivots of an elimination give the Sylvester count | partial | K2 | `count_of_gaussQ` | N-05: per-certificate count theorems (Drafts/LeanProduct/SmallCount.lean) and the refinement of CertifyCore.K.bareiss (Sylvester's determinant identity) |
 
 ## The certificates
@@ -193,7 +193,15 @@ Formalizing a statement forces every hypothesis and every range to be written do
 | L-10 | code/certify-ed/docs/proofs/D-01_sparse-residual.md, part (a), complex data | the constant g_{t+1} = 2 gamma_{t+5} | the Lean model gives gamma_{t+3}, smaller than the document's constant; the document's constant is the more conservative one | CertifyMathlib.Counting (`d01_a_c`), level K2 | none | none needed |
 | L-11 | manuscript_v4/sections/s3_math.tex (`thm:dk`, Theorem 6) | the separation is measured from the Ritz values | the usual sin Theta theorem measures it from an interval containing them; under the hypotheses of `thm:dk` the two agree, and the Lean form `thm6_ritz` takes the location of the Ritz values as a hypothesis instead of the two-line argument of the manuscript | CertifyMathlib.Counting (`thm6_ritz`), level K2 | none | none needed |
 
-The refinement of the kernel checks (`LEAN_PRODUCT.md`) found two places where the kernel-reducible checks of `CertifyCore/Kernel/Defs.lean` accept more than `cecheck` does: checkLowest does not test symmetry of the decoded matrix (cecheck does, H5.symmetric); the refinement theorems take symOK as a hypothesis; pairOK and the single-group check accept a zero vector (cecheck rejects it in E2); the refinement theorems take vecOK as a hypothesis. No stored certificate is affected, because `cecheck` makes both tests.
+The refinement of the kernel checks (`LEAN_PRODUCT.md`) found two places where the kernel-reducible checks of `CertifyCore/Kernel/Defs.lean` accept more than `cecheck` does: checkLowest does not test symmetry of the decoded matrix (cecheck does, H5.symmetric); the refinement theorems take symOK as a hypothesis; pairOK and the single-group check accept a zero vector (cecheck rejects it in E2); the refinement theorems take vecOK as a hypothesis. No stored certificate is affected, because `cecheck` makes both tests. Since 3.4.0 the kernel checks make them too:
+`checkLowest` tests exact symmetry (`symmetricOK`) and `pairOK` the length and a nonzero squared norm of each vector,
+so the refinement theorems no longer take `symOK` and `vecOK` as hypotheses; the controls of
+`CertifyCore/Kernel/Controls.lean` show an asymmetric matrix and a zero vector that the checks of 3.3.1.dev0 accepted
+and the new ones reject. The build of 3 December 2026 on the Linux host (d0ff608, exit 0) and its axiom audit gave
+CertifyCore 171 named and 272 auxiliary theorems, CertifyMathlib 919 and 551, CertifyApps 87 and 0, all with the
+axioms of the table above and none with another; the seven named theorems more in CertifyCore are those of
+`Controls.lean`, and the three more in CertifyMathlib are `symmetricOK_eq_symOK`, `symOK_of_checkLowest` and
+`vecOK_of_checkLowest`.
 
 ## What is not formalized, and why
 
