@@ -90,53 +90,73 @@ def test_no_new_reason_code_and_no_2_1_change_that_needs_a_version():
                                                                                         "residual interval"]
 
 
-def _changes_against_release(old, new, path=""):
-    """What a 2.1 file changes relative to the 3.3.0 one that a minor version would be needed for: an enumeration value
-    or a const that is not in the old file, a required field that the old object did not require, a changed type or
-    $ref, or a removed property. New optional properties (and whatever they contain) are allowed."""
-    out = []
-    if isinstance(old, dict) and isinstance(new, dict):
-        if "enum" in new and set(map(json.dumps, new["enum"])) - set(map(json.dumps, old.get("enum", []))):
-            out.append(f"{path}: enumeration value added")
-        for key in ("const", "type", "$ref"):
-            if old.get(key) != new.get(key):
-                out.append(f"{path}: {key} changed")
-        if set(new.get("required", [])) - set(old.get("required", [])):
-            out.append(f"{path}: required field added")
+def _changes_against_release(old, new, path="", parent=None):
+    """What a 2.1 file changes relative to the 3.3.0 one. The rule is complete rather than a list of kinds: every key of
+    the old file must be in the new one with an equal value (recursively, lists element by element), apart from
+    description and title text; a key that the old file lacks may be added only directly under `properties` or
+    `$defs` (a new optional field or definition, the first row of the table of docs/SCHEMA_RFC_PROCESS.md). So a
+    removed or narrowed enumeration, a removed required entry, a changed or new constraint (minimum, pattern,
+    additionalProperties, ...) and a changed type are all reported."""
+    if isinstance(old, dict):
+        if not isinstance(new, dict):
+            return [f"{path}: changed"]
+        out = []
         for key, sub in old.items():
-            if key in ("enum", "required", "description", "title"):
+            if key in ("description", "title"):
                 continue
             if key not in new:
                 out.append(f"{path}/{key}: removed")
             else:
-                out += _changes_against_release(sub, new[key], f"{path}/{key}")
-    elif isinstance(old, list) and isinstance(new, list):
-        if len(new) != len(old):
-            out.append(f"{path}: list length changed")
-        out += [x for o, n, i in zip(old, new, range(len(old))) for x in _changes_against_release(o, n, f"{path}/{i}")]
-    return out
+                out += _changes_against_release(sub, new[key], f"{path}/{key}", key)
+        if parent not in ("properties", "$defs"):
+            out += [f"{path}/{key}: added" for key in new if key not in old and key not in ("description", "title")]
+        return out
+    if isinstance(old, list):
+        if not isinstance(new, list) or len(new) != len(old):
+            return [f"{path}: changed"]
+        return [x for i, (o, n) in enumerate(zip(old, new))
+                for x in _changes_against_release(o, n, f"{path}/{i}", parent)]
+    return [] if (type(old) is type(new) and old == new) else [f"{path}: changed"]
+
+
+def _at(schema, path):
+    for key in path.strip("/").split("/"):
+        schema = schema[int(key)] if isinstance(schema, list) else schema[key]
+    return schema
 
 
 def test_the_structural_check_sees_each_kind_of_change():
-    """Negative controls of _changes_against_release on the 3.3.0 file itself."""
+    """Negative controls of _changes_against_release on the 3.3.0 file itself: one planted change per class, each
+    reported; a new optional property, a new definition and changed description text pass."""
     with open(RELEASE_330_2_1, encoding="utf-8") as f:
         old = json.load(f)
     assert _changes_against_release(old, old) == []
     planted = {
-        "enumeration value": lambda s: s["$defs"]["reason_code"]["enum"].append("NONFINITE_CLAIM"),
-        "method": lambda s: s["$defs"]["enclosure"]["properties"]["method"]["enum"].append("existence-only"),
-        "required field": lambda s: s["$defs"]["claim"]["required"].append("dropped_imaginary_parts"),
-        "type change": lambda s: s["$defs"]["claim"]["properties"]["eigenvalues"].__setitem__(
+        "enumeration value added": lambda s: s["$defs"]["reason_code"]["enum"].append("NONFINITE_CLAIM"),
+        "method added": lambda s: s["$defs"]["enclosure"]["properties"]["method"]["enum"].append("existence-only"),
+        "enumeration removed": lambda s: s["$defs"]["enclosure"]["properties"]["method"].pop("enum"),
+        "enumeration narrowed": lambda s: s["$defs"]["reason_code"]["enum"].pop(),
+        "required field added": lambda s: s["$defs"]["claim"]["required"].append("dropped_imaginary_parts"),
+        "required entry removed": lambda s: s["required"].pop(0),
+        "type changed": lambda s: s["$defs"]["claim"]["properties"]["eigenvalues"].__setitem__(
             "items", {"$ref": "#/$defs/number_or_special"}),
-        "removed property": lambda s: s["$defs"]["claim"]["properties"].pop("accuracy_target"),
+        "property removed": lambda s: s["$defs"]["claim"]["properties"].pop("accuracy_target"),
         "schema string": lambda s: s["properties"]["schema"].__setitem__("const", "certify-ed/certificate/2.2"),
+        "minimum changed": lambda s: _at(s, "/properties/timing/properties/total_seconds").__setitem__(
+            "minimum", _at(s, "/properties/timing/properties/total_seconds/minimum") + 1),
+        "additionalProperties false added": lambda s: s["$defs"]["claim"].__setitem__("additionalProperties", False),
+        "pattern added": lambda s: s["$defs"]["claim"]["properties"]["kind"].__setitem__("pattern", "^[a-z]+$"),
+        "pattern changed": lambda s: _at(s, "/$defs/claim/properties/eigenvectors_sha256/oneOf/0").__setitem__(
+            "pattern", "^[0-9a-f]{32}$"),
     }
     for label, plant in planted.items():
         new = json.loads(json.dumps(old))
         plant(new)
         assert _changes_against_release(old, new), label
-    new = json.loads(json.dumps(old))                    # a new optional field is allowed (RFC process, first row)
+    new = json.loads(json.dumps(old))       # allowed: a new optional field or definition, other description text
     new["$defs"]["claim"]["properties"]["new_optional"] = {"type": "object", "required": ["a"]}
+    new["$defs"]["new_definition"] = {"type": "string", "pattern": "^x$"}
+    new["$defs"]["claim"]["properties"]["kind"]["description"] = "reworded"
     assert _changes_against_release(old, new) == []
 
 
