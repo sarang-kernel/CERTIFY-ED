@@ -175,17 +175,19 @@ records, which need S2 and S3 CERTIFIED and take the radii with the shift added 
 are formed also under a finding, add it with `add_up` and `sub_down` (that the functions not shown with this appendix
 do so is a condition); the shift terms of S4 are not part of this appendix, and that they are sound is a condition:
 the growth of its cluster bounds with the shift (ρ by 2.5 times it, ε by lip times it; Theorems 2′ and 4) is argued in
-a comment of `certify` and has no derivation document (open item), and their rounding, about seven relative roundings
-under `up`, is covered by its factor 1 + 8u for normal operands, which the scan ensures (S4 stops under a finding);
-the Davis-Kahan term rests on `E-07_davis_kahan.md` and the labels on Corollary C12′ of `labels_underflow.md`; the
-exported radii drop a shift that is not finite (open item). The accuracy test of S2 compares the sum of radius and
-shift, rounded to nearest, with the target, itself rounded to nearest in the default case, so it can keep CERTIFIED
-where the exact sum exceeds the target by a rounding; it decides only whether an enclosure meets the presumed
-accuracy, and the bound is the directed sum of the exported arrays (the evidence holds radius and shift separately,
-and the summary prints them, or their rounded sum on the sector path). On the sector path S2 to S4 and S7 concern the
-producer's sector block; the accuracy test of S2 and the exported radii include the shift to the full operator.
-`variational` scans the shift in the same way; `compose` does not scan m_build, which is an open condition there with
-the arithmetic model.
+a comment of `certify` and has no derivation document (open item of round 16,
+`docs/project/failures/05_open_items.md`; the declared-model case of Corollaries S4′ and C12′ of `labels_underflow.md`
+rests on it), and their rounding, about seven relative roundings under `up`, is covered by its factor 1 + 8u for
+normal operands, which the scan ensures (S4 stops under a finding); the Davis-Kahan term rests on
+`E-07_davis_kahan.md` and the labels on Corollary C12′ of `labels_underflow.md`; a model shift that is not finite
+makes S1 INCONCLUSIVE where it would be CERTIFIED, and a shift that is not finite is exported as +∞ (section 3). The
+accuracy test of S2 compares the sum of radius and shift, rounded to nearest, with the target, itself rounded to
+nearest in the default case, so it can keep CERTIFIED where the exact sum exceeds the target by a rounding; it decides
+only whether an enclosure meets the presumed accuracy, and the bound is the directed sum of the exported arrays (the
+evidence holds radius and shift separately, and the summary prints them, or their rounded sum on the sector path). On
+the sector path S2 to S4 and S7 concern the producer's sector block; the accuracy test of S2 and the exported radii
+include the shift to the full operator. `variational` scans the shift in the same way; `compose` does not scan
+m_build, which is an open condition there with the arithmetic model.
 
 ## 2 Proof
 
@@ -207,7 +209,7 @@ parts are exactly zero, sorting indices) add no rounding. The computed |H|_abs s
 `abs_rmatvec(ones)`) are sums of the |t̂_k| (|t̂_k| ≤ |t_k|(1 + γ_{2L}) and ≥ |t_k|(1 − γ_{2L})) with p − 1 roundings,
 hence within a factor (1 ± γ_{m+2L_max−1}) of the exact sums (all terms non-negative, no cancellation). ∎
 
-  *Erratum (10 Nov 2026, found by the Lean formalization, `FP.abs_sum_bounds_real` and `FP.abs_sum_bounds_complex`, docs/lean/ENCLOSURE.md).* For complex amplitudes `np.abs` of a computed amplitude is itself rounded, so the factor of the second sentence of Lemma A1 is (1 ± γ_{m+2L_max}), one index more than stated; for real amplitudes (1 ± γ_{m+2L_max−1}) holds as written. The code divides by `(1 - gamma(width))` with `width` = m + 2L_max + 2 (`certify.py` lines 389 to 395), which covers either index, so no computed bound changes.
+  *Erratum (10 Nov 2026, found by the Lean formalization, `FP.abs_sum_bounds_real` and `FP.abs_sum_bounds_complex`, docs/lean/ENCLOSURE.md).* For complex amplitudes `np.abs` of a computed amplitude is itself rounded, so the factor of the second sentence of Lemma A1 is (1 ± γ_{m+2L_max}), one index more than stated; for real amplitudes (1 ± γ_{m+2L_max−1}) holds as written. The code divides by `(1 - gamma(width))` with `width` = m + 2L_max + 2 (`certify._builder_shift`, `val = up(g * math.sqrt(row * col) / (1 - gamma(width)) * (1 + 4 * U))`, the expression of 3.3.1), which covers either index, so no computed bound changes.
 
 **Lemma A2.** H_spec is Hermitian, so Ĥ − H_spec = (E + Eᴴ)/2 and ‖(E + Eᴴ)/2‖ ≤ (‖E‖ + ‖Eᴴ‖)/2 = ‖E‖ for a
 unitarily invariant norm; entrywise |(E + Eᴴ)/2|_{ij} ≤ (|E_{ij}| + |E_{ji}|)/2. The rounding of
@@ -342,7 +344,8 @@ about the restriction of H_spec to span(`states`) is issued.
 
 ## 3 Where the code implements it
 
-`certify_ed/certify.py` (branch `track/backlog-proofs`).
+`certify_ed/certify.py` (branch `fix/numerics-3.4`; the code is cited by function and variable names, not by line
+numbers, since the file moves with every change).
 
 | quantity | code | direction |
 |---|---|---|
@@ -350,7 +353,7 @@ about the restriction of H_spec to span(`states`) is issued.
 | r, c | `row = max(op.abs_matvec(ones))`, `col = max(op.abs_rmatvec(ones))` (`construct.SpecOperator`) | computed sums ≥ exact (1 − γ_{m+2L_max−1}) (Lemma A1); the division by `(1 - gamma(width))` restores an upper bound |
 | Δ_builder | `up(g * sqrt(row * col) / (1 - gamma(width)) * (1 + 4 U))`, `g = gamma(width)` | six roundings covered by (1 + 4u)(1 + 8u); `gamma(width)` ≥ γ_W(1 − u)², absorbed by the two spare units of W (before this branch the factor was `(1 + gamma(width))`, which is ≥ 1/(1 − γ_{W−3}) only for Wu ≲ 10⁻⁸) |
 | D, ‖D‖_∞, ‖D‖₁ | `Dm = (Hh - Href).tocsr()`; `inf_norm_upper(Dm)`, `inf_norm_upper(Dm.conj().T)` | the entrywise subtraction rounds once (relative u); `inf_norm_upper` = max row sum × (1 + γ_{width+1})(1 + 8u) covers the sum's γ_{width−1} and that u |
-| Δ | `ev["model_shift_bound"] = up(max(inf_norm_upper(Dm), inf_norm_upper(Dm.conj().T.tocsr())) + ev["model_shift_bound"])` (line 470) | one addition inside `up` |
+| Δ | `ev["model_shift_bound"] = up(max(inf_norm_upper(Dm), inf_norm_upper(Dm.conj().T.tocsr())) + ev["model_shift_bound"])` (`certify._check_model_fidelity`, the branch of a producer matrix within the tolerance) | one addition inside `up` |
 | H_h | `certify()`: `op = (opm + opm.conj().T) / 2` when `opm` is not exactly Hermitian; `OperatorAdapter(op)` | S2–S4 concern H_h |
 | no producer matrix | `op = Href` (then symmetrised by the same lines) or `SpecOperator`; `model_shift_bound = _builder_shift(spec, states)` | Lemma A2/A3 symmetrised case |
 | sector claim | `H_full_ref = hermitian_part(H_full_ref)`; `_builder_shift(spec, st_u1 or None)` | Theorem 8 / Theorem 2 need a Hermitian full operator |
@@ -370,6 +373,17 @@ builds the full or U(1) reference, and on the path with a stored reference befor
 is FAILED with the evidence field `spec_not_hermitian`. The leak: `construct.build_bitwise` sets `leaves` for a leaving
 monomial with a nonzero coupling and nonzero amplitudes, and the leak is then at least 2⁻¹⁰⁷⁴, so `leak > 0` makes S1
 FAILED for a leaving contribution of any size.
+
+**A model shift that is not finite** (ruling of 2026-12-08): where S1 would be CERTIFIED, `check_model_fidelity` makes
+it INCONCLUSIVE (reason code NONFINITE_BOUND; its summary says that the model shift is not finite, and the stored
+shift is +∞, for a nan as well); a FAILED S1 keeps its status, and the statements then refer to the operator used, not
+to the declared model. `certify` takes the shift as +∞ whenever S1 is INCONCLUSIVE with a shift that is not finite.
+Outside a sector, S2 (whose accuracy test requires a finite shifted radius, also against a target +∞), S3, S4, S7 and
+S8 (each with a branch for it) are then not CERTIFIED. On the sector path S3, S4, S7 and S8 take the shift 0 and
+concern the producer's sector block (section 1), while S2 adds the sector lift shift, which contains the model shift,
+and is not CERTIFIED; a sector lift shift that is not finite, a nan included, is taken as +∞. The exported radii are
+then +∞, which `crossings.level_interval` refuses and from which the sweep forms no tube. S6, the exact re-check of
+the spec, does not use the shift.
 
 **What is rounded in the builder (`construct.py`, `localops.py`).** `shift_components`: `np.sqrt(S(S+1) − m(m±1))`
 for spins (the argument is an exact dyadic number; one rounding of the root; exact for S = ½ where the roots

@@ -83,5 +83,12 @@ From the CHANGELOG (ids INT-xx; D-57):
   (`docs/proofs/moments_underflow.md`, UNVERIFIED until Sarang's check); the scan of the bounds h_k is removed. M2, M3
   and M6 keep the 2⁻⁹⁰⁰ hypothesis for their intermediate quantities; the inputs X, H, O are scanned, which checks it
   only in part (O = 2⁻⁶⁰⁰Ô passes the scan while the entries of O² underflow); see the open items.
+- **The state set in S1 (3.4.0).** S1 tests that the declared model does not leave the producer's basis (the leak)
+  only where it builds a stored reference for that basis. On the paths without one (the matrix-free spec operator,
+  D-02, and the matrix-free reference above `reference_max_dim`) the leak is not tested: for a spec that does not
+  conserve the basis the statements then concern the spec operator compressed to it, not the declared model. For a
+  sector claim whose full reference the caller supplies (`check_model_fidelity(..., H_full_ref=...)`), S1 tests
+  neither the leak nor that this matrix is CERTIFY-ED's build of the spec, and the lift to the full operator then
+  concerns the caller's matrix. See `docs/project/failures/05_open_items.md` and `docs/proofs/appA_model-shift.md`.
 - Certificates made with 3.2.0.dev0 are not comparable by `source_hash` with the 3.1.0 evidence run (the
   computational source changed); a version the paper cites needs its own full run (D-44).

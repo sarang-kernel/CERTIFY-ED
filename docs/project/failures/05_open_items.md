@@ -272,22 +272,26 @@ tested on the same paths without a stored reference, nor in `compose`, `variatio
 path with a full reference supplied by the caller neither the leak nor that this matrix is CERTIFY-ED's build is
 tested (found by further re-derivations: remark R-4 of `docs/proofs/independent/appA_model-shift_r16g.md` for the
 paths without a stored reference, R-20 of `appA_model-shift_r16f.md` for `compose`, `variational` and `sweep`, R-2 of
-`appA_model-shift_r16i.md` for the reference supplied by the caller; they predate the branch). In `compose` and
-`variational` the arithmetic model (gradual underflow, round to nearest) is not probed, and `compose` does not scan
-its build shift against 2⁻⁹⁰⁰.
+`appA_model-shift_r16i.md` for the reference supplied by the caller; they predate the branch; kept as an open item and
+as a limitation of 3.4.0 in `docs/limitations.md` by the ruling of 2026-12-08). In `compose` and `variational` the
+arithmetic model (gradual underflow, round to nearest) is not probed, and `compose` does not scan its build shift
+against 2⁻⁹⁰⁰.
 
-Open (found in round 16 by the second independent re-derivation of `docs/proofs/appA_model-shift.md`, remarks R-10
-and R-11 of `docs/proofs/independent/appA_model-shift_r16.md`; they predate the branch): step (v) of E-05
-(`variational`) applies Weyl's inequality to the build H_ref, which need not be Hermitian, so its eigenvalues are not
-controlled by the shift; the bounds of V1 and V2 can be taken for H_spec directly (‖(H_spec − θ)ψ‖/‖ψ‖ ≤ r + σ for real
-θ), V3 (Temple) needs a new argument, and `variational` does not check the leak. `sweep.h1_norm_bound` uses ‖·‖₂ ≤ ‖·‖∞
-for the stored H1, which holds when H1 is exactly Hermitian as stored; otherwise max(‖·‖₁, ‖·‖∞) is needed.
+Open (found in round 16 by the second independent re-derivation of `docs/proofs/appA_model-shift.md`, remarks R-10 and
+R-11 of `docs/proofs/independent/appA_model-shift_r16.md`; they predate the branch): step (v) of E-05 (`variational`)
+applies Weyl's inequality to the build H_ref, which need not be Hermitian, so its eigenvalues are not controlled by
+the shift; the bounds of V1 and V2 can be taken for H_spec directly (‖(H_spec − θ)ψ‖/‖ψ‖ ≤ r + σ for real θ), V3
+(Temple) needs a new argument, and `variational` does not check the leak. `sweep.h1_norm_bound` uses ‖·‖₂ ≤ ‖·‖∞ for
+the stored H1, which holds when H1 is exactly Hermitian as stored; otherwise max(‖·‖₁, ‖·‖∞) is needed. Moved to the
+proofs track (`docs/d62-proofs`) by the ruling of 2026-12-08.
 
-Open (found in round 16 by the third independent re-derivation of `docs/proofs/appA_model-shift.md`, remarks R-11 and
-R-13 of `docs/proofs/independent/appA_model-shift_r16b.md`; it predates the branch): with an accuracy target of +∞
-given by the producer, an infinite model shift (a build whose sums overflow) leaves S2 CERTIFIED with an infinite
-radius, and the exported radii, which `crossings` reads as including the shift, drop a shift that is not finite (the
-export of `arrays` in `certify`). A remedy is to export +∞ there, or to require a finite shift for CERTIFIED.
+Resolved in round 16 (ruling of 2026-12-08; found by the third independent re-derivation of
+`docs/proofs/appA_model-shift.md`, remarks R-11 and R-13 of `docs/proofs/independent/appA_model-shift_r16b.md`; it
+predated the branch): a model shift that is not finite makes S1 INCONCLUSIVE (NONFINITE_BOUND, the shift named),
+`certify` takes the shift as +∞, so that no statement that rests on S1 is CERTIFIED (S2 also not against an accuracy
+target of +∞), and the exported radii are +∞, also for a sector lift shift that is not finite;
+`crossings.level_interval` refuses them and the sweep forms no tube from them (tests in
+`tests/test_model_shift_underflow.py`).
 
 Open (found in round 16 by further independent re-derivations of section 1 of `docs/proofs/appA_model-shift.md`,
 remark R-4 of `docs/proofs/independent/appA_model-shift_r16d.md` and R-7 of `appA_model-shift_r16e.md`; it predates
@@ -301,4 +305,16 @@ Open (found in round 16 by the thirteenth and fourteenth independent re-derivati
 it predates the branch): S4 grows its cluster bounds with the model shift (ρ by 2.5 times it, ε by lip times it, after
 Theorems 2′ and 4 for the operator used), an argument that is only in a comment of `certify`, with the unstated
 hypothesis √(1 + η) + δ < 2.5; it has no derivation document. Its rounding is covered (at most seven relative
-roundings under `up` for normal operands).
+roundings under `up` for normal operands). The declared-model case of Corollaries S4′ and C12′
+(`docs/proofs/labels_underflow.md`) and section 1 of `docs/proofs/appA_model-shift.md` rest on this statement
+(reviewer A, round 15b; ruling of 2026-12-08): until it is derived, it is to be named under "rests on" in their status
+lines (D-62), and the proofs track (`docs/d62-proofs`) carries it there.
+
+Open for 3.5.0 (reviewer A, round 15b, finding A F31b-2; ruling of 2026-12-08; it predates the branch):
+`certify._builder_shift` takes its branch (c), the expression of 3.3.1, whenever the product fl(r̂ ĉ) of the row and
+column sums is not finite, and so returns +∞ where r̂ and ĉ are finite but their product overflows (couplings of size
+about 10¹⁵⁴ and above; a Heisenberg chain of 6 sites with couplings scaled by 10¹⁵⁴ or 10¹⁵⁵), although the form of
+its branch (b), G·√(r̂ + X)·√(ĉ + X) + E, is finite there. This is a loss of use, not of soundness: with the shift +∞,
+S1 is INCONCLUSIVE (NONFINITE_BOUND, round 16b) and no statement that rests on it is CERTIFIED. A remedy is to take
+branch (b) whenever r̂ and ĉ are finite and fl(r̂ ĉ) is not, keeping 3.3.1 bit for bit wherever the product is finite
+and normal; only records whose shift is +∞ today would change.

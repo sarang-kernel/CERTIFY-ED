@@ -140,14 +140,22 @@ Which matrix (round 15b): Proposition 7 needs [A, S] = 0 for the matrix A whose 
 `certify` that is the declared model when S1 certified the operator against the spec outside a sector (`declared` in
 `certify`; S3 and S4 then concern the declared model, with the model shift σ = ε₃ of S3, whatever its value), the
 reference matrix built from the spec when there is no producer operator, and otherwise the operator used for the
-bounds, among them a producer matrix that S1 did not certify (`s4_ref`, section 3). For the declared model the exact
-test of the built matrix (`commutes_diagonal`) is not sufficient: contributions of the spec's terms can cancel in the
-sum or underflow, so that a built entry between two values of S is 0 where the declared one is not. `certify` requires
-in addition that no nonzero contribution joins two states with different values of S (`construct.contributions_cross`)
-and otherwise records the commutation as unverified (NOT-CERTIFIED (commutation unverified), with `commutation_note`);
-contributions that cancel exactly in the declared model are refused as well (conservative). The field
-`commutation_checked_on` names the matrix tested by `commutes_diagonal`. Until 8be554f the commutation was tested on the
-built matrix in all three cases.
+bounds, among them a producer matrix that S1 did not certify (`s4_ref`, section 3); for the declared model the cluster
+rests on the S4 shift terms (Corollary C12′ below). For the declared model the exact test of the built matrix
+(`commutes_diagonal`) is not sufficient: contributions of the spec's terms can cancel in the sum or underflow, so that
+a built entry between two values of S is 0 where the declared one is not. `certify` requires in addition
+(`certify._declared_model_crosses`, round 16b) that the declared model on the state set has no nonzero entry between
+two states with different values of S (s indexed in the order of the state set, as for `commutes_diagonal`; `declared`
+excludes a sector audit): up to `Options.exact_max_dim` states on the exact matrix of the spec
+(`checker.exact_matrix`, the matrix that S1 tests for Hypothesis H of Appendix A), where terms that cancel exactly are
+seen to cancel (in S^x_i S^x_j + S^y_i S^y_j the parts that change S^z by ±2 cancel); above it, through the stronger
+condition that no nonzero contribution joins two such states (`construct.contributions_cross`), which refuses a model
+that conserves S only through cancelling terms (conservative; the note says so and names `Options.exact_max_dim`).
+When the test fails the commutation is recorded as unverified (NOT-CERTIFIED (commutation unverified), with
+`commutation_note`). The field `commutation_checked_on` names the matrix tested by `commutes_diagonal`. Until 8be554f
+the commutation was tested on the built matrix in all three cases; from 15d16b6 to c80841e the contributions test
+applied at every dimension, so that the exact labels of a declared model written with cancelling terms (the Heisenberg
+chain written with xx, yy and zz terms) were NOT-CERTIFIED, also with σ = 0.
 
 **Corollary C12′ (replaces the no-underflow hypothesis of Corollary C12).** In Corollary C12 of `c12_labels.md` the
 hypothesis on the formation of M̂ is replaced by that of Lemma F on S, checked by the scan of S alone and the
@@ -158,10 +166,13 @@ against the spec outside a sector or there is no producer operator, else the pro
 when it equals its adjoint exactly, and otherwise (H_ref + H_ref^H)/2 with one rounding per entry, which is the matrix
 `certify` certifies when it bounds H_ref itself (it symmetrises a matrix that is not exactly Hermitian the same way).
 Where S1 certified the operator against the spec outside a sector, the cluster refers to the declared model H, and S4
-delivers J, sep, s and η for H (Theorem 4 and Proposition 1 with the model shift σ = ε₃). Then ‖H − A‖₂ ≤ σ (σ bounds
-the distance of the declared model from the Hermitian part of the reference built from the spec, in any range:
-`appA_model-shift.md`, Lemmas A1′ to A3′ and Theorem A4 of its correction of 2026-12-08, under its Hypothesis H, a
-Hermitian declared model, which S1 tests exactly up to `Options.exact_max_dim` states and in part above), and
+delivers J, sep, s and η for H (Theorem 4 and Proposition 1 with the model shift σ = ε₃). This case rests on a
+statement that has no derivation document yet, an open item of round 16 (`docs/project/failures/05_open_items.md`): S4
+grows its cluster bounds with the model shift (ρ by 2.5σ, ε by lip·σ, after Theorems 2′ and 4 for the operator used),
+under the hypothesis √(1 + η) + δ < 2.5; Corollaries S4′ and C12′ for the declared model rest on it. Then ‖H − A‖₂ ≤ σ
+(σ bounds the distance of the declared model from the Hermitian part of the reference built from the spec, in any
+range: `appA_model-shift.md`, Lemmas A1′ to A3′ and Theorem A4 of its correction of 2026-12-08, under its Hypothesis
+H, a Hermitian declared model, which S1 tests exactly up to `Options.exact_max_dim` states and in part above), and
 `labels_hook` passes c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)) (binary64
 numbers), a bound on ‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is recorded on its own (`hypothesis.record.model_shift`), and a σ
 that is not a non-negative real number is taken as +∞. With σ = 0 it passes c. Until 8be554f the code passed c in both
@@ -322,14 +333,18 @@ first part of the rounding term of Lemma E is the bound of Lemma F (with S_r = `
 complex flag set as in Lemma E), and the second part is the eigensolver allowance as before; Weyl's inequality turns
 ‖M̂ − M‖₂ and the allowance into a bound on the distance of the sorted computed eigenvalues from those of M, which
 Proposition 7 relates to the q_j. The scan of S checks the hypothesis of Lemma F (its threshold is the same 2⁻⁹⁰⁰). The
-decision is Lemma X with B the bound. For the declared model H, the entry H_ij is the sum of the exact contributions
-(a coupling times the product of the local amplitudes of one monomial) that map state j to state i; a contribution is
-nonzero exactly when its coupling and every local amplitude are, which `contributions_cross` tests without rounding
-(a local amplitude is 0 exactly where the flag `ok` of `construct._apply_string` is false: a local amplitude that is
-not 0, a spin projection, a square root of a positive integer, half of one or a sign, has a binary64 value that is not
-0), and `build_bitwise` adds no entry beyond these
-contributions (`_finalize` sums repeated entries, drops zeros, takes the real part of a real spec and sorts). When none
-joins two states with s_i ≠ s_j, H_ij = 0 for every such pair and [H, diag(s)]_ij = H_ij (s_j − s_i) = 0. ∎
+decision is Lemma X with B the bound. For the declared model H on the state set, up to `Options.exact_max_dim` states
+(round 16b): `checker.exact_matrix` gives K = D⁻¹ H D, D = diag(√w) with w positive integers, with every entry an
+exact rational (the couplings taken exactly, the local amplitudes in the scaled basis, the contributions summed
+exactly and the zero sums dropped), so H_ij = √(w_i / w_j) K_ij is 0 exactly when K_ij is, and the test that s_i = s_j
+for every stored entry is the statement H_ij = 0 whenever s_i ≠ s_j. Above that dimension: the entry H_ij is the sum
+of the exact contributions (a coupling times the product of the local amplitudes of one monomial) that map state j to
+state i; a contribution is nonzero exactly when its coupling and every local amplitude are, which
+`contributions_cross` tests without rounding (a local amplitude is 0 exactly where the flag `ok` of
+`construct._apply_string` is false: a local amplitude that is not 0, a spin projection, a square root of a positive
+integer, half of one or a sign, has a binary64 value that is not 0), and `build_bitwise` adds no entry beyond these
+contributions (`_finalize` sums repeated entries, drops zeros, takes the real part of a real spec and sorts). When
+none joins two states with s_i ≠ s_j, H_ij = 0 for every such pair and [H, diag(s)]_ij = H_ij (s_j − s_i) = 0. ∎
 
 **Corollary C12′.** As Corollary C12, with Lemma F for the formation of M̂ (the first part of the rounding term of Lemma
 D is (1 + 4u) times the bound of Lemma F) and with c from Lemma K when `labels_hook` computes it from the Hermitian part
@@ -350,7 +365,7 @@ Branch `fix/numerics-3.4` (commits 7db1767, ac9ed82, e8c7519, 572e9b2 and, for t
 | numbers read exactly | `eigenspace._exact_real`: 0-d arrays, NumPy integers and floats (≤ 8 bytes through `float`, wider through `as_integer_ratio`), Decimal with adjusted exponent in [−2000, 2000], float, Rational → Fraction; bool and anything else → None | X |
 | decision | `eigenspace._label_decision`: Fractions throughout; lattice `round(x / L) * L`, `half = L / 2`; values sorted, `half = min(b − a) / 2`, nearest by `min(av, key=abs(a − x))`; ok when `half is None or B < half` and `abs(v − x) <= B` for every label, otherwise the reason names the condition or conditions that failed; `float(v)` only after ok, OverflowError → ok False | X |
 | record | `eigenspace._record_labels`: `certified_values`; `certified_values_exact` as `str(Fraction)` when a label is not a binary64 number | X |
-| S4 caller | `certify_quantum_numbers`: n against `fp.GUARD_RANGE_MAX` (INCONCLUSIVE, FP_GUARD_RANGE), `fp.underflow_scan` of S only (reason cites Lemma F), `finite_M` (INCONCLUSIVE "the computed X^H S X is not finite (an operation overflowed)"), then `_label_decision(est, bound, ...)` when `allowed_values is not None or lattice`, its reason recorded when it fails; in `certify` the commutation is tested on `s4_ref` (`Href` when `declared` = S1 CERTIFIED with a spec and no sector audit, or when there is no producer operator; else the operator used for the bounds when it is a stored matrix) and, when `declared`, with `construct.contributions_cross` (once per symmetry; field `commutation_note` when it finds a contribution) | S4′, F, X |
+| S4 caller | `certify_quantum_numbers`: n against `fp.GUARD_RANGE_MAX` (INCONCLUSIVE, FP_GUARD_RANGE), `fp.underflow_scan` of S only (reason cites Lemma F), `finite_M` (INCONCLUSIVE "the computed X^H S X is not finite (an operation overflowed)"), then `_label_decision(est, bound, ...)` when `allowed_values is not None or lattice`, its reason recorded when it fails; in `certify` the commutation is tested on `s4_ref` (`Href` when `declared` = S1 CERTIFIED with a spec and no sector audit, or when there is no producer operator; else the operator used for the bounds when it is a stored matrix) and, when `declared`, with `_declared_model_crosses` (`checker.exact_matrix` up to `Options.exact_max_dim` states, `construct.contributions_cross` above; once per symmetry; field `commutation_note` when it fails) | S4′, F, X |
 | C-12 caller | `davis_kahan.approximate_symmetry_label`: the same guard and scan of S, `finite_M`, a commutator bound that is +∞ (INCONCLUSIVE with the cause from the commutator record), and `_label_decision(est, D, ...)` with D = t['bound'], its reason as the statement when it fails; `labels_hook` passes `commutator_bound(construct.hermitian_part(H_ref), S)`, and with σ = `upper_float(model_shift, nonnegative=True)` > 0 `add_up(c, mul_up(2σ, s̄))`, s̄ = max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)) (field `model_shift` of the commutator record: `sigma`, `S_norm_bound`, `term`, `statement`; `_infinite_commutator_reason` names the term when it is +∞, and the sum when only the sum overflows); `certify` passes H_ref = `s4_ref` and `model_shift=eps_s3` | C12′, F, X, K, I |
 | additive term | `fp.umin_term(count) = ldexp(upper_float(count), −1075) + ULP_MIN`; +∞ for a refused or infinite count | A |
 | row sums | `fp.inf_norm_upper` (unchanged; stated here for any range): `fl(fl(m · fl(1 + gamma(w + 1))) · _GUARD)`, `_GUARD = 1 + 8u` | I |
@@ -517,3 +532,11 @@ written; not a human check) took Corollary C12′ as one of the uses of the mode
 round is resolved; what remains of the premise ‖H − A‖₂ ≤ σ are the open conditions of Hypothesis H. The records of
 C-12 are unchanged by the correction (`docs/proofs/runs/record_changes_numerics-3.4_r16.csv`, against 8be554f: only
 the changes of round 15b).
+
+Round 16b (2026-12-08): the test of the commutation for the declared model is exact up to `Options.exact_max_dim`
+states (`certify._declared_model_crosses` on `checker.exact_matrix`, Corollary S4′ and its proof), so that a model
+that conserves S through terms that cancel is no longer refused below that dimension: the Heisenberg chain of 6 sites
+written with xx, yy and zz terms has the exact labels of its 13 S^z clusters CERTIFIED, as at 8a60887
+(`tests/test_labels_underflow.py`); above that dimension `construct.contributions_cross` still refuses such a model
+(reviewer B, round 15b). The S4 shift terms are named as the statement that the declared-model case of Corollaries S4′
+and C12′ rests on (reviewer A, round 15b); it is an open item. R16B_REDERIV
