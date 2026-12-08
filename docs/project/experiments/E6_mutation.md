@@ -119,7 +119,7 @@ that needed inspection in the runs of 3.1.0 (15), 3.2.1 (18), 3.2.3 (19) and 3.3
 | 3.2.3 | 3 | 4 | 7 | 5 |
 | 3.3.0 | 2 | 2 | 2 | 4 |
 
-For the 3.2.1 sample they differ from the worksheet in four places. `construct.py:220` is soundness-relevant: a
+For the 3.2.1 sample they differ from the worksheet in five places. `construct.py:220` is soundness-relevant: a
 diagonal entry that is not real reaches `hermitian_part` through `certify_low_energy`, and the mutant then records an
 invariance defect bound below the defect. `checker.py:535` is soundness-relevant because a wrong FAILED is a false
 statement. `localops.py:189` is benign, as the 3.2.2 pin had found. `checker.py:234` and `construct.py:139` are
