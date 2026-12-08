@@ -18,7 +18,9 @@ purely imaginary for S^y; exact for spin-½ and fermions, one rounding — a squ
 hypotheses on `LocalSpace`, see the correction below), times an exact sign (Jordan–Wigner). The computed amplitude is
 t̂ = fl(⋯fl(fl(c·f̂_L)·f̂_{L−1})⋯f̂₁) with f̂_ℓ = fl(f_ℓ), the letters taken from the right
 (`construct._apply_string`). The entry (s′, s) is the floating-point sum of the monomials that map s to s′ (`coo →
-csr`, `sum_duplicates`, any order), at most m := n_terms · 2^{L_max} of them, where L_max is the longest string. A
+csr`, `sum_duplicates`, any order; that `_finalize` changes no entry otherwise, apart from dropping exact zeros and
+the imaginary parts of a real spec, which are exactly ±0 where the build is finite, is a condition on its code, as in
+the Leak paragraph of the correction), at most m := n_terms · 2^{L_max} of them, where L_max is the longest string. A
 coupling whose monomial leaves `states` contributes to `leak`; the statements below assume leak = 0 (where S1 tests
 it: the Leak paragraph of the correction below).
 
@@ -171,15 +173,19 @@ is not scanned; it gets no enclosure, and S2 and S3 are not CERTIFIED for it. Am
 the intervals of S7 (`intervals_from_enclosure`) and its truncated upper bound, the Kato-Temple bounds, the gap
 records, which need S2 and S3 CERTIFIED and take the radii with the shift added upward, and the exported radii, which
 are formed also under a finding, add it with `add_up` and `sub_down` (that the functions not shown with this appendix
-do so is a condition); the shift terms of S4 (the cluster bounds, Davis-Kahan, the labels) belong to
-`E-07_davis_kahan.md` and to Corollary C12′ of `labels_underflow.md`, not to this appendix; the exported radii drop a
-shift that is not finite (open item). The accuracy test of S2 compares the sum of radius and shift, rounded to
-nearest, with the target, itself rounded to nearest in the default case, so it can keep CERTIFIED where the exact sum
-exceeds the target by a rounding; it decides only whether an enclosure meets the presumed accuracy, and the bound is
-the directed sum of the exported arrays (the evidence holds radius and shift separately, and the summary prints them,
-or their rounded sum on the sector path). On the sector path S2 to S4 and S7 concern the producer's sector block; the
-accuracy test of S2 and the exported radii include the shift to the full operator. `variational` scans the shift in
-the same way; `compose` does not scan m_build, which is an open condition there with the arithmetic model.
+do so is a condition); the shift terms of S4 are not part of this appendix, and that they are sound is a condition:
+the growth of its cluster bounds with the shift (ρ by 2.5 times it, ε by lip times it; Theorems 2′ and 4) is argued in
+a comment of `certify` and has no derivation document (open item), and their rounding, about seven relative roundings
+under `up`, is covered by its factor 1 + 8u for normal operands, which the scan ensures (S4 stops under a finding);
+the Davis-Kahan term rests on `E-07_davis_kahan.md` and the labels on Corollary C12′ of `labels_underflow.md`; the
+exported radii drop a shift that is not finite (open item). The accuracy test of S2 compares the sum of radius and
+shift, rounded to nearest, with the target, itself rounded to nearest in the default case, so it can keep CERTIFIED
+where the exact sum exceeds the target by a rounding; it decides only whether an enclosure meets the presumed
+accuracy, and the bound is the directed sum of the exported arrays (the evidence holds radius and shift separately,
+and the summary prints them, or their rounded sum on the sector path). On the sector path S2 to S4 and S7 concern the
+producer's sector block; the accuracy test of S2 and the exported radii include the shift to the full operator.
+`variational` scans the shift in the same way; `compose` does not scan m_build, which is an open condition there with
+the arithmetic model.
 
 ## 2 Proof
 
@@ -465,13 +471,15 @@ statement, with every use of the model shift at Δ = +∞, 0 and below 2⁻⁹�
 with one GAP in a consumer that predates the correction (the exported radii drop a shift that is not finite, open
 item). What was done with the remarks of both is in `docs/proofs/VERDICTS.md`.
 Section 1 of the correction was re-derived again after it was first committed (ca46740), and each amendment that
-followed by a fresh re-derivation of the change with the code it names (fourth to twelfth rounds,
-`docs/proofs/independent/appA_model-shift_r16c.md` to `appA_model-shift_r16k.md`; not a human check). The fourth round
+followed by a fresh re-derivation of the change with the code it names (fourth to fourteenth rounds,
+`docs/proofs/independent/appA_model-shift_r16c.md` to `appA_model-shift_r16m.md`; not a human check). The fourth round
 found two sentences that rested on code not shown (the reach of the arithmetic probe; which statements a model shift
 below 2⁻⁹⁰⁰ stops); the rounds after it narrowed the wording, named conditions and open conditions, rewrote the
 builder paragraph (the rightmost letter acts first, at the digit of the current state), and found conditions that
 predate the branch (the leak is not tested on the paths without a stored reference and with a full reference supplied
-by the caller; the records formed with the statements stay after a failed probe; open items). No round found an error
-in a bound, and no code changed after 4af383a; one test was added (`certify` refuses a spec with a non-finite
-coupling). The twelfth round, on the text as it stands: AGREES-WITH-REMARKS (`docs/proofs/VERDICTS.md`).
+by the caller; the records formed with the statements stay after a failed probe; the growth of the S4 cluster bounds
+with the shift has no derivation document; open items). No round found an error in a bound, and no code changed after
+4af383a; one test was added (`certify` refuses a spec with a non-finite coupling). The twelfth round:
+AGREES-WITH-REMARKS; the thirteenth, on the amendment that followed it: GAP (the S4 sentence); the fourteenth, on the
+text as it stands: AGREES-WITH-REMARKS (`docs/proofs/VERDICTS.md`).
 Sarang's check (D-12): pending.
