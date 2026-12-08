@@ -230,12 +230,13 @@ def fingerprints(document: str, script: str, root: str = ROOT, text: Optional[st
 def scrub_paths(output: str, root: str = ROOT) -> str:
     """The output with the local folders replaced: the repository by '.', the Python installation by '<python>' (and
     any folder of installed packages by '<site-packages>'), the home folder by '~'."""
+    output = re.sub(r"(?:[A-Za-z]:)?[\\/][^\s\"':]*?[\\/]site-packages(?=[\\/])", "<site-packages>", output)
     pairs = [(root, "."), (sys.prefix, "<python>"), (sys.base_prefix, "<python>"), (os.path.expanduser("~"), "~")]
     for local, short in pairs:
         for form in {local, local.replace("\\", "/")}:
             if len(form) > 3:
                 output = output.replace(form, short)
-    return re.sub(r"(?:[A-Za-z]:)?[\\/][^\s\"':]*?[\\/]site-packages(?=[\\/])", "<site-packages>", output)
+    return output
 
 
 def write_record(document: str, command: List[str], root: str = ROOT) -> str:
