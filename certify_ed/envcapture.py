@@ -15,8 +15,9 @@ written for installs from a file or a URL), and in any case the content hash, th
 `<path>,sha256=<digest>` of the package files the distribution's RECORD lists, with the digest of each file as it is
 on disk (`content_sha256_from_files`; `content_sha256_of_wheel` gives the same number for a wheel file, so an
 installed package can be matched with a released wheel). Run from a checkout or an editable install: the
-computational source fingerprint (`provenance.source_fingerprint`). `package_hash()` picks the archive hash, else the
-content hash, else the source hash.
+computational source fingerprint (`provenance.source_fingerprint`). `package_hash()` picks the archive hash when the
+installed files match the archive's RECORD, else the content hash (the files on disk: an install whose files were
+changed after the installer wrote them, or one without an archive hash), else the source hash.
 
 `compare_environments(recorded, current)` lists the differences of two capture records and classifies each as one
 that may change results (a bound, a status or a count) or one that does not; `check_environment(document)` compares
@@ -338,16 +339,18 @@ def _distribution_part() -> Dict[str, Any]:
     if rows:
         c = content_sha256_from_files(items)
         rec["content_sha256"], rec["content_files"], rec["content_mismatches"] = c["content_sha256"], c["files"], bad
-    if rec["archive_sha256"] is not None:
+    if rec["archive_sha256"] is not None and not rec.get("content_mismatches"):
         rec["hash_kind"], rec["hash"] = "archive_sha256", rec["archive_sha256"]
-    elif rec.get("content_sha256") is not None:
+    elif rec.get("content_sha256") is not None:      # files on disk differ from the archive's RECORD, or no archive
         rec["hash_kind"], rec["hash"] = "content_sha256", rec["content_sha256"]
+    elif rec["archive_sha256"] is not None:
+        rec["hash_kind"], rec["hash"] = "archive_sha256", rec["archive_sha256"]
     return rec
 
 
 def package_hash(record: Optional[dict] = None) -> Dict[str, Any]:
-    """{'kind', 'value'} of the package: archive_sha256, else content_sha256, else source_hash (None, None when none
-    of them is known)."""
+    """{'kind', 'value'} of the package: archive_sha256 when the installed files match its RECORD, else
+    content_sha256 (the files on disk), else source_hash (None, None when none of them is known)."""
     r = record if record is not None else package_record()
     return {"kind": r.get("hash_kind"), "value": r.get("hash")}
 
@@ -411,19 +414,25 @@ RULES = (
     ("libraries.flint_c_library", MAY_CHANGE, "exact and ball arithmetic (S6, exact counts, Arb references)"),
     ("libraries.mpmath", MAY_CHANGE, "multiprecision references"),
     ("libraries.quspin", MAY_CHANGE, "model construction on the QuSpin path"),
-    ("libraries.", NO_CHANGE, "file input and output, plots, schema validation or thread inspection only"),
+    ("libraries.h5py", NO_CHANGE, "file input and output only"),
+    ("libraries.matplotlib", NO_CHANGE, "plots only"),
+    ("libraries.jsonschema", NO_CHANGE, "schema validation only"),
+    ("libraries.threadpoolctl", NO_CHANGE, "thread inspection only"),
     ("python.build", NO_CHANGE, "build stamp of the interpreter (version and compiler are compared)"),
     ("python.", MAY_CHANGE, "float operations and the math library of the interpreter"),
     ("blas.", MAY_CHANGE, "BLAS and LAPACK kernels, their summation order and thread count"),
     ("numpy_cpu_features", MAY_CHANGE, "the SIMD loops NumPy selects"),
     ("float_probe.", MAY_CHANGE, "the floating-point hypotheses of the bounds (a failed probe makes statements "
                                  "INCONCLUSIVE)"),
-    ("cpu.logical_cpus", NO_CHANGE, "core count (the thread counts are compared separately)"),
+    ("cpu.logical_cpus", MAY_CHANGE, "core count: the default thread count of BLAS and OpenMP follows it, and the thread "
+                                     "count fixes the summation order of products and dots"),
     ("cpu.", MAY_CHANGE, "kernel selection of BLAS and NumPy"),
     ("memory_cap.", MAY_CHANGE, "the memory gates decide which statements are NOT_CHECKED"),
     ("os.", MAY_CHANGE, "system math library and the memory-cap mechanism"),
     ("thread_settings.", MAY_CHANGE, "thread counts and CPU-feature switches of BLAS, OpenMP and NumPy"),
     ("package.hash", MAY_CHANGE, "the code that ran"),
+    ("package.content_sha256", MAY_CHANGE, "the installed files of the package"),
+    ("package.content_mismatches", MAY_CHANGE, "installed files that differ from the package's RECORD"),
     ("package.", NO_CHANGE, "how the code was installed (the package hash is compared)"),
 )
 
@@ -459,6 +468,12 @@ def _flatten(x: Any, path: str = "", out: Optional[Dict[str, Any]] = None) -> Di
 _ABSENT = "<absent>"
 
 
+def _thread_counts(record: dict) -> bool:
+    """Whether a record carries the run-time thread count of every BLAS and OpenMP pool (threadpoolctl)."""
+    pools = (record.get("blas") or {}).get("runtime") if isinstance(record, dict) else None
+    return bool(pools) and all(isinstance(p, dict) and p.get("num_threads") is not None for p in pools)
+
+
 def compare_environments(recorded: dict, current: dict, only_recorded: bool = False) -> List[Dict[str, Any]]:
     """Differences between two capture records: [{'path', 'recorded', 'current', 'effect', 'why'}] sorted by path.
     Lists of strings (CPU features) compare as sets and report the added and removed items. The package is compared
@@ -483,6 +498,9 @@ def compare_environments(recorded: dict, current: dict, only_recorded: bool = Fa
             why = (f"the code that ran: recorded as {ka}, here {kb}; hashes of different kinds cannot be compared")
         if path == "package.hash" and same_content:
             effect, why = NO_CHANGE, "another archive of the same package content (content_sha256 equal)"
+        if path == "cpu.logical_cpus" and _thread_counts(recorded) and _thread_counts(current):
+            effect, why = NO_CHANGE, "core count (both records carry the BLAS and OpenMP thread counts, compared under " \
+                                     "blas.runtime)"
         if isinstance(va, list) and isinstance(vb, list):
             added, removed = sorted(set(vb) - set(va)), sorted(set(va) - set(vb))
             if not added and not removed:

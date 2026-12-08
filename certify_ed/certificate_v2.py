@@ -136,7 +136,7 @@ def _jsonable(x):
 
 
 def environment_record(probe: Optional[dict] = None) -> dict:
-    """The `environment` block of a certificate. Since 3.4.0 (schema 2.2 field addition, roadmap H-06 and B-09) it
+    """The `environment` block of a certificate. Since 3.4.0 (optional fields of schema 2.1, roadmap H-06 and B-09) it
     also holds `capture`, the deterministic environment record of envcapture.capture_environment (`probe`: the
     fp.probe_float_environment result of this certification, reused there), `package_hash` and
     `distribution_sha256` (the sdist or wheel SHA-256 when the installer recorded it)."""
@@ -189,7 +189,7 @@ def environment_record(probe: Optional[dict] = None) -> dict:
         env["distribution_sha256"] = cap["package"]["archive_sha256"]
     except Exception as e:
         env["capture"] = None
-        env["capture_error"] = f"{type(e).__name__}: {e}"
+        env["capture_error"] = type(e).__name__          # the type only: an OSError message holds a path
         env["package_hash"] = {"kind": "source_hash" if env.get("source_hash") else None,
                                "value": env.get("source_hash")}
         env["distribution_sha256"] = None

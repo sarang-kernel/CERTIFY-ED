@@ -128,7 +128,7 @@ def test_a_failing_capture_leaves_a_valid_certificate(monkeypatch):
     monkeypatch.setattr(E, "capture_environment", boom)
     from certify_ed.certificate_v2 import environment_record
     env = environment_record()
-    assert env["capture"] is None and env["capture_error"] == "RuntimeError: no capture here"
+    assert env["capture"] is None and env["capture_error"] == "RuntimeError"         # the type, not the message
     assert env["package_hash"]["value"] == env["source_hash"]
 
 
@@ -139,10 +139,12 @@ def test_a_failing_capture_leaves_a_valid_certificate(monkeypatch):
     ("libraries.python_flint", None, E.MAY_CHANGE),
     ("libraries.h5py", "0.0", E.NO_CHANGE),
     ("libraries.matplotlib", None, E.NO_CHANGE),
+    ("libraries.somelib", "1.0", E.MAY_CHANGE),                     # an unlisted library may change results
+    ("package.content_sha256", "f" * 64, E.MAY_CHANGE),
+    ("package.content_mismatches", 3, E.MAY_CHANGE),
     ("python.version", "3.99.0", E.MAY_CHANGE),
     ("python.build", "other build", E.NO_CHANGE),
     ("cpu.model", "another CPU", E.MAY_CHANGE),
-    ("cpu.logical_cpus", 4096, E.NO_CHANGE),
     ("memory_cap.cap_mb", 1.0, E.MAY_CHANGE),
     ("memory_cap.mechanism", "RLIMIT_AS", E.MAY_CHANGE),
     ("os.release", "0", E.MAY_CHANGE),
@@ -226,10 +228,10 @@ def test_env_check_reports_a_difference_that_may_change_results(cert, tmp_path, 
 
 def test_env_check_only_harmless_differences_exits_zero(cert, tmp_path, capsys):
     def edit(body):
-        body["environment"]["capture"]["cpu"]["logical_cpus"] = 4096
+        body["environment"]["capture"]["python"]["build"] = "another build"
     path = _saved(cert, tmp_path, edit=edit)
     assert main(["env", "--check", path]) == 0
-    assert "cpu.logical_cpus" in capsys.readouterr().out
+    assert "python.build" in capsys.readouterr().out
 
 
 def test_env_check_refuses_a_tampered_or_empty_file(cert, tmp_path, capsys):
@@ -360,10 +362,16 @@ def test_installed_distribution_records_archive_and_content_hash(tmp_path):
     assert rec["content_sha256"] == E.content_sha256_of_wheel(whl)["content_sha256"]
     assert rec["content_files"] == len(files) and rec["content_mismatches"] == 0
     assert r["cert_hash"] == {"kind": "archive_sha256", "value": wsha} and r["cert_dist"] == wsha
-    # installed from an index (no direct_url.json): the content hash; a changed installed file shows
-    os.remove(site / di / "direct_url.json")
+    # a file changed after the install: the hash names the files on disk, the archive stays recorded
     target = site / "certify_ed" / "presets.py"
     target.write_bytes(target.read_bytes() + b"\n# changed\n")
+    r = _run_installed(site)
+    rec = r["record"]
+    assert rec["hash_kind"] == "content_sha256" and rec["hash"] == rec["content_sha256"] != wsha
+    assert rec["archive_sha256"] == wsha and rec["content_mismatches"] == 1
+    assert r["cert_hash"]["kind"] == "content_sha256" and r["cert_dist"] == wsha
+    # installed from an index (no direct_url.json): the content hash
+    os.remove(site / di / "direct_url.json")
     rec = _run_installed(site)["record"]
     assert rec["hash_kind"] == "content_sha256" and rec["archive_sha256"] is None
     assert rec["content_mismatches"] == 1
@@ -381,3 +389,26 @@ def test_two_archives_of_the_same_content_are_the_same_code():
     other["package"]["content_sha256"] = "d" * 64
     d = {x["path"]: x["effect"] for x in E.compare_environments(base, other)}
     assert d["package.hash"] == E.MAY_CHANGE
+
+
+def test_changed_installed_files_with_the_same_archive_may_change():
+    """The archive hash comes from direct_url.json, not from the files on disk; the content hash shows the change."""
+    base = {"package": {"hash_kind": "archive_sha256", "hash": "a" * 64, "archive_sha256": "a" * 64,
+                        "content_sha256": "b" * 64, "content_mismatches": 0}}
+    edited = copy.deepcopy(base)
+    edited["package"].update(content_sha256="c" * 64, content_mismatches=3)
+    d = {x["path"]: x["effect"] for x in E.compare_environments(base, edited)}
+    assert d == {"package.content_sha256": E.MAY_CHANGE, "package.content_mismatches": E.MAY_CHANGE}
+
+
+def test_core_count_may_change_unless_both_records_carry_thread_counts():
+    pools = [{"internal_api": "openblas", "num_threads": 8}]
+    a = {"cpu": {"logical_cpus": 8}, "blas": {"runtime": None}}
+    b = copy.deepcopy(a)
+    b["cpu"]["logical_cpus"] = 16
+    assert [(x["path"], x["effect"]) for x in E.compare_environments(a, b)] == [("cpu.logical_cpus", E.MAY_CHANGE)]
+    a["blas"]["runtime"] = b["blas"]["runtime"] = pools
+    assert [(x["path"], x["effect"]) for x in E.compare_environments(a, b)] == [("cpu.logical_cpus", E.NO_CHANGE)]
+    b["blas"]["runtime"] = [{"internal_api": "openblas", "num_threads": None}]
+    d = {x["path"]: x["effect"] for x in E.compare_environments(a, b)}
+    assert d["cpu.logical_cpus"] == E.MAY_CHANGE
