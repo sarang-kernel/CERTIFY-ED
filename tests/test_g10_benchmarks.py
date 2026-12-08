@@ -28,7 +28,7 @@ def test_point_measures_every_method(row):
                 "actual_error"):
         assert len(row[key]) == row["k"], key
     ce_r, lo, up = (np.array(row[k]) for k in ("ce_radius", "arb_residual_lower", "arb_residual_upper"))
-    assert np.all(lo <= up) and np.all(ce_r >= lo)            # the binary64 bound is not below the rigorous value
+    assert np.all(lo <= up) and np.all(ce_r >= lo)            # the binary64 bound is not below Arb's lower end
     assert np.all(np.array(row["mp_residual"]) <= up) and np.all(np.array(row["mp_residual"]) >= lo)
     assert row["arb_eig_contains_claim_within_ce_radius"] is True
     assert row["mp_eig_minus_arb_mid"] < 1e-12
@@ -50,3 +50,15 @@ def test_page_says_what_was_compared_and_checks_the_radii(row):
 def test_points_are_the_e3_models():
     labels = [p[0] for p in G.points((12,))]
     assert labels == ["Heisenberg J2=0.2 N=12 Sz=0", "TFIM h=1 N=12", "t-V V=1.5 N=12 nf=6"]
+
+
+def test_arb_isolation_failure_is_reported(monkeypatch):
+    import certify_ed.rigorous as R
+
+    def fail(*a, **k):
+        raise ArithmeticError("no isolation")
+    monkeypatch.setattr(R, "arb_eigenvalues", fail)
+    spec = ce.heisenberg_chain(4)
+    r = G.measure_point("H4", spec, magnetization_state_set(spec, 0), k=2, arb_eig_max_dim=64, with_mp=False)
+    assert r["arb_eig_isolated"] is False and "arb_eig_halfwidth" not in r and r["arb_eig_seconds"] >= 0
+    assert "| not isolated |" in G.markdown([r], G.meta_record())
