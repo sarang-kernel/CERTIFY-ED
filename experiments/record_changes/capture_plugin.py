@@ -8,7 +8,8 @@ Run from the root of each revision, with this directory on the path:
     CAPTURE_OUT=capture_main.jsonl PYTHONPATH=.:experiments/record_changes python -m pytest -q -p no:cacheprovider \
         -p capture_plugin tests/test_certify.py ...
 
-The 21 files of the measurement: TEST_FILES below.
+The 21 files of the measurement: TEST_FILES below (round 16 added four files that exercise S1, EXTRA_FILES, and the
+targets _builder_shift and check_model_fidelity).
 """
 import json
 import os
@@ -23,13 +24,18 @@ TEST_FILES = ["tests/test_apps_applications_next.py", "tests/test_certify.py", "
               "tests/test_s4_quantum_numbers_fp.py", "tests/test_single_precision.py", "tests/test_small_followups.py",
               "tests/test_spectral_bounds.py", "tests/test_spectral_entry_checks.py", "tests/test_total_spin.py",
               "tests/test_underflow_observations.py", "tests/test_c12_labels_fp.py", "tests/test_exact_dot_range.py"]
+EXTRA_FILES = ["tests/test_backlog_proofs.py", "tests/test_fix_3_1_1.py", "tests/test_matrixfree.py",
+               "tests/test_gaps_from_mutation_2.py"]
 TARGETS = [("certify_ed.eigenspace", "certify_quantum_numbers"),
            ("certify_ed.davis_kahan", "approximate_symmetry_label"),
            ("certify_ed.davis_kahan", "commutator_bound"),
            ("certify_ed.moments", "certified_moments"),
            ("certify_ed.moments", "moments_from_certificate"),
            ("certify_ed.spectral_bounds", "certified_chebyshev_moments"),
-           ("certify_ed.spectral_bounds", "spectral_bounds_from_certificate")]
+           ("certify_ed.spectral_bounds", "spectral_bounds_from_certificate"),
+           # round 16 of the review (the model shift in any range): the builder shift and the S1 statement
+           ("certify_ed.certify", "_builder_shift"),
+           ("certify_ed.certify", "check_model_fidelity")]
 SKIP_KEYS = ("sha256", "hash", "vectors", "seconds", "elapsed", "time")
 _OUT = None
 _COUNT = {}
