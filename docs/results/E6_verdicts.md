@@ -404,7 +404,7 @@ an existence-only interval that overlap. Test:
 **V33.** `certify (S4 model shift)`, Add->Sub; 3.2.3 `certify.py:1393` (site 833); head `certify.py:1634` (site 931).
 Verdict: **test gap**. In the factor that moves the S4 cluster bound from the producer operator to the declared model,
 lip = max(3.5, sqrt(r) + r) with r = (1 + eta)/(1 - eta), the mutant uses sqrt(r) + 1. sqrt(r) + r exceeds 3.5 for eta
-> 0.347, and the mutant's factor stays 3.5 up to eta = 0.723, so the two differ for every eta > 0.347; the mutant's
+> 0.347, and the mutant's factor stays 3.5 up to eta = 0.724, so the two differ for every eta > 0.347; the mutant's
 factor is smaller than the one the derivation of the model-shift step proves, but it is always at least 3.5. Every
 number the factor enters is still true. The factor is used once, in eps = up(eps + lip * shift), so the mutant's eps
 is at least eps of the operator used plus 3.5 shift, with shift >= ||H_spec - H_prod||_2. (i) The eigenvalues of the

@@ -530,7 +530,7 @@ def test_edge_count_needs_both_sides_of_the_collar(monkeypatch):
 
 def test_s4_bound_moves_by_the_proven_lipschitz_factor(monkeypatch):
     """A triplet claimed with the non-orthonormal basis t1, 0.4 t1 + sqrt(0.84) t2, t3 (the cluster bound's eta is
-    0.566 > 0.371, where sqrt(r) + r with r = (1 + eta)/(1 - eta) exceeds 3.5): the S4 eigenvalue bound is
+    0.566 > 0.347, where sqrt(r) + r with r = (1 + eta)/(1 - eta) exceeds 3.5): the S4 eigenvalue bound is
     eps + lip * shift with lip = sqrt(r) + r and shift the model shift of S1."""
     spec = ce.heisenberg_chain(6)
     H = build_bitwise(spec)
@@ -552,7 +552,7 @@ def test_s4_bound_moves_by_the_proven_lipschitz_factor(monkeypatch):
     recs = [r for r in s4["evidence"]["clusters"] if len(r["members"]) == 3]
     assert len(recs) == 1 and len(seen) == 1 and shift > 0.0
     eps, eta = seen[0][0], seen[0][1]
-    assert eta > 0.371
+    assert eta > 0.347
     r = (1 + eta) / (1 - eta)
     lip = max(3.5, math.sqrt(r) + r)
     assert recs[0]["eigenvalue_bound"] == float(up(eps + lip * shift))
