@@ -169,7 +169,8 @@ mutant that restores the plain sum fails it.
 The statements and the proof also rely on these functions and module-level constants of the package:
 `enclosure._cluster_bound`, `fp.U`, `fp.ULP_MIN`, `fp._GUARD`, `fp._real_components`, `fp.check_guard_range`,
 `fp.gamma`, `fp.modulus_up`, `fp.norm2_lower`, `fp.up`, `precision.binary64`, `precision.claimed_reals`,
-`precision.is_narrow_float`, `precision.needs_summing`, `precision.require_binary64`, `precision.summed`.
+`precision.is_narrow_float`, `precision.needs_summing`, `precision.require_binary64`, `precision.summed`,
+`fp.GUARD_RANGE_MAX`.
 
 ## 4 Computational verification
 

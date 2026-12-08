@@ -17,7 +17,7 @@ Derived on 24 November 2026; machine check script `docs/proofs/verify_C-07b.py`.
 Code: `certify_ed/spectral_bounds.py` (statements M5 and M6 of the moments record family). The statements and the proof
 also rely on these functions and module-level constants of the package: `fp.U`, `fp.UNDERFLOW_THRESHOLD`, `fp.abs_up`,
 `fp.add_up`, `fp.exact_dot`, `fp.gamma`, `fp.gamma_dot`, `fp.max_nnz_per_row`, `fp.modulus_up`, `fp.norm2_upper`,
-`fp.sub_down`, `fp.up`, `moments._sum_bounds`.
+`fp.sub_down`, `fp.up`, `moments._sum_bounds`, `fp.TINY_BOUND`, `fp._GUARD`.
 
 Notation as in `docs/proofs/C-07_moments.md`: H Hermitian n × n and O Hermitian n × n (both stored), X (n × g) the stored
 vectors of a certified S4 cluster, P the spectral projector of H onto the cluster's g eigenvalues, η = ‖XᴴX − I‖₂ < 1,

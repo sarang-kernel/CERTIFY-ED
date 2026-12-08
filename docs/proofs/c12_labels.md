@@ -169,7 +169,7 @@ gives an INCONCLUSIVE cluster record with ε = +∞ and the enclosure [−∞, +
 
 The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
 `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp.add_down`, `fp.div_up`, `fp.gamma_dot_up`, `fp.inf_norm_upper`,
-`fp.mul_down`, `fp.mul_up`, `fp.sub_down`, `fp.sub_up`.
+`fp.mul_down`, `fp.mul_up`, `fp.sub_down`, `fp.sub_up`, `fp._GUARD`.
 
 ## 4 Computational verification
 
