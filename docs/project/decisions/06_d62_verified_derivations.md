@@ -2,9 +2,9 @@
 
 Adopted on 3 December 2026 by Sarang Vehale and entered in the decision log on 8 December 2026 (version 1.20). The
 wording below makes the conditions of the rule precise; it was settled in review on 8 December 2026, adopted by Sarang
-Vehale on 8 December 2026, and entered there as an amendment (version 1.21 of the same day). For the derivation
-documents in `docs/proofs/` it replaces the requirement of rule D-12 that new mathematics counts as established only
-after his own re-derivation. It supersedes the proposal of 18 November 2026
+Vehale on 8 December 2026, and entered there as an amendment in two parts (versions 1.21 and 1.22 of the same day). For
+the derivation documents in `docs/proofs/` it replaces the requirement of rule D-12 that new mathematics counts as
+established only after his own re-derivation. It supersedes the proposal of 18 November 2026
 ([05_proposed_d62_lean.md](05_proposed_d62_lean.md)), which concerned Lean theorems only.
 
 ## The rule
