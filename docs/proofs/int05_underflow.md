@@ -425,12 +425,16 @@ of x matters, not of the residual: x = (10¹⁵⁴, 0) has ‖x‖² = 10³⁰�
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to 77b3bc9 (machine check:
-docs/proofs/runs/verify_int05_underflow_77b3bc9.txt; independent re-derivation: VERDICTS.md row int05_underflow, ERROR;
-further re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS). Leg (3) is missing: review
-round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round
-17b. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when
-each entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 92e94b3 (machine
+check: docs/proofs/runs/verify_int05_underflow_92e94b3.txt; independent re-derivation: VERDICTS.md row int05_underflow,
+ERROR at 90730ad; further re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 036e388;
+further re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 33a1226; further
+re-derivation: docs/proofs/independent/int05_underflow.md, GAP at 83b6907; further re-derivation:
+docs/proofs/independent/int05_underflow.md, AGREES at 06d6731; machine-check exceptions: (M-U), Lemmas U1, U2, U2b and
+U4, Theorem U6 and the corrected slack of Theorem U5 have no negative control in this script, whose controls cover U3
+and U5; Corollary U7 is not exercised by the script). Leg (3) is missing: review round 17 (head 65fed71) ended with one
+APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round 17b. None of these is a re-derivation
+by an author. The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
@@ -452,3 +456,7 @@ moduli of Lemma U4 and its paragraph rest on Lemma M (i) of `fp_modulus-up.md` (
 components), whose own status covers them; the re-derivation of the completion takes U4 as given.
 Review round 17: two negative controls on T_N added to the verify script (section 4); item (v) of section 5 moved
 after item (iv).
+
+Review round 17, further re-derivation (2026-12-08): the Code paragraph says that the constants of fp.py count as named
+with the file whether a bound uses them or not (6d86436; the GAP of the re-derivation at 83b6907 on `_SAFE_LO` and
+`_SAFE_HI`), re-derived at 06d6731 (AGREES, the GAP resolved).

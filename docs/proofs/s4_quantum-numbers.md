@@ -271,12 +271,15 @@ words were put in after the run (the script prints the commit since 96502f1).
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to aa4bc16 (machine check:
-docs/proofs/runs/verify_s4_quantum-numbers_aa4bc16.txt; independent re-derivation: VERDICTS.md row s4_quantum-numbers,
-GAP; further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS). Leg (3) is missing:
-review round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then
-await round 17b. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
-held when each entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 1e0fff0 (machine
+check: docs/proofs/runs/verify_s4_quantum-numbers_1e0fff0.txt; independent re-derivation: VERDICTS.md row
+s4_quantum-numbers, GAP at 34eaf64; further re-derivation: docs/proofs/independent/s4_quantum-numbers.md,
+AGREES-WITH-REMARKS at 7bced5b; further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES at
+83b6907; machine-check exceptions: Lemma G and Lemma C have no negative control (the controls (a) to (d) cover Lemmas
+N, Q, E and V); (M-RN), Corollary S4 with its INT-01 term and the refusals of Lemma V for nan and float32 values are
+not exercised by the script). Leg (3) is missing: review round 17 (head 65fed71) ended with one APPROVE and two
+REQUEST_CHANGES verdicts, and the changes since then await round 17b. None of these is a re-derivation by an author.
+The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-12-01; machine-checked (sampled, exact rational checks:
 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100 + 38 980 cases, 0 violations; four negative controls detected, section 4);

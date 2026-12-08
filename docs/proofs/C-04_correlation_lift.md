@@ -188,12 +188,14 @@ E 2 929 cases, 0 violations; the negative control of part E is detected in every
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to aa4bc16 (machine check:
-docs/proofs/runs/verify_C-04_aa4bc16.txt; independent re-derivation: VERDICTS.md row C-04_correlation_lift, GAP;
-further re-derivation: docs/proofs/independent/C-04_correlation_lift.md, AGREES). Leg (3) is missing: review round 17
-(head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round 17b.
-None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each
-entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 1e0fff0 (machine
+check: docs/proofs/runs/verify_C-04_1e0fff0.txt; independent re-derivation: VERDICTS.md row C-04_correlation_lift, GAP
+at 9a19157; further re-derivation: docs/proofs/independent/C-04_correlation_lift.md, AGREES at 036e388; further
+re-derivation: docs/proofs/independent/C-04_correlation_lift.md, AGREES-WITH-REMARKS at 83b6907; machine-check
+exceptions: Lemma 0, Proposition 1 and the conclusion have no negative control, because parts A, B and D of the script
+check true instances only (the control of part E covers Lemma 1)). Leg (3) is missing: review round 17 (head 65fed71)
+ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round 17b. None of these is a
+re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (240 random + 14 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

@@ -321,12 +321,16 @@ rank condition; relations from unranked tubes written for λ_a (eight mutants, e
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to 5fb29f2 (machine check:
-docs/proofs/runs/verify_E-04_5fb29f2.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals, ERROR;
-further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS). Leg (3) is missing:
-review round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then
-await round 17b. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
-held when each entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 92e94b3 (machine
+check: docs/proofs/runs/verify_E-04_92e94b3.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals,
+ERROR at e4948e7; further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at
+036e388; further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 83b6907;
+further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 92e94b3;
+machine-check exceptions: Proposition 2 in count form and the sector family of Hermitian parts have no negative control
+(parts B and E check true instances); the defect of scan B has no control of its own beyond the control that removes
+the defect slack of both scans). Leg (3) is missing: review round 17 (head 65fed71) ended with one APPROVE and two
+REQUEST_CHANGES verdicts, and the changes since then await round 17b. None of these is a re-derivation by an author.
+The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative
 controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
@@ -346,3 +350,7 @@ row and the column sums), and Bound (ii) is restated; eleven test functions in `
 single-line mutants detected; parts G and I of the verify script rewritten (section 4). These changes have no
 independent re-derivation of their own; on review request the author replaced the control e04_unranked_right of the
 completions script, which could not fire, by e04_unranked_rule_point_only (detected in 5 of 5 cases).
+
+Review round 17, further re-derivation (2026-12-08): the proof of Lemma 4 charges the m − 1 product roundings and the
+letters' u to the slack of `inf_norm_upper` (6d86436; remark F1 of the re-derivation at 83b6907), re-derived at 92e94b3
+(AGREES-WITH-REMARKS, F1 resolved).

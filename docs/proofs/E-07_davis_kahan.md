@@ -265,9 +265,13 @@ shape and missing-vector errors, and 20 planted rotations.
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to aa4bc16 (machine check:
-docs/proofs/runs/verify_E-07_aa4bc16.txt; independent re-derivation: VERDICTS.md row E-07_davis_kahan, GAP; further
-re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS). Leg (3) is missing: review round 17
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 92e94b3 (machine
+check: docs/proofs/runs/verify_E-07_92e94b3.txt; independent re-derivation: VERDICTS.md row E-07_davis_kahan, GAP at
+404ced2; further re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 036e388; further
+re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
+docs/proofs/independent/E-07_davis_kahan.md, AGREES at 92e94b3; machine-check exceptions: Lemma 1, Lemma 2 (i) and
+(ii), Lemma 3, Proposition 2 (b), Proposition 3 and Lemma 5 (a) and (c) have no negative control, because parts A, B,
+D, E and F check true instances only; Lemma 5 (b) is not exercised by the script). Leg (3) is missing: review round 17
 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round 17b.
 None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each
 entry was written.
@@ -282,3 +286,7 @@ at subnormal and overflow magnitudes), the GAP resolved; docs/proofs/independent
 docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
 Review round 17 (2026-12-08): the statement text of `sin_theta_davis_kahan` names the spectral-norm form of Lemma 1′
 when σ > 0 (section 3; `tests/test_davis_kahan.py`); the line numbers of section 3 follow the code.
+
+Review round 17, further re-derivation (2026-12-08): every product and the quotient of Proposition 1 take one step
+outward in the code (06d6731, with a test; section 3 at 92e94b3), after the script of the re-derivation at 83b6907
+found the bound 0.0 where s_DK lies below the subnormal range; re-derived at 92e94b3 (AGREES).

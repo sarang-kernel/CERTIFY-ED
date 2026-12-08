@@ -1,17 +1,25 @@
 # C-07 (second part) Certified Chebyshev moments and bounds on the spectral distribution on a certified level
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to aa4bc16 (machine check:
-docs/proofs/runs/verify_C-07b_aa4bc16.txt; independent re-derivation: VERDICTS.md row C-07b_spectral_bounds,
-AGREES-WITH-REMARKS). Leg (3) is missing: review round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES
-verdicts, and the changes since then await round 17b. None of these is a re-derivation by an author.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 06d6731 (machine
+check: docs/proofs/runs/verify_C-07b_06d6731.txt; independent re-derivation: VERDICTS.md row C-07b_spectral_bounds,
+AGREES-WITH-REMARKS at 05fa75e; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, GAP at
+83b6907; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at b1e3e76;
+further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 06d6731; machine-check
+exceptions: Lemma 7 has no control that isolates its rounding bound, which part A exercises inside the enclosure of
+Lemma 5; the Corollary (the envelope over several energies) is not exercised by the script). Leg (3) is missing: review
+round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round
+17b. None of these is a re-derivation by an author.
 
 Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
 `docs/proofs/independent/C-07b_spectral_bounds.md`, adversarial script
 `docs/proofs/independent/adversarial_C-07b_spectral_bounds.py`, run
 `docs/proofs/runs/adversarial_C-07b_spectral_bounds.txt`): verdict AGREES-WITH-REMARKS (Lemmas 5 to 8, Proposition 3,
-the corollary, M5 and M6; the remarks concern slack, unnamed hypotheses such as the order of summation and the underflow
-of derived quantities, the interval of Lemma 5 (b) that the code widens in the safe direction, and the scope of the
-integrity check of M6). The status after this re-derivation is the one in the header (D-62).
+the corollary, M5 and M6; the remarks concern slack, unnamed hypotheses such as the order of summation and the
+underflow of derived quantities, the interval of Lemma 5 (b) that the code widens in the safe direction, and the scope
+of the integrity check of M6). Re-derivations of the later changes (review round 17; same file, later sections): the
+names added to the code mapping at 83b6907 (GAP on the complex constant of `gamma_dot`), the constants added at b1e3e76
+(AGREES-WITH-REMARKS) and hypothesis H-cdot, stated in the proof of Lemma 7 at 6d86436, at 06d6731
+(AGREES-WITH-REMARKS, the GAP resolved). The status after these re-derivations is the one in the header (D-62).
 
 Derived on 24 November 2026; machine check script `docs/proofs/verify_C-07b.py`.
 Code: `certify_ed/spectral_bounds.py` (statements M5 and M6 of the moments record family). The statements and the proof

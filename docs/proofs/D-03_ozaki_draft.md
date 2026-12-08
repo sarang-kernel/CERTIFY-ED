@@ -259,12 +259,17 @@ the same accuracy as `fp.exact_dot` (2u|s|).
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content identical to aa4bc16 (machine check:
-docs/proofs/runs/verify_D-03_aa4bc16.txt; independent re-derivation: VERDICTS.md row D-03_ozaki_draft,
-AGREES-WITH-REMARKS; further re-derivation: docs/proofs/independent/D-03_ozaki_draft.md, AGREES). Leg (3) is missing:
-review round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then
-await round 17b. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
-held when each entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 1e0fff0 (machine
+check: docs/proofs/runs/verify_D-03_1e0fff0.txt; independent re-derivation: VERDICTS.md row D-03_ozaki_draft,
+AGREES-WITH-REMARKS at 05fa75e; further re-derivation: docs/proofs/independent/D-03_ozaki_draft.md, AGREES at 33a1226;
+further re-derivation: docs/proofs/independent/D-03_ozaki_draft.md, AGREES-WITH-REMARKS at 83b6907; further
+re-derivation: docs/proofs/independent/D-03_ozaki_draft.md, AGREES at b1e3e76; machine-check exceptions: (H1) to (H4)
+have no negative control, being exercised by refusals and adversarial cases only; the bound `upper` of Theorem R and
+its term corrected after the GAP have no control that perturbs them; `rel_bound` and the consequence
+(`residual_report`, the cluster bound) are not exercised by the script). Leg (3) is missing: review round 17 (head
+65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round 17b. None of
+these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was
+written.
 
 Derived 11 November 2026 (draft); machine-checked (1000 random + 14 adversarial cases, 4 negative controls detected,
 0 violations); independent re-derivation: done 2026-12-08 (paragraph below); Sarang's check (D-12): pending.
