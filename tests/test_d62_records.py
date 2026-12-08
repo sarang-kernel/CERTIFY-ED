@@ -3,12 +3,15 @@
 The ten GAP and ERROR rows of docs/proofs/VERDICTS.md carry their resolution and the verdict of its re-derivation;
 C-07b and D-03 have rows, independent re-derivations, adversarial scripts and run records. The status phrase of D-62
 stands only in a Status line of the form the decision gives, and every Status line in that form, or in the form that
-names legs (1) and (2), is checked by tools/run_record.py: the run record (made by the tool at the named commit
-without tracked changes, exit status 0, the summary line of a run without violations, every counted negative control
-detected), the fingerprints of the verify script, of the content and of the mapped functions against the tree, the
-verdict against the VERDICTS row (a GAP or ERROR only with a further re-derivation that agrees) and, for the full
-form, the round in docs/proofs/REVIEW_ROUNDS.md with three APPROVE verdicts for a head with the same content and
-mapped functions. Round, date and commit are read from the Status line, not fixed here."""
+names legs (1) and (2), is checked by tools/run_record.py: the run record (made by the tool from a clean checkout of
+the named commit, exit status 0, its reference arithmetic named, the summary line of a run without violations, every
+counted negative control detected), the fingerprints of the verify script, of the content (sections 1 to 3 up to
+wrapping, line numbers, dates and status labels) and of the mapped functions and constants against the tree, the
+verdict against the VERDICTS row (a GAP or ERROR only with a further re-derivation that agrees), the commit of each
+re-derivation (given by the row or the independent document; the content and the mapped functions at the last one
+equal those of the tree) and, for the full form, the round in docs/proofs/REVIEW_ROUNDS.md with three APPROVE verdicts
+for a head with the same content and mapped functions and with the document among those it covered. Round, date and
+commits are read from the Status line, not fixed here."""
 import importlib.util
 import os
 import re
@@ -19,6 +22,25 @@ TRACK = ["C-04_correlation_lift", "C-07b_spectral_bounds", "D-02_matrix-free", "
          "E-04_parameter_intervals", "E-05_variational", "E-07_davis_kahan", "fp_modulus-up", "int05_underflow",
          "s4_quantum-numbers", "thm1_fp-accounting", "c12_labels"]
 E04 = "docs/proofs/E-04_parameter_intervals.md"
+# module-level constants that mapped functions use but no statement or step relies on, with the reason (D-62: the code
+# mapping names every function and constant that a statement or a step relies on)
+NOT_RELIED_ON = {
+    "_CHUNK": "chunk size of a loop; the result does not depend on it",
+    "_SCAN_CHUNK_BYTES": "chunk size of the underflow scan; the result does not depend on it",
+    "EXACT_GRAM_BUDGET": "a work budget that decides whether a path runs, not what it computes",
+    "DEFAULT_MAX_DIM": "a size limit that refuses large inputs, not a bound",
+    "MPS_MAX_DIM": "a size limit that refuses large inputs, not a bound",
+    "DEFAULT_MAX_SLICES": "a default of an argument, passed explicitly where a bound depends on it",
+    "NONHERMITIAN_KINDS": "the names of the accepted claim kinds",
+    "UNVERIFIED": "a status label written into records",
+    "STANDARD_MODEL": "text of an assumption string",
+    "DERIVATION": "text of an assumption string",
+    "CLUSTER_RECORD": "a record layout",
+    "NONFINITE_NOTE": "text of a note",
+    "_SEP_NOTE": "text of a note",
+    "RECORD_STATUSES": "the names of record statuses",
+}
+NOT_RELIED_ON_SUFFIX = ("_SCHEMA", "_STATEMENT_IDS")
 
 
 def _tool():
@@ -108,6 +130,22 @@ def test_each_document_of_the_track_has_mapped_functions_and_a_record_for_each()
         assert set(rec["fingerprints"]) == expected | {"function " + f for f in RR.mapped_functions(text)}, doc
 
 
+def test_the_mappings_name_the_constants_their_functions_use():
+    """Every module-level constant that a mapped function of its own module uses is named too, unless it is listed
+    above as one on which no statement or step relies."""
+    for doc in TRACK:
+        mapped = set(RR.mapped_functions(_read(f"docs/proofs/{doc}.md")))
+        for entry in sorted(mapped):
+            path, qual = entry.split("::")
+            source = _read(path)
+            constants = {n for n, kind in RR._module_definitions(source) if kind == "constant"}
+            body = RR.definition_source(source, qual) or ""
+            for name in sorted(set(re.findall(r"\b[A-Za-z_]\w*\b", body)) & constants - {qual}):
+                if name in NOT_RELIED_ON or name.endswith(NOT_RELIED_ON_SUFFIX):
+                    continue
+                assert f"{path}::{name}" in mapped, (doc, entry, name)
+
+
 def _e04():
     text = _read(E04)
     assert RR.check_document(E04)[1] == []
@@ -135,15 +173,26 @@ def test_the_gate_reads_the_result_of_the_record():
     assert missed != record and RR.check_document(E04, text=text, record=missed)[1]
     dirty = record.replace("tracked changes: none", "tracked changes: yes")
     assert RR.check_document(E04, text=text, record=dirty)[1]
+    unnamed = re.sub(r"(?m)^reference arithmetic: .*$", "reference arithmetic: not named", record)
+    assert unnamed != record and RR.check_document(E04, text=text, record=unnamed)[1]
 
 
-def test_the_gate_compares_the_verdict_with_the_row():
-    """A verdict word that is not the row's, and an ERROR without the further re-derivation (C F33-4 g4)."""
+def test_the_gate_compares_the_verdict_and_the_re_derivations_with_the_row():
+    """A verdict word that is not the row's (C F33-4 g4), an ERROR without a further re-derivation, a last
+    re-derivation at a commit whose content is not that of the tree, and a GAP that no later re-derivation follows."""
     text, record = _e04()
-    wrong = re.sub(r"(row\s+E-04_parameter_intervals,\s+)ERROR;", r"\1AGREES;", text)
+    wrong = re.sub(r"(row\s+E-04_parameter_intervals,\s+)ERROR(\s+at)", r"\1AGREES\2", text)
     assert wrong != text and RR.check_document(E04, text=wrong, record=record)[1]
-    alone = re.sub(r";\s+further\s+re-derivation:\s+\S+,\s+AGREES-WITH-REMARKS\)", ")", text)
+    alone = re.sub(r";\s+further\s+re-derivation:\s+\S+,\s+[A-Z-]+\s+at\s+[0-9a-f]+", "", text)
     assert alone != text and RR.check_document(E04, text=alone, record=record)[1]
+    fields = RR.parse_status(RR.status_paragraph(text))
+    last = fields["further"][-1][2]
+    stale = re.sub(r"at\s+" + last + ";", "at 036e388;", text)
+    problems = RR.check_document(E04, text=stale, record=record)[1]
+    assert stale != text and any("differs at the last re-derivation" in p for p in problems), problems
+    gap = re.sub(r"(further\s+re-derivation:\s+\S+,\s+)[A-Z-]+(\s+at\s+" + last + ";)", r"\1GAP\2", text)
+    problems = RR.check_document(E04, text=gap, record=record)[1]
+    assert gap != text and any("not followed by a further re-derivation that agrees" in p for p in problems), problems
 
 
 def test_the_gate_ties_the_record_to_the_content_and_the_mapped_functions():
@@ -156,34 +205,51 @@ def test_the_gate_ties_the_record_to_the_content_and_the_mapped_functions():
     line = next(item for item in record.split("\n") if item.startswith(key))
     forged = record.replace(line, key + "0" * 64)
     assert any("certified_crossing_interval" in p for p in RR.check_document(E04, text=text, record=forged)[1])
+    key = "fingerprint function certify_ed/fp.py::_GUARD: "
+    line = next(item for item in record.split("\n") if item.startswith(key))
+    assert any("_GUARD" in p for p in RR.check_document(E04, text=text, record=record.replace(line, key + "0" * 64))[1])
 
 
-def test_the_content_ignores_the_status_section_line_numbers_and_wrapping():
+def test_the_content_is_sections_1_to_3_up_to_wrapping_line_numbers_dates_and_labels():
     text = _read("docs/proofs/E-07_davis_kahan.md")
     base = RR.content_fingerprint(text)
     assert "(davis_kahan.py 53–78)" in text
     assert RR.content_fingerprint(text.replace("(davis_kahan.py 53–78)", "(davis_kahan.py 54–80)")) == base
-    head, sep, _ = text.partition("## 6 Status")
-    assert RR.content_fingerprint(head + sep + "\n\nStatus: anything.\n") == base
+    head, sep, _ = text.partition("## 4 Computational verification")
+    assert RR.content_fingerprint(head + sep + "\n\nAnything.\n") == base
     k = text.index("\n", text.index("**Lemma 1"))
     assert RR.content_fingerprint(text[:k] + " " + text[k + 1:]) == base
+    assert "UNVERIFIED (D-12)" in head and "2026-11-18" in head
+    assert RR.content_fingerprint(text.replace("UNVERIFIED (D-12)", "Verified under D-62", 1)) == base
+    assert RR.content_fingerprint(text.replace("2026-11-18", "2026-12-24", 1)) == base
     assert RR.content_fingerprint(text.replace("Frobenius form", "spectral form", 1)) != base
 
 
-def test_the_full_status_line_needs_a_listed_round_with_three_approvals():
+def test_a_file_named_in_a_mapping_maps_every_function_in_it():
+    mapped = set(RR.mapped_functions(_read("docs/proofs/E-07_davis_kahan.md")))
+    module = _read("certify_ed/davis_kahan.py")
+    functions = {n for n, kind in RR._module_definitions(module) if kind == "function"}
+    assert {f"certify_ed/davis_kahan.py::{n}" for n in functions} <= mapped
+    assert "certify_ed/fp.py::_GUARD" in mapped and "certify_ed/fp.py::up" in mapped
+
+
+def test_the_full_status_line_needs_a_listed_round_with_three_approvals_covering_the_document():
     text, record = _e04()
     status = RR.status_paragraph(text)
-    evidence = status[status.index("content identical to"):status.index("). Leg (3) is missing")]
-    line = f"Status: Verified under D-62 on 2026-12-09; {evidence}; review: round 99; open conditions: none). " \
-           "Not a human check."
+    evidence = status[status.index("content and mapped functions identical to"):status.index("). Leg (3) is missing")]
+    line = (f"Status: Verified under D-62 on 2026-12-09; {evidence}; review: round 99; remarks: all resolved except "
+            "the open conditions; open conditions: none). Not a human check.")
     head, sep, _ = text.partition("## 6 Status")
     final = head + sep + "\n\n" + line + "\n"
-    approved = RR._git(ROOT, "rev-parse", "HEAD") or "0000000"
-    table = ("| Round | Branch | Approved head | Reviewer A | Reviewer B | Reviewer C | Date |\n"
-             "|---|---|---|---|---|---|---|\n")
+    approved = (RR._git(ROOT, "rev-parse", "HEAD") or "0000000").strip()
+    table = ("| Round | Branch | Approved head | Documents covered | Reviewer A | Reviewer B | Reviewer C | Date |\n"
+             "|---|---|---|---|---|---|---|---|\n")
     form, problems = RR.check_document(E04, text=final, record=record, rounds=table)
     assert form == "final" and any("round 99 is not listed" in p for p in problems)
-    two = table + f"| 99 | docs/d62-proofs | {approved.strip()} | APPROVE | APPROVE | REQUEST_CHANGES | 2026-12-09 |\n"
-    assert any("three APPROVE" in p for p in RR.check_document(E04, text=final, record=record, rounds=two)[1])
-    three = two.replace("REQUEST_CHANGES", "APPROVE")
+    row = (f"| 99 | docs/d62-proofs | {approved} | E-04_parameter_intervals | APPROVE | APPROVE | REQUEST_CHANGES "
+           "| x |\n")
+    assert any("three APPROVE" in p for p in RR.check_document(E04, text=final, record=record, rounds=table + row)[1])
+    three = table + row.replace("REQUEST_CHANGES", "APPROVE")
     assert RR.check_document(E04, text=final, record=record, rounds=three)[1] == []
+    other = three.replace("| E-04_parameter_intervals |", "| E-05_variational |")
+    assert any("among the documents" in p for p in RR.check_document(E04, text=final, record=record, rounds=other)[1])

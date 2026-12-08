@@ -531,15 +531,16 @@ def check_document(document: str, root: str = ROOT, text: Optional[str] = None, 
     if str(fields["at"]) not in named:
         problems.append(f"neither the row nor the independent document gives the commit {fields['at']}")
     further = list(fields["further"])
-    if fields["verdict"] in ("GAP", "ERROR") and not further:
-        problems.append(f"a {fields['verdict']} counts only with a further re-derivation that agrees (D-62)")
-    for path, verdict, at in further:
+    for path, _, at in further:
         if not os.path.exists(os.path.join(root, path)):
             problems.append(f"the further re-derivation {path} does not exist")
         elif at not in " ".join(row) + _read(os.path.join(root, path)):
             problems.append(f"neither the row nor {path} gives the commit {at}")
-        if verdict not in ("AGREES", "AGREES-WITH-REMARKS"):
-            problems.append(f"the further re-derivation {path} has the verdict {verdict}")
+    # a GAP or ERROR counts only after its resolution is checked by a later re-derivation that agrees (D-62)
+    chain = [(str(fields["verdict"]), str(fields["at"]))] + [(v, c) for _, v, c in further]
+    for k, (verdict, at) in enumerate(chain):
+        if verdict in ("GAP", "ERROR") and not any(v in ("AGREES", "AGREES-WITH-REMARKS") for v, _ in chain[k + 1:]):
+            problems.append(f"the {verdict} at {at} is not followed by a further re-derivation that agrees (D-62)")
     found, current = check_record(document, str(fields["run"]), str(fields["commit"]), root, text, record)
     problems += found
     last = further[-1][2] if further else str(fields["at"])
