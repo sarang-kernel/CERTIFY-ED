@@ -116,12 +116,15 @@ CLAIM_KINDS = ("subset", "lowest", "window", "all")
 
 def _declared_drop(rec) -> Dict[str, Any]:
     """A declared record of dropped imaginary parts ({'count': int >= 1, 'max_abs': finite > 0}), as a new dict; a
-    ValueError names what is wrong (a bundle's meta.json is checked with it, io.bundle.read_bundle)."""
+    ValueError names what is wrong (a bundle's meta.json is checked with it, io.bundle.read_bundle). An integral float
+    count (2.0) is read as the integer, as JSON Schema reads it (the bundle schema calls 2.0 an integer)."""
     if not isinstance(rec, dict):
         raise ValueError("dropped_imaginary_parts must be a dict with 'count' and 'max_abs' "
                          f"(got {type(rec).__name__})")
     count, mx = rec.get("count"), rec.get("max_abs")
-    if isinstance(count, bool) or not isinstance(count, (int, np.integer)) or int(count) < 1:
+    integral = isinstance(count, (int, np.integer)) or (isinstance(count, (float, np.floating))
+                                                         and math.isfinite(float(count)) and float(count).is_integer())
+    if isinstance(count, bool) or not integral or int(count) < 1:
         raise ValueError(f"dropped_imaginary_parts['count'] must be an integer >= 1 (got {count!r})")
     if isinstance(mx, bool) or not isinstance(mx, (int, float, np.integer, np.floating)) or \
             not (math.isfinite(float(mx)) and float(mx) > 0):

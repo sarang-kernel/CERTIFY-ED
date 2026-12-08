@@ -31,10 +31,11 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
 - Producer bundles record dropped imaginary parts. `write_bundle` writes complex eigenvalues with finite nonzero
   imaginary parts as their real parts, as before, and now records what it dropped in the new `meta.json` field
   `dropped_imaginary_parts` (`count`, `max_abs`; `schema/producer-bundle-1.0.schema.json`, an optional field).
-  `read_bundle` checks the field (FormatError when it is malformed) and passes it to the new
-  `Claim.dropped_imaginary_parts`; `certify` writes it into the claim record with the source "declared by the
-  producer". A record computed from complex values given to `certify` takes precedence. New reference bundle
-  `conformance/reference/complex-values/` with the imaginary parts 2^-50 and -2^-48.
+  `read_bundle` checks the field (FormatError when it is malformed; an integral float count such as 2.0, which the
+  bundle schema accepts, is read as the integer) and passes it to the new `Claim.dropped_imaginary_parts`;
+  `certify` writes it into the claim record with the source "declared by the producer". A record computed from
+  complex values given to `certify` takes precedence. New reference bundle `conformance/reference/complex-values/`
+  with the imaginary parts 2^-50 and -2^-48.
 - Packaging: `"mpmath>=1.2"` is in the `test` and `dev` extras (four test files use it for high-precision references
   and skipped those tests without it). The container recipes install hypothesis too; the test job of CI and the
   nightly mutation job install `.[all,test]` and the verifier job `.[test]`. `tests/test_packaging.py` checks the

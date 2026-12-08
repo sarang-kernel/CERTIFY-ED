@@ -376,6 +376,14 @@ def test_write_bundle_without_nonzero_imaginary_parts_writes_no_field(heis6, tmp
     write_bundle(d2, w[:4], V[:, :4], H, spec, kind="lowest", meta={"dropped_imaginary_parts": {"count": 1,
                                                                                                "max_abs": 0.5}})
     assert read_bundle(d2).claim.dropped_imaginary_parts == {"count": 1, "max_abs": 0.5}
+    # an integral float count is an integer for the bundle schema, and so for the reader (not 1.5: refused below)
+    d3 = str(tmp_path / "float_count")
+    write_bundle(d3, w[:4], V[:, :4], H, spec, kind="lowest", meta={"dropped_imaginary_parts": {"count": 2.0,
+                                                                                               "max_abs": 0.5}})
+    with open(os.path.join(d3, "meta.json")) as f:
+        assert validate_bundle_meta(json.load(f)) is (True if have_jsonschema() else None)
+    rec = read_bundle(d3).claim.dropped_imaginary_parts
+    assert rec == {"count": 2, "max_abs": 0.5} and isinstance(rec["count"], int)
 
 
 @pytest.mark.parametrize("bad", [{"count": 0, "max_abs": 0.5}, {"count": 1, "max_abs": -1.0},
