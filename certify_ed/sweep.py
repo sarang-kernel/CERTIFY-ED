@@ -77,7 +77,7 @@ def term_norm_bound(spec: ModelSpec, op: str) -> float:
     """Upper bound on ||o_1 ... o_m||_2 for an operator string on distinct sites: the product over the local letters
     of max(||M||_1, ||M||_inf) >= ||M||_2 (tensor product; Jordan-Wigner signs are unitary), rounded up; no hypothesis
     on the letters (Lemma 4 of docs/proofs/E-04_parameter_intervals.md). The float local matrices differ from the exact
-    letters by a relative u per entry, covered by the factor (1 + 4u)."""
+    letters by a relative u per entry; that u and each product's rounding are covered by inf_norm_upper's slack."""
     bnd = 1.0
     for letter in op:
         M = modulus_up(spec.local.matrix(letter))

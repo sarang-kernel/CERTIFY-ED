@@ -89,53 +89,59 @@ using Lemma 2: r² + θ² − (λ₁ + ρ)θ + λ₁ρ ≥ 0, i.e. λ₁(ρ − 
 λ₁ ≥ θ − r²/(ρ − θ). Equality case: for ψ = cos a · v₁ + sin a · v₂ only j = 1, 2 carry weight and (λ_j − λ₁)(λ_j − λ₂) = 0
 for both, so the inequality is an equality when ρ = λ₂. ∎
 
-**Lemma 3.** (i) *Numerator.* ⟨ψ, Hψ⟩ = ⟨ψ, ŷ⟩ + ⟨ψ, Hψ − ŷ⟩. Each entry of ŷ is an inner product of at most w
-terms, so |ŷ − Hψ| ≤ γ̇_w |H||ψ| entrywise (Higham 2002, eq. (3.5); the complex constant of `gamma_dot` dominates
-§3.6), hence |⟨ψ, Hψ − ŷ⟩| ≤ |ψ|ᵀ γ̇_w |H||ψ|. The computed â = fl(|H||ψ|) has non-negative entries, each an inner
-product of at most w non-negative terms, so |H||ψ| ≤ â/(1 − γ_w) ≤ â/(1 − γ_{w+1}); the computed fl(|ψ|ᵀ â) of
-non-negative numbers satisfies |ψ|ᵀâ ≤ fl(|ψ|ᵀâ)/(1 − γ_n) ≤ fl(|ψ|ᵀâ)(1 + γ_{n+2}) (since 1/(1 − γ_n) = 1 +
-nu/(1 − 2nu) ≤ 1 + γ_{n+2}). γ̇_w ≤ γ̇_{w+2}. Together |⟨ψ, Hψ⟩ − N̂| ≤ e_N + γ̇_{w+2} fl(|ψ|ᵀâ)(1 + γ_{n+2})/(1 − γ_{w+1}) =
-E_N before the guard; the guard (1 + 8u) of `fp.up` covers the four roundings of forming this expression (product,
-product, division, sum; each ≤ u relative, (1 + u)⁴ ≤ 1 + 8u). (ii) *Denominator.* |⟨ψ, ψ⟩ − D̂| ≤ e_D by the
-contract of `exact_dot`. (iii) *Quotient.* θ = ⟨ψ, Hψ⟩/⟨ψ, ψ⟩ with numerator in [N̂ − E_N, N̂ + E_N] and denominator
-in [D̂ − E_D, D̂ + E_D] ⊂ (0, ∞) (when H is not Hermitian the code takes N̂ as the real part of the value of
-`exact_dot`, and |Re a − Re b| ≤ |a − b|, so the same intervals enclose Re⟨ψ, Hψ⟩): the quotient is monotone in each
-argument on these intervals (the numerator interval
-may contain 0, which is why both signs are tried), so its range is between the smallest and the largest of the
-four corner quotients. Each corner is formed with two roundings (the sum or difference, the division) and the exact
-corner lies within a relative (1 + u)² − 1 < 4u of the computed one; the outward step by a relative 4u covers it
-(for θ_lo < 0 the step is away from zero, as required by the sign of the correction). (iv) *Residual.* For the exact θ,
-‖Hψ − θψ‖ ≤ ‖Hψ − θ̂ψ‖ + |θ − θ̂|‖ψ‖, so r ≤ r̂ + |θ − θ̂| ≤ r̂ + max(θ_hi − θ̂, θ̂ − θ_lo) because θ ∈ [θ_lo, θ_hi] and
-θ̂ ∈ [θ_lo, θ_hi] as well (θ̂ = fl(N̂/D̂) lies within a relative u of N̂/D̂, which lies between the corners); one
-addition and the guard of `up` cover the roundings. (v) *Model shift.* No eigenvalue
-statement is made about H_ref, which need not be Hermitian (the independent re-derivation found a boson chain with
-complex hopping whose build has an anti-Hermitian part of 1.1·10⁻¹⁶); the proof works with the Hermitian H_spec. Let
-Δ = H_spec − H_ref (‖Δ‖ ≤ σ), θ_r = Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩ ∈ [θ_lo, θ_hi] by (i)–(iii), and θ_s = ⟨ψ, H_specψ⟩/⟨ψ, ψ⟩,
-which is real. θ_s − θ_r = Re⟨ψ, Δψ⟩/⟨ψ, ψ⟩, so |θ_s − θ_r| ≤ σ and θ_s ∈ [θ_lo − σ, θ_hi + σ]. V1: Lemma 1 for H_spec,
-λ₁(H_spec) ≤ θ_s ≤ θ_hi + σ. Residual: θ̂ ∈ [θ_lo, θ_hi] by (iv), and
+**Lemma 3.** (i) *Numerator.* ⟨ψ, Hψ⟩ = ⟨ψ, ŷ⟩ + ⟨ψ, Hψ − ŷ⟩. Each entry of ŷ is an inner product of at most w terms,
+so |ŷ − Hψ| ≤ γ̇_w |H||ψ| entrywise (Higham 2002, eq. (3.5); the complex constant of `gamma_dot` dominates the
+√2γ_{w+1} of §3.6 under hypothesis H-cdot below), hence |⟨ψ, Hψ − ŷ⟩| ≤ |ψ|ᵀ γ̇_w |H||ψ|. The computed â = fl(|H||ψ|)
+has non-negative entries, each an inner product of at most w non-negative terms, so |H||ψ| ≤ â/(1 − γ_w) ≤ â/(1 −
+γ_{w+1}); the computed fl(|ψ|ᵀ â) of non-negative numbers satisfies |ψ|ᵀâ ≤ fl(|ψ|ᵀâ)/(1 − γ_n) ≤ fl(|ψ|ᵀâ)(1 +
+γ_{n+2}) (since 1/(1 − γ_n) = 1 + nu/(1 − 2nu) ≤ 1 + γ_{n+2}). γ̇_w ≤ γ̇_{w+2}. Together |⟨ψ, Hψ⟩ − N̂| ≤ e_N +
+γ̇_{w+2} fl(|ψ|ᵀâ)(1 + γ_{n+2})/(1 − γ_{w+1}) = E_N before the guard; the guard (1 + 8u) of `fp.up` covers the four
+roundings of forming this expression (product, product, division, sum; each ≤ u relative, (1 + u)⁴ ≤ 1 + 8u). (ii)
+*Denominator.* |⟨ψ, ψ⟩ − D̂| ≤ e_D by the contract of `exact_dot`. (iii) *Quotient.* θ = ⟨ψ, Hψ⟩/⟨ψ, ψ⟩ with numerator
+in [N̂ − E_N, N̂ + E_N] and denominator in [D̂ − E_D, D̂ + E_D] ⊂ (0, ∞) (when H is not Hermitian the code takes N̂ as
+the real part of the value of `exact_dot`, and |Re a − Re b| ≤ |a − b|, so the same intervals enclose Re⟨ψ, Hψ⟩): the
+quotient is monotone in each argument on these intervals (the numerator interval may contain 0, which is why both signs
+are tried), so its range is between the smallest and the largest of the four corner quotients. Each corner is formed
+with two roundings (the sum or difference, the division) and the exact corner lies within a relative (1 + u)² − 1 < 4u
+of the computed one; the outward step by a relative 4u covers it (for θ_lo < 0 the step is away from zero, as required
+by the sign of the correction). (iv) *Residual.* For the exact θ, ‖Hψ − θψ‖ ≤ ‖Hψ − θ̂ψ‖ + |θ − θ̂|‖ψ‖, so r ≤ r̂ + |θ
+− θ̂| ≤ r̂ + max(θ_hi − θ̂, θ̂ − θ_lo) because θ ∈ [θ_lo, θ_hi] and θ̂ ∈ [θ_lo, θ_hi] as well (θ̂ = fl(N̂/D̂) lies
+within a relative u of N̂/D̂, which lies between the corners); one addition and the guard of `up` cover the roundings.
+(v) *Model shift.* No eigenvalue statement is made about H_ref, which need not be Hermitian (the independent
+re-derivation found a boson chain with complex hopping whose build has an anti-Hermitian part of 1.1·10⁻¹⁶); the proof
+works with the Hermitian H_spec. Let Δ = H_spec − H_ref (‖Δ‖ ≤ σ), θ_r = Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩ ∈ [θ_lo, θ_hi] by
+(i)–(iii), and θ_s = ⟨ψ, H_specψ⟩/⟨ψ, ψ⟩, which is real. θ_s − θ_r = Re⟨ψ, Δψ⟩/⟨ψ, ψ⟩, so |θ_s − θ_r| ≤ σ and θ_s ∈
+[θ_lo − σ, θ_hi + σ]. V1: Lemma 1 for H_spec, λ₁(H_spec) ≤ θ_s ≤ θ_hi + σ. Residual: θ̂ ∈ [θ_lo, θ_hi] by (iv), and
 ‖H_specψ − θ̂ψ‖ ≤ ‖H_refψ − θ̂ψ‖ + ‖Δψ‖ ≤ (r̂ + σ)‖ψ‖. V2: Theorem 1 for H_spec at μ = θ̂ gives an eigenvalue of H_spec
 within r̂ + σ of θ̂, hence in [θ_lo − r_stored − σ, θ_hi + r_stored + σ] (r̂ ≤ r_stored). V3: for Hermitian H_spec and
 real μ, ‖H_specψ − μψ‖² = ‖H_specψ − θ_sψ‖² + (μ − θ_s)²‖ψ‖², so the residual r_s := ‖H_specψ − θ_sψ‖/‖ψ‖ is at most
 the value at μ = θ̂: r_s ≤ r̂ + σ ≤ r_stored + σ ≤ r. If θ_hi < ρ − σ then θ_s ≤ θ_hi + σ < ρ ≤ λ₂(H_spec), and
-Proposition 1 for H_spec gives λ₁(H_spec) ≥ θ_s − r_s²/(ρ − θ_s) ≥ θ_s − r²/(ρ − θ_s). The function
-θ ↦ θ − r²/(ρ − θ) is concave on (−∞, ρ), so its minimum over [θ_lo − σ, θ_hi + σ] is at an endpoint, and both endpoint
-values are at least (θ_lo − σ) − r²/(ρ − θ_hi − σ) (the smallest first term with the largest subtracted term), which is
-θ_lo − r²/(ρ − σ − θ_hi) − σ. ∎ The earlier proof applied Weyl's inequality, Lemma 2 and Proposition 1 to H_ref, which
-presupposes that H_ref is Hermitian; it is valid for a Hermitian build and gave the statement with r ≥ r_stored. The
-recorded bounds are the same under both proofs, because the code uses r = r_stored + σ for V2 and V3.
+Proposition 1 for H_spec gives λ₁(H_spec) ≥ θ_s − r_s²/(ρ − θ_s) ≥ θ_s − r²/(ρ − θ_s). The function θ ↦ θ − r²/(ρ − θ)
+is concave on (−∞, ρ), so its minimum over [θ_lo − σ, θ_hi + σ] is at an endpoint, and both endpoint values are at
+least (θ_lo − σ) − r²/(ρ − θ_hi − σ) (the smallest first term with the largest subtracted term), which is θ_lo − r²/(ρ
+− σ − θ_hi) − σ. ∎ The earlier proof applied Weyl's inequality, Lemma 2 and Proposition 1 to H_ref, which presupposes
+that H_ref is Hermitian; it is valid for a Hermitian build and gave the statement with r ≥ r_stored. The recorded
+bounds are the same under both proofs, because the code uses r = r_stored + σ for V2 and V3.
 
 **Lemma 4.** Induction on j with P_j := |A⁽¹⁾|⋯|A⁽ʲ⁾| (entrywise absolute values) and the claim |T̂_j − T_j| ≤ c_j P_j,
 c₁ = 0 (the first tensor is stored, not computed). Step: each entry of fl(T̂_{j−1}A⁽ʲ⁾) is an inner product of D_{j−1}
-stored numbers, so fl(T̂_{j−1}A⁽ʲ⁾) = T̂_{j−1}A⁽ʲ⁾ + F with |F| ≤ g_j |T̂_{j−1}||A⁽ʲ⁾| (Higham eq. (3.5) and `gamma_dot` for
-complex data). Then |T̂_j − T_j| ≤ |T̂_{j−1} − T_{j−1}||A⁽ʲ⁾| + g_j(|T_{j−1}| + |T̂_{j−1} − T_{j−1}|)|A⁽ʲ⁾| ≤ (c_{j−1} +
-g_j(1 + c_{j−1})) P_j = ((1 + c_{j−1})(1 + g_j) − 1) P_j, using |T_{j−1}| ≤ P_{j−1} and |T_{j−1}||A| ≤ P_j. The computed P̂
-(non-negative inner products, D_{j−1} terms per step) satisfies P_L ≤ P̂/∏(1 − γ_{D_{j−1}}) ≤ P̂/(1 − γ_M). Both
-products of factors use Higham 2002, Lemma 3.3: ∏(1 + γ_{a_j}) ≤ 1 + γ_{Σa_j} (so c_L ≤ γ_M with a_j = D_{j−1} for real
-data), and for complex data 1 + 2γ_{a+4} ≤ (1 + γ_{a+4})² ≤ 1 + γ_{2(a+4)} (so a_j = 2(D_{j−1} + 4); the real P̂ needs
-only the real constants, so M overstates there). γ_M = Mu/(1 − Mu) is computed with two roundings (Mu is exact),
-1 − γ_M with one, the division and the product with one each: five roundings, covered by the guard (1 + 8u) of
-`fp.up` applied to γ_M together with the (1 + 8u) guard inside `norm2_upper` ((1 + u)⁵ ≤ (1 + 8u)). Hence
-‖ψ̂ − ψ‖₂ ≤ ‖γ_M P_L[:, 0]‖₂ ≤ `norm2_upper`(computed entrywise bound). ∎
+stored numbers, so fl(T̂_{j−1}A⁽ʲ⁾) = T̂_{j−1}A⁽ʲ⁾ + F with |F| ≤ g_j |T̂_{j−1}||A⁽ʲ⁾| (Higham eq. (3.5) and
+`gamma_dot` for complex data, under H-cdot). Then |T̂_j − T_j| ≤ |T̂_{j−1} − T_{j−1}||A⁽ʲ⁾| + g_j(|T_{j−1}| + |T̂_{j−1}
+− T_{j−1}|)|A⁽ʲ⁾| ≤ (c_{j−1} + g_j(1 + c_{j−1})) P_j = ((1 + c_{j−1})(1 + g_j) − 1) P_j, using |T_{j−1}| ≤ P_{j−1} and
+|T_{j−1}||A| ≤ P_j. The computed P̂ (non-negative inner products, D_{j−1} terms per step) satisfies P_L ≤ P̂/∏(1 −
+γ_{D_{j−1}}) ≤ P̂/(1 − γ_M). Both products of factors use Higham 2002, Lemma 3.3: ∏(1 + γ_{a_j}) ≤ 1 + γ_{Σa_j} (so c_L
+≤ γ_M with a_j = D_{j−1} for real data), and for complex data 1 + 2γ_{a+4} ≤ (1 + γ_{a+4})² ≤ 1 + γ_{2(a+4)} (so a_j =
+2(D_{j−1} + 4); the real P̂ needs only the real constants, so M overstates there). γ_M = Mu/(1 − Mu) is computed with
+two roundings (Mu is exact), 1 − γ_M with one, the division and the product with one each: five roundings, covered by
+the guard (1 + 8u) of `fp.up` applied to γ_M together with the (1 + 8u) guard inside `norm2_upper` ((1 + u)⁵ ≤ (1 +
+8u)). Hence ‖ψ̂ − ψ‖₂ ≤ ‖γ_M P_L[:, 0]‖₂ ≤ `norm2_upper`(computed entrywise bound). ∎
+
+Hypothesis H-cdot (Lemmas 3 and 4). For complex data the inner products rest on the model of Higham 2002 §3.6
+(hypothesis H-cdot on the sparse and BLAS kernels): each complex product is formed and rounded before it is added, with
+relative error at most √2γ₂ (Lemma 3.5; 2u when fused), and each complex addition has relative error at most u; the
+error of m terms is then at most (1 + √2γ₂)(1 + γ_{m−1}) − 1 ≤ √2γ_{m+1} ≤ 2γ_{m+4} times the sum of their moduli
+(Lemma 3.3). A kernel that added the real products of different terms in one running sum would be outside H-cdot; its
+constant would be √2γ_{2m}.
 
 **Lemma 5.** Write ψ = ψ̂ + d with ‖d‖ ≤ e, θ̂ = θ(ψ̂). Then θ(ψ) − θ̂ = ⟨ψ, (H − θ̂)ψ⟩/⟨ψ, ψ⟩ and
 ⟨ψ, (H − θ̂)ψ⟩ = ⟨ψ̂, (H − θ̂)ψ̂⟩ + 2 Re⟨d, (H − θ̂)ψ̂⟩ + ⟨d, (H − θ̂)d⟩, whose first term vanishes by the definition of θ̂.

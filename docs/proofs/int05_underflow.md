@@ -313,8 +313,8 @@ Since 3.3.0.dev0 these moduli come from `fp.modulus_up`, which returns m ≥ |z|
 of `docs/proofs/fp_modulus-up.md`: an upward step after the rescaling), so the moduli add no shortfall to absHX_i. The additive terms of the
 products remain as counted by c_w. No constant changes.
 
-The module-level constants of `certify_ed/fp.py`, which the bounds contain, count as named with the file:
-`fp.EXACT_SUM_MIN_TERMS`, `fp.GUARD_RANGE_MAX`, `fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp.TINY_BOUND`,
+The module-level constants of `certify_ed/fp.py` count as named with the file, whether a bound of this document uses
+them or not: `fp.EXACT_SUM_MIN_TERMS`, `fp.GUARD_RANGE_MAX`, `fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp.TINY_BOUND`,
 `fp.TINY_PRODUCT`, `fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._CHUNK`, `fp._GUARD`, `fp._HUGE_SCALE`,
 `fp._MIN_NORMAL`, `fp._SAFE_HI`, `fp._SAFE_LO`, `fp._SCAN_CHUNK_BYTES`, `fp._SMALLEST_NORMAL`, `fp._SPLITTER`,
 `fp._SQRT_HALF_2M537`, `fp._WIDE_CHUNK`, `fp._WIDE_RUN`.

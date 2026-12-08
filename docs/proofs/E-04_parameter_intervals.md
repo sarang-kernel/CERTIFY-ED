@@ -146,12 +146,16 @@ monomials, `construct.hermitian_part`), so the Hermitian identity ‖A‖₁ = �
 model shift (it assumes no symmetry, `docs/proofs/appA_model-shift.md`). For a sector scan H1 is the Hermitian part of
 the stored block, so ‖H1‖₂ ≤ ‖H1‖_∞, and no builder shift enters: the family is defined by the stored blocks.
 **Bound (ii) and Lemma 4.** ‖Σ_t b_t O_t‖₂ ≤ Σ_t |b_t|‖O_t‖₂ (triangle inequality). ‖A ⊗ B‖₂ = ‖A‖₂‖B‖₂ (singular
-values of a Kronecker product are the products); Jordan–Wigner strings multiply by diagonal ±1 matrices, which
-are unitary and do not change the spectral norm; ‖o‖₂ ≤ max(‖o‖₁, ‖o‖_∞) for every letter (Bound (i)). The code
-evaluates `inf_norm_upper` of the upper moduli of the letter and of their transpose, the largest row and column sums,
-and takes the larger (since review round 17; before, the row sums alone, which needed the hypothesis named above).
-The float letter matrices differ from the exact ones by a relative u per entry (one rounding of a square root),
-covered by the factor (1 + 4u). ∎
+values of a Kronecker product are the products); Jordan–Wigner strings multiply by diagonal ±1 matrices, which are
+unitary and do not change the spectral norm; ‖o‖₂ ≤ max(‖o‖₁, ‖o‖_∞) for every letter (Bound (i)). The code evaluates
+`inf_norm_upper` of the upper moduli of the letter and of their transpose, the largest row and column sums, and takes
+the larger (since review round 17; before, the row sums alone, which needed the hypothesis named above). The float
+letter matrices differ from the exact ones by a relative u per entry (one rounding of a square root), so |o| ≤ |M|/(1 −
+u) entrywise for the stored letter M. For a letter of dimension d ≤ 2²⁶, `inf_norm_upper` returns at least (1 −
+γ_{d−1})(1 + γ_{d+1})(1 − u)³(1 + 8u) ≥ 1 + 6u times the exact largest row sum of its argument (d − 1 additions, the
+roundings of 1 + γ and of its two final products, and `_GUARD`), and 1 + 6u ≥ (1 − u)⁻³ covers the u of the stored
+letter and the rounding of its product into the running bound; the m − 1 products need no further factor, and the final
+(1 + 4u) and `up` are spare. ∎
 
 **Affinity defect.** For the spec family, H(c_{k+1}) − H(c_k) − Δc H1 = Σ_t e_t O_t with e_t = coef_t(c_{k+1}) −
 coef_t(c_k) − Δc b_t, so by the triangle inequality and Lemma 4 the norm is ≤ Σ_t |e_t| ‖O_t‖₂; e_t is computed

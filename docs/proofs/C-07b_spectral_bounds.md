@@ -118,33 +118,36 @@ left end. (c) σ(A) = {(λ − c)s : λ ∈ σ(H)} ⊂ [(lo − c)s, (hi − c)s
 C-07 gives |tr(PM) − tr(XXᴴM)| ≤ (2gs + gη)‖M‖₂, and tr(XXᴴM) = Σ_i ⟨Ox_i, T_j(A) Ox_i⟩. Divide by g. ∎
 
 **Lemma 7.** The product â(z): component i of fl(fl(Hz) − fl(cz)) is the inner product of the row (h_i1, …, h_in, −c)
-with (z_1, …, z_n, z_i), at most w + 1 nonzero terms, evaluated in a particular order with one rounding per product
-and per addition; its error is at most γ̇_{w+1} times the sum of the moduli of the terms (Higham 2002, eq. 3.5 and §3.6;
-γ̇ = γ for real data, the conservative 2γ_{w+5} of `gamma_dot` for complex data). The multiplication by the real s adds
-one relative rounding u, and γ̇_{w+1} + u(1 + γ̇_{w+1}) ≤ γ̇_{w+2}; with |(H − cI)z|_i at most the same sum of moduli,
-|â(z)_i − (Az)_i| ≤ s γ̇_{w+2} (Σ_k |h_ik||z_k| + |c||z_i|). The bound vector is formed from nonnegative numbers with at
-most w + 4 roundings per component (the products and sums of fl(|H|m), the product |c|m_i, the addition, the products
-by s and by γ̇), so the exact vector is at most the computed one divided by 1 − γ_{w+4}. That quotient is itself
-evaluated in floating point: γ̇_{w+2} and γ_{w+4} are rounded, and so are 1 − γ_{w+4} and the division, at most four
-further relative errors u in each component. They are covered by `up` applied to the 2-norm (the factor 1 + 8u,
-itself rounded once, so at least 1 + 6u; ‖v(1 + θ)‖ ≤ (1 + max|θ_i|)‖v‖); for e_y,i (Lemma 3 of C-07) the divisor
-1 − γ_{w_O} does not cover the product by γ̇, so there are at most five, which the same factor covers. `norm2_upper`
-bounds the 2-norm of the stored vector, and m ≥ |z| componentwise. The subtraction: componentwise fl(a − b) = (a − b)(1 + θ),
-|θ| ≤ u (for complex data on the real and the imaginary part separately, which gives the same modulus bound), so
-‖fl(a − b) − (a − b)‖ ≤ u‖a − b‖ ≤ u/(1 − u)‖fl(a − b)‖; with a = 2 â(ẑ_{j−1}) the product error enters twice.
-The true sequence z_j = T_j(A) ŷ_i satisfies z₀ = ŷ_i, z₁ = A z₀ and z_{j+1} = 2 A z_j − z_{j−1}; subtracting,
-e₀ = 0, e₁ = f₁ and e_{j+1} = 2 A e_j − e_{j−1} + f_{j+1}. Induction on j with U₀ = 1, U₁(x) = 2x and
-U_{m+1} = 2x U_m − U_{m−1} gives e_j = Σ_{l=1}^{j} U_{j−l}(A) f_l. For λ = cos θ ∈ [−1, 1],
-|U_m(λ)| = |sin((m + 1)θ)/sin θ| ≤ m + 1, so ‖U_m(A)‖₂ ≤ m + 1 and ‖e_j‖ ≤ Σ_l (j − l + 1) δ_l. The inner product:
-⟨ŷ, ẑ_j⟩ − ⟨y, T_j(A) y⟩ = ⟨ŷ, e_j⟩ + ⟨ŷ − y, T_j(A) ŷ⟩ + ⟨y, T_j(A)(ŷ − y)⟩ with y = Ox_i; the three terms are
-at most ‖ŷ‖E_j, e_y‖ŷ‖ and (‖ŷ‖ + e_y) e_y. The exact_dot error, the sum and the division are those of Lemma 3 of
-C-07; the three rounding terms of each member are added upward (`add_up`), their sum over the g members is formed
-with `math.fsum` (correctly rounded, one relative error u, covered by the `up` of b_j), and the last addition of b_j
-is rounded upward. The argument of that `up` carries at most four relative errors u (the `math.fsum`, the two
-additions of the projector, rounding and summation terms, and the division by g), and `up` multiplies by 1 + 8u with
-one rounding of its own, which covers them; the summation term γ_{g+1} Σ|Re v_i| (spare while the sum is
-correctly rounded) reaches the argument through up to six roundings, also within that factor, since
-1 + 7u − 8u² ≥ (1 − u)⁻⁶. ∎
+with (z_1, …, z_n, z_i), at most w + 1 nonzero terms, evaluated in a particular order with one rounding per product and
+per addition; its error is at most γ̇_{w+1} times the sum of the moduli of the terms (Higham 2002, eq. 3.5 and §3.6; γ̇
+= γ for real data, the conservative 2γ_{w+5} of `gamma_dot` for complex data). For complex data this rests on the model
+of Higham 2002 §3.6 (hypothesis H-cdot on the sparse and BLAS kernels): each complex product is formed and rounded
+before it is added, with relative error at most √2γ₂ (Lemma 3.5; 2u when fused), and each complex addition has relative
+error at most u; the error of m terms is then at most (1 + √2γ₂)(1 + γ_{m−1}) − 1 ≤ √2γ_{m+1} ≤ 2γ_{m+4} times the sum
+of their moduli (Lemma 3.3). A kernel that added the real products of different terms in one running sum would be
+outside H-cdot; its constant would be √2γ_{2m}. The multiplication by the real s adds one relative rounding u, and
+γ̇_{w+1} + u(1 + γ̇_{w+1}) ≤ γ̇_{w+2}; with |(H − cI)z|_i at most the same sum of moduli, |â(z)_i − (Az)_i| ≤ s
+γ̇_{w+2} (Σ_k |h_ik||z_k| + |c||z_i|). The bound vector is formed from nonnegative numbers with at most w + 4 roundings
+per component (the products and sums of fl(|H|m), the product |c|m_i, the addition, the products by s and by γ̇), so
+the exact vector is at most the computed one divided by 1 − γ_{w+4}. That quotient is itself evaluated in floating
+point: γ̇_{w+2} and γ_{w+4} are rounded, and so are 1 − γ_{w+4} and the division, at most four further relative errors
+u in each component. They are covered by `up` applied to the 2-norm (the factor 1 + 8u, itself rounded once, so at
+least 1 + 6u; ‖v(1 + θ)‖ ≤ (1 + max|θ_i|)‖v‖); for e_y,i (Lemma 3 of C-07) the divisor 1 − γ_{w_O} does not cover the
+product by γ̇, so there are at most five, which the same factor covers. `norm2_upper` bounds the 2-norm of the stored
+vector, and m ≥ |z| componentwise. The subtraction: componentwise fl(a − b) = (a − b)(1 + θ), |θ| ≤ u (for complex data
+on the real and the imaginary part separately, which gives the same modulus bound), so ‖fl(a − b) − (a − b)‖ ≤ u‖a − b‖
+≤ u/(1 − u)‖fl(a − b)‖; with a = 2 â(ẑ_{j−1}) the product error enters twice. The true sequence z_j = T_j(A) ŷ_i
+satisfies z₀ = ŷ_i, z₁ = A z₀ and z_{j+1} = 2 A z_j − z_{j−1}; subtracting, e₀ = 0, e₁ = f₁ and e_{j+1} = 2 A e_j −
+e_{j−1} + f_{j+1}. Induction on j with U₀ = 1, U₁(x) = 2x and U_{m+1} = 2x U_m − U_{m−1} gives e_j = Σ_{l=1}^{j}
+U_{j−l}(A) f_l. For λ = cos θ ∈ [−1, 1], |U_m(λ)| = |sin((m + 1)θ)/sin θ| ≤ m + 1, so ‖U_m(A)‖₂ ≤ m + 1 and ‖e_j‖ ≤ Σ_l
+(j − l + 1) δ_l. The inner product: ⟨ŷ, ẑ_j⟩ − ⟨y, T_j(A) y⟩ = ⟨ŷ, e_j⟩ + ⟨ŷ − y, T_j(A) ŷ⟩ + ⟨y, T_j(A)(ŷ − y)⟩ with y
+= Ox_i; the three terms are at most ‖ŷ‖E_j, e_y‖ŷ‖ and (‖ŷ‖ + e_y) e_y. The exact_dot error, the sum and the division
+are those of Lemma 3 of C-07; the three rounding terms of each member are added upward (`add_up`), their sum over the g
+members is formed with `math.fsum` (correctly rounded, one relative error u, covered by the `up` of b_j), and the last
+addition of b_j is rounded upward. The argument of that `up` carries at most four relative errors u (the `math.fsum`,
+the two additions of the projector, rounding and summation terms, and the division by g), and `up` multiplies by 1 + 8u
+with one rounding of its own, which covers them; the summation term γ_{g+1} Σ|Re v_i| (spare while the sum is correctly
+rounded) reaches the argument through up to six roundings, also within that factor, since 1 + 7u − 8u² ≥ (1 − u)⁻⁶. ∎
 
 **Proposition 3.** For a Borel set S, E(S) is an orthogonal projector commuting with H, and
 tr(P O E(S) O) = tr(P P O E(S) E(S) O) = tr((E(S) O P)ᴴ (E(S) O P)) = ‖E(S) O P‖_F² ≥ 0 (cyclicity, P = P² = Pᴴ,
