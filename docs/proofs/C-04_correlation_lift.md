@@ -54,13 +54,20 @@ and HV = VH_s gives H(Vy) = V(H_s y): V maps eigenvectors of H_s to eigenvectors
 eigenvalues, so V P_s Vᴴ projects onto the span of the lifted eigenvectors of the cluster, i.e. the H-eigenspace
 of those eigenvalues intersected with range V. ∎
 
-**Lemma 1.** Standard model fl(a ∘ b) = (a ∘ b)(1 + δ), |δ| ≤ u. (i) W := fl(OV): entry (i, j) is an inner product
-of at most w_O nonzero terms, so |W − OV| ≤ γ̇_{w_O} |O||V| entrywise (Higham 2002, eq. (3.5) and §3.6 for the
-complex case, which `gamma_dot` dominates). (ii) Õ_fl := fl(VᴴW): entry (i, j) is an inner product of at most
-w_V terms (the nonzeros of column i of V), so |Õ_fl − VᴴW| ≤ γ̇_{w_V} |V|ᵀ|W| ≤ γ̇_{w_V}(1 + γ̇_{w_O}) |V|ᵀ|O||V|.
-Adding (i) multiplied by |V|ᵀ: |Õ_fl − Õ| ≤ (γ̇_{w_O} + γ̇_{w_V} + γ̇_{w_O}γ̇_{w_V}) |V|ᵀ|O||V| ≤ γ̇_{w_O + w_V} |V|ᵀ|O||V|
-(Higham 2002, Lemma 3.3: (1 + γ_a)(1 + γ_b) ≤ 1 + γ_{a+b}; the same for γ̇ since it is γ of a shifted index times
-a constant ≥ 1 applied consistently). (iii) The Hermitian part Õ_h^exact := (Õ_fl + Õ_flᴴ)/2 satisfies
+**Lemma 1.** Standard model fl(a ∘ b) = (a ∘ b)(1 + δ), |δ| ≤ u. For an inner product of at most m nonzero terms
+put c_m := γ_m for real data and c_m := (1 + γ₃)(1 + γ_{m−1}) − 1 ≤ γ_{m+2} for complex data (Higham 2002, Lemma 3.3:
+γ_a + γ_b + γ_aγ_b ≤ γ_{a+b}). A complex product is within √2γ₂ ≤ γ₃ of the exact one in modulus (Higham 2002,
+Lemma 3.5; within 2u ≤ γ₃ when it is formed with fused multiply-adds), and a complex addition rounds each component,
+so |fl(z) − z| ≤ u|z| and the recursive sum of m terms carries factors 1 + θ with |θ| ≤ γ_{m−1} (Lemma 3.1, any order;
+zero terms are added exactly). So a computed inner product of at most m nonzero terms differs from the exact one by at
+most c_m times the sum of the moduli of its terms. (i) W := fl(OV): entry (i, j) is an inner product of at most w_O
+nonzero terms, so |W − OV| ≤ c_{w_O} |O||V| entrywise. (ii) Õ_fl := fl(VᴴW): entry (i, j) is an inner product of at
+most w_V terms (the nonzeros of column i of V), so |Õ_fl − VᴴW| ≤ c_{w_V} |V|ᵀ|W| ≤ c_{w_V}(1 + c_{w_O}) |V|ᵀ|O||V|.
+Adding (i) multiplied by |V|ᵀ: |Õ_fl − Õ| ≤ ((1 + c_{w_O})(1 + c_{w_V}) − 1) |V|ᵀ|O||V|. For real data this is
+≤ γ_{w_O+w_V} = γ̇_{w_O+w_V} by Lemma 3.3; for complex data it is ≤ (1 + γ_{w_O+2})(1 + γ_{w_V+2}) − 1 ≤ γ_{w_O+w_V+4}
+≤ 2γ_{w_O+w_V+4} = γ̇_{w_O+w_V}, with a factor 2 to spare. The composition is made with Higham's constants: the
+shortcut (1 + γ̇_a)(1 + γ̇_b) ≤ 1 + γ̇_{a+b} is false for the complex γ̇_m = 2γ_{m+4} (a = b = 1: (1 + 2γ₅)² − 1 ≈ 20u
+against 2γ₆ ≈ 12u), as the independent re-derivation found (corrected on 2026-12-03). (iii) The Hermitian part Õ_h^exact := (Õ_fl + Õ_flᴴ)/2 satisfies
 Õ_h^exact − Õ = ((Õ_fl − Õ) + (Õ_fl − Õ)ᴴ)/2 because Õ is Hermitian, so ‖Õ_h^exact − Õ‖_F ≤ ‖Õ_fl − Õ‖_F
 (triangle inequality; ‖Aᴴ‖_F = ‖A‖_F). (iv) Forming the Hermitian part in binary64: the addition rounds once
 (error ≤ u |Õ_fl + Õ_flᴴ|_{ij} ≤ u(|Õ_fl| + |Õ_flᴴ|)_{ij}) and the halving is exact, so
@@ -80,6 +87,8 @@ there because 1 − √(1−ι) ≥ √(1+ι) − 1 for ι ∈ [0, 1), as (1 −
 concavity of √). The trace norm of a rank-r matrix is ≤ r times its spectral norm (sum of ≤ r singular values),
 so ‖Π_V − Π_Q‖₁ ≤ 2g δ(1 + √(1+ι)). Finally |tr((Π_V − Π_Q)O)| ≤ ‖Π_V − Π_Q‖₁ ‖O‖₂ (Hölder's inequality for the
 trace, Horn & Johnson, *Topics in Matrix Analysis*, 1991, Theorem 3.3.14 / the duality of ‖·‖₁ and ‖·‖₂). ∎
+(Each of the two summands has rank ≤ g, so their trace norms are at most gδ√(1+ι) and gδ, and the bound also holds
+with g in place of 2g; the code keeps 2g, independent re-derivation, remark 1.)
 
 **Conclusion.** |v − tr(P_s Õ_h)| ≤ b₆ is Theorem 6 (`docs/theory.md` §4; the record of 3.1.0) applied in the
 block to the stored Hermitian matrix Õ_h, with the rounding of tr(XᴴÕ_hX) included by `certify_observable`.
@@ -93,23 +102,23 @@ i tr(Π K) by linearity, and |tr(Π O) − (v_H + i v_K)| ≤ b_H + b_K is Propo
 
 ## 3 Where the code implements it
 
-`certify_ed/correlations.py` (branch `track/new-statements`):
+`certify_ed/correlations.py` (line numbers at commit 8a60887; they were those of `track/new-statements` before):
 
-* Lemma 1: `compress_operator` (lines 256–276). W = O @ V and Õ_fl = Vᴴ @ W in sparse binary64; `absprod` =
+* Lemma 1: `compress_operator` (lines 290–314). W = O @ V and Õ_fl = Vᴴ @ W in sparse binary64; `absprod` =
   |V|ᵀ|O||V|; r_c = γ̇_{w_O + w_V} · fro_upper(absprod) · up(1/(1 − γ̇_{w_O+w_V})) (the last factor covers the rounding
   of the absolute product); then the Hermitian part (exactly Hermitian by construction: the two roundings of
   conjugate entries are conjugate); the term u·fro_upper(Õ_fl)(1 + 4u) is added and the sum guarded with `fp.up`.
   Returns Õ_h, r_c and `inf_norm_upper(Õ_h)`.
-* Proposition 1: `_isometry_term` (279–284): δ = up(1 − √(1−ι)) + 4u (the same expression as
+* Proposition 1: `_isometry_term` (317–322): δ = up(1 − √(1−ι)) + 4u (the same expression as
   `certify._subspace_shift` and `compose.certify_low_energy`), result 2g‖O‖δ(1 + √(1+ι))(1 + 4u), guarded;
   ∞ when ι ≥ 1.
-* Conclusion: `certify_observable_lifted` (287–338). Hermitian O: Theorem 6 in the block on Õ_h (line 301,
-  `certify_observable` with `O_norm` = the compressed norm bound), b_V = b₆ + g r_c (line 304, `add_up`),
-  b = b_V + isometry term (305–306). Non-Hermitian O: `hermitian_parts` (line 314), the two parts lifted
+* Conclusion: `certify_observable_lifted` (325–377). Hermitian O: Theorem 6 in the block on Õ_h (line 340,
+  `certify_observable` with `O_norm` = the compressed norm bound), b_V = b₆ + g r_c (line 343, `add_up`),
+  b = b_V + isometry term (344–345). Non-Hermitian O: `hermitian_parts` (line 353), the two parts lifted
   recursively, bounds added with `add_up`; `parts_formed_exactly` False → INCONCLUSIVE. The record carries
   `value`, `bound`, `bound_V`, `isometry_term`, `compression_rounding`, `theorem6_bound_in_block`,
   `isometry_defect`, `invariance_defect` and `refers_to` (what Π_Q and Π_V are).
-* Correlations: `certify_correlations_lifted` (341–384): site operators built in the full space
+* Correlations: `certify_correlations_lifted` (380–425): site operators built in the full space
   (`site_operator(..., states=None)`), O_iO_j symmetrised exactly for i ≠ j (commuting Hermitian factors), the
   two-letter case lifted through the Hermitian decomposition; per-state values tr(Π·)/g with bound b/g;
   `structure_factor` (Proposition 15) applies unchanged to the pair records.
@@ -138,6 +147,7 @@ polar factors, spectral norms and traces of parts B and D; comparison margin 10�
 | B | Proposition 1: exact \|tr(Π_V O) − tr(Π_Q O)\| (Q the 50-digit polar factor) against 2g‖O‖₂δ(1 + √(1+ι)) with ι the exact ‖VᴴV − I‖₂; random complex cases ι ∈ [10⁻⁸, 0.8], g ≤ d_s ≤ 4, n ≤ 8 | 100 random + 10 adversarial (ι = 0.9, 0.999, 0.999999 with g = 1, g = d_s and O the projector onto the stretched direction; ι = 0) | 0 |
 | C | Lemma 1: exact ‖Õ_h − VᴴOV‖_F (rational) against r_c of `compress_operator`; random sparse real and complex V, O with scales 10⁻³…10³ | 40 random + 4 adversarial (entries spanning 10⁻⁸…10⁸, dense O, one nonzero per column of V, ±1 entries with cancellation) | 0 |
 | D | end to end: planted block decomposition V = Q_f[:, :d] M (ι ∈ [10⁻¹⁰, 10⁻²]), H_s random Hermitian, X its binary64 eigenvector, s and η the exact sin θ and normalisation defect (50 digits); the record's `bound` contains the exact tr(Π_Q O) | 40 | 0 |
+| E | Lemma 1's constants (2026-12-03): √2γ₂ ≤ γ₃, c_m ≤ γ_{m+2} for 144 widths m ≤ 2²⁶, the composition (1 + c_a)(1 + c_b) − 1 ≤ γ_{a+b+4} ≤ γ̇_{a+b} (complex) and (1 + γ_a)(1 + γ_b) − 1 ≤ γ_{a+b} (real) for 1 392 pairs, in exact rationals; negative control: the shortcut with γ̇ fails in 1 392 of 1 392 pairs | 2 929 | 0 |
 
 Total: 254 cases, 0 violations. Tests `tests/test_correlation_lift.py` (7): on the 8-site Heisenberg ring the
 lifted ⟨S^z_iS^z_j⟩ (36 pairs), S(0), S(π) and ⟨S⁺_iS⁻_j⟩ in the k = 0 and even-parity sectors agree with the
@@ -146,6 +156,9 @@ planted 0.1 % stretch of one basis vector fails S1 and makes the records INCONCL
 CERTIFIED: the lift is what fails); with S1 skipped the records are NOT_CHECKED; a planted ι = 0.05 at function
 level shows |v − tr(Π_Q O)| > b_V but ≤ b (the isometry term is needed and sufficient); the compression
 rounding bound is checked in exact rationals.
+
+Run of 2026-12-03 with part E (seed 20261203; `docs/proofs/runs/verify_C-04.txt`): A 60, B 110, C 44, D 40 and
+E 2 929 cases, 0 violations; the negative control of part E is detected in every pair.
 
 ## 5 Analytic cross-check
 
@@ -164,9 +177,16 @@ rounding bound is checked in exact rationals.
    with the same δ = 1 − √(1−η) and ‖M − I‖ ≤ δ device (polar factor of a near-isometry); Proposition 1 is the
    same estimate applied to a projector of rank g instead of to the eigenvalues, with the rank-2g factor
    replacing Weyl's inequality.
+5. *The constants at the smallest widths.* For complex data c₁ = γ₃ (one product, no addition), so the composition
+   gives (1 + γ₃)² − 1 = 2γ₃ + γ₃² ≈ 6u against γ̇₂ = 2γ₆ ≈ 12u, and for large widths the ratio of γ_{a+b+4} to
+   γ̇_{a+b} tends to 1/2 as well: the stated constant has a factor 2 to spare throughout. The rejected shortcut would
+   need (1 + 2γ₅)² − 1 ≈ 20u ≤ 12u.
 
 ## 6 Status
 
 Derived on 2026-10-30; machine-checked (240 random + 14 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Proof of Lemma 1 (ii) completed on 2026-12-03 for complex data (the composition with Higham's constants, the GAP of
+the independent re-derivation); machine-checked by part E of `verify_C-04.py` (2 929 exact cases, 0 violations,
+`docs/proofs/runs/verify_C-04.txt`); re-derivation of the completion: pending (UNVERIFIED, D-12).

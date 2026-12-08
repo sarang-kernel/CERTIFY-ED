@@ -51,6 +51,9 @@ checked exactly over n, w ∈ {1, …, 2·10⁴} ∪ {2^j : 15 ≤ j ≤ 26} by 
 - (Λ5, |A||x| guard) for 1 ≤ w ≤ 2²⁶: (1 − γ_w)(1 − u)³(1 + 4u)/(1 − γ_{w+1}(1 − u)²) ≥ 1 + u. First order:
   (1 − γ_w)/(1 − γ_{w+1}(1 − 2u)) ≥ 1 + (γ_{w+1} − γ_w) − 2uγ_{w+1} ≥ 1 + u(1 + γ_w) − 2uγ_{w+1} ≥ 1 + u − 2uγ_{w+1};
   times (1 − 3u + 3u²)(1 + 4u) ≥ 1 + u − 12u²: product ≥ 1 + 2u − O(wu²) ≥ 1 + u.
+- (Λ5′, the same guard with a larger division index) for 1 ≤ w ≤ 2²⁶ and every k ≥ w + 1 with ku ≤ 1/2:
+  (1 − γ_w)(1 − u)³(1 + 4u)/(1 − γ_k(1 − u)²) ≥ 1 + u. The left side increases with k, because γ_k does and the
+  denominator stays positive, so (Λ5′) follows from (Λ5); it is used with k = w + 3 for complex data.
 - (Λ6, E guard) for 1 ≤ w ≤ 2²⁶: (1 − u)⁶(1 + 4u)·(1 + u/γ_{w+2}) ≥ 1, since (1 − u)⁶(1 + 4u) ≥ 1 − 2u − 16u² and
   u/γ_{w+2} = (1 − (w+2)u)/(w + 2) ≥ 2u·(1 + 16u)/(1 − 2u − 16u²) whenever (w + 2)·2u(1 + …) ≤ 1 − (w + 2)u, i.e. for
   (w + 2)u ≤ 1/3.
@@ -80,14 +83,23 @@ a relative error ≤ u in modulus. Each term of fl(Ax)_i therefore carries (1 + 
 |fl(Ax)_i − (Ax)_i| ≤ γ_{w+2} a_i; with the real μ the rest is as above: e_i ≤ (γ_{w+2}(1 + u) + u) a_i + γ₂ q_i ≤
 γ_{w+4}(a_i + q_i) ≤ 2γ_{w+6}(a_i + q_i) = g(a_i + q_i), slack ≥ γ_{w+6}(a_i + q_i) ≥ E*_i/2.
 
-**Step 2: the bound on |A||x|** (`_rounding_bound`, lines 293–296: `E = adapter.abs_matvec(X)`, `E /= (1.0 − gw)`,
-`E *= (1 + 4U)` with `gw = gamma(w + 1)`). `absHX_i` = fl(Σ_j |a_{ij}||x_j|) is a sum of w non-negative products
-(the moduli |a_{ij}|, |x_j| of complex data are themselves rounded once each, a relative u, absorbed below in
-the complex g), so absHX_i ≥ a_i(1 − γ_w) (all terms have one sign: (Λ1) with no cancellation). `gw` = γ_{w+1}(1 + θ₂)
-≥ γ_{w+1}(1 − u)² (Λ3). The three roundings of the line (1 − gw, the division, the product) each lose at most a
-factor (1 − u). Therefore
+**Step 2: the bound on |A||x|** (`_rounding_bound`, lines 414–423 at 8a60887: `E = adapter.abs_matvec(X, aX)`,
+`E /= (1.0 − gw)`, `E *= (1 + 4U)` with `gw = gamma(w + 1)` for real data and `gw = gamma(w + 3)` for complex data).
+`absHX_i` = fl(Σ_j m_{ij} m_j) is a sum of w non-negative products of upper bounds m_{ij} ≥ |a_{ij}| and m_j ≥ |x_j|:
+for real data the moduli are exact, for complex data they come from `fp.modulus_up` and `fp.abs_up` (Lemma M (i) of
+`fp_modulus-up.md`; no rounding is counted for them, by the corollary there). Every product m_{ij}m_j ≥ |a_{ij}||x_j|
+is rounded once and the w − 1 additions of non-negative terms once each, so absHX_i ≥ a_i(1 − γ_w) ((Λ1) with no
+cancellation; the corollary of Lemma M without its underflow term, by the error model of this document). `gw` =
+γ_k(1 + θ₂) ≥ γ_k(1 − u)² (Λ3) with k = w + 1 (real data) or k = w + 3 (complex data). The three roundings of the
+line (1 − gw, the division, the product) each lose at most a factor (1 − u). Therefore
 
-    absHX_up_i ≥ a_i (1 − γ_w)(1 − u)³(1 + 4u) / (1 − γ_{w+1}(1 − u)²) ≥ a_i(1 + u) ≥ a_i      by (Λ5).
+    absHX_up_i ≥ a_i (1 − γ_w)(1 − u)³(1 + 4u) / (1 − γ_k(1 − u)²) ≥ a_i(1 + u) ≥ a_i      by (Λ5) and (Λ5′).
+
+For complex data the index k = w + 3 keeps two counts more than this step needs; they date from 3.2.0, when the
+moduli came from `numpy.abs` and were counted as one rounding each, which no established bound supports (its error
+reaches 2.47u on the reference host, `fp_modulus-up.md`). Until 2026-12-03 this paragraph said that the moduli of
+complex data are rounded once each and that the loss is absorbed in the complex g; that step was the GAP of the
+independent re-derivation (the hypot roundings give only 1 − γ_{w+2}, and the factor 2 of g carried the bound).
 
 **Step 3: the entrywise bound E** (lines 297–301: `aX = |X| |mu|`, `E += aX`, `E *= g`, `E *= (1 + 4U)`). Four
 roundings (the product |x_i||μ|, the addition, the product with g, the product with (1 + 4u)) and the two inside
@@ -144,8 +156,8 @@ the radius is never zero for a nonzero x (E_i ≥ g q_i > 0 unless μx = 0 and A
 | step | lines | code | proof constant |
 |---|---|---|---|
 | 1 | 343, 346 | `HX = adapter.matvec(Xb)`; `Rb = HX - Xb * mub[None, :]` | e_i ≤ g(a_i + q_i) |
-| 2 | 293–296 | `E = adapter.abs_matvec(X)`; `E /= (1.0 - gw)`; `E *= (1 + 4 * U)`; `gw = gamma(w + 1)` | (Λ5): absHX_up ≥ a_i |
-| 3 | 297–301 | `aX = abs(X) * abs(mu)`; `E += aX`; `E *= g`; `E *= (1 + 4 * U)`; `g = gamma_dot(w + 2, cplx)` | (Λ6): E_i ≥ e_i |
+| 2 | 414–423 (8a60887) | `E = adapter.abs_matvec(X, aX)` (upper moduli); `E /= (1.0 - gw)`; `E *= (1 + 4 * U)`; `gw = gamma(w + 1)`, complex `gamma(w + 3)` | (Λ5), (Λ5′): absHX_up ≥ a_i |
+| 3 | 415, 424–427 (8a60887) | `aX = modulus_up(X) * abs(mu)`; `E += aX`; `E *= g`; `E *= (1 + 4 * U)`; `g = gamma_dot(w + 2, cplx)` | (Λ6): E_i ≥ e_i |
 | 4 | 149–162 (fp), 351–352, 356 | `norm2_upper(v) = s (1 + gamma(n + 2)) _GUARD + norm_underflow_term(n)`; `norm2_lower(v) = max(0, s (1 - gamma(n + 2)) / _GUARD - norm_underflow_term(n))` | (Λ4): ≥ ‖v‖(1 + 3u), ≤ ‖v‖(1 − 3u) |
 | 5 | 368, 375 | `upper = (R_up + E_up) + residual_additive_term(n, w, cplx)`; `rel = where(xl > 0, upper / xl, inf) * (1 + 4 * U) + 2 * ULP_MIN` | four roundings: (1 + 4u) and the 3u slack |
 | constants | fp 30, 50, 58, 93 | `_GUARD = 1 + 8u`; `gamma(k) = ku/(1 - ku)`; `gamma_dot(k, cplx) = 2 gamma(k + 4)` or `gamma(k)`; `up(x) = x _GUARD` | (Λ3) |
@@ -198,6 +210,14 @@ grid points + 12 powers of two; R (rel ≥ exact radius) 20 000 random + 246 adv
 one-ulp jitters, and 6 spec-operator pairs); S (stage inequalities) 40 000 random + 480 adversarial checks;
 0 violations.
 
+Run of 2026-12-03 for the completed Step 2 (`--cases 2000 --seed 20261203`,
+`docs/proofs/runs/thm1_fp-accounting_2026-12-03.txt`): Λ 20 000 grid points + 12 powers of two, with (Λ5′) at
+k = w + 3; R 2 000 random + 606 adversarial cases; S 4 000 random + 1 200 adversarial checks; 0 violations. Negative
+controls: NC1, the guard with the division index one count short (k = w), fails in exact arithmetic at every one of
+the 2 016 widths of the grid; NC2, on the three arguments where NumPy's complex absolute value is below |z| (scaled
+by 1, 2⁻³⁰ and 2⁴⁰), the product of two NumPy moduli is below |a||x|(1 − u) in 12 of 27 cases on this host, the
+product of the upper moduli in none.
+
 ## 5 Analytic cross-check
 
 (i) *A 1 × 1 case.* A = (a), x = (ξ), μ: r = (a − μ)ξ, Rc = fl(fl(aξ) − fl(μξ)), e = (γ₁(1 + u) + u)|aξ| + (2u + u²)|μξ|,
@@ -217,7 +237,17 @@ exactly by t (no new rounding), and rel by t: the bound is homogeneous, as Theor
 of γ_{w+2} over the entrywise error (step 3) and of γ_{n+2} over γ_N/2 + u (step 4); the one change on this branch
 is the fourth rounding of step 5 (the INT-05 term), paid by the step-4 slack.
 
+(v) *Step 2 for one complex entry.* A = (a), x = (ξ) complex, w = 1: absHX = fl(m(a)m(ξ)) ≥ |a||ξ|(1 − u) with the
+upper moduli m, and with k = w + 3 = 4 absHX_up ≥ |a||ξ|(1 − u)⁴(1 + 4u)/(1 − γ₄(1 − u)²) ≈ |a||ξ|(1 + 4u): the two
+spare counts are visible as about 3u above the 1 + u that (Λ5) needs. With NumPy's moduli on the argument
+z = 0.02019294356747192 − 0.5012539518584045i (relative error −2.466u) the exact product of two of them is
+|z|²(1 − 4.93u) to first order, below |z|²(1 − u) before its own rounding: Step 2 does need upper moduli (NC2).
+
 ## 6 Status
 
 Derived on 2026-10-30; machine-checked (20 000 (40 000 stage checks, 20 000 lemma grid points) random + 246 (480 stage checks, 12 lemma grid points) adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for upper moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Proof of Step 2 completed on 2026-12-03 for complex data (upper moduli, (Λ5′) with k = w + 3; the GAP of the
+independent re-derivation); machine-checked with two negative controls
+(`docs/proofs/runs/thm1_fp-accounting_2026-12-03.txt`); re-derivation of the completion: pending (UNVERIFIED,
+D-12).

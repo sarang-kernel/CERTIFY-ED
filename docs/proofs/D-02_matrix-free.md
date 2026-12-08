@@ -108,15 +108,30 @@ which is (a). (The slack of one index, γ_{W−1} ≤ γ_W, is kept for the real
 
 *Erratum to the argument for (b) (10 Nov 2026, found by the Lean formalization, theorems `FP.d02b_key` and `FP.d02b_radius`, docs/lean/ENCLOSURE.md).* For real data the slack of one index does not carry part (b) by itself: with |fl(Hx)_i − (H_spec x)_i| ≤ γ_{W−1} a_i the residual error is at most (γ_{W−1} + u(1 + γ_{W−1})) a_i + (2u + u²) q_i, and the entrywise bound of the code at `adapter.width = W − 2` covers it only through a second-order inequality, (γ_k + u(1 + γ_k))(1 − γ_k(1 − u)²)(1 + u) ≤ γ_{k+1}(1 − u)⁷(1 + 4u)²(1 − γ_k) for k = W − 1 ≤ 2²⁶ + 1, with a margin of about W u². Part (b) holds (kernel-checked for real data in the standard model, with (a) and Lemma M3 as hypotheses); the sentence above about the slack of one index should be read as this inequality.
 
-**Lemma M3 (the second pass).** `abs_matvec(|x|)` computes Σ |a_l …| |x_j| by the same passes with `np.abs`:
-the moduli of real amplitudes are exact; of complex ones one rounding each (hypot) on an amplitude that already
-carries (1 + θ_{3L_t+ρ}); then the product with |x_j| and the ≤ w_row − 1 additions of non-negative terms. The
-computed entry is therefore ≥ (|H_spec|_abs|x|)_i (1 − γ_{w_row + L + ρ}) (real) and ≥ … (1 − γ_{w_row + 3L + ρ + 2})
-(complex), both ≥ (1 − γ_{W−1}); `_rounding_bound` divides by (1 − `gamma(width + 1)`) = (1 − γ_{W−1}(1 + θ₂)) and
-multiplies by (1 + 4u), exactly the step (Λ5) of `thm1_fp-accounting.md` with w + 1 replaced by W − 1, so that
-`absHX_up_i` ≥ (|H_spec|_abs|x|)_i. The rest of Theorem 1-fl (Steps 3–5 of that document) is unchanged, which
-gives (b): the radius bounds ‖H_spec x − μx‖/‖x‖ for the exact operator, so the certified statement concerns the
-declared model directly.
+**Lemma M3 (the second pass).** `abs_matvec(|x|)` computes Σ m(â) m(x_j) by the same passes, where â is a
+contribution's computed amplitude and m is the modulus: exact for real numbers, the upper modulus of `fp.modulus_up`
+for complex ones (m ≥ |z|, Lemma M (i) of `fp_modulus-up.md`; no rounding is counted for it, by the corollary there).
+The amplitude â is the one of Step 1, c_t Π_l â_l (1 + θ) with |θ| ≤ γ_{L_t+ρ} (real spec) or γ_{3L_t+ρ} (complex
+spec), so m(â) ≥ |c_t Π_l â_l|(1 − γ_{L_t+ρ}) or (1 − γ_{3L_t+ρ}); then one rounded product with m(x_j) ≥ |x_j| and
+the ≤ w_row − 1 additions of non-negative terms. The computed entry is therefore ≥ (|H_spec|_abs|x|)_i (1 − γ_m) with
+m = w_row + L + ρ = W − 1 for a real spec and m = w_row + 3L + ρ = W − 3 for a complex spec, for real and complex x
+alike. `_rounding_bound` divides by (1 − `gamma(width + 1)`) = (1 − γ_{W−1}(1 + θ₂)) when the spec and x are real and
+by (1 − `gamma(width + 3)`) = (1 − γ_{W+1}(1 + θ₂)) for complex data (a complex spec or a complex-typed x), and
+multiplies by (1 + 4u). For complex data the division index exceeds m by at least 2, so (Λ5′) of
+`thm1_fp-accounting.md` gives `absHX_up_i` ≥ (|H_spec|_abs|x|)_i (1 + u). For real data the index equals m, and the
+inequality used is
+
+    (Λ5⁰)  (1 − γ_m)(1 − u)³(1 + 4u) / (1 − γ_m(1 − u)²) ≥ 1      for 1 ≤ m with γ_m ≤ 1/4:
+
+with P := (1 − u)³(1 + 4u) = 1 + u − 9u² + 11u³ − 4u⁴ ≥ 1 + u − 9u², the difference of the two sides of
+(1 − γ_m)P ≥ 1 − γ_m(1 − u)² is (P − 1)(1 − γ_m) − 2uγ_m + u²γ_m ≥ u(1 − 3γ_m) − 9u² > 0. So `absHX_up_i` ≥
+(|H_spec|_abs|x|)_i, without the factor 1 + u of (Λ5), which fails when the division index equals m (negative
+control NC1 of `thm1_fp-accounting.md`). The rest of Theorem 1-fl (Steps 3–5 of that document) needs only
+`absHX_up_i` ≥ a_i and is unchanged, which gives (b) (for real data through the second-order inequality of the
+erratum above): the radius bounds ‖H_spec x − μx‖/‖x‖ for the exact operator, so the certified statement concerns
+the declared model directly. Until 2026-12-03 this paragraph took the moduli from `np.abs` and counted one rounding
+(hypot) for a complex modulus, which left a real spec applied to complex-typed vectors one or two counts short (the
+GAP of the independent re-derivation) and rested on a modulus model that NumPy does not meet (2.47u measured).
 
 **Lemma N.** A coupling's operator is c_t times a product of local operators, each acting on one site (tensor
 factor) possibly multiplied by the Jordan–Wigner parity string, which is a product of unitary diagonal factors
@@ -180,6 +195,13 @@ moduli, Lemma M there). In Lemma M3, h_a = h_x = 0 for every family: the second 
   valid for the wrong operator — it bounds the residual of the vector *under that spec*, which is what makes S2
   fail); a planted vector V₀ + 10⁻³V₁ has rel ≈ 7·10⁻⁴ > 10⁻⁴.
 - **Result:** 182 random + 18 adversarial cases, 0 skipped, **0 violations** (435 s; `--cases 150`, the default).
+- **Lemma M3 (2026-12-03):** (V6) checks the second pass as `_rounding_bound` forms it against the exact
+  (|H_spec|_abs|x|)_i with the exact moduli of x (60 digits), for every spec of the run, again for every real spec with a
+  complex-typed x (the case of the GAP), and for a real spec with the three arguments on which NumPy's complex
+  absolute value is below |z|; and (Λ5⁰) exactly on 3 060 widths, with the negative control that (Λ5⁰) without the
+  factor (1 + 4u) fails on all of them. Run of 2026-12-03 (`--cases 40 --seed 20261203`,
+  `docs/proofs/runs/verify_D-02.txt`): 72 random + 21 adversarial cases, 0 violations; the negative control is
+  detected on 3 060 of 3 060 widths.
 - **Scale (timing, not a correctness check; `experiments/d02_matrixfree_scale.py`):** S2 CERTIFIED at every point with the radius at rounding level and the memory under 3.2 GB: d = 2^16: S2 8 s (one matvec 3 s), radius 3.96e-14, peak 67 MB, W = 51; d = 2^20: S2 169 s (one matvec 40 s), radius 6.34e-14, peak 257 MB, W = 63; d = 2^22: S2 653 s (one matvec 210 s), radius 7.71e-14, peak 869 MB, W = 69; d = 2^24: S2 1896 s (one matvec 734 s), radius 9.21e-14, peak 3160 MB, W = 75. The time is the Python-level term-by-term application (about 60 vectorised passes per product at N = 20–24); the bound itself costs one extra pass (|H|_abs|x|) and the norm pass. Records: `results/d02_matrixfree_scale.json`.
 
 ## 5 Analytic cross-check
@@ -192,8 +214,18 @@ the stored matrix would have at most (one per coupling, before merging equal tar
 is the `adapter.width` the stored-matrix path uses for a row with T nonzeros: the matrix-free count equals the
 stored-matrix count plus the L + ρ + 1 roundings that the stored path pays once, at build time, through the
 model shift. (iii) *Lemma N for a single Pauli string* reduces to ‖c σ^{a}⊗⋯‖ = |c|, exact (‖σ‖₁ = ‖σ‖_∞ = 1).
+(iv) *Lemma M3 for one diagonal term.* A spec c·z on one spin-1/2 site with a complex-typed x: T = 1, L = 1,
+ρ = 0, W = 3, `width` = 1, and the second pass is one product fl(m(c/2)·m(x_j)) ≥ |c/2||x_j|(1 − u) (m = W − 2 = 1
+here, below the general count W − 1 because w_row = 1 and the amplitude c·(1/2) is exact). The complex division
+index is width + 3 = 4, so absHX_up ≥ |c/2||x_j|(1 − u)⁴(1 + 4u)/(1 − γ₄(1 − u)²) ≈ |c/2||x_j|(1 + 4u): three
+counts above what the lemma needs. For real x the index is width + 1 = 2 and the same expression gives about
+1 + 2u, again ≥ 1.
 
 ## 6 Status
 
 Derived on 2026-10-31; machine-checked (182 random + 18 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Proof of Lemma M3 completed on 2026-12-03 (upper moduli for complex amplitudes and entries, the counts m = W − 1
+and W − 3, (Λ5⁰) for real data and (Λ5′) for complex data; the GAP of the independent re-derivation);
+machine-checked by (V6) of `verify_D-02.py` (`docs/proofs/runs/verify_D-02.txt`); re-derivation of the completion:
+pending (UNVERIFIED, D-12).

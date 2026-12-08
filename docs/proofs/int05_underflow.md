@@ -71,13 +71,16 @@ entries), s := `np.linalg.norm(v)` satisfies
     s ≥ (‖v‖ √(1 − γ_N) − √(N u_min (1 + γ_N)))(1 − u),   s ≤ (‖v‖ √(1 + γ_N) + √(N u_min (1 + γ_N)))(1 + u),
 
 and with T_N := `norm_underflow_term(N)` ≥ √(N u_min)·√((1 + γ_N)/(1 − γ_N)):
-`norm2_upper(v)` ≥ ‖v‖ and `norm2_lower(v)` ≤ ‖v‖ for every v (any magnitude).
+`norm2_upper(v)` ≥ ‖v‖ and `norm2_lower(v)` ≤ ‖v‖ for every finite stored v (any magnitude). When the computed sum
+of squares fl(Σ v_j²) overflows, `norm2_upper(v)` = +∞ and `norm2_lower(v)` = 0 (the two inequalities above hold
+trivially, and the two bounds above for s do not apply, since s = +∞).
 
 **Lemma U4 (the residual entry).** With c_w := `residual_entry_count(w, cplx)` (section 3), the computed quantities
 of `enclosure.residuals` satisfy |Rc_i − r_i| ≤ E_i + c_w u_min for every entry i, for inputs of any magnitude.
 
 **Theorem U5 (Theorem 1-fl under (M-U)).** For every finite stored A, x ≠ 0, μ (no magnitude hypothesis),
-`rel_bound` ≥ ‖Ax − μx‖/‖x‖, where `rel` is formed as
+`rel_bound` ≥ ‖Ax − μx‖/‖x‖, where `rel_bound` is +∞ when `xl` = 0 (in particular when the squared norm of x
+overflows) or when `upper` is not finite, and otherwise `rel` is formed as
 
     upper = fl(fl(R_up + E_up) + A_{n,w}),  A_{n,w} := `residual_additive_term(n, w, cplx)` ≥ √n c_w u_min,
     rel = fl(fl(upper / xl)(1 + 4u)) + 2 ULP_MIN.
@@ -198,7 +201,11 @@ as in Lemma U2. ∎
 
 **Lemma U3.** S = fl(Σ v_j²) is a dot product of N non-negative terms: by Lemma U1 (real components; a complex
 vector's norm is the real norm of its 2n components), S ∈ [‖v‖²(1 − γ_N) − N u_min(1 + γ_N), ‖v‖²(1 + γ_N) + N u_min(1 + γ_N)].
-If S ≤ 0 then s = 0 and the lower bound holds trivially (the right-hand side is ≤ 0 since ‖v‖²(1 − γ_N) ≤
+If S = +∞ (the sum overflows; its terms are non-negative, so a partial sum overflows only if S does) then s = +∞,
+`norm2_upper` returns +∞ ≥ ‖v‖ and `norm2_lower` returns 0 ≤ ‖v‖ by its first test (`math.isfinite(s)`; before the
+correction of 2026-10-30 it returned +∞, which is not a lower bound: the ERROR of the independent re-derivation).
+The square root of a finite S ≤ Ω is at most 2⁵¹² and the products of the bounds below stay finite. If S ≤ 0 then
+s = 0 and the lower bound holds trivially (the right-hand side is ≤ 0 since ‖v‖²(1 − γ_N) ≤
 N u_min(1 + γ_N)). Otherwise √S ≥ 2⁻⁵³⁷ is normal, so s = √S(1 + δ) with |δ| ≤ u and, with √(α − β) ≥ √α − √β for
 α ≥ β ≥ 0 and √(α + β) ≤ √α + √β,
 
@@ -219,8 +226,10 @@ w(1 + γ_{w−1})u_min (real; 4w(1 + γ_{w−1})u_min counted per real product f
 (2u_min complex); the subtraction is exact-or-relative and multiplies the accumulated additive part by at most
 (1 + u). Total additive part of |Rc_i − r_i|: ≤ (p_w(1 + γ_{w−1}) + p_μ)(1 + u)u_min ≤ P(1 + γ_{w+1})u_min with
 P = w + 1 (real) or 4w + 2 (complex), using (1 + γ_{w−1})(1 + u) ≤ 1 + γ_w ≤ 1 + γ_{w+1}. Step 2–3 (the computation of
-E_i, all operations on non-negative numbers): the w products of absHX_i leave an additive shortfall ≤
-w(1 + γ_{w−1})u_min, propagated to E_i by the factors 1/(1 − gw) ≤ 1 + 2γ_{w+1}, (1 + 4u), g, (1 + 4u): ≤ 2gw(1 + γ_w)(1 + 4u)u_min
+E_i, all operations on non-negative numbers): the moduli of complex components are upper moduli (`fp.modulus_up`,
+m ≥ |z| also for subnormal components, Lemma M (i) of `fp_modulus-up.md`), so they add no shortfall (the remark of
+the independent re-derivation on `hypot` moduli, settled since 2026-11-18); the w products of absHX_i leave an
+additive shortfall ≤ w(1 + γ_{w−1})u_min, propagated to E_i by the factors 1/(1 − gw) ≤ 1 + 2γ_{w+1}, (1 + 4u), g, (1 + 4u): ≤ 2gw(1 + γ_w)(1 + 4u)u_min
 (using (1 + 2γ_{w+1})(1 + 4u) ≤ 2); the division and the first product each add ≤ u_min, propagated by g(1 + 4u)²
 at most; the product |x_i||μ| adds ≤ u_min, propagated by g(1 + 4u); the product with g adds ≤ u_min, propagated by
 (1 + 4u); the last product adds ≤ u_min. Total shortfall of E_i against its exact-arithmetic value: ≤
@@ -231,7 +240,13 @@ arithmetic on the stored inputs) ≥ e_i ≥ |Rc_i − r_i| − (additive part o
 
 which is the formula of `residual_entry_count`. ∎
 
-**Theorem U5.** By Lemma U4 and the triangle inequality, ‖Rc − r‖ ≤ ‖E‖ + ‖(c_w u_min)_{i=1..n}‖ = ‖E‖ + √n c_w u_min, so
+**Theorem U5.** The cases with an infinite radius first. If fl(Σ|x_j|²) overflows, `xl` = 0 by Lemma U3; if `xl`
+= 0 for another reason (x too small to resolve), likewise; then `rel_bound` = +∞ (`np.where(xl > 0, …, inf)`), which
+bounds every radius. If Rc or E has an infinite or nan entry (A x or the bound overflows; ∞ − ∞ or ∞·0 gives nan),
+or their sums of squares overflow, then R_up or E_up is +∞ or nan by Lemma U3, `upper` is +∞ or nan, and
+`residuals` stores +∞ for a nan `upper` or `rel` (the two `np.where(np.isnan(…), inf, …)` lines), so again
+`rel_bound` = +∞. Otherwise every quantity below is finite and nonnegative. By Lemma U4 and the triangle
+inequality, ‖Rc − r‖ ≤ ‖E‖ + ‖(c_w u_min)_{i=1..n}‖ = ‖E‖ + √n c_w u_min, so
 ‖r‖ ≤ ‖Rc‖ + ‖E‖ + √n c_w u_min. By Lemma U3, R_up ≥ ‖Rc‖(1 + 3u) and E_up ≥ ‖E‖(1 + 3u) (the slack is the one of Λ4;
 T_N only adds). A_{n,w} = fl(ldexp(t, −1075)) + ULP_MIN with t = fl(√n · c_w · (1 + 8u)²) ≥ √n c_w(1 − u)^{k}(1 + 8u)² ≥
 √n c_w(1 + 10u) for the k ≤ 12 roundings of `residual_entry_count` and the product, and ldexp(t, −1075) is
@@ -355,6 +370,14 @@ does not depend on the chunks) and gives nan for a term that is not finite (same
 `docs/proofs/runs/int05_underflow_2026-11-22_chunked.txt`, with the head and the command at its top): the same counts;
 0 violations.
 
+Run of 2026-12-03 with the overflow case of Lemma U3 and Theorem U5 (U5o: vectors whose sum of squares overflows,
+entries up to 10³⁰⁰, real and complex, operators scaled up to 10³⁰⁰, and the counterexample of the independent
+re-derivation, real and complex; `--cases 3000 --seed 20261203`, output in
+`docs/proofs/runs/int05_underflow_2026-12-03.txt`): U5o 120 random + 5 adversarial checks, the other parts M 2 846,
+U1 750, U2 750 + 200, U2b 1 125 + 99, U3 200 750 + 23, U5 375 + 150, U6 375; 0 violations. Negative control: the
+`norm2_lower` of 3.2.0 (+∞ for an overflowing sum) makes the radius finite and below the exact one in 6 of the 6
+cases where it is defined.
+
 ## 5 Analytic cross-check
 
 (i) *Theorem U5 at normal magnitudes.* When every intermediate is normal, (M-U) is the standard model and the
@@ -372,6 +395,11 @@ matrix entries ≈ 10⁻²⁶⁵ (normal); E_i ≈ γ·10⁻²⁶⁵; ‖E‖ is
 10⁻¹⁶⁰ exceeds the lost mass (≤ √n·10⁻²⁶⁵) by 10⁵ orders of magnitude while remaining 10¹⁴⁵ below the radius: the
 statuses of all recorded fixtures are unchanged (`test_lapack_eigenvectors_with_numerically_zero_entries_are_not_flagged`).
 
+(v) *The overflow case.* A = diag(1, 2), μ = 1 + 10⁻⁸, x = (10¹⁶⁰, 0): ‖x‖² = 10³²⁰ > Ω, so s = +∞, `xl` = 0 and the
+radius is +∞; the exact radius is 10⁻⁸, and the eigenvalue 1 lies within it. The 3.2.0 code returned `xl` = +∞ and
+the radius 2·ULP_MIN = 2⁻¹⁰⁷³, which no eigenvalue satisfies (the ERROR of the independent re-derivation). The scale
+of x matters, not of the residual: x = (10¹⁵⁴, 0) has ‖x‖² = 10³⁰⁸ < Ω and a finite radius about 10⁻⁸.
+
 (iv) *The pre-branch scaled test.* `test_radius_forced_tiny_by_exact_eigenpair_of_scaled_operator` (operator
 scaled to 10⁻²⁵⁸, eigenvectors of norm 10¹²⁵, radius ≈ 10⁻²⁷⁴): under (M-U) the radius is a valid bound for every
 magnitude (Theorem U5), so the claim is now CERTIFIED where 3.2.0.dev0 reported UNDERFLOW_RISK; the exact
@@ -381,6 +409,10 @@ eigenvalues lie inside the tiny intervals.
 
 Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Overflow case of Lemma U3 and Theorem U5 stated and proved on 2026-12-03 (`norm2_lower` = 0 and `rel_bound` = +∞
+when the squared norm of x overflows; the ERROR of the independent re-derivation, corrected in the code on 2026-10-30);
+machine-checked by U5o (`docs/proofs/runs/int05_underflow_2026-12-03.txt`, negative control detected);
+re-derivation of the completion: pending (UNVERIFIED, D-12).
 Lemma U2b (the top of the range) and the narrowed statement of Lemma U2 added on 2026-11-21 (UNVERIFIED, D-12):
 machine-checked by U2b of the verify script (counts in section 4); no independent re-derivation yet; Sarang's check
 (D-12): pending.

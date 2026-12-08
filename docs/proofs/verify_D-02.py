@@ -12,7 +12,13 @@ fermions, 60-digit mpmath for the square roots of spin-1 and bosons) and checks
        Appendix-A row-sum bound needs Hermiticity) -- 60-digit spectral norm,
   (V4) the implemented Theorem 1-fl radius: enclosure.residuals(adapter, mu, x).rel_bound >= ||H_spec x - mu x|| / ||x||
        for mu = the Rayleigh quotient and for mu = a perturbed value (so that the residual is not tiny),
-  (V5) fl(H x) of MatrixFreeOperator equals construct.SpecOperator's bit for bit (same arithmetic).
+  (V5) fl(H x) of MatrixFreeOperator equals construct.SpecOperator's bit for bit (same arithmetic),
+  (V6) Lemma M3 (2026-12-03): the second pass as _rounding_bound forms it, absHX_up = fl(fl(abs_matvec(x) /
+       fl(1 - gw)) (1 + 4u)) with gw = gamma(width + 1) (real data) or gamma(width + 3) (complex data), is >= a_i with
+       the exact moduli |x_j| (60 digits), for real and complex specs and for a real spec with complex-typed x
+       (the case of the independent re-derivation's GAP), and the scalar inequality (L5^0) behind the real case,
+       (1 - gamma_m)(1 - u)^3 (1 + 4u) / (1 - gamma_m (1 - u)^2) >= 1, exactly on a grid of m <= 2^26 + 2; negative
+       control: (L5^0) without the factor (1 + 4u) fails on the whole grid.
 
 Adversarial cases: exactly cancelling terms (+J and -J on one bond: H_spec = 0 on that bond), many terms per site
 (all-to-all couplings, 3-letter strings), couplings 1e150 and 1e-150 and vectors with entries 1e-160 (INT-05
@@ -40,7 +46,7 @@ from _common import Counter, norm2, to_mp  # noqa: E402
 import certify_ed as ce  # noqa: E402
 from certify_ed.construct import SpecOperator, _apply_string  # noqa: E402
 from certify_ed.enclosure import OperatorAdapter, residuals  # noqa: E402
-from certify_ed.fp import U  # noqa: E402
+from certify_ed.fp import U, gamma, modulus_up  # noqa: E402
 from certify_ed.localops import LocalSpace  # noqa: E402
 from certify_ed.matrixfree import MatrixFreeOperator  # noqa: E402
 from certify_ed.spec import ModelSpec, Term  # noqa: E402
@@ -243,8 +249,42 @@ def check_core(spec, rng, ctr, adversarial, note, x=None):
     # hypothesis of certify(): it is checked only when H_spec is Hermitian
     herm = all(Hm[i, j] == mp.conj(Hm[j, i]) for i in range(n) for j in range(n))
     ok3 = nrm <= mp.mpf(op.norm_bound()) and (not herm or nrm <= mp.mpf(ad.norm_upper()))
-    ctr.add(adversarial, ok1 and ok2 and ok3 and ok5,
-            f"{note}: V1 {ok1} V2 {ok2} V3 {ok3} (norm {mp.nstr(nrm, 6)} <= {op.norm_bound():.6g}) V5 {ok5}")
+    ok6 = second_pass_ok(spec, x)
+    if not cplx:                    # a real spec applied to a complex-typed vector (the case of the GAP)
+        ok6 = ok6 and second_pass_ok(spec, x + 1j * rng.standard_normal(n))
+    ctr.add(adversarial, ok1 and ok2 and ok3 and ok5 and ok6,
+            f"{note}: V1 {ok1} V2 {ok2} V3 {ok3} (norm {mp.nstr(nrm, 6)} <= {op.norm_bound():.6g}) V5 {ok5} V6 {ok6}")
+
+
+def second_pass_ok(spec, x):
+    """(V6): absHX_up_i >= (|H_spec|_abs |x|)_i with the exact moduli of x, through the code's own operations."""
+    op = MatrixFreeOperator(spec)
+    ad = OperatorAdapter(op)
+    n = op.shape[0]
+    cplx = ad.complex or np.iscomplexobj(x)
+    xa = modulus_up(x)
+    E = np.asarray(ad.abs_matvec(x, xa), dtype=float).ravel()       # as in enclosure._rounding_bound
+    gw = gamma(ad.width + (3 if cplx else 1))
+    E = E / (1.0 - gw)
+    E = E * (1 + 4 * U)
+    xm = to_mp(x)
+    ax = mp.matrix(n, 1)
+    for i in range(n):
+        ax[i] = abs(xm[i])                                          # exact modulus at 60 digits
+    A1x = abs_H_exact(spec) * ax
+    return all(mp.mpf(float(E[i])) >= A1x[i] * (1 - mp.mpf(10) ** -50) for i in range(n))
+
+
+def lambda5_zero():
+    """(L5^0) exactly on a grid, and the negative control without the factor (1 + 4u)."""
+    u = Fraction(1, 2 ** 53)
+
+    def gam(m):
+        return m * u / (1 - m * u)
+    grid = list(range(1, 3001)) + [2 ** j + d for j in range(12, 27) for d in (-1, 0, 1, 2)]
+    ok = sum(1 for m in grid if (1 - gam(m)) * (1 - u) ** 3 * (1 + 4 * u) >= 1 - gam(m) * (1 - u) ** 2)
+    nc = sum(1 for m in grid if not ((1 - gam(m)) * (1 - u) ** 3 >= 1 - gam(m) * (1 - u) ** 2))
+    return ok, nc, len(grid)
 
 
 def check_radius(spec, rng, ctr, adversarial, note, x=None, mu=None):
@@ -327,6 +367,17 @@ def main():
     planted = V[:, 0] + 1e-3 * V[:, 1]
     rel_pl, _ = check_radius(spec, rng, ctr, True, "negative control: planted wrong eigenvector", x=planted, mu=float(w[0]))
     ctr.add(True, rel_pl > 1e-4, f"negative control: planted vector residual {rel_pl:.3g} is above rounding level")
+    ok0, nc0, ng = lambda5_zero()
+    ctr.add(True, ok0 == ng, f"(L5^0) exact on {ng} widths: holds in {ok0}")
+    ctr.add(True, nc0 == ng, f"negative control: (L5^0) without the factor (1 + 4u) fails in {nc0} of {ng} widths")
+    print(f"(V6) scalar inequality (L5^0): holds in {ok0} of {ng} widths; negative control fails in {nc0} of {ng}")
+    # the arguments where numpy's complex absolute value is below |z|, as entries of a complex-typed vector under a
+    # real spec (exact moduli in the check; the code's upper moduli)
+    zs = np.array([0.02019294356747192 - 0.5012539518584045j, 1.9986893956853402 + 0.07375207458660175j,
+                   1.010573342221019 + 0.3330018761835207j])
+    hb = ce.heisenberg_chain(4)
+    xb = np.resize(zs, 16) * np.resize(np.array([1.0, 2.0 ** -30, 2.0 ** 40, 1.0]), 16)
+    ctr.add(True, second_pass_ok(hb, xb), "V6: real spec, complex x with the arguments where np.abs is below |z|")
     ok = ctr.report("D-02 matrix-free")
     sys.exit(0 if ok else 1)
 
