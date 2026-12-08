@@ -1,6 +1,7 @@
 # Signed releases
 
-Release assets (the sdist, the wheel, `SHA256SUMS`, and the archived evidence run) are signed with
+Release assets (the sdist, the wheel, the software bill of materials `certify_ed-X.Y.Z.cdx.json`, the hash file
+`PACKAGE_HASHES`, `SHA256SUMS`, and the archived evidence run) are signed with
 [sigstore](https://www.sigstore.dev/) using keyless signing: the signature is bound to an OpenID
 identity (the release account's e-mail through GitHub or Google) and recorded in the public Rekor
 transparency log, so there is no long-lived private key to protect or lose. The Python client is
@@ -9,10 +10,19 @@ transparency log, so there is no long-lived private key to protect or lose. The 
 ## Signing (release manager)
 
 ```
+python packaging/make_sbom.py --dist dist     # dist/certify_ed-X.Y.Z.cdx.json and dist/PACKAGE_HASHES
 cd dist
-sha256sum certify_ed-X.Y.Z.tar.gz certify_ed-X.Y.Z-py3-none-any.whl > SHA256SUMS
-python -m sigstore sign certify_ed-X.Y.Z.tar.gz certify_ed-X.Y.Z-py3-none-any.whl SHA256SUMS
+sha256sum certify_ed-X.Y.Z.tar.gz certify_ed-X.Y.Z-py3-none-any.whl certify_ed-X.Y.Z.cdx.json PACKAGE_HASHES > SHA256SUMS
+python -m sigstore sign certify_ed-X.Y.Z.tar.gz certify_ed-X.Y.Z-py3-none-any.whl certify_ed-X.Y.Z.cdx.json \
+    PACKAGE_HASHES SHA256SUMS
 ```
+
+`make_sbom.py` runs with the interpreter of the fresh environment the wheel was installed into (release checklist,
+step 4), so the bill of materials lists the dependencies as they were installed for the release: a CycloneDX 1.5
+document with certify-ed as the root component (one external reference per archive with its SHA-256, and the
+content hash of the wheel) and every distribution it requires, with its extras, as components with version,
+licence, package URL and scope. `PACKAGE_HASHES` holds the SHA-256 of each archive and the content hash of the wheel
+(`content:<wheel>`), the number a certificate made by an install of that wheel records.
 
 `sign` opens a browser for the OIDC flow and writes one `<asset>.sigstore.json` bundle per asset
 (certificate, signature and the Rekor entry). Upload the bundles next to the assets on GitHub and Zenodo.
@@ -42,11 +52,20 @@ re-running `certify` does (`docs/schema.md`). The two mechanisms are independent
 `integrity.body_sha256` protects the certificate body, the release signature protects the code that
 wrote it.
 
-## Recording the distribution hash in certificates (future work)
+## The package hash in certificates (since 3.4.0)
 
-The certificate schema reserves `environment.distribution_sha256` for the SHA-256 of the installed
-distribution. 3.1 does not write it: the hash of an installed package is not well defined (byte-compiled
-files, platform line endings, editable installs), and the existing `environment.source_hash` (the git
-blob hashes of the computational source, `provenance.py`) already identifies the code when run from a
-checkout. A future version may write the `RECORD`-file hash of the installed wheel when the package is
-not an editable install; until then the field stays null and the schema allows it.
+Every certificate records the hash of the code that ran, `environment.package_hash` (`kind`, `value`), written by
+`certify_ed/envcapture.py` (roadmap B-09; `docs/schema.md`, section `environment`). Installed from a distribution,
+the kind is `archive_sha256`, the SHA-256 of the sdist or wheel, when the installer recorded it (`direct_url.json`,
+which pip writes for an install from a file or a URL; `environment.distribution_sha256` holds the same value), and
+otherwise `content_sha256`: the SHA-256 over the sorted lines `<path>,sha256=<digest>` of the package files the
+installed `RECORD` lists, with each digest taken from the file as it is on disk. Byte code, the entry-point scripts
+and the platform's paths are not part of it, so an unmodified install of the released wheel on any platform gives
+the number in `PACKAGE_HASHES`, and an install of the sdist gives it too when the build writes the same package files.
+A changed installed file changes the content hash and is counted in `environment.capture.package.content_mismatches`.
+Run from a checkout or an editable install, the kind is `source_hash`, the computational source fingerprint
+(`provenance.py`) that the certificates of 3.1 to 3.3 already carried.
+
+To tie a certificate to a release: check the signature of `PACKAGE_HASHES` (above), then compare the certificate's
+`environment.package_hash.value` with the archive hash or with the `content:` line. `certify-ed env --check CERT.json`
+compares the whole recorded environment (`environment.capture`) with the one it runs in.
