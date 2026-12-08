@@ -32,6 +32,36 @@ def test_pyproject_extras():
     assert pp["project"]["version"] == __import__("certify_ed").__version__
 
 
+def _extra_names(deps):
+    return {re.split(r"[<>=!~\[ ;]", d, maxsplit=1)[0].lower() for d in deps}
+
+
+def test_test_and_dev_extras_name_what_the_suite_imports():
+    """mpmath (the high-precision references of tests/test_entanglement.py, test_nonhermitian.py, test_proofs_props.py
+    and test_thermo.py, skipped without it) and hypothesis (tests/test_properties_fp.py) are in both extras (3.4.0)."""
+    tomllib = pytest.importorskip("tomllib")
+    extras = tomllib.loads(_read("pyproject.toml"))["project"]["optional-dependencies"]
+    for name in ("test", "dev"):
+        assert {"pytest", "hypothesis", "mpmath"} <= _extra_names(extras[name]), name
+        assert "mpmath>=1.2" in extras[name], name
+
+
+@pytest.mark.parametrize("rel", ["containers/Dockerfile", "containers/certify-ed.def"])
+def test_container_recipes_install_the_test_extra(rel):
+    tomllib = pytest.importorskip("tomllib")
+    extras = tomllib.loads(_read("pyproject.toml"))["project"]["optional-dependencies"]
+    txt = _read(rel)
+    for pkg in sorted(_extra_names(extras["test"])):
+        assert re.search(r"\b" + re.escape(pkg) + r"\b", txt), (rel, pkg)
+
+
+def test_ci_installs_the_test_extra():
+    yaml = pytest.importorskip("yaml")
+    ci = yaml.safe_load(_read(".github/workflows/ci.yml"))
+    runs = "\n".join(str(s.get("run", "")) for s in ci["jobs"]["test"]["steps"])
+    assert "pip install -e .[all,test]" in runs
+
+
 def test_manifest_ships_schema_and_reference_bundles():
     m = _read("MANIFEST.in")
     assert "recursive-include schema *.json" in m
