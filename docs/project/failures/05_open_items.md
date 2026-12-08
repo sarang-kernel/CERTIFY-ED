@@ -26,10 +26,11 @@ S3 are CERTIFIED) and Lemma 8 (c) (de Casteljau with rounding down).
 
 ## The E6 survivors
 
-No person has yet given verdicts on the mutation survivors that need inspection: 15 of the 26 survivors of the 3.1.0
-run and 18 of the 28 survivors of the 3.2.1 run (finding RA-25). The worksheets in the code repository carry suggested
-readings, not verdicts. The suggested readings for the 3.2 sample name seven soundness-relevant test gaps, places
-where a mutant changes a bound or count that no test pins:
+The mutation survivors that need inspection, 15 of the 26 survivors of the 3.1.0 run and 18 of the 28 survivors of the
+3.2.1 run (finding RA-25), have verdicts written on branch `fix/e6-verdicts` (see below); no person has checked those
+verdicts yet. The worksheets in the code repository carry suggested readings, not verdicts. The suggested readings for
+the 3.2 sample name seven soundness-relevant test gaps, places where a mutant changes a bound or count that no test
+pins:
 
 | Site | What the mutant changes |
 |---|---|
@@ -50,7 +51,7 @@ the 27 survivors as awaiting a verdict.
 
 On branch `fix/e6-verdicts` (from `8a60887`, 3.3.1.dev0) every survivor that needed inspection has a verdict with its
 reasoning in `code/certify-ed/docs/results/E6_verdicts.md`: 15 of the 3.1.0 run, 18 of the 3.2.1 run, 19 of the 3.2.3
-run and 10 of the 3.3.0 run, 62 rows for 54 distinct sites. Over the 62 rows the verdicts are equivalent 11, benign 4,
+run and 10 of the 3.3.0 run, 62 rows for 54 distinct sites. Over the 62 rows the verdicts are equivalent 9, benign 6,
 test gap 24 and soundness-relevant 23; for the cited 3.3.0 run they are equivalent 2, benign 0, test gap 1 and
 soundness-relevant 7. A mutant is a test gap only when what it states is shown true by an argument in the reading or
 it ends in an exception or a refusal; a shown false statement, or a certified number that is neither shown true nor
@@ -71,15 +72,16 @@ S3 memory estimate of 3.1.0, is pinned in its rewritten form, and so are the two
 without `inspection.json` from that file, checks them against the run's classification and hashes, and writes the
 stamped count only when the pin-check record was made on the same clean tree.
 
-A rule class of `e6_classify.py` is not a verdict. Of the nine rule-classified survivors of the 3.3.0 run, three are
-soundness-relevant (`compose.py:235` and `fp.py:329`, two rounding terms that the mutant makes smaller, and
-`eigenspace.py:142`, a false interval in a statement text), and the rules misread four of the nine lines; the class
-'rounding allowance in a worst-case bound' does not tell the direction of a change. The 3.2 worksheet had likewise
-suggested three of the ten rule-classified survivors of the 3.2.1 run as soundness-relevant (pinned since 3.2.2). What
-stays open, as a follow-up owned by the E6 track: the rule-classified survivors of the 3.2.1 run (10) and of the 3.2.3
-run (8) have no verdicts, so their rule classes must not be read as checked; the 11 rule-classified survivors of 3.1.0
-cannot be named because that record is not in the repository. The check of the verdicts by Sarang remains open in the
-same sense as the check of the derivation documents.
+A rule class of `e6_classify.py` is not a verdict. Of the nine rule-classified survivors of the 3.3.0 run, four are
+soundness-relevant (`compose.py:235` and `fp.py:329`, two rounding terms that the mutant makes smaller,
+`eigenspace.py:142`, a false interval in a statement text, and `spec.py:201`, a wrong FAILED after a wrong import),
+and the rules misread four of the nine lines; the class 'rounding allowance in a worst-case bound' does not tell the
+direction of a change. The 3.2 worksheet had likewise suggested three of the ten rule-classified survivors of the
+3.2.1 run as soundness-relevant (pinned since 3.2.2). What stays open, as a follow-up owned by the E6 track: the
+rule-classified survivors of the 3.2.1 run (10) and of the 3.2.3 run (8) have no verdicts, so their rule classes must
+not be read as checked; the 11 rule-classified survivors of 3.1.0 cannot be named because that record is not in the
+repository. The check of the verdicts by Sarang remains open in the same sense as the check of the derivation
+documents.
 
 ## The memory gate
 

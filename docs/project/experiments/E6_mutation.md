@@ -117,8 +117,8 @@ survivors that needed inspection in the runs of 3.1.0 (15), 3.2.1 (18), 3.2.3 (1
 | Run | equivalent | benign | test gap | soundness-relevant |
 |---|---|---|---|---|
 | 3.1.0 | 4 | 0 | 9 | 2 |
-| 3.2.1 | 2 | 1 | 7 | 8 |
-| 3.2.3 | 3 | 3 | 7 | 6 |
+| 3.2.1 | 1 | 2 | 7 | 8 |
+| 3.2.3 | 2 | 4 | 7 | 6 |
 | 3.3.0 | 2 | 0 | 1 | 7 |
 
 For the 3.2.1 sample they differ from the worksheet in six places. `construct.py:220` is soundness-relevant: a

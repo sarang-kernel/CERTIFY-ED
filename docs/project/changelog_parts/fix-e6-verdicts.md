@@ -12,9 +12,9 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   true by an argument in the reading, or it ends in an exception or a refusal) and soundness-relevant (a shown false
   statement, or a certified number neither shown true nor refuted; a wrong FAILED, a wrong 'not consistent' of a
   public check, a CERTIFIED against the documented accuracy target and a false interval in a record's statement text
-  count here). Over the 62 rows: equivalent 11, benign 4, test gap 24, soundness-relevant 23; for the cited 3.3.0 run:
+  count here). Over the 62 rows: equivalent 9, benign 6, test gap 24, soundness-relevant 23; for the cited 3.3.0 run:
   equivalent 2, benign 0, test gap 1, soundness-relevant 7. The 9 rule-classified survivors of 3.3.0 have verdicts in
-  a separate table that is not counted (three soundness-relevant); a rule class is not a verdict. The verdicts replace
+  a separate table that is not counted (four soundness-relevant); a rule class is not a verdict. The verdicts replace
   the suggested readings of the worksheets where they differ. No defect of the code was found and no statement of an
   evidence run changes: the records were produced by the unmutated code.
 - `tests/test_e6_verdicts.py` pins every test gap and soundness-relevant survivor, counted or rule-classified, with
