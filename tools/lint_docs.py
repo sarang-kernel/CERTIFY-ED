@@ -7,9 +7,11 @@ Usage:  python tools/lint_docs.py FILE.md [FILE.md ...]        (or a directory: 
 The rules are those of docs/project/STYLE.md, adapted from the style checker of the mm3x3 release (lint_paper.py):
 no list lines, no em or en dashes and no "--" used as a dash, no promotional or filler vocabulary, no
 mention of the writing process (tools, sessions, prompts; a guard against accidents, not a proof of absence), no
-claim that a statement is "verified" or "proven" (a statement is kernel-checked, machine-checked, or checked by a named
-person; D-12), and never the private e-mail address of the author. Fenced code blocks and inline code spans are skipped, so file names and
-record fields such as `spin1_landscape` do not trip the word list. Markdown pipe tables are allowed.
+claim that a statement is "verified" or "proven" (a statement is kernel-checked, machine-checked, or checked by a
+named person; D-12; the status of decision D-62 is named only in backticks), and never the private e-mail address of
+the author. Fenced code blocks and inline code spans are skipped by the word list,
+so file names and record fields such as `spin1_landscape` do not trip it; a code span that holds a claim word is
+flagged unless it is the bare word or the exact status name `Verified under D-62`. Markdown pipe tables are allowed.
 Exit code 0 means clean.
 """
 import os
@@ -51,6 +53,8 @@ _CASED_SHA256 = frozenset(("11fb682be0a0233d5fb899721ecfc1827d20f0d2ff2e093310ef
 _WORD = re.compile(r"[a-z0-9]+")
 _UPPER = re.compile(r"\b[A-Z][A-Z0-9]+\b")
 CLAIM = ["verified", "proven"]
+# Backticked spans that may hold a claim word: the bare words and the name of the status of decision D-62.
+CLAIM_SPANS = {"verified", "proven", "Verified under D-62"}
 # The private address of the author is never written here: a candidate "local part@" is compared by its SHA-256.
 _PRIVATE_SHA256 = "c8491228ab3de827c6ef569bf05ef7a5222512e0ce0a2fabef89719783e58b16"
 _LOCAL_PART = re.compile(r"[a-z0-9._%+-]+@", re.I)
@@ -122,6 +126,9 @@ def lint(text, bundle=None, allow_process=False):
         for w in CLAIM:
             if re.search(r"\b" + w + r"\b", low):
                 probs.append((i, "claim word: " + w, raw[:80]))
+        for span in re.findall(r"`([^`]*)`", raw):
+            if any(re.search(r"\b" + w + r"\b", span.lower()) for w in CLAIM) and span not in CLAIM_SPANS:
+                probs.append((i, "claim word in a code span", raw[:80]))
         if not allow_process:
             for w in PROCESS:
                 if re.search(r"\b" + re.escape(w) + r"s?\b", low):

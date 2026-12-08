@@ -471,12 +471,15 @@ def main():
 
     w("## Relation to rule D-12")
     w("")
-    w("Rule D-12 says that new mathematics counts as established only after Sarang Vehale has re-derived it. A level K2 "
-      "theorem removes the proof as a source of error but not the statement, and the findings above show that "
-      "statements and documents can differ. The derivation documents therefore keep the status \"derived, "
-      "machine-checked, independently re-derived (not a human check), Sarang's check pending\", with the Lean level "
-      "reported next to it. A proposal for how a statement review could take the place of a re-derivation for the "
-      "statements at level K2 is in `docs/project/decisions/05_proposed_d62_lean.md`; it is not adopted.")
+    w("Rule D-12 says that new mathematics counts as established only after Sarang Vehale has re-derived it. A "
+      "level K2 theorem removes the proof as a source of error but not the statement, and the findings above show"
+      " that statements and documents can differ. Decision D-62 of 3 December 2026 "
+      "(`docs/project/decisions/06_d62_verified_derivations.md`) replaced that requirement for the derivation "
+      "documents: a document has the status `Verified under D-62` when it has a machine check, an independent "
+      "re-derivation and a review by three reviewers (none of the three is a check by a person), and the Lean "
+      "level is reported next to that status and replaces no part of it. The earlier proposal of a statement "
+      "review for the statements at level K2 (`docs/project/decisions/05_proposed_d62_lean.md`) was superseded by"
+      " D-62.")
     w("")
 
     w("## How to rebuild and re-run")

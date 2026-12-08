@@ -1,10 +1,11 @@
 # Decisions
 
-The project keeps an append-only decision log, `project_docs/DECISIONS_LOG.md`, in which every entry records a
-decision, the alternatives rejected, the reason and the condition under which it would be reopened. Version 1.19 of 6
-November 2026 holds 61 entries, D-01 to D-61. The four files of this folder explain every entry in plain prose: what
-was decided, why, what was rejected and what followed. They paraphrase the log and do not replace it; where the two
-differ, the log is the record.
+The project keeps an append-only decision log, `project_docs/DECISIONS_LOG.md`, in which every entry records a decision,
+the alternatives rejected, the reason and the condition under which it would be reopened. Version 1.24 of 8 December
+2026 holds 62 entries, D-01 to D-62, and an amendment of D-62 in four parts that gives its final wording. Five files of
+this folder (01 to 04 and 06) explain every entry in plain prose: what was decided, why, what was rejected and what
+followed. They paraphrase the log and do not replace it; where the two differ, the log is the record. The file 05 is the
+proposal of 11 November 2026 (last changed on 18 November 2026) that D-62 superseded.
 
 The identifiers need one warning. The expansion roadmap of 29 October 2026 (`code/certify-ed/ROADMAP.md`) also uses
 identifiers of the form letter, hyphen, two digits (A-01, C-03, D-01, E-05 and so on). Roadmap item D-01 (the
@@ -12,13 +13,15 @@ a-posteriori residual of the sparse factorization) is unrelated to decision D-01
 C2). In these documents a bare D-NN is a decision; a roadmap item is always called a roadmap item.
 
 The decisions fall into four periods. D-01 to D-16 (May to July 2026) close the first version and set the rules that
-still govern the project, above all D-12 (new mathematics counts as established only after Sarang Vehale re-derives
-it) and D-16 (manuscript prose is Sarang's). D-17 to D-31 (September to October 2026) design version 2 and its
-evidence policy. D-32 to D-47 (15 to 21 October 2026) merge the project into one paper and one codebase, add the two
-applications and release 3.0.0. D-48 to D-61 (21 October to 6 November 2026) follow the independent review, the 3.1.0
-release, the expansion roadmap and the 3.2 evidence run. Three decisions define how every other document of this
-repository talks about results: D-12 and D-59 fix the status of the derivation documents, D-44 fixes what counts as
-one evidence run, and D-61 records that the cited version is still 3.1.0 until Sarang decides.
+still govern the project, above all D-12 (new mathematics counts as established only after Sarang Vehale re-derives it,
+a requirement that D-62 replaces for the derivation documents) and D-16 (manuscript prose is Sarang's). D-17 to D-31
+(September to October 2026) design version 2 and its evidence policy. D-32 to D-47 (15 to 21 October 2026) merge the
+project into one paper and one codebase, add the two applications and release 3.0.0. D-48 to D-61 (21 October to 6
+November 2026) follow the independent review, the 3.1.0 release, the expansion roadmap and the 3.2 evidence run. D-62 (3
+December 2026) replaces the person re-derivation of D-12 by three kinds of evidence for the derivation documents. Five
+decisions define how every other document of this repository talks about results: D-12, D-59 and D-62 fix the status of
+the derivation documents, D-44 fixes what counts as one evidence run, and D-61 records that the cited version is still
+3.1.0 until Sarang decides.
 
 | Entry | Date | Subject | File |
 |---|---|---|---|
@@ -33,7 +36,7 @@ one evidence run, and D-61 records that the cited version is still 3.1.0 until S
 | D-09 | 13 July 2026 | no preliminary list from Sarang | [01_before_v2.md](01_before_v2.md) |
 | D-10 | 13 July 2026 | the engineering plan follows the enumeration | [01_before_v2.md](01_before_v2.md) |
 | D-11 | 13 July 2026 | talk to producer authors after the scope exists | [01_before_v2.md](01_before_v2.md) |
-| D-12 | 13 July 2026 | new mathematics needs a person who re-derives it | [01_before_v2.md](01_before_v2.md) |
+| D-12 | 13 July 2026 | new mathematics needs a person who re-derives it (changed by D-62) | [01_before_v2.md](01_before_v2.md) |
 | D-13 | 13 July 2026 | documentation is mandatory | [01_before_v2.md](01_before_v2.md) |
 | D-14 | 13 July 2026 | one idea taken from an unsolicited e-mail | [01_before_v2.md](01_before_v2.md) |
 | D-15 | 21 July 2026 | no response to the third rejecting report | [01_before_v2.md](01_before_v2.md) |
@@ -83,3 +86,4 @@ one evidence run, and D-61 records that the cited version is still 3.1.0 until S
 | D-59 | 30 October 2026, recorded 3 November 2026 | clearing the D-12 backlog with derivation documents | [04_review_3.1_and_3.2.md](04_review_3.1_and_3.2.md) |
 | D-60 | 3 November 2026 | certify-ed 3.2.0 gets its own full run | [04_review_3.1_and_3.2.md](04_review_3.1_and_3.2.md) |
 | D-61 | 6 November 2026 | the 3.2 evidence run is the 3.2.1 run | [04_review_3.1_and_3.2.md](04_review_3.1_and_3.2.md) |
+| D-62 | 3 December 2026, recorded 8 December 2026 | a derivation document gets the status `Verified under D-62` from a machine check, an independent re-derivation and a review | [06_d62_verified_derivations.md](06_d62_verified_derivations.md) |

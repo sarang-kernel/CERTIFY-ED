@@ -9,14 +9,16 @@ D-61.
 ## The check of the derivation documents by Sarang Vehale
 
 All 22 documents in `code/certify-ed/docs/proofs/` are derived, machine-checked and independently re-derived (a second
-derivation written before the original proof was read, not a human check), with Sarang's check pending (decisions D-12 and
-D-59). They are open in this sense until he has re-derived them. The handover suggests an order: first the documents
+derivation written before the original proof was read, not a human check), with Sarang's check pending (decisions D-12
+and D-59). They are open in this sense until he has re-derived them or, since decision D-62 of 3 December 2026, until
+they have the status `Verified under D-62` (machine check, independent re-derivation and review, none of them a check by
+a person); no document has that status at the merge of the decision. The handover suggests an order: first the documents
 that changed bounds (`thm2_polar-factor`, `thm1_fp-accounting`, `int05_underflow`, `appA_model-shift`), then the ERROR
 and GAP rows of `VERDICTS.md` (`int05`, `E-04`, `thm1`, `C-04`, `E-07`, `E-05`, `D-02`), then the rest. Each document
 ends with a status line, and a test accepts "done" with a date once the check is made. Two consequences hang on this
 check. If the check of `docs/proofs/D-01_sparse-residual.md` finds a gap, the two E3 lower bounds that 3.2 tightened
-revert to the a-priori bound and a 3.2.2 needs its own run (decision D-61). The five GAP rows need proof text that
-only Sarang writes (decision D-59).
+revert to the a-priori bound and a 3.2.2 needs its own run (decision D-61). The five GAP rows need proof text that only
+Sarang writes (decision D-59).
 
 Added in 3.3.0.dev0 and open in the same sense: `docs/proofs/C-07b_spectral_bounds.md` (statements M5 and M6, the
 Chebyshev moments and the bounds on the spectral distribution; machine check `docs/proofs/verify_C-07b.py`). It has no
@@ -112,11 +114,12 @@ check of three statements against the arXiv text before it is sent, and nothing 
 publicly before their reply (decisions D-34 and D-51). The corrected replacement of the symveig preprint and the
 deprecation of its public code (decision D-53) have not been carried out. The push of the rewritten history to GitHub
 waits for a credential with write access and for Sarang's word (decisions D-56 and D-60), and the Zenodo version after
-it; since 18 November 2026 the push of the joined repository also waits for the reply of Kránitz and Penc, because
-its history states the S = 1 discrepancy (D-34). The question of whether the Zenodo DOI 20066565 or 20066566 is the concept DOI of v1, and a threat model for the
-authenticity of certificates, are open from the audit of v1 (`01_defect_ledger.md`). The PDFs of manuscript v4 and
-report v1.2 have not been built from the archive v5 sources (`04_failed_runs_and_attempts.md`). The manuscript prose
-is Sarang's (decision D-16): v4 carries scaffold captions only, and every section except Appendix D still names 3.1.0.
+it; since 18 November 2026 the push of the joined repository also waits for the reply of Kránitz and Penc, because its
+history states the S = 1 discrepancy (D-34). The question of whether the Zenodo DOI 20066565 or 20066566 is the concept
+DOI of v1, and a threat model for the authenticity of certificates, are open from the audit of v1
+(`01_defect_ledger.md`). The PDFs of manuscript v4 and report v1.2 have not been built from the archive v5 sources
+(`04_failed_runs_and_attempts.md`). The manuscript prose is Sarang's (decision D-16): v4 carries scaffold captions only,
+and every section except Appendix D still names 3.1.0.
 
 ## Items found while writing these documents
 
@@ -133,7 +136,8 @@ certificate is affected; a check that refuses to certify above the range, with a
 with the E6 pinning tests and the memory gate. The other findings of that document are corrected by documentation
 commits or need no change. The statements that the formalization left partial or did not take up are listed in
 `docs/lean/VERIFICATION_REPORT.md`; whether a Lean theorem can stand in for Sarang's re-derivation is the
-subject of the proposal `docs/project/decisions/05_proposed_d62_lean.md`, which is not adopted.
+subject of the proposal `docs/project/decisions/05_proposed_d62_lean.md`, which decision D-62 of 3 December 2026
+superseded.
 
 ## After the first development phase (11 to 13 November 2026)
 

@@ -37,8 +37,8 @@ The cost of the delay was named and accepted. The decision stands until he sets 
 
 ## D-04 (June to July 2026): no rebuttal to the SciPost referees
 
-The first CERTIFY-ED manuscript (v1, see `docs/project/00_overview.md`) received two rejecting reports at SciPost. The project
-did not send a point-by-point defence or write to the editor. Two independent experts had converged on the same
+The first CERTIFY-ED manuscript (v1, see `docs/project/00_overview.md`) received two rejecting reports at SciPost. The
+project did not send a point-by-point defence or write to the editor. Two independent experts had converged on the same
 criticism, and Sarang judged it to be correct. The entry would be reopened only if the editor invited a response.
 
 ## D-05 (13 July 2026): the failure of v1 was a mismatch of scope and claim
@@ -88,14 +88,17 @@ general one, and what a producer can export is a design input for the importers 
 
 ## D-12 (13 July 2026): new mathematics needs a person who re-derives it
 
-This is the rule that governs the status of every derivation in the project. Colleagues of Sarang act as reviewers,
-and anyone willing to re-derive mathematics is reserved for the sections that contain new mathematics. The reason
-recorded is that mathematics drafted with tools can be fluent and subtly wrong, that Ritu Goel reads without
-re-deriving, and that one person who re-derives is worth more than several who check plausibility. In the documents of
-this repository the rule has a fixed consequence: a new result counts as established only after Sarang Vehale has
-re-derived it. The 22 derivation documents in `code/certify-ed/docs/proofs/` are therefore described as derived,
-machine-checked and independently re-derived (a second derivation written before the original proof was read, not a human
-check), with Sarang's check pending (see D-59).
+This is the rule that governs the status of every derivation in the project. Colleagues of Sarang act as reviewers, and
+anyone willing to re-derive mathematics is reserved for the sections that contain new mathematics. The reason recorded
+is that mathematics drafted with tools can be fluent and subtly wrong, that Ritu Goel reads without re-deriving, and
+that one person who re-derives is worth more than several who check plausibility. In the documents of this repository
+the rule has a fixed consequence: a new result counts as established only after Sarang Vehale has re-derived it. The 22
+derivation documents in `code/certify-ed/docs/proofs/` are therefore described as derived, machine-checked and
+independently re-derived (a second derivation written before the original proof was read, not a human check), with
+Sarang's check pending (see D-59). Decision D-62 of 3 December 2026 changed the rule for the derivation documents: a
+document may instead have the status `Verified under D-62`, which rests on a machine check, an independent re-derivation
+and a review by three reviewers, none of which is a check by a person
+([06_d62_verified_derivations.md](06_d62_verified_derivations.md)).
 
 ## D-13 (13 July 2026): documentation is mandatory
 
