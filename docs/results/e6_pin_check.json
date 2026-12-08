@@ -1,0 +1,852 @@
+{
+ "set": "head",
+ "tests": null,
+ "provenance": {
+  "git_commit": "f0c0371569c4eb0a1277a0383f5414a13da9e61f",
+  "source_hash": "9b9de10cf74f3d77",
+  "source_dirty": false,
+  "tests_hash": "b04890fe7ec263af",
+  "tests_dirty": false,
+  "written": "2026-12-08T09:56:43"
+ },
+ "mutants": [
+  {
+   "module": "construct.py",
+   "site": 41,
+   "mutation": "constant 0->1",
+   "line": 222,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:220 3.2.3:220 3.3.0:222",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_hermitian_part_symmetrises_a_single_nonreal_diagonal_entry",
+    "tests/test_e6_verdicts.py::test_low_energy_audit_bounds_the_defect_of_the_hermitian_part"
+   ],
+   "summary": "2 failed, 45 passed in 7.13s",
+   "seconds": 18.4
+  },
+  {
+   "module": "construct.py",
+   "site": 96,
+   "mutation": "constant 1->2",
+   "line": 140,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:139 3.2.3:139 3.3.0:140",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_popcount_fallback_counts_the_set_bits",
+    "tests/test_e6_verdicts.py::test_fermion_signs_do_not_depend_on_the_popcount_path"
+   ],
+   "summary": "2 failed, 45 passed in 6.71s",
+   "seconds": 16.0
+  },
+  {
+   "module": "certify.py",
+   "site": 42,
+   "mutation": "And->Or",
+   "line": 700,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:640",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_s3_keeps_the_unclaimed_count_when_the_claim_is_not_distinct"
+   ],
+   "summary": "1 failed, 46 passed in 5.80s",
+   "seconds": 14.4
+  },
+  {
+   "module": "certify.py",
+   "site": 194,
+   "mutation": "Eq->NotEq",
+   "line": 700,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:650",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_s3_keeps_the_unclaimed_count_when_the_claim_is_not_distinct"
+   ],
+   "summary": "1 failed, 46 passed in 5.99s",
+   "seconds": 18.7
+  },
+  {
+   "module": "checker.py",
+   "site": 498,
+   "mutation": "Add->Sub",
+   "line": 553,
+   "tests": [
+    "tests/test_e6_pins.py"
+   ],
+   "survivors": "3.2.1:535",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_pins.py::test_witness_window_meeting_the_top_component_is_not_separated[64]",
+    "tests/test_e6_pins.py::test_witness_window_meeting_the_top_component_is_not_separated[100]"
+   ],
+   "summary": "2 failed, 16 passed in 3.45s",
+   "seconds": 11.1
+  },
+  {
+   "module": "checker.py",
+   "site": 168,
+   "mutation": "constant 0->1",
+   "line": 236,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:234",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_exact_matrix_keeps_a_unit_imaginary_entry",
+    "tests/test_e6_verdicts.py::test_sector_recheck_of_complex_claimed_vectors"
+   ],
+   "summary": "2 failed, 45 passed in 6.48s",
+   "seconds": 16.5
+  },
+  {
+   "module": "certify.py",
+   "site": 478,
+   "mutation": "Mult->Div",
+   "line": 577,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:519",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_probe_vectors_are_gaussian_in_both_parts"
+   ],
+   "summary": "1 failed, 46 passed in 5.89s",
+   "seconds": 15.4
+  },
+  {
+   "module": "sectors.py",
+   "site": 1,
+   "mutation": "Or->And",
+   "line": 62,
+   "tests": [
+    "tests/test_e6_pins.py"
+   ],
+   "survivors": "3.2.1:57",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_pins.py::test_audit_sector_uses_complex_constants_when_any_input_is_complex[H]",
+    "tests/test_e6_pins.py::test_audit_sector_uses_complex_constants_when_any_input_is_complex[V]",
+    "tests/test_e6_pins.py::test_audit_sector_uses_complex_constants_when_any_input_is_complex[Hs]"
+   ],
+   "summary": "3 failed, 15 passed in 3.65s",
+   "seconds": 12.1
+  },
+  {
+   "module": "certify.py",
+   "site": 602,
+   "mutation": "constant 0->1",
+   "line": 551,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:493",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_model_shift_compares_the_hermitian_part_of_the_producer_matrix"
+   ],
+   "summary": "1 failed, 46 passed in 5.93s",
+   "seconds": 14.8
+  },
+  {
+   "module": "sectors.py",
+   "site": 16,
+   "mutation": "drop Not",
+   "line": 196,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:179",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support[0-1]",
+    "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support[2-6]"
+   ],
+   "summary": "2 failed, 45 passed in 5.53s",
+   "seconds": 13.3
+  },
+  {
+   "module": "checker.py",
+   "site": 295,
+   "mutation": "constant 4->5",
+   "line": 461,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:443",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_plan_points_bracket_a_multiplet_next_to_a_single_value"
+   ],
+   "summary": "1 failed, 46 passed in 5.80s",
+   "seconds": 14.4
+  },
+  {
+   "module": "sectors.py",
+   "site": 68,
+   "mutation": "Mult->Div",
+   "line": 137,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:120",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_trace_check_tolerance_scales_with_the_frobenius_norm"
+   ],
+   "summary": "1 failed, 46 passed in 5.84s",
+   "seconds": 14.2
+  },
+  {
+   "module": "exact_sectors.py",
+   "site": 27,
+   "mutation": "FloorDiv->Mult",
+   "line": 203,
+   "tests": [
+    "tests/test_e6_pins.py"
+   ],
+   "survivors": "3.2.1:202",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_pins.py::test_complex_sector_block_count_through_real_embedding[g1-1]",
+    "tests/test_e6_pins.py::test_complex_sector_block_count_through_real_embedding[g2-1]",
+    "tests/test_e6_pins.py::test_complex_sector_block_count_through_real_embedding[g3-2]"
+   ],
+   "summary": "3 failed, 15 passed in 2.80s",
+   "seconds": 11.5
+  },
+  {
+   "module": "certify.py",
+   "site": 346,
+   "mutation": "constant 16->17",
+   "line": 616,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:403 3.2.1:558",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_minimal_margin_is_sixteen_radii"
+   ],
+   "summary": "1 failed, 46 passed in 3.83s",
+   "seconds": 9.2
+  },
+  {
+   "module": "localops.py",
+   "site": 232,
+   "mutation": "constant 0.0->1.0",
+   "line": 189,
+   "tests": [
+    "tests/test_e6_pins.py"
+   ],
+   "survivors": "3.2.1:189",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_pins.py::test_fermion_letter_amplitudes_are_pinned",
+    "tests/test_e6_pins.py::test_fermion_shift_components_vanish_out_of_range"
+   ],
+   "summary": "2 failed, 16 passed in 2.22s",
+   "seconds": 7.3
+  },
+  {
+   "module": "certify.py",
+   "site": 642,
+   "mutation": "IsNot->Is",
+   "line": 1310,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.1:1054",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_s2_records_the_sector_lift_shift_of_a_sector_claim"
+   ],
+   "summary": "1 failed, 46 passed in 4.08s",
+   "seconds": 12.4
+  },
+  {
+   "module": "spectrum.py",
+   "site": 38,
+   "mutation": "And->Or",
+   "line": 104,
+   "tests": [
+    "tests/test_e6_pins.py"
+   ],
+   "survivors": "3.2.1:103",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_pins.py::test_merged_interval_is_counted_only_when_both_parts_are"
+   ],
+   "summary": "1 failed, 17 passed in 2.38s",
+   "seconds": 8.4
+  },
+  {
+   "module": "certify.py",
+   "site": 931,
+   "mutation": "Add->Sub",
+   "line": 1634,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:1393",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_s4_bound_moves_by_the_proven_lipschitz_factor"
+   ],
+   "summary": "1 failed, 46 passed in 3.36s",
+   "seconds": 10.5
+  },
+  {
+   "module": "fp.py",
+   "site": 338,
+   "mutation": "constant 2->3",
+   "line": 562,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:292",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_tiny_nonzero_indices_of_a_chunked_complex_scan"
+   ],
+   "summary": "1 failed, 46 passed in 3.40s",
+   "seconds": 10.0
+  },
+  {
+   "module": "certify.py",
+   "site": 538,
+   "mutation": "constant 1.0->2.0",
+   "line": 1337,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:1109",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_default_accuracy_target_of_the_zero_operator"
+   ],
+   "summary": "1 failed, 46 passed in 3.97s",
+   "seconds": 10.3
+  },
+  {
+   "module": "checker.py",
+   "site": 35,
+   "mutation": "constant 0->1",
+   "line": 421,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:403",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_exact_recheck_fails_a_claim_that_omits_the_lowest_eigenvalue"
+   ],
+   "summary": "1 failed, 46 passed in 4.34s",
+   "seconds": 9.1
+  },
+  {
+   "module": "eigenspace.py",
+   "site": 123,
+   "mutation": "constant 2->3",
+   "line": 258,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:169",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_quantum_number_certified_below_half_the_lattice_spacing"
+   ],
+   "summary": "1 failed, 46 passed in 3.75s",
+   "seconds": 8.5
+  },
+  {
+   "module": "eigenspace.py",
+   "site": 119,
+   "mutation": "Div->Mult",
+   "line": 257,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:168",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_quantum_number_snapped_to_a_half_integer_lattice"
+   ],
+   "summary": "1 failed, 46 passed in 3.44s",
+   "seconds": 8.5
+  },
+  {
+   "module": "checker.py",
+   "site": 292,
+   "mutation": "Mult->Div",
+   "line": 456,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:438",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_exact_matrix_of_a_spec_without_terms_is_empty_and_rechecked",
+    "tests/test_e6_verdicts.py::test_plan_points_default_hint_above_the_top[top0]",
+    "tests/test_e6_verdicts.py::test_plan_points_default_hint_above_the_top[top1]",
+    "tests/test_e6_verdicts.py::test_plan_points_default_hint_above_the_top[top2]"
+   ],
+   "summary": "4 failed, 43 passed in 3.44s",
+   "seconds": 10.1
+  },
+  {
+   "module": "exact_sectors.py",
+   "site": 92,
+   "mutation": "Add->Sub",
+   "line": 142,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:141",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_sector_recheck_fails_a_claim_that_omits_the_sector_ground_state"
+   ],
+   "summary": "1 failed, 46 passed in 4.00s",
+   "seconds": 9.9
+  },
+  {
+   "module": "checker.py",
+   "site": 370,
+   "mutation": "constant 2->3",
+   "line": 476,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:458",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_plan_points_bracket_a_multiplet_next_to_a_single_value"
+   ],
+   "summary": "1 failed, 46 passed in 3.31s",
+   "seconds": 9.2
+  },
+  {
+   "module": "exact_sectors.py",
+   "site": 114,
+   "mutation": "drop USub",
+   "line": 290,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:289",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_unit_character_values",
+    "tests/test_e6_verdicts.py::test_full_space_recheck_counts_both_complex_momenta"
+   ],
+   "summary": "2 failed, 45 passed in 3.62s",
+   "seconds": 9.3
+  },
+  {
+   "module": "certify.py",
+   "site": 680,
+   "mutation": "constant 2->3",
+   "line": 267,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:257",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_kato_temple_block_fits_the_memory_budget"
+   ],
+   "summary": "1 failed, 46 passed in 3.76s",
+   "seconds": 9.1
+  },
+  {
+   "module": "eigenspace.py",
+   "site": 51,
+   "mutation": "Sub->Add",
+   "line": 68,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.2.3:60 3.3.0:65",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_commutes_signed_permutation_on_commuting_and_anticommuting_pairs"
+   ],
+   "summary": "1 failed, 46 passed in 3.12s",
+   "seconds": 7.8
+  },
+  {
+   "module": "certify.py",
+   "site": 201,
+   "mutation": "And->Or",
+   "line": 782,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.3.0:780",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_window_with_an_edge_on_an_eigenvalue_is_inconclusive"
+   ],
+   "summary": "1 failed, 46 passed in 3.52s",
+   "seconds": 9.1
+  },
+  {
+   "module": "certify.py",
+   "site": 212,
+   "mutation": "And->Or",
+   "line": 851,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.3.0:849",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_edge_count_needs_both_sides_of_the_collar"
+   ],
+   "summary": "1 failed, 46 passed in 3.76s",
+   "seconds": 9.3
+  },
+  {
+   "module": "fp.py",
+   "site": 232,
+   "mutation": "Sub->Add",
+   "line": 694,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.3.0:597",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_two_sum_sequence_recovers_every_rounding_error"
+   ],
+   "summary": "1 failed, 46 passed in 3.57s",
+   "seconds": 9.2
+  },
+  {
+   "module": "exact_sectors.py",
+   "site": 149,
+   "mutation": "Add->Sub",
+   "line": 349,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.3.0:349",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_sector_recheck_fails_a_claim_that_omits_the_sector_ground_state",
+    "tests/test_e6_verdicts.py::test_full_space_recheck_counts_both_complex_momenta",
+    "tests/test_e6_verdicts.py::test_sector_recheck_of_complex_claimed_vectors"
+   ],
+   "summary": "3 failed, 44 passed in 4.05s",
+   "seconds": 9.6
+  },
+  {
+   "module": "basis.py",
+   "site": 26,
+   "mutation": "Mult->Div",
+   "line": 155,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:154",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_cyclic_isometry_with_a_complex_phase_generator"
+   ],
+   "summary": "1 failed, 46 passed in 3.71s",
+   "seconds": 8.6
+  },
+  {
+   "module": "checker.py",
+   "site": 157,
+   "mutation": "constant 0->1",
+   "line": 122,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:120",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_exact_residual_of_an_exact_factorization_is_zero"
+   ],
+   "summary": "1 failed, 46 passed in 4.85s",
+   "seconds": 10.8
+  },
+  {
+   "module": "sectors.py",
+   "site": 45,
+   "mutation": "constant 0->1",
+   "line": 191,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:171",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support[0-1]",
+    "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support[2-6]"
+   ],
+   "summary": "2 failed, 45 passed in 5.03s",
+   "seconds": 11.2
+  },
+  {
+   "module": "certify.py",
+   "site": 747,
+   "mutation": "Mult->Div",
+   "line": 1759,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:1018",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_s6_is_gated_by_its_memory_estimate"
+   ],
+   "summary": "1 failed, 46 passed in 3.88s",
+   "seconds": 11.4
+  },
+  {
+   "module": "compose.py",
+   "site": 12,
+   "mutation": "constant 0.0->1.0",
+   "line": 193,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:62",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_low_energy_builder_shift_is_the_largest_sector_shift"
+   ],
+   "summary": "1 failed, 46 passed in 4.77s",
+   "seconds": 11.6
+  },
+  {
+   "module": "certify.py",
+   "site": 425,
+   "mutation": "Or->And",
+   "line": 1598,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:911",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_eigenspaces_none_narrows_s4"
+   ],
+   "summary": "1 failed, 46 passed in 5.04s",
+   "seconds": 10.7
+  },
+  {
+   "module": "sectors.py",
+   "site": 27,
+   "mutation": "constant 1->2",
+   "line": 70,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:64",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_audit_sector_of_an_empty_operator_uses_width_one"
+   ],
+   "summary": "1 failed, 46 passed in 4.82s",
+   "seconds": 10.7
+  },
+  {
+   "module": "checker.py",
+   "site": 263,
+   "mutation": "constant 0->1",
+   "line": 219,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:217",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_exact_matrix_of_a_spec_without_terms_is_empty_and_rechecked"
+   ],
+   "summary": "1 failed, 46 passed in 4.33s",
+   "seconds": 10.3
+  },
+  {
+   "module": "eigenspace.py",
+   "site": 94,
+   "mutation": "Mult->Div",
+   "line": 141,
+   "tests": [
+    "tests/test_e6_pins.py"
+   ],
+   "survivors": "3.2.1:129",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_pins.py::test_observable_bound_main_term"
+   ],
+   "summary": "1 failed, 17 passed in 2.61s",
+   "seconds": 7.5
+  },
+  {
+   "module": "certify.py",
+   "site": 265,
+   "mutation": "Eq->NotEq",
+   "line": 1396,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.1.0:809 (rewritten; the head's method test)",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_s3_gate_uses_the_estimate_of_the_chosen_method[auto-False]",
+    "tests/test_e6_verdicts.py::test_s3_gate_uses_the_estimate_of_the_chosen_method[dense-True]"
+   ],
+   "summary": "2 failed, 45 passed in 286.90s (0:04:46)",
+   "seconds": 295.7
+  },
+  {
+   "module": "compose.py",
+   "site": 91,
+   "mutation": "Mult->Div",
+   "line": 236,
+   "tests": [
+    "tests/test_cluster_square.py"
+   ],
+   "survivors": "3.3.0:235 (power replaced by a product)",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_cluster_square.py::test_the_eta_of_certify_low_energy_pins_the_product"
+   ],
+   "summary": "1 failed, 12 passed in 11.57s",
+   "seconds": 52.0
+  },
+  {
+   "module": "spec.py",
+   "site": 59,
+   "mutation": "constant 2->3",
+   "line": 201,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.3.0:201",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_quspin_spin_three_halves_basis_is_spin_three_halves"
+   ],
+   "summary": "1 failed, 46 passed in 15.93s",
+   "seconds": 57.0
+  },
+  {
+   "module": "fp.py",
+   "site": 314,
+   "mutation": "Add->Sub",
+   "line": 426,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.3.0:329",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_residual_entry_count_formula[1-False]",
+    "tests/test_e6_verdicts.py::test_residual_entry_count_formula[3-False]",
+    "tests/test_e6_verdicts.py::test_residual_entry_count_formula[7-True]"
+   ],
+   "summary": "3 failed, 44 passed in 20.49s",
+   "seconds": 52.6
+  },
+  {
+   "module": "fp.py",
+   "site": 438,
+   "mutation": "constant 1->2",
+   "line": 427,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.3.0:330",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_residual_entry_count_formula[1-False]",
+    "tests/test_e6_verdicts.py::test_residual_entry_count_formula[3-False]",
+    "tests/test_e6_verdicts.py::test_residual_entry_count_formula[7-True]"
+   ],
+   "summary": "3 failed, 44 passed in 14.71s",
+   "seconds": 38.0
+  },
+  {
+   "module": "eigenspace.py",
+   "site": 77,
+   "mutation": "Sub->Add",
+   "line": 145,
+   "tests": [
+    "tests/test_e6_verdicts.py"
+   ],
+   "survivors": "3.3.0:142",
+   "outcome": "killed",
+   "returncode": 1,
+   "failed_tests": [
+    "tests/test_e6_verdicts.py::test_observable_statement_text_names_the_certified_interval"
+   ],
+   "summary": "1 failed, 46 passed in 10.45s",
+   "seconds": 35.6
+  }
+ ]
+}
