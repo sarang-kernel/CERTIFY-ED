@@ -24,6 +24,8 @@ documents written before it cite them by file name or by their path in the archi
 | `RESULT_variational.md` | track/variational (E-05, E-03, first part of C-07) |
 | `RESULT_whole_spectrum.md` | track/whole-spectrum (C-17, C-14, D-08, A-06, C-15) |
 | `E6_inspection_worksheet_3.2.0.md` | E6 inspection worksheet of the 3.2.0 evidence run (the 3.2 mutation survivors) |
+| `E6_verdicts.md` | verdicts on the E6 survivors that needed inspection in the 3.1.0, 3.2.1, 3.2.3 and 3.3.0 runs, with their reasoning and pinning tests (read by `experiments/make_numbers_apps.py`) |
+| `e6_pin_check.json` | record of `experiments/e6_pin_check.py`: each pinned survivor's mutant applied at the head and the outcome of its pinning tests |
 
 Two other files moved on the same day: the roadmap summary `ROADMAP.md` is now `docs/roadmap/ROADMAP.md`, and
 `HASH_MAP.csv` (the commit ids before and after the history rewrite of 21 October 2026, decision D-48) is now

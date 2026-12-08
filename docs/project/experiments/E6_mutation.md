@@ -108,6 +108,28 @@ return of `hermitian_part` changed to 1) it reads the mutant as equivalent, but 
 nonzero entry, which happens when one diagonal entry of H is not real, the mutant returns H unsymmetrised where the
 original returns (H + H^H)/2. Whether a matrix that certify-ed receives can reach that case is part of the verdict.
 
+The verdicts are given in `code/certify-ed/docs/results/E6_verdicts.md` (branch `fix/e6-verdicts`), with the
+reasoning and, for each test gap and soundness-relevant survivor, the input that shows it. They cover the survivors
+that needed inspection in the runs of 3.1.0 (15), 3.2.1 (18), 3.2.3 (19) and 3.3.0 (10):
+
+| Run | equivalent | benign | test gap | soundness-relevant |
+|---|---|---|---|---|
+| 3.1.0 | 4 | 0 | 10 | 1 |
+| 3.2.1 | 2 | 1 | 8 | 7 |
+| 3.2.3 | 3 | 4 | 7 | 5 |
+| 3.3.0 | 2 | 2 | 2 | 4 |
+
+For the 3.2.1 sample they differ from the worksheet in four places. `construct.py:220` is soundness-relevant: a
+diagonal entry that is not real reaches `hermitian_part` through `certify_low_energy`, and the mutant then records an
+invariance defect bound below the defect. `checker.py:535` is soundness-relevant because a wrong FAILED is a false
+statement. `localops.py:189` is benign, as the 3.2.2 pin had found. `checker.py:234` and `construct.py:139` are
+soundness-relevant and not among the worksheet's seven: the first drops the matrix entries whose scaled value is
+exactly i, so S6 calls a Hermitian model non-Hermitian, and the second, a fallback reached only with NumPy below 2.0,
+makes every Jordan-Wigner parity even. The three `eigenspace.py` survivors of the worksheet's seven are
+rule-classified in `classification.json` and keep their 3.2.2 pins. Each test gap and soundness-relevant survivor
+whose site exists at the head now has a test that fails on its mutant (`tests/test_e6_verdicts.py`, checked by
+`experiments/e6_pin_check.py`); no defect of the code was found.
+
 ![fig_mutation](figures/fig_mutation.png)
 
 Figure: killed and surviving mutants per module of the 3.2.1 sample, with the survivor classes of

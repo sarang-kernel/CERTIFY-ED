@@ -48,6 +48,25 @@ test gap through which a false FAILED, never a false CERTIFIED, would be possibl
 of 64, because the number of mutation sites grew: 37 of its mutants were killed, and `make_numbers_apps.py` counts 19 of
 the 27 survivors as awaiting a verdict.
 
+On branch `fix/e6-verdicts` (from `8a60887`, 3.3.1.dev0) every survivor that needed inspection has a verdict with its
+reasoning in `code/certify-ed/docs/results/E6_verdicts.md`: 15 of the 3.1.0 run, 18 of the 3.2.1 run, 19 of the 3.2.3
+run and 10 of the 3.3.0 run, 62 rows for 54 distinct sites. Over the 62 rows the verdicts are equivalent 11, benign 7,
+test gap 27 and soundness-relevant 17. A soundness-relevant mutant is one for which an input was found on which the
+mutated package states something false, and each reading gives that input and the false statement (for example the
+mutants of `checker.py:403` in the 3.2.3 run and of `exact_sectors.py:141` in the 3.1.0 run certify a lowest
+eigenvalue that is not the lowest). None of these changes a statement of an evidence run, since the records were produced by the unmutated
+code, and no defect of the code was found. Every test gap and every soundness-relevant survivor whose site exists at
+the head has a test in `tests/test_e6_verdicts.py` (or the 3.2.2 pins of `tests/test_e6_pins.py`), and
+`experiments/e6_pin_check.py` applies the 48 mutants of its table at their sites in the head's code (38 for these
+survivors, four benign survivors that have tests and six rule-classified ones) and records that the tests kill each
+(`docs/results/e6_pin_check.json`). The one site that no longer exists at the head, the S3 memory
+estimate of 3.1.0, is pinned in its rewritten form. `make_numbers_apps.py` now reads the verdicts of a run without
+`inspection.json` from that file and checks them against the run's classification and hashes. What stays open: the
+rule-classified survivors of the 3.2.1 and 3.2.3 runs have no verdicts (those of 3.3.0 do, in a table that is not
+counted), the 11 rule-classified survivors of 3.1.0 cannot be named because that record is not in the repository,
+and two test gaps among the rule-classified survivors of 3.3.0 (`inertia.py:217`, `certify.py:664`) have no pinning
+test. The check of the verdicts by Sarang remains open in the same sense as the check of the derivation documents.
+
 ## The memory gate
 
 The E4 crash of the 3.2.0 run showed that a multi-threaded allocation failure under a cap on committed memory can end
