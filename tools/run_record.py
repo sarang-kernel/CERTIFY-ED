@@ -8,7 +8,7 @@ be the same at the commit that carries the status. This tool writes such a recor
         runs the command from the repository root and writes docs/proofs/runs/verify_E-04_<commit>.txt: the command,
         the date, the commit and whether tracked files differ from it (git; set GIT if git is not on the path), the
         exit status, the wall time, the versions, the fingerprints (below) and the output, in which the path of the
-        repository is replaced by '.' and the home folder by '~'
+        repository is replaced by '.', that of the Python installation by '<python>' and the home folder by '~'
     python tools/run_record.py check docs/proofs/E-04_parameter_intervals.md
         prints the problems of the document's Status line (exit status 1 if there are any)
 
@@ -227,6 +227,17 @@ def fingerprints(document: str, script: str, root: str = ROOT, text: Optional[st
     return out
 
 
+def scrub_paths(output: str, root: str = ROOT) -> str:
+    """The output with the local folders replaced: the repository by '.', the Python installation by '<python>' (and
+    any folder of installed packages by '<site-packages>'), the home folder by '~'."""
+    pairs = [(root, "."), (sys.prefix, "<python>"), (sys.base_prefix, "<python>"), (os.path.expanduser("~"), "~")]
+    for local, short in pairs:
+        for form in {local, local.replace("\\", "/")}:
+            if len(form) > 3:
+                output = output.replace(form, short)
+    return re.sub(r"(?:[A-Za-z]:)?[\\/][^\s\"':]*?[\\/]site-packages(?=[\\/])", "<site-packages>", output)
+
+
 def write_record(document: str, command: List[str], root: str = ROOT) -> str:
     """Run the command from the repository root and write its record; returns the record's path (relative)."""
     commit = (_git(root, "rev-parse", "HEAD") or "").strip()
@@ -239,9 +250,7 @@ def write_record(document: str, command: List[str], root: str = ROOT) -> str:
     proc = subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace")
     wall = time.time() - t0
     output = proc.stdout + (("\nstderr:\n" + proc.stderr) if proc.stderr.strip() else "")
-    home = os.path.expanduser("~")
-    for local, short in ((root, "."), (root.replace("\\", "/"), "."), (home, "~"), (home.replace("\\", "/"), "~")):
-        output = output.replace(local, short)
+    output = scrub_paths(output, root)
     versions = [f"Python {platform.python_version()}"]
     for mod in ("numpy", "scipy", "mpmath"):
         try:
@@ -340,19 +349,57 @@ def _verdicts_row(root: str, doc: str) -> Optional[List[str]]:
     return None
 
 
-def review_round(root: str, n: str) -> Optional[Dict[str, str]]:
-    """The row of round n in docs/proofs/REVIEW_ROUNDS.md: round, branch, head, A, B, C, date."""
-    for line in _read(os.path.join(root, "docs/proofs/REVIEW_ROUNDS.md")).split("\n"):
+def review_round(root: str, n: str, table: Optional[str] = None) -> Optional[Dict[str, str]]:
+    """The row of round n in docs/proofs/REVIEW_ROUNDS.md (or in table): round, branch, head, A, B, C, date."""
+    table = _read(os.path.join(root, "docs/proofs/REVIEW_ROUNDS.md")) if table is None else table
+    for line in table.split("\n"):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if line.startswith("|") and len(cells) == 7 and cells[0] == n:
             return dict(zip(("round", "branch", "head", "A", "B", "C", "date"), cells))
     return None
 
 
-def check_document(document: str, root: str = ROOT, text: Optional[str] = None,
-                   record: Optional[str] = None) -> Tuple[str, List[str]]:
-    """('final' | 'interim' | 'none', problems) for the Status line of a document of docs/proofs; text and record
-    stand in for the files (tests)."""
+def check_record(document: str, run: str, commit: Optional[str] = None, root: str = ROOT, text: Optional[str] = None,
+                 record: Optional[str] = None) -> Tuple[List[str], Dict[str, str]]:
+    """Problems of the run record of a document's machine check (leg (1) of D-62) and the fingerprints of the tree:
+    the record exists and is one of this tool, for this document, at the commit (if given) without tracked changes,
+    with exit status 0 and a clean result, and its fingerprints equal those of the tree (text stands in for the
+    document, record for the record file)."""
+    document = document.replace(os.sep, "/")
+    if record is None:
+        path = os.path.join(root, RUNS, run)
+        if not os.path.exists(path):
+            return [f"the run record {run} does not exist"], {}
+        record = _read(path)
+    rec = parse_record(record)
+    if not rec["format"]:
+        return [f"{run} is not a record of tools/run_record.py"], {}
+    problems = []
+    if rec.get("document") != document:
+        problems.append(f"{run} is the record of {rec.get('document')}")
+    if commit is not None and not str(rec.get("commit", "")).startswith(commit):
+        problems.append(f"{run} was made at {rec.get('commit')}, not at {commit}")
+    if rec.get("tracked changes") != "none":
+        problems.append(f"{run} was made with tracked changes")
+    if rec.get("exit status") != "0":
+        problems.append(f"{run} has the exit status {rec.get('exit status')}")
+    script = next((a for a in str(rec.get("command", "")).split() if a.endswith(".py")), "")
+    problems += [f"{run}: {p}" for p in result_problems(os.path.basename(script), str(rec["output"]))]
+    try:
+        current = fingerprints(document, script, root, text)
+    except (OSError, SyntaxError) as exc:
+        return problems + [f"fingerprints not computable: {exc}"], {}
+    recorded = rec["fingerprints"]
+    for key in sorted(set(current) | set(recorded)):
+        if recorded.get(key) != current.get(key):
+            problems.append(f"{run}: fingerprint {key} differs from the tree")
+    return problems, current
+
+
+def check_document(document: str, root: str = ROOT, text: Optional[str] = None, record: Optional[str] = None,
+                   rounds: Optional[str] = None) -> Tuple[str, List[str]]:
+    """('final' | 'interim' | 'none', problems) for the Status line of a document of docs/proofs; text, record and
+    rounds stand in for the document, the run record and docs/proofs/REVIEW_ROUNDS.md (tests)."""
     document = document.replace(os.sep, "/")
     text = _read(os.path.join(root, document)) if text is None else text.replace("\r\n", "\n")
     doc = os.path.splitext(os.path.basename(document))[0]
@@ -381,39 +428,15 @@ def check_document(document: str, root: str = ROOT, text: Optional[str] = None,
             problems.append(f"the further re-derivation {further} does not exist")
         elif further_verdict not in _read(os.path.join(root, further)).split("## Re-derivation of")[-1]:
             problems.append(f"{further} does not state {further_verdict} in its last re-derivation")
-    if record is None:
-        path = os.path.join(root, RUNS, run)
-        if not os.path.exists(path):
-            return form, problems + [f"the run record {run} does not exist"]
-        record = _read(path)
-    rec = parse_record(record)
-    if not rec["format"]:
-        return form, problems + [f"{run} is not a record of tools/run_record.py"]
-    if rec.get("document") != document:
-        problems.append(f"{run} is the record of {rec.get('document')}")
-    if not str(rec.get("commit", "")).startswith(commit):
-        problems.append(f"{run} was made at {rec.get('commit')}, not at {commit}")
-    if rec.get("tracked changes") != "none":
-        problems.append(f"{run} was made with tracked changes")
-    if rec.get("exit status") != "0":
-        problems.append(f"{run} has the exit status {rec.get('exit status')}")
-    script = next((a for a in str(rec.get("command", "")).split() if a.endswith(".py")), "")
-    problems += [f"{run}: {p}" for p in result_problems(os.path.basename(script), str(rec["output"]))]
-    try:
-        current = fingerprints(document, script, root, text)
-    except (OSError, SyntaxError, StopIteration) as exc:
-        return form, problems + [f"fingerprints not computable: {exc}"]
-    recorded = rec["fingerprints"]
-    for key in sorted(set(current) | set(recorded)):
-        if recorded.get(key) != current.get(key):
-            problems.append(f"{run}: fingerprint {key} differs from the tree")
+    found, current = check_record(document, run, commit, root, text, record)
+    problems += found
     if form == "final":
-        rnd = review_round(root, g[-2])
+        rnd = review_round(root, g[-2], rounds)
         if rnd is None:
             problems.append(f"round {g[-2]} is not listed in docs/proofs/REVIEW_ROUNDS.md")
         elif not all(rnd[k] == "APPROVE" for k in "ABC"):
             problems.append(f"round {g[-2]} did not end with three APPROVE verdicts")
-        else:
+        elif current:
             problems += _same_at(root, rnd["head"], current)
     return form, problems
 
