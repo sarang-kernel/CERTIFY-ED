@@ -258,10 +258,17 @@ checks it only in part (O = 2⁻⁶⁰⁰Ô passes the scan while the entries of
 relative widenings to quantities that can then be subnormal or zero); the scan also makes M1 and M5 INCONCLUSIVE where
 their proofs would not need it (conservative).
 
-Open (found in round 15 of the review, when Corollary C12′ of `labels_underflow.md` was made to say which matrix A is):
-through `certify`, `labels_hook` bounds the commutator of the Hermitian part of the reference matrix built from the
-spec, while the clusters of S4 refer to the declared model when S1 adds a model shift σ > 0 (the comment in the S4 path
-of `certify.py`: S3 and S4 concern the declared model when S1 certified the matrix). Proposition 2 of E-07 then needs a
-bound on the commutator of the declared model with S, which is at most c + 2σ‖S‖₂; the code passes c, so the label
-bound of such a record lacks the term 2σ‖S‖₂/γ₀, of the order of the builder rounding. This predates the branch (3.3.1
-bounds the commutator of the built matrix as well). Passing σ to `labels_hook` and adding 2σ‖S‖₂ to c would close it.
+Open (found in round 15b by the third independent re-derivation of `docs/proofs/labels_underflow.md`, remarks R-1, R-5
+and R-7 of `docs/proofs/independent/labels_underflow_r15b.md`; they predate the branch): the model shift of S1 rests on
+Appendix A (`docs/proofs/appA_model-shift.md`), whose relative error model covers neither a build whose products
+underflow (a contribution below 2⁻¹⁰⁷⁴ is built as 0) nor `certify._builder_shift` when the product of its row and
+column sums underflows (row sums below about 2⁻⁵¹¹). The scan of INT-01 flags a built matrix with an entry below
+2⁻⁹⁰⁰ and a model shift in (0, 2⁻⁹⁰⁰), so S2 to S4 are then INCONCLUSIVE; it does not flag a spec all of whose
+contributions underflow (model shift 0) or a spec at a scale where the row sums lie below about 2⁻⁵¹¹ while the entries
+stay above 2⁻⁹⁰⁰ (the model shift can then be too small). A remedy that leaves every other record unchanged is to form
+√r·√c in place of √(rc) and to add an additive term for the products that underflow only when rc is below 2⁻¹⁰²².
+The leak test of `build_bitwise` sums the squares of the leaving amplitudes that are not 0 after rounding, so a leaving
+contribution whose amplitude or its square underflows is missed and S1 is not FAILED. On the path without a producer
+matrix S1 does not test that the declared model is Hermitian, which Lemma A2 of Appendix A and the statements of S2
+to S4 assume; for a spec without its Hermitian conjugate terms the statements concern the Hermitian part of its
+build while they name the declared model.

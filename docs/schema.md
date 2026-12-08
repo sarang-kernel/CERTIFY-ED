@@ -148,7 +148,10 @@ so that a reader knows what to expect; it does not forbid additional ones. The i
   is not a binary64 number, and `guard_range` with reason code FP_GUARD_RANGE when n exceeds 2^26; the commutator
   record of an approximate symmetry (`hypothesis.record`) holds `underflow_term` (the additive term of Lemma K of
   `docs/proofs/labels_underflow.md`), `hermitian` (whether H and S equal their adjoints exactly) and `guard_range` when
-  n exceeds 2^26.
+  n exceeds 2^26. Since round 15b of 3.4.0.dev0 it holds `model_shift` (`sigma`, `S_norm_bound`, `term`, `statement`)
+  when S1 adds a model shift σ > 0: `hypothesis.commutator_bound` is then the bound of `bound` plus `term`, for the
+  declared model (Corollary C12′ there); a label record of an exact symmetry holds `commutation_note` when the built
+  matrix commutes with S but a contribution of the spec joins two of its values (Corollary S4′).
 * S5: `oracles` (per solver: `max_abs_diff_vs_claim`, `n_compared`, `seconds`, and `note` for a 1 × 1 matrix, whose
   eigenvalue is its entry), `independence`, `tolerance`, `note`; for a claim with non-finite values,
   `non_finite_values` (their first indices) and `tolerance` nan: nothing is compared.

@@ -136,16 +136,36 @@ lattice or in the declared values refers to the exact numbers passed (Lemma X): 
 allowance (an assumption on LAPACK, as before) every sorted eigenvalue of M̂ is within B of the paired eigenvalue q_j of
 S on the cluster, and with Lemma X a CERTIFIED label record states the labels ℓ_j under the hypothesis that the q_j lie
 on the declared lattice or in the declared values.
+Which matrix (round 15b): Proposition 7 needs [A, S] = 0 for the matrix A whose cluster the record describes. Through
+`certify` that is the declared model when S1 certified the operator against the spec outside a sector (`declared` in
+`certify`; S3 and S4 then concern the declared model, with the model shift σ = ε₃ of S3, whatever its value), the
+reference matrix built from the spec when there is no producer operator, and otherwise the operator used for the
+bounds, among them a producer matrix that S1 did not certify (`s4_ref`, section 3). For the declared model the exact
+test of the built matrix (`commutes_diagonal`) is not sufficient: contributions of the spec's terms can cancel in the
+sum or underflow, so that a built entry between two values of S is 0 where the declared one is not. `certify` requires
+in addition that no nonzero contribution joins two states with different values of S (`construct.contributions_cross`)
+and otherwise records the commutation as unverified (NOT-CERTIFIED (commutation unverified), with `commutation_note`);
+contributions that cancel exactly in the declared model are refused as well (conservative). The field
+`commutation_checked_on` names the matrix tested by `commutes_diagonal`. Until 8be554f the commutation was tested on the
+built matrix in all three cases.
 
 **Corollary C12′ (replaces the no-underflow hypothesis of Corollary C12).** In Corollary C12 of `c12_labels.md` the
 hypothesis on the formation of M̂ is replaced by that of Lemma F on S, checked by the scan of S alone and the finiteness
 of M̂ (with Assumption C for complex data), and the commutator bound c that `labels_hook` passes is a bound on ‖[A, S]‖₂
-by Lemma K, in any range, for A = `construct.hermitian_part`(H_ref): the reference matrix H_ref that `certify` passes
-(built from the spec when there is one, else the operator of the claim) when it equals its adjoint exactly, and
+by Lemma K, in any range, for A = `construct.hermitian_part`(H_ref): the matrix H_ref that `certify` passes (the matrix
+the statements refer to, as in Corollary S4′: built from the spec when S1 adds a model shift or there is no producer
+operator, else the producer's matrix used for the bounds) when it equals its adjoint exactly, and
 otherwise (H_ref + H_ref^H)/2 with one rounding per entry, which is the matrix `certify` certifies when it bounds H_ref
-itself (it symmetrises a matrix that is not exactly Hermitian the same way). Where S1 adds a model shift σ > 0, the
-cluster refers to the declared model, whose commutator with S is within c + 2σ‖S‖₂; the code passes c (open item,
-`docs/project/failures/05_open_items.md`). The remaining hypotheses are the eigensolver allowance, a norm of S
+itself (it symmetrises a matrix that is not exactly Hermitian the same way). Where S1 certified the operator against
+the spec outside a sector, the cluster refers to the declared model H, and S4 delivers J, sep, s and η for H (Theorem 4
+and Proposition 1 with the model shift σ = ε₃). Then ‖H − A‖₂ ≤ σ (σ bounds the distance of the declared model from the
+Hermitian part of the reference built from the spec, `appA_model-shift.md`, Lemmas A1 to A3 and Theorem A4, under the
+hypotheses there: a Hermitian declared model, and products and sums of the build and of `_builder_shift` that do not
+underflow, which S1 and the scan of INT-01 check only in part; open item), and `labels_hook` passes
+c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)) (binary64 numbers), a bound on
+‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is recorded on its own (`hypothesis.record.model_shift`), and a σ that is not a
+non-negative real number is taken as +∞. With σ = 0 it passes c. Until 8be554f the code passed c in both cases (found
+in round 15). The remaining hypotheses are the eigensolver allowance, a norm of S
 given by the caller, a commutator bound given by the caller to `approximate_symmetry_label` directly, and that the
 eigenvalues of S near the computed labels lie on the declared lattice or in the declared values (Lemma X). Through
 `labels_hook`, the reference matrix is summed and widened exactly before `commutator_bound`, and no norm of S is given,
@@ -302,40 +322,56 @@ first part of the rounding term of Lemma E is the bound of Lemma F (with S_r = `
 complex flag set as in Lemma E), and the second part is the eigensolver allowance as before; Weyl's inequality turns
 ‖M̂ − M‖₂ and the allowance into a bound on the distance of the sorted computed eigenvalues from those of M, which
 Proposition 7 relates to the q_j. The scan of S checks the hypothesis of Lemma F (its threshold is the same 2⁻⁹⁰⁰). The
-decision is Lemma X with B the bound. ∎
+decision is Lemma X with B the bound. For the declared model H, the entry H_ij is the sum of the exact contributions
+(a coupling times the product of the local amplitudes of one monomial) that map state j to state i; a contribution is
+nonzero exactly when its coupling and every local amplitude are, which `contributions_cross` tests without rounding
+(a local amplitude is 0 exactly where the flag `ok` of `construct._apply_string` is false: a local amplitude that is
+not 0, a spin projection, a square root of a positive integer, half of one or a sign, has a binary64 value that is not
+0), and `build_bitwise` adds no entry beyond these
+contributions (`_finalize` sums repeated entries, drops zeros, takes the real part of a real spec and sorts). When none
+joins two states with s_i ≠ s_j, H_ij = 0 for every such pair and [H, diag(s)]_ij = H_ij (s_j − s_i) = 0. ∎
 
 **Corollary C12′.** As Corollary C12, with Lemma F for the formation of M̂ (the first part of the rounding term of Lemma
 D is (1 + 4u) times the bound of Lemma F) and with c from Lemma K when `labels_hook` computes it from the Hermitian part
 of the reference matrix and S (both exactly Hermitian: `construct.hermitian_part` returns a Hermitian matrix, and S is
-tested exactly), with A as in the statement. The
+tested exactly), with A as in the statement. With σ > 0, ‖[H, S]‖₂ ≤ ‖[A, S]‖₂ + ‖[H − A, S]‖₂ ≤ c + 2‖H − A‖₂‖S‖₂
+≤ c + 2σ‖S‖₂, and ‖S‖₂ ≤ (‖S‖₁‖S‖_∞)^{1/2} ≤ max(‖S‖₁, ‖S‖_∞) ≤ s̄ by Lemma I (‖S‖₁ = ‖S^H‖_∞); the doubling of σ is
+exact or overflows to +∞, s̄ = 0 gives the term 0 (as [H, 0] = 0), and `mul_up` and `add_up` take one step up (Lemma N
+of `s4_quantum-numbers.md`), so c′ ≥ ‖[H, S]‖₂ and Proposition 2 of E-07 applies to the cluster of H with c′. A σ
+taken as +∞ gives c′ = +∞ and an INCONCLUSIVE record whose reason names the term. The
 decision is Lemma X with B = t['bound']. ∎
 
 ## 3 Where the code implements it
 
-Branch `fix/numerics-3.4` (commits 7db1767, ac9ed82, e8c7519 and 572e9b2).
+Branch `fix/numerics-3.4` (commits 7db1767, ac9ed82, e8c7519, 572e9b2 and, for the matrix the labels refer to, edc6aba).
 
 | quantity | code | lemma |
 |---|---|---|
 | numbers read exactly | `eigenspace._exact_real`: 0-d arrays, NumPy integers and floats (≤ 8 bytes through `float`, wider through `as_integer_ratio`), Decimal with adjusted exponent in [−2000, 2000], float, Rational → Fraction; bool and anything else → None | X |
 | decision | `eigenspace._label_decision`: Fractions throughout; lattice `round(x / L) * L`, `half = L / 2`; values sorted, `half = min(b − a) / 2`, nearest by `min(av, key=abs(a − x))`; ok when `half is None or B < half` and `abs(v − x) <= B` for every label, otherwise the reason names the condition or conditions that failed; `float(v)` only after ok, OverflowError → ok False | X |
 | record | `eigenspace._record_labels`: `certified_values`; `certified_values_exact` as `str(Fraction)` when a label is not a binary64 number | X |
-| S4 caller | `certify_quantum_numbers`: n against `fp.GUARD_RANGE_MAX` (INCONCLUSIVE, FP_GUARD_RANGE), `fp.underflow_scan` of S only (reason cites Lemma F), `finite_M` (INCONCLUSIVE "the computed X^H S X is not finite (an operation overflowed)"), then `_label_decision(est, bound, ...)` when `allowed_values is not None or lattice`, its reason recorded when it fails | S4′, F, X |
-| C-12 caller | `davis_kahan.approximate_symmetry_label`: the same guard and scan of S, `finite_M`, a commutator bound that is +∞ (INCONCLUSIVE with the cause from the commutator record), and `_label_decision(est, D, ...)` with D = t['bound'], its reason as the statement when it fails; `labels_hook` passes `commutator_bound(construct.hermitian_part(H_ref), S)` | C12′, F, X, K |
+| S4 caller | `certify_quantum_numbers`: n against `fp.GUARD_RANGE_MAX` (INCONCLUSIVE, FP_GUARD_RANGE), `fp.underflow_scan` of S only (reason cites Lemma F), `finite_M` (INCONCLUSIVE "the computed X^H S X is not finite (an operation overflowed)"), then `_label_decision(est, bound, ...)` when `allowed_values is not None or lattice`, its reason recorded when it fails; in `certify` the commutation is tested on `s4_ref` (`Href` when `declared` = S1 CERTIFIED with a spec and no sector audit, or when there is no producer operator; else the operator used for the bounds when it is a stored matrix) and, when `declared`, with `construct.contributions_cross` (once per symmetry; field `commutation_note` when it finds a contribution) | S4′, F, X |
+| C-12 caller | `davis_kahan.approximate_symmetry_label`: the same guard and scan of S, `finite_M`, a commutator bound that is +∞ (INCONCLUSIVE with the cause from the commutator record), and `_label_decision(est, D, ...)` with D = t['bound'], its reason as the statement when it fails; `labels_hook` passes `commutator_bound(construct.hermitian_part(H_ref), S)`, and with σ = `upper_float(model_shift, nonnegative=True)` > 0 `add_up(c, mul_up(2σ, s̄))`, s̄ = max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)) (field `model_shift` of the commutator record: `sigma`, `S_norm_bound`, `term`, `statement`; `_infinite_commutator_reason` names the term when it is +∞, and the sum when only the sum overflows); `certify` passes H_ref = `s4_ref` and `model_shift=eps_s3` | C12′, F, X, K, I |
 | additive term | `fp.umin_term(count) = ldexp(upper_float(count), −1075) + ULP_MIN`; +∞ for a refused or infinite count | A |
 | row sums | `fp.inf_norm_upper` (unchanged; stated here for any range): `fl(fl(m · fl(1 + gamma(w + 1))) · _GUARD)`, `_GUARD = 1 + 8u` | I |
 | commutator | `davis_kahan.commutator_bound`: `_is_hermitian` of H and S, n against `fp.GUARD_RANGE_MAX` (field `guard_range`) and finiteness of C, E1, E2 → else all fields +∞; `k = div_up(gamma_dot_up(w + 1, cplx), sub_down(1, gamma_dot_up(w, False)))`; `E1.data, E2.data = mul_up(·, k)`; `E = nextafter(E1 + E2, +∞)`; `W = nextafter(abs_up(C) + E, +∞)`; `t_u = umin_term(2 w_H w_S (8 if cplx else 3))`; `bound = add_up(inf_norm_upper(W), t_u)`, +∞ if not finite; field `hermitian` | K |
 
 Rounding direction: every new quantity is an upper bound by construction (Lemma N for each step, `nextafter` towards +∞
 after each rounded sum of non-negative entries), and the decision has no rounding at all. The constants k_H, k_S and the
-count of t_u are those of the proof of Lemma K. The tests are in `tests/test_labels_underflow.py` (45 tests: the
+count of t_u are those of the proof of Lemma K. The tests are in `tests/test_labels_underflow.py` (48 tests: the
 decision on the lattices 0.1, 1/3, Fraction(1, 10) and Decimal('0.1') and on values at and next to the boundary,
 unsorted values, equality with the 3.3.1 decision on 1/2, 1 and S(S+1), the counterexamples of section 5 (i) and (iii),
 the refusals (a negative B among them), Decimals at the adjusted exponents ±2000 and ±2001, the reason that names the
 failed condition, `umin_term` and `inf_norm_upper` in the subnormal range, the commutator in the subnormal range (real,
 and complex with every product underflowing) and its +∞ cases (H or S not exactly Hermitian, an overflow), a
 step-by-step replica of `commutator_bound` with complex data in H, in S or in both and w_H ≠ w_S, its `underflow_term`
-compared by value, the limit `fp.GUARD_RANGE_MAX` lowered in all three functions, and a reference matrix that is not
-exactly Hermitian through `certify`: a Bose-Hubbard chain whose hopping is written in both orders) and
+compared by value, the limit `fp.GUARD_RANGE_MAX` lowered in all three functions, a reference matrix that is not
+exactly Hermitian through `certify`: a Bose-Hubbard chain whose hopping is written in both orders, its C-12 bound with
+the term 2σ‖S‖₂ since round 15b; and three tests of round 15b: a Bose-Hubbard pair with a term c (b₀b₀ + h.c.) −
+c′ (b₀b₀ + h.c.), c′ the float after c, whose contributions cancel in the build, where the C-12 bound covers
+‖[H, N]‖₂ = 2√2 (c′ − c) of the declared model and the exact labels are not certified (both were CERTIFIED before), a
+producer matrix with 10⁻⁹ (b₀ + h.c.) added that S1 does not certify, whose own commutator is bounded and tested
+(both kinds of labels were CERTIFIED before), and the term in `labels_hook` for σ = 0, σ > 0 and a refused σ) and
 `tests/test_c12_labels_fp.py` (a subnormal cluster vector entry is covered by the rounding term in both label functions,
 no longer scanned).
 
@@ -405,6 +441,10 @@ Derived on 2026-12-03, amended on 2026-12-08; machine-checked (sampled, exact ra
 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS on Lemmas X, A, I, K and F
 and on Corollaries S4′ and C12′, docs/proofs/independent/labels_underflow.md, docs/proofs/VERDICTS.md), after a first
 round on the statement as first written (below); Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
+Amended in round 15b (2026-12-08, edc6aba and 15d16b6): Corollary S4′ says which matrix the commutation refers to and
+how `certify` establishes it for the declared model, and Corollary C12′ adds the term 2σ‖S‖₂ for a model shift σ > 0,
+with the proofs of both; the first two rounds below refer to the statements before this amendment, the third to the
+amendment.
 
 The first working copy of the branch was lost on 2026-12-04 with its uncommitted files; the branch was rebuilt from the
 same changes, so the commits ee6da10, 74a1937, 3f7210d and ba5b103 named in the first round below correspond to
@@ -439,3 +479,27 @@ hypotheses of Lemma F), R-15 (what the scan must flag) and R-16 (the reference m
 2²⁶ not checked): `commutator_bound` returns +∞ above it, and for Lemma F it is assumed of the caller (since round 15
 both label functions check it against `fp.GUARD_RANGE_MAX`); R-8, R-9 and R-14: added to the proofs of Lemmas K and F;
 R-4: no edit needed.
+
+Third independent re-derivation (`docs/proofs/independent/labels_underflow_r15b.md`, from the amended section 1 at
+edc6aba, the cited statements and the code, before the proofs were read; not a human check): S4′ (which matrix)
+AGREES-WITH-REMARKS; C12′ (the model-shift part) GAP: the inequality and the rounding directions hold, but the premise
+‖H − A‖₂ ≤ σ comes from Appendix A, whose relative error model covers neither a build whose products underflow nor
+`_builder_shift` when the product of its row and column sums underflows (R-1). Its example (couplings 2⁻¹⁰⁰⁰ and
+2⁻¹⁰⁷⁴ on two spins) gives a built matrix with entries 2⁻¹⁰⁰², which the scan of INT-01 flags (S2 to S4 INCONCLUSIVE,
+UNDERFLOW_RISK); not flagged are a spec all of whose contributions underflow to 0 (σ = 0) and a spec whose row sums
+lie below about 2⁻⁵¹¹ (the product of the row and column sums is subnormal or 0). What was done with its findings: R-1:
+the hypotheses of Appendix A (a Hermitian declared model; products and sums of the build and of `_builder_shift` that
+do not underflow) are stated in Corollary C12′, and the gap of Appendix A in the underflow range is an open item
+(`docs/project/failures/05_open_items.md`), with R-5 (the leak test of `build_bitwise` misses a leaving contribution
+whose amplitude or its square underflows) and R-7 (S1 does not test that the declared model is Hermitian on the path
+without a producer matrix); R-2 and R-3 (the contributions test was gated on ε₃ > 0, which a model shift of 0 or nan
+bypasses, while `labels_hook` takes a nan as +∞): `certify` now uses one condition, `declared` (S1 CERTIFIED with a
+spec, no sector audit), for the choice of the matrix and for the contributions test (15d16b6); R-4 (`_finalize`), R-6
+(the wording of the condition), R-8 (J, sep, s and η of S4 for the declared model) and R-9 (binary64 values of
+`inf_norm_upper`): stated in section 1 and in the proof of Corollary S4′; R-11: the note allows for contributions that
+cancel exactly, and `_infinite_commutator_reason` names an overflow of the sum of a finite bound and a finite term
+(tested), while `commutation_checked_on` keeps its value (it names the matrix of `commutes_diagonal`, and section 1
+says that the contributions test is added); R-10 (the term with min_t ‖S − tI‖₂, half of 2σ‖S‖₂ for S^z-like S): not
+adopted. The independent C-12 script `adversarial_c12_labels.py`, whose call-site section runs `certify` with a spec,
+and so with a model shift, in half of its runs, was rerun at 15d16b6: 0 violations, the counts of its earlier runs
+(`docs/proofs/runs/adversarial_c12_labels_r15b.txt`).

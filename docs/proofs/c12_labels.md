@@ -76,7 +76,8 @@ t['gamma_0'] ≤ 0 or a bound that is not finite as INCONCLUSIVE with its reason
 claimed values of the cluster widened by the bound of Theorem 4, which contains the cluster eigenvalues) with exact ends
 (Fractions) and the sep measured from that interval. That a given norm bounds ‖S‖₂, that a commutator bound given by the
 caller bounds the commutator (from `labels_hook` it comes from `commutator_bound`, which Lemma K of
-`docs/proofs/labels_underflow.md` bounds in any range since 2026-12-03) and the eigensolver allowance remain hypotheses.
+`docs/proofs/labels_underflow.md` bounds in any range since 2026-12-03, plus the term 2σ‖S‖₂ when S1 adds a model
+shift σ > 0, Corollary C12′ there, since round 15b) and the eigensolver allowance remain hypotheses.
 Every record holds `S_norm_bound`, `S_norm_given`, `S_inf_norm_bound`, `S_hermitian`, the commutator bound used (None
 when it was refused), the converted level enclosure and t['gamma_0'].
 
@@ -141,7 +142,7 @@ Lemma X; the commutator bound in any range, Lemma K), which this document does n
 |---|---|
 | Lemma L | `fp.lower_float` |
 | Lemma D | `davis_kahan.symmetry_label_bound` (the conversions, `w_hi`, `w_lo`, `gamma_0`, then `geom`, `rnd`, `sym` and the two sums with `add_up`) |
-| Corollary C12 | `davis_kahan.approximate_symmetry_label`: `_is_hermitian(S)` and `_entry_bound_below(S)` of `eigenspace.py`, the refusals, `fp.underflow_scan` of S (`underflow_check`; the cluster vectors are not scanned since 2026-12-03, Lemma F of `labels_underflow.md`), `S_round=inf_norm_upper(S)`, the complex flag from X and S, the record fields; called by `labels_hook` with the commutator bound of `commutator_bound`, from the S4 loop of `certify.py` with J = [a − ε, b + ε] (`J_c`, exact ends as Fractions; the cluster record holds ε and J rounded outward as `eigenvalue_bound` and `eigenvalue_enclosure`) and `underflow_check=opts.underflow_check` |
+| Corollary C12 | `davis_kahan.approximate_symmetry_label`: `_is_hermitian(S)` and `_entry_bound_below(S)` of `eigenspace.py`, the refusals, `fp.underflow_scan` of S (`underflow_check`; the cluster vectors are not scanned since 2026-12-03, Lemma F of `labels_underflow.md`), `S_round=inf_norm_upper(S)`, the complex flag from X and S, the record fields; called by `labels_hook` with the commutator bound of `commutator_bound` (plus the model-shift term when σ > 0), from the S4 loop of `certify.py` with J = [a − ε, b + ε] (`J_c`, exact ends as Fractions; the cluster record holds ε and J rounded outward as `eigenvalue_bound` and `eigenvalue_enclosure`) and `underflow_check=opts.underflow_check` |
 
 `tests/test_c12_labels_fp.py` checks Lemma D in exact rational arithmetic on 500 seeded argument sets in five regimes
 (the fifth with s = η = c = 0 and J of width 0, where the rounding term is most of the bound) and pins every term

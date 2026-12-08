@@ -1,10 +1,10 @@
 # Changelog part: fix/numerics-3.4
 
 Entries for the 3.4.0 section of `CHANGELOG.md`, one paragraph per bullet (the docs lint allows no list lines under
-`docs/project`). Branch `fix/numerics-3.4` from main 8a60887 (3.3.1.dev0). The record changes of the last two
-paragraphs were measured on the records that the test suite writes, main 8a60887 against the code of 572e9b2, with
-`experiments/record_changes/capture_plugin.py` and `experiments/record_changes/compare_records.py` (summary in
-`docs/proofs/runs/record_changes_numerics-3.4.csv`).
+`docs/project`). Branch `fix/numerics-3.4` from main 8a60887 (3.3.1.dev0). The record changes were measured on the
+records that the test suite writes, main 8a60887 against the code of 572e9b2 and, for round 15b of the review, 8be554f
+against edc6aba, with `experiments/record_changes/capture_plugin.py` and `experiments/record_changes/compare_records.py`
+(summaries in `docs/proofs/runs/record_changes_numerics-3.4.csv` and `record_changes_numerics-3.4_r15b.csv`).
 
 `certify_quantum_numbers` (S4) and `davis_kahan.approximate_symmetry_label` (C-12) decide the labels in exact rational
 arithmetic (`docs/proofs/labels_underflow.md`, Lemma X; UNVERIFIED (D-12)). The computed eigenvalues, the bound and the
@@ -51,6 +51,20 @@ The limit n ≤ 2^26 of Lemmas F, K, V, W, M1 and M5 is checked against `fp.GUAR
 S4 and C-12 label records and M1 to M3 and M5 are INCONCLUSIVE with reason code FP_GUARD_RANGE and the commutator bound
 is +∞ (`docs/SCOPE_MATRIX.md`).
 
+The label statements of S4 refer to the matrix whose clusters S4 describes (`docs/proofs/labels_underflow.md`,
+Corollaries S4′ and C12′; UNVERIFIED (D-12)). When S1 certified the operator against the spec outside a sector, S3 and
+S4 concern the declared model, which lies within the model shift σ of S1 of the Hermitian part of the reference built
+from the spec: `labels_hook` adds the term 2σ‖S‖₂, formed as `mul_up(2σ, s̄)` with s̄ = max(‖S‖₁, ‖S‖_∞) bounded above,
+to the commutator bound of a C-12 label and records it in the new field `hypothesis.record.model_shift` (`sigma`,
+`S_norm_bound`, `term`, `statement`); a record with σ = 0 is unchanged, and a σ that is not a non-negative number is
+taken as +∞. The commutation that an exact label of S4 needs is established for the declared model by the new
+`construct.contributions_cross` in addition to the test of the built matrix: a spec with a contribution between two
+values of S that cancels or underflows in the build has its exact labels NOT-CERTIFIED (commutation unverified), with
+the new field `commutation_note`. When S1 does not certify a producer matrix, the commutation test and the commutator
+bound use that matrix, whose clusters S4 describes; before, both used the reference built from the spec, and a
+producer matrix 10⁻⁹ away from a spec that conserves N had both kinds of labels of N CERTIFIED
+(`tests/test_labels_underflow.py`). This closes the open item of round 15 on the model shift.
+
 `docs/proofs/verify_C-07b.py` has a new part R that checks the M5 intervals against the exact moments in Fractions for
 exact eigenvectors with s = η = 0, where the rounding term alone carries the bound, with a negative control that
 removes that term and two graded controls (run record `docs/proofs/runs/verify_C-07b_r15.txt`: 815 cases of part R, 0
@@ -82,6 +96,16 @@ becomes 5.74e-321) and 40 M5 bounds (9 to 10 ulps). Texts: 19 C-12 records write
 it), 3 C-12 statements and 1 S4 reason name the failed condition of the decision, and 3 S4 and 3 C-12 UNDERFLOW_RISK
 reasons cite the scan of S only. The record hashes of C-12, M1 and M5 records change with these values and with the
 assumption strings.
+
+Record changes of round 15b, measured the same way on the same 21 test files (497 records matched): no status change
+and no change of a certified label. The 78 C-12 records written through `certify` with a model shift (σ from 3.9e-14
+to 6.8e-14) have the field `model_shift`, a commutator bound larger by the term (by 2.3e-13 to 5.8e-13 in the normal
+range; in 4 records from 1.07e-314 to 5.54e-313), a label bound D larger by 4.2e-13 to 1.4e-12 (74 records; 2 more in
+the subnormal range, 2 stay +∞) and, in 72, the statement that prints the commutator bound with it. The other 68 C-12
+records, the 85 S4 records and the 137 records of `commutator_bound` are unchanged bit for bit. The change of the
+exact labels and of the matrix used when S1 fails is not seen by these tests (none has a spec with such contributions
+or a producer matrix that S1 fails with labels requested); it is shown by the three new tests. A C-12 record through
+`certify` can change from CERTIFIED to INCONCLUSIVE where the term brings D to half the lattice spacing.
 
 In the experiment `experiments/m6_spectral_bounds.py` (Heisenberg ring, N = 8, 10, 12, 14, K = 32, 64, 128; main 8a60887
 against 6df18b4, whose code is that of 238c4aa) no status, interval or bound of the result file changes except the
