@@ -152,8 +152,8 @@ integration (B-08) and signed releases (B-09).
 Several items can only be done by Sarang and Ritu Goel: the public push and the Zenodo version (G-01, blocked on a
 credential), the software paper (G-02), journal engagement (G-06), coding the practice survey by hand (G-09), pilot
 users (G-11) and an external soundness audit (B-10). Tutorials (G-04) and a certificate deposit (G-07) follow a
-release that is cited. Besides these, the checks of the derivation documents under D-12 (or the status of decision
-D-62 of 3 December 2026), the cited version and the E6 verdicts remain his.
+release that is cited. Besides these, the checks of the derivation documents under D-12, for the documents that do
+not have the status of decision D-62, the cited version and the E6 verdicts remain his.
 
 ## The first phase
 

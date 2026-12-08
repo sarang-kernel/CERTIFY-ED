@@ -2,7 +2,8 @@
 
 This proposal was superseded on 3 December 2026 by decision D-62
 ([06_d62_verified_derivations.md](06_d62_verified_derivations.md)), which covers every derivation document and not only
-those with a Lean theorem. The text below is kept as written on 18 November 2026.
+those with a Lean theorem. The text below is kept as last changed on 18 November 2026 (first written on 11 November
+2026).
 
 This file is a proposal. It is not an entry of `project_docs/DECISIONS_LOG.md`, and nothing in this repository treats it
 as decided. The decision belongs to Sarang Vehale, because it changes how rule D-12 is applied, and D-12 is his rule.
@@ -13,25 +14,25 @@ pending", and the Lean level is reported next to that wording, never instead of 
 ## The question
 
 Rule D-12 (13 July 2026) says that new mathematics counts as established only after a person, Sarang Vehale, has
-re-derived it. The rule was written when the only alternatives to a human re-derivation were a second written
-derivation and random testing, and both can share an error with the first derivation. The re-verification in
-`lean/` adds a third kind of evidence. A statement of a derivation document is written as a Lean
-theorem, the proof is checked by the Lean kernel (level K in `docs/project/README.md`), and the exported proof is accepted again by
-a second checker that was written independently of Lean (nanoda, level K2) or replayed by Lean's own `leanchecker`
-(level K+). The proof is then no longer the weak point. What can still be wrong is the statement: the Lean theorem may
-say something other than the document, it may rest on a Mathlib definition that does not mean what the document means,
-or the document's statement may not be what the code needs. These three gaps are exactly the ones that the column
-`correspondence` of `results/mathlib_enclosure.json` and `results/mathlib_counting.json` describes in words, and that a
-reader has to check by reading.
+re-derived it. The rule was written when the only alternatives to a human re-derivation were a second written derivation
+and random testing, and both can share an error with the first derivation. The re-verification in `lean/` adds a third
+kind of evidence. A statement of a derivation document is written as a Lean theorem, the proof is checked by the Lean
+kernel (level K in `docs/project/README.md`), and the exported proof is accepted again by a second checker that was
+written independently of Lean (nanoda, level K2) or replayed by Lean's own `leanchecker` (level K+). The proof is then
+no longer the weak point. What can still be wrong is the statement: the Lean theorem may say something other than the
+document, it may rest on a Mathlib definition that does not mean what the document means, or the document's statement
+may not be what the code needs. These three gaps are exactly the ones that the column `correspondence` of
+`results/mathlib_enclosure.json` and `results/mathlib_counting.json` describes in words, and that a reader has to check
+by reading.
 
-The findings of the formalization show that the gaps are real. The Lean work found sentences of the documents that
-are false as written (the closing condition of guard 6 of Theorem 1, which admits one failing value beyond the stated
-range; the display of Proposition 14 without its hypothesis; one inequality in the proof of Theorem U5), an argument
-that holds for a different reason than the one given (D-02 part b, by a second-order margin), and two statements that
-are slightly too strong (the exactness of `from_float`, the index of Lemma A1 for complex data). It also confirmed a
-remark the documents already make (the constant 9/8 of the 3.1 logarithm bound) and showed that guard 4, true in its
-stated range, fails just beyond it, a range that the code does not check. `docs/project/failures/07_found_while_formalizing.md`
-lists all eleven. None of them changes a stored certificate. Each one would have been found by a careful human re-derivation
+The findings of the formalization show that the gaps are real. The Lean work found sentences of the documents that are
+false as written (the closing condition of guard 6 of Theorem 1, which admits one failing value beyond the stated range;
+the display of Proposition 14 without its hypothesis; one inequality in the proof of Theorem U5), an argument that holds
+for a different reason than the one given (D-02 part b, by a second-order margin), and two statements that are slightly
+too strong (the exactness of `from_float`, the index of Lemma A1 for complex data). It also confirmed a remark the
+documents already make (the constant 9/8 of the 3.1 logarithm bound) and showed that guard 4, true in its stated range,
+fails just beyond it, a range that the code does not check. `docs/project/failures/07_found_while_formalizing.md` lists
+all eleven. None of them changes a stored certificate. Each one would have been found by a careful human re-derivation
 as well, and each was found here because the Lean kernel does not accept an argument that only nearly holds.
 
 ## The options

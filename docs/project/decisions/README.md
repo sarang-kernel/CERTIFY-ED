@@ -1,11 +1,11 @@
 # Decisions
 
 The project keeps an append-only decision log, `project_docs/DECISIONS_LOG.md`, in which every entry records a decision,
-the alternatives rejected, the reason and the condition under which it would be reopened. Version 1.23 of 8 December
-2026 holds 62 entries, D-01 to D-62, and an amendment of D-62 in three parts that gives its final wording. Five files of
+the alternatives rejected, the reason and the condition under which it would be reopened. Version 1.24 of 8 December
+2026 holds 62 entries, D-01 to D-62, and an amendment of D-62 in four parts that gives its final wording. Five files of
 this folder (01 to 04 and 06) explain every entry in plain prose: what was decided, why, what was rejected and what
 followed. They paraphrase the log and do not replace it; where the two differ, the log is the record. The file 05 is the
-proposal of 18 November 2026 that D-62 superseded.
+proposal of 11 November 2026 (last changed on 18 November 2026) that D-62 superseded.
 
 The identifiers need one warning. The expansion roadmap of 29 October 2026 (`code/certify-ed/ROADMAP.md`) also uses
 identifiers of the form letter, hyphen, two digits (A-01, C-03, D-01, E-05 and so on). Roadmap item D-01 (the

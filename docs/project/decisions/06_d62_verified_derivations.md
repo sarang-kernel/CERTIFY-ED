@@ -2,24 +2,25 @@
 
 Adopted on 3 December 2026 by Sarang Vehale and entered in the decision log on 8 December 2026 (version 1.20). The
 wording below makes the conditions of the rule precise; it was settled in review on 8 December 2026, adopted by Sarang
-Vehale on 8 December 2026, and entered there as an amendment in three parts (versions 1.21 to 1.23 of the same day). For
+Vehale on 8 December 2026, and entered there as an amendment in four parts (versions 1.21 to 1.24 of the same day). For
 the derivation documents in `docs/proofs/` it replaces the requirement of rule D-12 that new mathematics counts as
-established only after his own re-derivation. It supersedes the proposal of 18 November 2026
-([05_proposed_d62_lean.md](05_proposed_d62_lean.md)), which concerned Lean theorems only.
+established only after his own re-derivation. It supersedes the proposal of 11 November 2026 (last changed on 18
+November 2026) ([05_proposed_d62_lean.md](05_proposed_d62_lean.md)), which concerned Lean theorems only.
 
 ## The rule
 
 Three terms are used below. The content of a derivation document is its statement, its proof and its code mapping:
 sections 1 to 3 of the D-59 form (for a document in another form, the paragraphs that give the statement, the proof and
-the mapping), compared up to line wrapping, line numbers, dates of corrections and status labels (UNVERIFIED (D-12),
-Sarang's check pending, and the wording that replaces them). The mapped functions are the functions and module-level
-constants that the code mapping names; a mapping that names a file or a class means every function and module-level
-constant in it. The code mapping names every function and module-level constant of the package that a statement or a
-step of the proof relies on, and the review checks that it does. The source of a mapped function is compared up to the
-same status labels where they stand in a comment, a docstring or an assumption string. The evidence commit is the commit
-named in the run record of the machine check. A derivation document in `docs/proofs/` has the status
-`Verified under D-62` at a commit (the carrying commit) when its content and the source of every mapped function are the
-same at the carrying commit as at the evidence commit, and when three kinds of evidence exist.
+the mapping), compared up to line wrapping, line numbers, dates of corrections and status labels (any wording that marks
+a result as UNVERIFIED or as waiting for Sarang's check under D-12, and the status name that replaces it; the test fixes
+the patterns). The mapped functions are the functions and module-level constants that the code mapping names; a mapping
+that names a file or a class means every function and module-level constant in it. The code mapping names every function
+and module-level constant of the package that a statement or a step of the proof relies on, and the review checks that
+it does. The source of a mapped function is compared up to the same status labels where they stand in a comment, a
+docstring or an assumption string. The evidence commit is the commit named in the run record of the machine check. A
+derivation document in `docs/proofs/` has the status `Verified under D-62` at a commit (the carrying commit) when its
+content and the source of every mapped function are the same at the carrying commit as at the evidence commit, and when
+three kinds of evidence exist.
 
 First, a machine check. A verify script that computes its reference values in exact rational arithmetic, or with at
 least 50 significant digits where a reference value is irrational (the precision named in the run record), exercises
@@ -44,12 +45,12 @@ document it names gives the commit of each re-derivation. A change that was not 
 of the whole document before it has the status.
 
 Third, a review. A review round whose task named the document and its mapped functions, and in which three reviewers
-read both in full (or a named part, with the earlier round that read the rest), ended with three APPROVE verdicts for a
-head at which the content of the document and the source of the mapped functions are the same as at the carrying commit.
-A change made for a nit of the approving round that changes the content or a mapped function needs the next round. The
-round is recorded in the review ledger of the private record (see `docs/project/README.md`). Each round that a Status
-line cites is also listed, with its head, its three verdicts and the documents it covered, in
-`docs/proofs/REVIEW_ROUNDS.md`, so that a reader can check the citation without the ledger.
+read both in full (or a named part, with the earlier round that read the rest, which is unchanged since the head of that
+round), ended with three APPROVE verdicts for a head at which the content of the document and the source of the mapped
+functions are the same as at the carrying commit. A change made for a nit of the approving round that changes the
+content or a mapped function needs the next round. The round is recorded in the review ledger of the private record (see
+`docs/project/README.md`). Each round that a Status line cites is also listed, with its head, its three verdicts and the
+documents it covered, in `docs/proofs/REVIEW_ROUNDS.md`, so that a reader can check the citation without the ledger.
 
 Every remark of the re-derivations and the review, nits of the approving round included, is either resolved or named in
 the Status line as an open condition, and the Status line or the VERDICTS.md row says so. A remark is resolved when the
@@ -57,9 +58,13 @@ document or the code was changed for it, or when the VERDICTS.md row (for a revi
 that it needs no change and why. A condition may be named only if it is a hypothesis stated in the document's statement
 that the code does not enforce or checks only in part. A statement that is false without a hypothesis the document does
 not yet state has a GAP until that hypothesis is stated, and a document with an open GAP or ERROR does not have the
-status. The status belongs to the document as a whole. A later change of the content or of the source of a mapped
-function ends the status until the evidence is renewed. A counterexample to a statement ends the status of its document
-at once. A Lean theorem at any level K is reported next to this evidence and does not replace any part of it.
+status. The status belongs to the document as a whole. A statement that a proof or the code mapping uses from another
+derivation document is either covered by that document's status at the same carrying commit, or named in a 'rests on'
+field of the Status line with its document; the status then says nothing about that statement, and it ends when the
+content of that document changes or the statement gets a counterexample. A later change of the content or of the source
+of a mapped function ends the status until the evidence is renewed. A counterexample to a statement ends the status of
+its document at once. A Lean theorem at any level K is reported next to this evidence and does not replace any part of
+it.
 
 No person has checked any of the three kinds of evidence. None of them is a check by Sarang Vehale, and level H of
 `docs/project/README.md` (checked by a named person) is not claimed.
@@ -74,7 +79,8 @@ the day the last of the three kinds of evidence was complete):
 Status: Verified under D-62 on <date>; content and mapped functions identical to <evidence commit> (machine check:
 docs/proofs/runs/<file>; independent re-derivation: VERDICTS.md row <document>, <verdict> at <commit>[; further
 re-derivation: <file>, <verdict> at <commit>]...; machine-check exceptions: <none, or each named with its reason>;
-review: round <n>; remarks: all resolved except the open conditions; open conditions: <none, or each one named>).
+review: round <n>[, <earlier round> for <part>]; rests on: <none, or each statement with its document>;
+remarks: all resolved except the open conditions; open conditions: <none, or each one named>).
 Not a human check.
 ```
 
@@ -97,9 +103,9 @@ contribution by others needs a second reader is not changed by it.
 
 Keeping D-12 unchanged would have released 3.4.0 and the paper with all 28 derivation documents of 3 December 2026
 marked as not established, although each had a machine check and 26 had an independent re-derivation. Option B of the
-proposal of 18 November (a review of the Lean statement) covers only the statements that have a Lean theorem. Counting a
-machine check alone was rejected, because the independent re-derivations found statements or code that were wrong as
-written while their verify scripts passed: the corollary of C-12 without an underflow hypothesis, Theorem U5 of
+proposal of 11 November 2026 (a review of the Lean statement) covers only the statements that have a Lean theorem.
+Counting a machine check alone was rejected, because the independent re-derivations found statements or code that were
+wrong as written while their verify scripts passed: the corollary of C-12 without an underflow hypothesis, Theorem U5 of
 `int05_underflow.md`, and the crossing interval of `E-04_parameter_intervals.md`.
 
 ## When it is reopened

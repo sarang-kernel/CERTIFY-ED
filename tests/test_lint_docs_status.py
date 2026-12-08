@@ -1,4 +1,4 @@
-"""The docs lint flags the claim word in prose and ignores it inside backticks, where the D-62 status is named."""
+"""The docs lint flags the claim word in prose and in code spans, except the bare word and the D-62 status name."""
 import importlib.util
 from pathlib import Path
 
