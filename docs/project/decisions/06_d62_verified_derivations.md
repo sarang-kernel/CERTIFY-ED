@@ -27,9 +27,9 @@ order and this separation of context; it does not mean that a different person w
 was resolved in the document and the code and the resolution was checked by a further independent re-derivation whose
 own verdict is AGREES or AGREES-WITH-REMARKS. The re-derivation was written for the content and the mapped functions as
 they are at the evidence commit, or every later change of them was checked by a further independent re-derivation of the
-changed part; the VERDICTS.md row or the independent document it names gives the commit of each re-derivation. A
-document whose content or mapped functions changed after its re-derivation for any other reason needs a renewed
-re-derivation before it has the status.
+changed part and of every statement and step that uses it; the VERDICTS.md row or the independent document it names
+gives the commit of each re-derivation. A change that was not so checked needs a renewed re-derivation of the whole
+document before it has the status.
 
 Third, a review. A review round of the code and the document by three reviewers ended with three APPROVE verdicts for a
 head at which the content of the document and the source of the mapped functions are the same as at the carrying commit.
@@ -56,8 +56,8 @@ title where a document has no such section) opens with one line of this form:
 ```
 Status: Verified under D-62 on <date>; content and mapped functions identical to <evidence commit> (machine check:
 docs/proofs/runs/<file>; independent re-derivation: VERDICTS.md row <document>, <verdict> at <commit>[; further
-re-derivation: <file>, <verdict> at <commit>]; review: round <n>; open conditions: <none, or each one named>). Not a
-human check.
+re-derivation: <file>, <verdict> at <commit>]; review: round <n>; remarks: all resolved except the open conditions; open conditions: <none, or each one named>).
+Not a human check.
 ```
 
 A document that does not meet the rule keeps the wording `UNVERIFIED (D-12)`, names the missing kind of evidence in one
