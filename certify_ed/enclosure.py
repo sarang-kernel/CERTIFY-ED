@@ -623,7 +623,8 @@ def _cluster_bound(adapter: OperatorAdapter, mu: np.ndarray, X, res: ResidualRep
     else:
         # BLAS Gram: entrywise error <= gamma_dot(n) (|X|^H |X|)_ij, Frobenius norm <= gamma_dot(n) ||X||_F^2
         G = Xg.conj().T @ Xg
-        xf2 = fro_upper(Xg) ** 2
+        xf = fro_upper(Xg)
+        xf2 = xf * xf                    # a product (one rounding, covered by the slack of fro_upper), not a power
         eta = up(fro_upper(G - np.eye(g)) + gd * xf2) + gram_additive_term(g, n, cplx) + 2 * ULP_MIN
     if not eta < 1.0:
         return None

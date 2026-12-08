@@ -8,12 +8,14 @@ documents written before it cite them by file name or by their path in the archi
 | file | what it records |
 |---|---|
 | `RESULT_D-05.md` | GPU products for S2 (D-05): measurements and bit identity on the device |
+| `RESULT_d04_speedup.md` | the worker pool of D-04 on 16 pinned cores of a shared host: speed-up, statuses per sector and equal statement records and arrays (records `d04_speedup_n16_20261122.json` and, for the second run, `d04_speedup_n16_20261127.json`) |
 | `RESULT_backlog-proofs.md` | track/backlog-proofs: derivations of the UNVERIFIED backlog (D-59) |
 | `RESULT_candidate_run.md` | candidate reproduction run: what was re-derived next to the reference run |
 | `RESULT_evidence_run_3.1.0.md` | evidence run of 3.1.0 (Windows) against the 3.0.0 run (Linux) |
 | `RESULT_evidence_run_3.2.1.md` | evidence run of 3.2.1 (`results/run_full_20261105`) against 3.1.0 |
 | `RESULT_evidence_run_3.2.2.md` | evidence run of 3.2.2 (`results/run_full_20261112`) against 3.2.1 |
 | `RESULT_evidence_run_3.2.3.md` | evidence run of 3.2.3 (`results/run_full_20261112b`) against 3.2.1 |
+| `RESULT_evidence_run_3.3.0.md` | evidence run of 3.3.0 (`results/run_full_20261128`, Linux host) against 3.2.3 |
 | `RESULT_figures.md` | figures track (`track/figures`) |
 | `RESULT_integration_3.2.md` | integration of roadmap Waves 0 and 1 into `dev/3.2`, with the 3.2 mutation sample |
 | `RESULT_new-statements.md` | track of new statements (C-03, C-04, E-04, C-12, C-13, E-07) |

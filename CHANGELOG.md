@@ -1,11 +1,280 @@
 # Changelog
 
-## [3.3.0.dev0] — unreleased (dev/3.3)
+## [3.3.1.dev0] — development after 3.3.0 (branch `fix/post-3.3.0`)
+
+- `spectral_bounds_from_certificate` names its accepted keywords in its docstring, and `spectrum_lower=None` now means
+  "not given": the certificate's proved bound on the lowest eigenvalue is used, as without the keyword. In 3.3.0 an
+  explicit None set it aside and the Gershgorin discs were used (sound, but wider), so the M5 and M6 records of the
+  certificate entry called with `spectrum_lower=None` change: a narrower spectrum interval, another Chebyshev map and
+  other moment intervals and bounds. A number given as `spectrum_lower` is still a declared bound that replaces the
+  certificate's; `spectrum_lower=chebyshev_interval(H)['gershgorin'][0]` gives the discs alone
+  (`tests/test_spectral_entry_checks.py`).
+- `distribution_bounds` compares the `record_sha256` of an M5 record whose M5 is CERTIFIED with the hash of its body
+  and raises ValueError if the hash is missing or differs, so a record changed after its hash was written is refused
+  (open item B N14, part 2, of round 8b). The comparison is an integrity check, not a signature: a record edited and
+  rehashed passes, and keys starting with '_' are outside the hash. `check_record=False` takes the intervals as given,
+  for negative controls; its output says so in `distribution['moment_intervals']` and in an assumption of M6, and a
+  later call keeps the mark (the mark is inside the hash). An M6 record of 3.3.0, which has no such key and whose hash
+  was written when nothing was compared, is labelled "not recorded" in a checked call and gets the same assumption; a
+  label the module does not write is read as "taken as given"; the clause in the M6 summary names the cause.
+- `tests/test_underflow_observations.py` records inputs that pass every scan of the underflow check and still make
+  quantities of the M1 and M5 bounds subnormal or zero, and checks the intervals against the exact moments in
+  Fractions. Three regimes: near ‖O‖ = 1e-170 containment is trivial (the exact moments are below the smallest
+  subnormal number); near 1e-160 the intervals are carried by the additive term of `exact_dot` (2^-966 per left-out
+  product; with it set to zero they fail); for ‖H‖ near 1e-10 with K = 27 and a small ‖O‖ by that term or T_N of
+  `norm2_upper` (with both set to zero they fail). These are observations, not a proof: the no-underflow hypothesis
+  stays assumed for such quantities (UNVERIFIED, D-12).
+- The driver (`certify-ed reproduce`) starts the experiment scripts without PYTHONSAFEPATH, which takes their own
+  folder off the module path (`from harness import Run` failed with it set), as the parallel workers already did.
+- Squares of norm bounds under an upward rounding are formed as products, where they used the library power `** 2`:
+  `enclosure._cluster_bound` on the path with the BLAS Gram matrix (an open item of round 9), and the same form in
+  `compose.certify_low_energy`, `sectors.audit_sector` and `sectors.audit_label`. The slack (1 + 5u)^2 of `fro_upper`
+  covers the rounding of the product. The bounds of 3.3.0 on these paths hold if the library power is within about
+  three ulps of the correctly rounded square by the slack of the rounding table of `docs/proofs/thm2_polar-factor.md`
+  (one ulp with the guard 1 + 3u of the independent verdict); on the BLAS Gram path the slack of `fro_upper` typically
+  grows with n g, but the guaranteed slack is that of the table. This is a reading that awaits Sarang's check
+  (UNVERIFIED, D-12), and no bound on the library function is established: on the Windows workstation `x ** 2` was one
+  ulp off the correctly rounded square in 2 of 2000 random cases (the product never is). The statements that can
+  change in their last bits are the cluster radii of S2 and the eigenspace bounds of S4 (through `_cluster_bound`),
+  the isometry defect of `compose.certify_low_energy`, and those of the sector and label audits
+  (`tests/test_cluster_square.py`, which also runs the BLAS branch with the budget set to zero and pins the values of
+  the lines in `compose.certify_low_energy`, `sectors.audit_sector` and `sectors.audit_label`).
+- `distribution_bounds` reads a `moment_intervals` label it does not write (null included) as "taken as given", with
+  that cause in the M6 summary.
+- The bound of the S4 quantum numbers is evaluated upward (`eigenspace.quantum_number_bound`, new mathematics in
+  `docs/proofs/s4_quantum-numbers.md`, UNVERIFIED until Sarang's check, D-12; finding F20-1 of review round 12b).
+  2κ + κ² is formed as η/(1 − η), which equals it, by a quotient bounded above: `kappa = 1/sqrt(1 - eta) - 1` rounded
+  to nearest cancelled (0 for η below 2^-54, where κ is about η/2), and the κ term had seven operations, among them a
+  library power, under one `up` that covers about six roundings. Every product, sum and quotient of the bound now
+  takes one step outward (`fp.mul_up`, `mul_down`, `div_up`, new, as `add_up` and `sub_down`), and the constant
+  γ_{w+n+4} is bounded above (`fp.gamma_dot_up`). No wrong 3.3.0 bound is known: the rounding allowance carried the
+  shortfall. The S4 bound moves by up to about 3.5u‖S‖ (the κ term), or by up to about ten ulps of the bound where it
+  is large (the outward steps), mostly downward (the 3.3.0 κ was usually rounded up; smaller by 0.012 to 0.97 per cent
+  on 15 label records of three small models), so a label status can change in either direction where half the spacing or
+  a distance to a label lies that close to the bound; expect the S4 bound leaves to differ from 3.3.0 in the next
+  evidence comparison. `certify_quantum_numbers` now refuses an S that is not exactly Hermitian (NOT-CERTIFIED), records
+  the norm it used and whether it was given (`S_norm_bound`, `S_norm_given`, `S_hermitian`), refuses a given norm that
+  is negative, not a number or below the largest component of an entry of S, forms the rounding term with
+  `inf_norm_upper(S)` whatever norm is given (its derivation uses ‖S‖_∞), and uses the complex constant when S is
+  complex and the vectors are real. Its arguments, and the contraction error below, are converted to binary64 upward by
+  the new `fp.upper_float`.
+- The Lemma 5 term of the variational record (`theta_source_vs_contracted`) is evaluated the same way: the
+  denominator (‖ψ̂‖_lo − e)² from `sub_down` and a product bounded below, where it used `(xl - e) ** 2` (the second
+  power named in the open items of round 12). The contraction error of the trial state is converted to binary64
+  upward first: an `np.float32` error made NumPy 2 form x̲ − e in binary32, which did not bound it (found by the
+  independent re-derivation; the Lemma 5 term could fall below its bound; NumPy integers above 2^53 are compared as
+  Python integers), and a nan or negative error, which left no term and stored nan, and a bool, a string or another
+  object that is not a real number (3.3.0 passed numeric strings through float()), are now recorded as inf with a
+  note. `tests/test_s4_quantum_numbers_fp.py` checks
+  both evaluations in exact rational arithmetic; `docs/proofs/verify_s4_quantum-numbers.py` (200 000 cases per
+  helper, four negative controls); the independent re-derivation is in `docs/proofs/independent/` and `VERDICTS.md`.
+- Review round 13b (branch `fix/s4-nits`): `fp.upper_float` takes a sign test (`nonnegative=True`, on the given value,
+  so that a negative Fraction or Decimal that rounds to -0.0 is refused), compares finite Decimals as Fractions (no
+  float operation under a trapping decimal context) and refuses NumPy durations and dates; the S4 record also holds
+  the infinity-norm bound of the rounding term (`S_inf_norm_bound`) and, for a non-Hermitian S, a reason that names
+  `construct.hermitian_part`; tests for the dense Hermitian test, an imaginary largest entry and the conversion of
+  the arguments; the verify script checks Lemma C and Lemma E with a separate infinity-norm bound.
+- Review round 13c: a nonzero Decimal with |x| >= 10^309 or |x| < 10^-324 is decided from its adjusted exponent
+  (the Fraction of round 13b grows with the exponent: `Decimal("1E+999999999999999999")` did not return); the step
+  from Omega to +inf in `upper_float` runs without NumPy's overflow flag; the reason text for a non-Hermitian S says
+  that a certificate of `construct.hermitian_part(S)` is about that matrix; tests pin the refusal of a norm below an
+  imaginary entry, the conversion and sign test of `S_round` and of the contraction error, and the Decimal shortcut;
+  the verify script checks that +inf is returned only above Omega.
+- The labels of approximately conserved operators (C-12, `davis_kahan.approximate_symmetry_label`) take what review
+  round 13 gave the S4 labels (open item A F25-4). The bound D is evaluated by the new
+  `davis_kahan.symmetry_label_bound` with one outward step per operation (`docs/proofs/c12_labels.md`, Lemma D;
+  UNVERIFIED, D-12), where 3.3.0 used one guard `up` per term over library operations; the arguments are converted
+  outward (`fp.upper_float`, and the new `fp.lower_float` for the lower end of J and the separation), and the width of J
+  is bounded above in the numerator and below in γ₀ = sep + w/2, which 3.3.0 formed from the upper bound of the width
+  (above the exact value by less than one ulp in 701 of 40 000 checked cases). The function now refuses an S that is not
+  exactly Hermitian (NOT-CERTIFIED, with a reason that names `construct.hermitian_part`), a given norm that is not a
+  non-negative real number or lies below the largest component of an entry of S, and a commutator bound that is not a
+  non-negative real number; it forms the rounding term with `inf_norm_upper(S)` whatever norm is given, records
+  `S_norm_given`, `S_inf_norm_bound`, `S_hermitian`, the converted level enclosure and γ₀, and reports an invalid
+  argument as INCONCLUSIVE with its reason. The bound moves by −7 to +5 ulps on ordinary arguments (median −3); the
+  3.3.0 evaluation fell below the exact D only for norms of S below about 10⁻²⁹², where products underflow.
+  `tests/test_c12_labels_fp.py` checks the evaluation in exact rational arithmetic and pins it bit for bit;
+  `docs/proofs/verify_c12_labels.py` (50 000 argument sets in five regimes and 5 000 in which the rounding term decides,
+  six negative controls). The nits of round 13d: the step of `upper_float` runs without NumPy's overflow and underflow
+  flags, the edges of its Decimal shortcut are tested from both sides, its zeros are pinned, and the tests use a NumPy
+  duration with a unit.
+- The independent re-derivation of `docs/proofs/c12_labels.md` found that the rounding term of the C-12 and S4 labels
+  (Lemma 5 (b) of E-07) has no underflow term: an S of subnormal size (5000·2⁻¹⁰⁷⁴ I on 256 sites) gave a computed label
+  120·2⁻¹⁰⁷⁴ from the eigenvalue of S with a bound of 13·2⁻¹⁰⁷⁴, and a wrong CERTIFIED value with declared values.
+  `approximate_symmetry_label` and `certify_quantum_numbers` now scan S and the cluster vectors (`fp.underflow_scan`,
+  the no-underflow hypothesis INT-01): a nonzero entry below 2⁻⁹⁰⁰ makes the record INCONCLUSIVE with reason code
+  UNDERFLOW_RISK; `underflow_check=False`, passed from `Options(underflow_check=False)`, assumes the hypothesis. Both
+  corollaries name it, and the eigensolver allowance is stated for the value 10g²u(1 + η)S_r the bound uses. A bound
+  that is not finite is INCONCLUSIVE (it was CERTIFIED-INTERVALS with an infinite bound); every C-12 record holds the
+  commutator bound, the level enclosure and γ₀. `certify` passes the C-12 labels J = [a − ε, b + ε] with exact ends
+  (Fractions), the interval from which the separation is measured: it passed the hull with the members' Theorem 1
+  intervals (equal to it on the clusters observed), with ends rounded outward, so that γ₀ = sep + w/2 could exceed what
+  the other pairs' enclosures support by up to half the two roundings (review round 14; the reviewer's argument that the
+  bound stayed valid is in section 5 of `docs/proofs/c12_labels.md`). Every S4 cluster record for which a cluster bound
+  exists now holds ε and J rounded outward (`eigenvalue_bound`, `eigenvalue_enclosure`; +∞ and [−∞, +∞] when the bound
+  is not finite), with or without approximate symmetries, so the body hashes of S4 statements change; `fp.lower_float`
+  returns +0.0 for a zero of any type. With the exact ends the bounds of the C-12 records fall by up to about 0.1 per
+  cent where the width of J is the main part of the symmetry term (about 1 per cent for levels near 1000 with a width of
+  10⁻¹¹), and rise by about ulp(level)/γ₀ relative elsewhere; γ₀ is lower by a few ulps of the level, and the recorded
+  level enclosure is tighter by an ulp at one or both ends in part of the records. No label status changed, on the
+  records of the test suite or in 100 C-12 records of six certify runs (measured by a reviewer in round 14b, not
+  reproduced by a script in the repository); the library's operators have
+  entries far above 2⁻⁹⁰⁰. Tests pin the interval `certify` passes and the separation measured from it, the record for a
+  cluster bound that is not finite, the hand-over of `underflow_check` to every label function, the scan of the cluster
+  vectors, the downward conversion of sep and of the lower end of J, and each term of D (with a regime in which the
+  rounding term decides); the suite runs both label verify scripts at reduced size (review round 14).
+- The review nits of round 12e: the pin tests of `certify_low_energy` and `audit_label` have docstrings and an exact
+  containment check, and the two lines of `tests/test_cluster_square.py` longer than 120 characters are wrapped.
+- The computational source hash changes (spectral_bounds.py, cli.py, enclosure.py, compose.py, sectors.py,
+  eigenspace.py, fp.py, variational.py, davis_kahan.py, certify.py, the version).
+
+## [3.3.0] — 2026-11-28 (branch `release/3.3.0`; the tag `v3.3.0` and its evidence run follow the merge)
+
+3.3.0 releases the work of `dev/3.3` and of the review rounds 1 to 10 on main. New statements: M5 (Chebyshev moments)
+and M6 (bounds on the integrated spectral weight) join the moments record family of 3.2.0 (M1 to M3; M4 stays
+NOT_IMPLEMENTED); their derivation C-07b, and C-07 with the accounting of rounds 8b to 10, are UNVERIFIED until
+Sarang's check (D-12). Every derivation in `docs/proofs` awaits that check; those with parts marked UNVERIFIED are C-04,
+C-07, C-07b, D-01, D-02, D-03, E-02, E-03, E-04, E-05, E-07, appendix A, fp_modulus-up, int05_underflow and
+thm1_fp-accounting (`VERDICTS.md` gives the status of all of them and the independent verdicts). New paths: GPU products
+with a device probe (D-05), the worker pool (D-04), external verifiers of the Lean product (N-04), the non-Hermitian
+statements (E-02, N-13) and the exact re-check of N-11. Soundness fixes: repeated entries summed at the start, inputs
+in a narrower format than binary64, upper bounds for complex moduli, non-finite bounds giving no statement, inner
+products and sums at the top of the range. The declared version floors are tested on Python 3.9 and 3.10. The
+sections below keep the order in which the changes were made, the newest first.
 
 `dev/3.3` starts at `v3.2.2`, merges `fix/3.2.3` (tag `v3.2.3`) and carries everything of [3.2.3] and [3.2.2] below. The integration sets the version to
 3.3.0.dev0, lets `parallel.process_memory_cap_mb` read the cap through `cost.process_memory_cap` (the reader of the
 3.2.2 memory gate), so that the worker budgets and the gate see the same limit, and widens the version pattern of
 `tests/test_review_fixes.py`.
+
+### Release 3.3.0: version and the round-9 follow-ups
+
+The version is 3.3.0 in `pyproject.toml` and `certify_ed/__init__.py`. The computational source hash changes.
+
+- M5 records: `certified_chebyshev_moments` names each end of the spectral interval from the bound in use
+  ("lower: …; upper: …" whenever a bound is given): a caller's text stays behind "declared by the caller, not checked",
+  a declared bound that the Gershgorin discs beat is named as such, and a `spectrum_source` without a declared bound
+  is refused at both entry points. `spectral_bounds_from_certificate` passes the certificate's bound as proved
+  through an internal function, so that no caller can record a bound of its own as proved; the record keeps it under
+  `chebyshev.proved_bounds`.
+- M1: the underflow check also scans the bounds h_1, …, h_K on ‖H‖ᵏ (found by the stage test at ‖H‖ near 1e-160:
+  inputs above 2⁻⁹⁰⁰ do not keep them out of the subnormal range when ‖H‖ is small and K large); when one is below
+  2⁻⁹⁰⁰, M1 to M3 are INCONCLUSIVE with UNDERFLOW_RISK. The scan is a partial proxy: other products of the M1 and M5
+  bounds can still underflow on inputs that pass it, and the hypothesis stays assumed for them, as C-07 Lemma 3,
+  C-07b, `docs/limitations.md` and the open items say (round 10 of the review).
+- Release: `CITATION.cff` and `.zenodo.json` name 3.3.0 (2026-11-28), and the one-version test compares them with the
+  package in a release. `packaging/conda-forge/meta.yaml` keeps 3.1.0 and the sha256 of its sdist until 3.3.0 is on
+  PyPI (checklist section 6: the sha256 is that of the published sdist). Documents that say "since 3.3.0.dev0" name
+  the development version in which a change was made and are not changed.
+- Release record (suites at 3530ce8, the last code commit; computational source hash ba23c806f5b559f2 on the clean
+  tree, as at cab66c6): Windows, Python 3.11.17, 2260 passed, 84 skipped (in a worktree, where one test needs a full
+  checkout); Linux, Python 3.12.3, 2217 passed, 122 skipped; Python 3.9.25 floor 2050 passed, 276 skipped; Python
+  3.10.21 floor 2083 passed, 243 skipped; GPU test files on an H100, 966 passed, 52 skipped, the device probe holding;
+  0 failed everywhere. `docs/proofs/runs/verify_C-07b.txt` was made at be9c6aa, before the M5 body moved into
+  `_chebyshev_moments`; the move changes no number (the readings of round 10b reran the script and compared M5 and M6
+  records between 9d14b2d and 3530ce8), and the script is run again with the evidence run.
+- Evidence run (D-44): `results/run_full_20261128`, from a clean clone of the tag on the shared Linux host with the
+  package versions of the Windows environment (the workstation had too little free memory on 28 November; the
+  departure from D-54 awaits Sarang's confirmation): every
+  step ok, tests 2271 passed and 73 skipped, `make_numbers.py` 44/44, `make_numbers_apps.py` 61/61, E6 45 of 64
+  mutants killed; against the 3.2.3 run every MISMATCH leaf names the memory-cap mechanism of the platform or the
+  number of tracked files. The run covers E0 to E10 and the tests; the new statements of 3.3.0 rest on their own
+  result documents (`docs/results/RESULT_evidence_run_3.3.0.md`).
+- `spectral_bounds_from_certificate` does not name its five accepted keywords in its docstring, and an explicit
+  `spectrum_lower=None` sets the certificate's bound aside (sound: the discs give the wider interval); both are left to
+  the next development version, since a docstring change moves the source hash.
+- `moments._gram_defect_bounds` forms the square of the Frobenius bound as a product, not with the library power.
+  The same square in `enclosure._cluster_bound` touches certificates and is left to a branch of its own (open items).
+- `tools/lint_docs.py` stops with its usage and exit code 2 when no file or directory is given; before, it checked
+  nothing and reported 0 problems.
+- `tests/test_moment_bound_stages.py` runs at K = 3: it also rebuilds the recursion of D in M1 and, in M5, the local
+  error with the subtraction term and the two accumulations, each checked upward in exact rationals. It pins the norm
+  power through `M_norm_upper`, has two M1 cases whose norm power falls into the subnormal range (where only ULP_MIN
+  keeps it above the exact power), and a negative control (plain additions in place of `add_up` fail).
+- C-07 Lemma 3 and C-07b Lemma 7: the summation term reaches the argument of the `up` through up to six roundings,
+  also within its factor.
+- C-07 section 3 names the functions and variables instead of line numbers.
+- Labels: where the Gershgorin discs beat a declared bound, the caller's text stays in the label.
+- `test_the_norm_power_scan_at_its_boundaries`: a norm near 1e-100 at K = 2 (no finding) and K = 3 (from k = 3),
+  and near 1e-140 at K = 2 (from k = 2, where h_2 lies between 1e-308 and 2⁻⁹⁰⁰).
+- Tests: `test_each_end_is_named_from_the_bound_in_use`; the source tests use a declared upper bound below the discs;
+  the private argument is refused at both entry points.
+
+### Round 9 of the review: the norm power, records and checks
+
+The computational source hash changes. M1 can grow in the terms that carry ‖H‖ᵏ, by a relative amount of at most about
+10ku; M5 and M6 values do not change, only the spectrum-source text of their records.
+
+- M1: ‖H‖ᵏ is formed by repeated multiplication, each product rounded upward (`up`, + ULP_MIN for a product in the
+  subnormal range), instead of the library power, whose error the standard model does not cover. C-07 Lemma 3 states
+  it (h_k) and counts the roundings inside the `up` of b_k (at most four relative errors against 1 + 8u); C-07b Lemma 7
+  does the same for M5. C-07 section 6 records that the accounting of Lemma 3 changed in rounds 8b and 9 and is
+  UNVERIFIED until Sarang's check (D-12).
+- M5 records: `spectral_bounds_from_certificate` names both ends in `spectrum_source`. The lower end names the
+  certificate, or the Gershgorin discs where they give the larger bound; the upper end names the discs, or "declared by
+  the caller, not checked" with the caller's text in brackets. A `spectrum_source` without `spectrum_upper` is refused
+  there, and `chebyshev.proved_bounds` says that the interval uses the larger of the two lower bounds.
+- `docs/proofs/verify_C-07.py` prints the same header as `verify_C-07b.py` (arguments, commit, tracked changes,
+  versions). Part A checks also the orthonormal columns perturbed by 1e-3 with eta declared as an upper bound on their
+  Gram defect (its own generator, so parts B and C draw the same numbers). Both scripts report a negative control that
+  did not fire apart from the violations.
+- Open items: the section of round 8 is a paragraph, as the style check of `docs/project` requires.
+- Tests: `tests/test_moment_bound_stages.py` forms the stages of the M1 and M5 bounds at K = 1 (two members, real and
+  complex), requires the recorded values and bounds bit for bit, and checks each upward stage and the bound against
+  exact rationals; `test_the_source_names_the_gershgorin_end_where_it_is_larger`; the source test covers a declared
+  upper end with a text and a refused source.
+
+### Round 8b of the review: accounting, records and small corrections
+
+The computational source hash changes. In a rerun of the ring check (N = 8 and 10, K = 32, one thread) the two
+largest moment half-widths grow by 9 and 7 ulps and one fraction end by 1 ulp; the other values of the record are
+unchanged except the spectrum source, which names its end. `docs/results/RESULT_m6_spectral_bounds.md` had said
+one or two ulps after 6aeefe1; the moves then were 6, 4 and 1. M2, M3 and M6 take the M1 and M5 intervals and can move with
+them; no status of the ring rerun changes, and `certify()` uses neither module, so its certificates change only in
+the source hash.
+
+- Accounting: in M5 and M1 the three rounding terms of each cluster member are added upward and summed over the
+  members with `math.fsum` (inf when that sum overflows, where `math.fsum` raises), and the last addition of the
+  bound is rounded upward. In M1 the two bound vectors (e_y and the matvec bounds) carry `up` after `norm2_upper`, as
+  in M5 since round 8. C-07 (Lemma 3) and C-07b (Lemma 7, the definitions of ε(z) and b_j) say so; for e_y the count
+  is five relative errors, not four.
+- Records: M5 and M6 list `moments.CLUSTER_RECORD` among their assumptions. With the certificate's lower bound and an
+  upper bound from the caller, `spectral_bounds_from_certificate` names one source per end, keeps a caller's
+  `spectrum_source` for the upper end, and records the proved lower end under `chebyshev.proved_bounds` instead of
+  `declared_bounds`. The docstring of `distribution_bounds` says that the moment intervals are taken as given.
+- `spectral_bounds._prove_and_bound` skips a candidate whose doubled margin overflows when scaled by 2^40.
+- `tests/test_moments.py`: the equal-columns case uses a basis vector, whose squared norm is exactly 1, so that it
+  separates the diagonal lower bound from the new one on every machine.
+- E6: the cleanup handler does not pass a symbolic link to chmod; its docstring says that for a directory the bits
+  matter on Windows only.
+- Scope table: a Greek letter or a superscript k between angle brackets is written inside their math span.
+- D-04: the results README, the open items and the roadmap name the second run.
+- Open items: the two items of round 8 left for later (a control of the rounding term in Part A of
+  verify_C-07b; the record hash in `distribution_bounds`).
+- `docs/proofs/verify_C-07.py` stopped in Part A since the Gram defect check of the moments: it passed random,
+  far from orthonormal vectors with s = eta = 0, which `certified_moments` now refuses. Part A checks the rounding
+  term only and now orthonormalises its vectors (QR); its run file is redone at the head.
+- Tests: `test_cluster_record_and_one_source_per_end`, `test_a_margin_that_overflows_skips_the_candidate`,
+  `test_handler_does_not_chmod_a_link_target`, `test_a_letter_between_angle_brackets_stays_in_their_math_span`.
+
+### Documentation and test corrections (round 7)
+
+No code of the package changes; the computational source hash does not change.
+
+- `tests/test_schema_conformance.py::test_structural_layer_rejects_the_scope_level_negative_controls` had no positive
+  control, so a structural check that rejected every body would have passed it; it now requires the unmutated body to
+  pass and at least seven scope-level mutants to be checked.
+
+- `docs/limitations.md` and `docs/what_certified_means.md` still described INT-05 as open and the radii as scanned for
+  underflow; since 3.2.0 the Theorem 1 radius and the cluster bound use the underflow-tolerant model and are not scanned,
+  and the other standard-model bounds keep the 2⁻⁹⁰⁰ hypothesis with the input scan of INT-01.
+- `docs/applications.md` set the peak committed memory of the first N-11 run (Windows) beside the peak resident set of
+  the run of 22 November (Linux); it now names the two measures and says that they are not the same quantity.
+- `experiments/make_scope_table.py` dropped Greek letters from the quantity column (the generalized row read
+  "A x =  B x"); they are now written as LaTeX symbols. Round 8: it also dropped the superscript k of the moments row
+  ("tr(P O H O)/g"), which is now written as `$^{k}$`, and a character without a spelling now stops the generator
+  (ValueError naming its code point) instead of being dropped. `tests/test_make_scope_table.py` (three tests; the
+  generator is outside the computational source hash, so the hash still does not change).
 
 ### Small follow-ups
 
@@ -119,6 +388,33 @@ a certificate of `device="gpu"` now records the device as used in the S2 evidenc
 device's product count and spot-checked rows) where it recorded `used: false` with the probe's reason; statements,
 bounds and the CPU products do not change. The computational source hash changes.
 
+### D-04: the worker pool measured on 16 pinned cores of a shared host
+
+A new experiment and its record; no code of the package changes. The computational source hash changes (it includes
+`experiments/`).
+
+- `experiments/d04_speedup.py` times `parallel.certify_many` with 1, 2, 4 and 8 workers on the U(1) sectors of a
+  Heisenberg chain and compares the body and the arrays of every certificate with those of the one-worker run, apart
+  from the fields that record time (`timing`, `environment/created_utc`, the keys `seconds` below `statements`; matched
+  by exact path and listed in the record). It records the cores the process may use, the load average, the CPU seconds
+  of each run, and the id, status and reason code of every statement; its defaults are the configuration of the first
+  measurement (N = 16, nup = 3 to 13). The record of 22 November was made by the first version of the script, which
+  compared the statement records and arrays only, with keys dropped by substring, and recorded neither CPU seconds nor
+  statement ids. `tests/test_d04_experiment.py` pins the comparison: the exact paths, equality of one- and two-worker
+  certificates, and inequality after one ulp of a radius or a changed summary.
+- First measurement, on 16 pinned cores of a shared Linux host (eleven sector claims of the chain of 16 sites,
+  dimensions 560 to 12870; single runs): speed-up 1.77 with 2 workers, 2.58 with 4 and 2.75 with 8, bounded by the
+  longest claim (111 s of 325 s; bound 2.92). The statement records and arrays equal the one-worker ones. In the sector
+  nup = 8 S4 and S8 are NOT_CHECKED (no degenerate level among the claimed pairs); the sectors nup = 7 and 9 run S8,
+  which is why they are the longest. `docs/results/RESULT_d04_speedup.md`,
+  record `docs/results/d04_speedup_n16_20261122.json`; `docs/project/failures/05_open_items.md` and the D-04 row of the
+  roadmap (`tools/make_development_roadmap.py`) say so.
+- Second run (27 November, f5864761, the script with all additions): speed-up 1.77, 2.66 and 2.80; certificate bodies
+  and arrays equal to the one-worker ones; the CPU seconds of the workers exceed the sum of their task times by 0.3 %
+  to 2.1 %, so every worker had been waited for. Record `docs/results/d04_speedup_n16_20261127.json`, section "Second
+  run" of the result document. The result document now says the Windows profile of nup = 7 is an unrecorded
+  observation.
+
 ### Peak memory of the planner measurements on Linux
 
 The planner tests measure the peak memory of a factorization in a child process (`experiments/portable.py`,
@@ -146,7 +442,7 @@ No constant or status changes; records gain an optional field. The computational
   so the schema is unchanged. The statements and enclosures are those of the real parts, as before.
 - `exact_recheck_lowest`, `exact_recheck_sector_lowest`, `exact_eigenpair_radii` and `corroborate` add the same record
   to their result (a key present only then). `certify` passes real values to them (S6, S5), so certificates are
-  unchanged; a test pins the S6 evidence of a claim with a dropped part.
+  unchanged; a test pins the S5 and S6 evidence of a claim with a dropped part.
 - The ALPS reader (`read_alps_spectrum`) gives each sector the keys `energies_as_given` (the stored values when they
   hold a nonzero imaginary part, otherwise `energies`) and `dropped_imaginary_parts` (the record, or None).
   `claim_from_alps` passes the stored values to the claim, so that `certify` records the dropped parts and lists them
@@ -158,10 +454,13 @@ No constant or status changes; records gain an optional field. The computational
   `arb_residual_radii`, `spectrum_invariants`); `certify` passes them real values, and a direct call with complex values
   gets numpy's ComplexWarning, as in 3.x. `write_bundle` still holds the real parts only, without a record; a manifest
   field is a schema decision (`docs/SCHEMA_RFC_PROCESS.md`, `docs/project/failures/05_open_items.md`).
-- Tests: `tests/test_dropped_parts_records.py` (15 tests; three need python-flint, six need h5py). One of them lists
-  every caller of `precision.claimed_reals` with the place where its dropped parts are recorded, or why it returns
-  numbers only, and fails on a caller that is not listed. `tests/abs_audit_allowlist.txt` names the body `_corroborate`,
-  where the two moduli of `corroborate` now are.
+- Tests: `tests/test_dropped_parts_records.py` (17 tests; three need python-flint, six need h5py). One of them lists
+  every use of `precision.claimed_reals` (a call or other reference, under any import alias, or an attribute of that
+  name) with the place where its dropped parts are recorded, or why it returns numbers only, and fails on a use that
+  is not listed; a second checks that each function listed as recording, or its public wrapper, names the record in
+  its code; a third is a control of the audit on small modules. Conversions that do not go through `claimed_reals`
+  (`np.real`, `.real`, `astype(float)`) are outside the audit. `tests/abs_audit_allowlist.txt` names the body
+  `_corroborate`, where the two moduli of `corroborate` now are.
 
 ### Repeated entries summed at the start (soundness fix)
 
@@ -243,6 +542,92 @@ against the summed matrices, which fails when an entry point skips `summed` or s
 `tests/test_modulus_up.py` and `tests/test_input_unchanged.py` pin the summation at the start. The computational source
 hash changes.
 
+### Moments: the Gram defect checked against the stored vectors; the code index
+
+The computational source hash changes; no certificate of `certify()` changes.
+
+- `moments.certified_moments` used the eta given with the cluster record (`||X^H X - I||_2`) as it was given; an
+  understated eta made the projector term of every moment too small. It now computes two bounds on the Gram defect
+  from the stored vectors: a lower bound, the largest `|x_i^H x_i - 1|` from the accurately rounded squared norms (a
+  diagonal entry is at most the 2-norm), and an upper bound, the one the cluster radius uses (`enclosure._cluster_bound`).
+  An eta below the lower bound is contradicted by the vectors, and the bounds then use the upper bound instead; when
+  that is not below 1 either, the call is refused (ValueError), as an eta of 1 or more already was. An eta that the
+  vectors do not contradict is used as given, so `moments_from_certificate` (whose eta is the upper bound of the same
+  vectors) and every consistent call give the same statements and bounds as before; the record adds
+  `state.eta_check` (both bounds and whether eta is consistent) and `state.eta_used`, so its hash changes. The lower bound is a new derivation of one line
+  (docstring of `moments._gram_defect_bounds`), UNVERIFIED (D-12) like the rest of C-07. Its modulus `abs(v - 1.0)`
+  is of a real number and is listed in `tests/abs_audit_allowlist.txt`.
+- `tests/test_moments.py::test_understated_eta_is_replaced_by_the_bound_from_the_vectors`: a vector of norm 1 + 1e-3
+  along the ground state, given eta = 0, is enclosed with the upper bound (about 2e-3); eta = 0 for a vector of norm
+  exactly 1 is kept. `tests/test_exact_dot_range.py::test_statements_decided_at_the_top_of_the_range` passed a vector
+  of norm 1.3e154 with eta = 1e-12, outside the hypotheses of the moments, and expected M1 CERTIFIED; it now expects
+  the refusal.
+- Round 8 of the review: when the accurately rounded Gram matrix is formed, the lower bound also takes the
+  off-diagonal entries, max(|Re G_ij|, |Im G_ij|) - E_ij rounded down (an entry is at most the 2-norm); with the
+  diagonal alone two equal unit columns had the lower bound 0 and eta = 0 was used. The docstring tags both lower
+  bounds UNVERIFIED (D-12) and says that "consistent" means only "not contradicted". Every M statement now lists two
+  more assumptions: what s and eta bound and that they are taken as given, and that the derivation
+  (`docs/proofs/C-07_moments.md`) is UNVERIFIED (D-12). The two new moduli are of real numbers and listed in
+  `tests/abs_audit_allowlist.txt`. `tests/test_moments.py::test_off_diagonal_gram_entries_bound_the_defect_from_below`
+  (equal columns refused; real and imaginary inner products of 1e-4 contradict eta = 1e-6; it fails at the previous
+  commit). A comment in `certify.py` still said that the radii and residual bounds are scanned for underflow; it now
+  agrees with the docstring of `_underflow_operands` (they are not, since INT-05).
+- `tools/codeindex/make_code_index.py` stopped with "files outside every group" for the Python files under `lean/` and
+  `tools/`; it has two groups for them. The hand-written sentence for `certify_ed/precision.py` in
+  `tools/codeindex/purposes.py` now names the duties added since it was written (the summing of repeated sparse
+  entries, the reading of claimed values). `docs/project/CODE_INDEX.md` is regenerated.
+- Not done: `pyproject.toml` should list mpmath in the `test` and `dev` extras (four test files take their
+  high-precision references from it and skip without it); it is listed as open in
+  `docs/project/failures/05_open_items.md`.
+
+### Spectral weight on a certified level (C-07, second part; UNVERIFIED)
+
+New module `certify_ed.spectral_bounds`: statements M5 and M6 of the moments record family (schema
+`certify-ed/moments/1.0`, unchanged); derivation `docs/proofs/C-07b_spectral_bounds.md`, machine check
+`docs/proofs/verify_C-07b.py`, both UNVERIFIED until Sarang's check (D-12).
+
+- **M5 `M5.chebyshev_moments`.** Enclosures of τ_j = tr(P O T_j(A) O)/g, j = 0..K, on a CERTIFIED S4 cluster, with
+  A = (H − cI)s. The spectral interval comes from the Gershgorin discs, its lower end narrowed by the lowest eigenvalue
+  of a certificate whose S2 and S3 are CERTIFIED for a 'lowest' claim; (lo − c)s ≥ −1 and (hi − c)s ≤ 1 are checked in
+  exact rationals. The three-term recurrence runs on the vectors O x_i, every rounding propagated through the
+  Chebyshev polynomials of the second kind; the projector term is (2gs + gη)‖O‖².
+- **M6 `M6.distribution_bounds`.** Bounds L(E) ≤ F(E) = tr(P O 1_{H ≤ E} O)/g ≤ U(E) at given energies from
+  polynomials on either side of the step whose sign conditions are proved in exact integer arithmetic (Bernstein
+  coefficients, de Casteljau subdivision rounded downwards), the sums over the moment intervals exact and rounded
+  outward, and a monotone envelope. The polynomials are chosen by a heuristic that the bound does not rest on: Hermite
+  step polynomials at the Gauss–Radau nodes of the moments or at Chebyshev points, a linear program as the fallback.
+  A polynomial that is not proved gives the trivial bound.
+- `spectral_bounds_from_certificate(cert, H, O, K, energies)` refuses a matrix whose hash differs from the
+  certificate's operator.
+- Inputs in a narrower format are converted exactly to binary64 and repeated entries summed, in
+  `chebyshev_interval` as well (its Gershgorin bounds had summed a repeated float32 entry in single precision). The
+  three entry points that take stored matrices are in the precision registry (`tests/test_precision_registry.py`),
+  and the module's moduli are classified in `tests/abs_audit_allowlist.txt`.
+- M4 (the continued fraction) stays NOT_IMPLEMENTED; its summary names M5 and M6.
+- Experiment `experiments/m6_spectral_bounds.py` (Heisenberg ring, S^zz(π, ω) from the certified ground state,
+  N = 8–16 in the S^z = 0 block): `results/m6_spectral_20261125/`, `RESULT_m6_spectral_bounds.md`.
+- Experiment `experiments/m6_square_lattice.py` (J1–J2 model on the 4 × 4 torus, S^zz(q, ω) at q = (π, π) and
+  (π, 0), J2 = 0 and 0.5, run on the Linux host because S3 at J2 = 0.5 needs more than 4.5 GiB):
+  `results/m6_square_20261126/`, 1328 bounds and no violation, in the same result document.
+- Records (round 8 of the review): every M5 and M6 statement names the UNVERIFIED derivation (D-12) in its
+  assumptions, and `format_spectral` prints it; bounds on the spectrum declared by the caller are recorded as declared
+  and not checked; `spectral_bounds_from_certificate` refuses a certificate that records no matrix hash and records
+  the certificate's hash and members; a candidate polynomial whose floating-point check is not finite is skipped.
+- Accounting (round 8): the bound vectors of the matrix products are multiplied by `up` after `norm2_upper`, which
+  covers the roundings of their own evaluation, and the sum over the members of a cluster is correctly rounded
+  (`math.fsum`); Lemma 7 says so. Both make the M5 bounds larger by a few units in the last place of their rounding
+  terms.
+- Experiments (round 8): the `--table` writers round certified interval ends outward and compute the fraction of
+  S(q) in exact rationals; `git_head` and `tracked_changes` are null when git gives no answer. The four tables of the
+  result document are reprinted by them, and five numbers in its text are corrected to outward rounding (the width
+  of S(π) on the ring is at most 4.7e-12, not 4.6e-12). `docs/proofs/verify_C-07b.py` prints a header naming its
+  arguments, the commit and the versions, and its run file is redone at the head.
+- Tests `tests/test_spectral_bounds.py`: positive controls against exact diagonalization; negative controls (a dip of
+  one unit, contradictory spectral bounds, another matrix than the certificate's, M5 not CERTIFIED, a proof that
+  fails).
+
+No existing statement or status changes. The computational source hash changes.
+
 ### Inner products and sums at the top of the range
 
 The computational source hash changes.
@@ -283,7 +668,9 @@ The computational source hash changes.
   `certified_moments` change for such a vector from INCONCLUSIVE (NONFINITE_BOUND) to the NOT_CHECKED (NEEDS_DEPENDENCY)
   they give for a vector of ordinary norm without the gap or level they need. M1 of `certified_moments` changes like V1,
   but there only for input outside its hypotheses: its interval rests on the caller's S4 record (s, eta), and a record
-  with eta < 1 excludes a vector whose Gram defect is near BIG. M2 stays INCONCLUSIVE (NONFINITE_BOUND), as at main: its
+  with eta < 1 excludes a vector whose Gram defect is near BIG. (Since the Gram defect check of the section "Moments:
+  the Gram defect checked against the stored vectors" above, `certified_moments` refuses such a vector with eta < 1,
+  so M1 to M3 are no longer decided for it.) M2 stays INCONCLUSIVE (NONFINITE_BOUND), as at main: its
   second route, tr(P O^2)/g, overflows. No statement was found to change from CERTIFIED; one could in principle where
   main accepted a sum within the cascade's slack above BIG + 2^970 (now nan, INCONCLUSIVE). The certificates of
   `certify` for such a vector (claims of kind lowest, all and window, the last with the Kato-Temple step) are unchanged
@@ -307,7 +694,8 @@ The computational source hash changes.
   chunk sizes 1, 7, 1024 and 4999, and at the default chunk size across one chunk boundary (2^20 + 2 terms: BIG in the
   first chunk cancels against -BIG in the second, which leaves the correctly rounded sum of the noise plus one, decided
   in exact rationals; and a sum beyond the range); zero, subnormal and non-finite companions of top-of-range pairs; the
-  statuses of V1 to V3, G2, G3, M1 to M3 and of certify's S2 for the vector above).
+  statuses of V1 to V3, G2, G3, M1 to M3 and of certify's S2 for the vector above; for M1 to M3 the test now expects
+  the refusal described above).
 
 ### Non-finite follow-ups
 
@@ -728,6 +1116,20 @@ every |H||x| application. The derivation is new and unverified: Sarang's check (
 `tests/test_modulus_up.py`; `docs/proofs/verify_thm1_fp-accounting.py`). Known issue: the label audit of a cyclic
 symmetry divides by a floating-point root separation and its record's `certified` flag rests on it (an open D-12 item;
 the record says so, previous entry). The computational source hash changes.
+
+### E6 removes its repository copies
+
+`experiments/e6_mutation.py` makes one copy of the repository per worker (`mut<w>_*` next to the checkout, or in
+`CERTIFY_ED_E6_COPY_DIR`). Up to 3.2.3 the copies were removed only after a complete run, with
+`shutil.rmtree(ignore_errors=True)`: a run whose baseline failed kept them, and on Windows the read-only object files
+of the git repository that a test creates inside each copy were kept silently even after a complete run. The copies
+are now removed in a `finally` block, on any exception (SystemExit included) and on normal exit; after a failed
+removal of a file or directory the owner's permission bits are set and the removal is tried once more (other failed
+calls of `shutil.rmtree` are not retried, and an error of the retry does not propagate); each copy is registered
+before it is filled; and the new record `cleanup` gives the number of copies and lists any that could not be removed
+(the log names them too). The mutation sites, the sample and the records of the mutants are unchanged. The
+computational source hash changes: it includes `experiments/`. Tests: `tests/test_e6_cleanup.py` (five tests; the
+baseline-failure test fails with the script of 3.2.3).
 
 ### Housekeeping after joining the histories
 

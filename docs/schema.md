@@ -141,7 +141,9 @@ so that a reader knows what to expect; it does not forbid additional ones. The i
   for an eigenvalue-only window claim (C-02) `vectorless: true`, `n_claimed`, `count_in_window`, `count_statement`,
   `pairing`, `edges` (per edge: `nu`, `beta`, `delta`, `shifts`, `nu_below`, `nu_above`, `beta_below`, `beta_above`,
   `exact`, `eigenvalue_free`), and `missing_at_least` or `spurious_at_least` when FAILED.
-* S4: `clusters` (projector error, observables, correlations, quantum numbers per cluster).
+* S4: `clusters` (projector error, observables, correlations, quantum numbers per cluster; since 3.3.1.dev0, for
+  every cluster with a cluster bound, `eigenvalue_bound` ε and `eigenvalue_enclosure`, the interval [a − ε, b + ε] of
+  Theorem 4 that contains the cluster's eigenvalues, rounded outward; +∞ and [−∞, +∞] when ε is not finite).
 * S5: `oracles` (per solver: `max_abs_diff_vs_claim`, `n_compared`, `seconds`, and `note` for a 1 × 1 matrix, whose
   eigenvalue is its entry), `independence`, `tolerance`, `note`; for a claim with non-finite values,
   `non_finite_values` (their first indices) and `tolerance` nan: nothing is compared.
