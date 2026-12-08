@@ -408,6 +408,11 @@ eigenvalues lie inside the tiny intervals.
 
 ## 6 Status
 
+Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_int05_underflow_19dd855.txt;
+independent re-derivation: VERDICTS.md row int05_underflow, ERROR resolved, re-derivation of the completion
+AGREES-WITH-REMARKS, Lemma U2b AGREES-WITH-REMARKS; review: round 17). None of these is a re-derivation by an author.
+The record below keeps the status labels of D-12 that held when each entry was written.
+
 Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
 Overflow case of Lemma U3 and Theorem U5 stated and proved on 2026-12-03 (`norm2_lower` = 0 and `rel_bound` = +∞ when

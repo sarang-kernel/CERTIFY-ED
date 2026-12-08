@@ -249,6 +249,11 @@ normal range (call site 0 in 120 records), the subnormal case at 0 of 196, J wit
 
 ## 6 Status
 
+Status: UNVERIFIED (D-12). Leg (2) of D-62 is missing: the re-derivation of the resolution of 2026-12-08 (VERDICTS.md
+row c12_labels) found the GAP on Corollary C12 only partly resolved, because the code checks the hypothesis INT-01 in
+part (machine check: docs/proofs/runs/verify_c12_labels_19dd855.txt). The record below keeps the status labels of D-12
+that held when each entry was written.
+
 Derived on 2026-12-02; machine-checked (sampled, exact rational checks: 37 701 + 55 000 cases, 0 violations; six
 negative controls detected, section 4); independent re-derivation: done 2026-12-02 (written before the original proof
 was read, not a human check; verdict GAP on Corollary C12, AGREES-WITH-REMARKS on Lemmas L and D,

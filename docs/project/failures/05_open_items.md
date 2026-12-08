@@ -259,11 +259,19 @@ record; the verdicts are in the rows. `docs/proofs/C-07b_spectral_bounds.md` and
 have independent re-derivations (both AGREES-WITH-REMARKS; for D-03 after the stored `upper` of Theorem R was rounded
 up in `certify_ed/ozaki.py`), so the two paragraphs above that say otherwise describe the state before this branch.
 
-Still open after the branch: Sarang's check (D-12) of every document; Lemma U2b of `docs/proofs/int05_underflow.md`
-(2026-11-21) has no independent re-derivation; the no-underflow hypothesis INT-01 for the products formed later (the
-label matrix of C-12, the iterates of M5) is checked by the 2⁻⁹⁰⁰ scan only in part; the code of E-04 does not check
-its input contract (letters of a custom local space outside the hypothesis of Lemma 4, negative or non-finite defects
-in a scan record built by hand); `sin_theta_davis_kahan` has no refusal for subnormal intermediates, where the guard of
-`fp.up` is no margin; `C-07b_spectral_bounds.md` has sections 1 to 3 only. Three counted negative controls of the
-re-derivations detected nothing in their final runs because the bounds have slack there (`u3_no_T_N`, `NC-B2′`, the
-two controls without σ in r for E-05); the run records say so. UNVERIFIED (D-12).
+After the decision D-62 (8 December) eleven of the twelve derivation documents that the branch changes state their
+status in the form of D-62, with a run record of the verify script at 19dd855 (negative controls detected) and an
+independent re-derivation in VERDICTS.md; the review round 17 is the third leg. A further re-derivation of the same day
+found the general (tree) sentence of the corollary of `fp_modulus-up.md` false as closed in 074da9b (a count taken
+along one path fails for a product of two compound factors, with an exact instance); the count is now defined
+recursively and its re-derivation agrees. Lemma U2b of `int05_underflow.md` (2026-11-21) now has its independent
+re-derivation (AGREES-WITH-REMARKS), and the corrected stored `upper` of D-03 has one (AGREES).
+
+Still open after the branch: `c12_labels.md` stays UNVERIFIED (D-12), since the no-underflow hypothesis INT-01 for the
+products formed later (the label matrix of C-12, the iterates of M5) is checked by the 2⁻⁹⁰⁰ scan only in part; the
+markings UNVERIFIED (D-12) in the headers and dated corrections of the changed documents are left to the relabelling
+after the merge; the code of E-04 does not check its input contract (letters of a custom local space outside the
+hypothesis of Lemma 4, negative or non-finite defects in a scan record built by hand); `sin_theta_davis_kahan` has no
+refusal for subnormal intermediates, where the guard of `fp.up` is no margin; `C-07b_spectral_bounds.md` has sections 1
+to 3 only. Three counted negative controls of the re-derivations detected nothing in their final runs because the
+bounds have slack there (`u3_no_T_N`, `NC-B2′`, the two controls without σ in r for E-05); the run records say so.

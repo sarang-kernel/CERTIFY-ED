@@ -2,6 +2,7 @@
 docs/proofs/VERDICTS.md carry their resolution and the verdict of its re-derivation, and C-07b and D-03 have rows,
 independent re-derivations, adversarial scripts and run records."""
 import os
+import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROOFS = os.path.join(ROOT, "docs", "proofs")
@@ -37,3 +38,30 @@ def test_c07b_and_d03_have_rows_and_files():
         with open(os.path.join(PROOFS, "independent", doc + ".md"), encoding="utf-8") as fh:
             text = fh.read()
         assert "UNVERIFIED (D-12)" in text and "## Comparison with section 2" in text
+
+
+D62_STATUS = re.compile(r"Status: Verified under D-62 on 2026-12-08 \(machine check: "
+                        r"docs/proofs/runs/(\S+); independent re-derivation: VERDICTS\.md row (\S+), [^;]+; "
+                        r"review: round 17\)\. None of these is a re-derivation by an author\.")
+
+
+def test_changed_documents_carry_the_d62_status():
+    """Every derivation document changed on the branch states its status in the form of D-62 (legs (1) and (2) named,
+    the run record and the VERDICTS row exist), or keeps UNVERIFIED (D-12) and names the missing leg."""
+    verified = ["C-04_correlation_lift", "C-07b_spectral_bounds", "D-02_matrix-free", "D-03_ozaki_draft",
+                "E-04_parameter_intervals", "E-05_variational", "E-07_davis_kahan", "fp_modulus-up", "int05_underflow",
+                "s4_quantum-numbers", "thm1_fp-accounting"]
+    rows = _rows()
+    for doc in verified + ["c12_labels"]:
+        with open(os.path.join(PROOFS, doc + ".md"), encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        found = D62_STATUS.findall(text)
+        if doc == "c12_labels":
+            assert not found and "Status: UNVERIFIED (D-12). Leg (2) of D-62 is missing:" in text, doc
+            continue
+        assert len(found) == 1, doc
+        run, row = found[0]
+        assert row == doc and [r for r in rows if r.startswith("| " + doc + ".md |")], doc
+        with open(os.path.join(PROOFS, "runs", run), encoding="utf-8") as fh:
+            record = fh.read()
+        assert "at 19dd855" in record.splitlines()[0] and "control" in record.lower(), (doc, run)

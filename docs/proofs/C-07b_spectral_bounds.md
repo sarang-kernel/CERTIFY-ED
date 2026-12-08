@@ -1,6 +1,8 @@
 # C-07 (second part) Certified Chebyshev moments and bounds on the spectral distribution on a certified level
 
-Status: derived on 24 November 2026; UNVERIFIED until Sarang's check (D-12). Machine check: `docs/proofs/verify_C-07b.py`.
+Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_C-07b_19dd855.txt; independent
+re-derivation: VERDICTS.md row C-07b_spectral_bounds, AGREES-WITH-REMARKS; review: round 17). None of these is a
+re-derivation by an author. Derived on 24 November 2026; machine check script `docs/proofs/verify_C-07b.py`.
 Code: `certify_ed/spectral_bounds.py` (statements M5 and M6 of the moments record family).
 
 Notation as in `docs/proofs/C-07_moments.md`: H Hermitian n × n and O Hermitian n × n (both stored), X (n × g) the stored
@@ -190,7 +192,7 @@ to be the optimal ones of the Chebyshev–Markov–Stieltjes inequalities; the e
 distribution where it is known. Continued-fraction (Lanczos) bounds on the spectral function itself (statement M4)
 remain not implemented.
 
-The derivation is new and stays UNVERIFIED until Sarang's check (D-12). Lemma 7 rests on the same standard-model
+The derivation is new; its status is the one in the header. Lemma 7 rests on the same standard-model
 hypotheses as Lemma 3 of C-07 (no underflow of nonzero operands). The scan covers the stored vectors and the entries
 of H and O and makes M5 INCONCLUSIVE when one of them is below the threshold; for the products formed later
 (ŷ = fl(Ox), the iterates ẑ_j and the products of b_j, such as the step-1 term (2‖ŷ‖ + e_y) e_y) the hypothesis is
@@ -206,4 +208,4 @@ Independent re-derivation on 2026-12-08 (written before the original proof was r
 `docs/proofs/runs/adversarial_C-07b_spectral_bounds.txt`): verdict AGREES-WITH-REMARKS (Lemmas 5 to 8, Proposition 3,
 the corollary, M5 and M6; the remarks concern slack, unnamed hypotheses such as the order of summation and the underflow
 of derived quantities, the interval of Lemma 5 (b) that the code widens in the safe direction, and the scope of the
-integrity check of M6). Sarang's check (D-12): pending; UNVERIFIED (D-12).
+integrity check of M6). The status after this re-derivation is the one in the header (D-62).

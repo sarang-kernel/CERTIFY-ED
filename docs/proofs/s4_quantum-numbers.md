@@ -268,6 +268,11 @@ words were put in after the run (the script prints the commit since 96502f1).
 
 ## 6 Status
 
+Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_s4_quantum-numbers_19dd855.txt;
+independent re-derivation: VERDICTS.md row s4_quantum-numbers, GAP resolved, re-derivation of the resolution
+AGREES-WITH-REMARKS; review: round 17). None of these is a re-derivation by an author. The record below keeps the
+status labels of D-12 that held when each entry was written.
+
 Derived on 2026-12-01; machine-checked (sampled, exact rational checks:
 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100 + 38 980 cases, 0 violations; four negative controls detected, section 4);
 independent re-derivation: done 2026-12-01 (written before the original proof was read, not a human check; verdict GAP

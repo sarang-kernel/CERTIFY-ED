@@ -159,8 +159,7 @@ remainders are |Re| + |Im| of exact components, an upper bound on |z| with one a
 
 **Correction (2026-12-08), the stored `upper` of Theorem R; UNVERIFIED (D-12).** `ozaki_residual` formed
 `upper = R_up + E_up` with one rounding to nearest, which can give a value below the exact sum of the two norm bounds
-and
-so is not established as an upper bound on ‖H x_c − μ_c x_c‖₂ (the independent re-derivation of 2026-12-08; no input
+and so is not established as an upper bound on ‖H x_c − μ_c x_c‖₂ (the independent re-derivation of 2026-12-08; no input
 was found where the result fell below the exact residual norm, because `norm2_upper` carries slack). The sum is now
 rounded up (`fp.add_up`, line 553); `rel_bound` is unchanged. `tests/test_ozaki_upper.py` sets the two norm bounds to
 1 and 2⁻⁵⁴, whose sum rounds to nearest down to 1, and checks `upper` ≥ 1 + 2⁻⁵⁴; the single-line mutant that restores
@@ -252,6 +251,11 @@ reached after about 53/β slices, and the bound then keeps shrinking until the s
 the same accuracy as `fp.exact_dot` (2u|s|).
 
 ## 6 Status
+
+Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_D-03_19dd855.txt; independent
+re-derivation: VERDICTS.md row D-03_ozaki_draft, AGREES-WITH-REMARKS, its GAP resolved and the resolution AGREES;
+review: round 17). None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
+held when each entry was written.
 
 Derived 11 November 2026 (draft); machine-checked (1000 random + 14 adversarial cases, 4 negative controls detected,
 0 violations); independent re-derivation: done 2026-12-08 (paragraph below); Sarang's check (D-12): pending.

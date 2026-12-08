@@ -98,11 +98,16 @@ of the w products m_ij m_j, each product and each addition rounded once in binar
 
 and the term w·2⁻¹⁰⁷⁵ is absent when no exact product m_ij m_j is a nonzero number below 2⁻¹⁰²² (no product underflows).
 So a bound that needs only upper bounds on the moduli counts the products and the additions, and nothing for the moduli.
-More generally, let E be built from non-negative arguments by sums and products along a fixed tree in which every path
-from the root to a leaf passes at most d operations. If the arguments are finite, du < 1/2, no product in the tree
-underflows and no intermediate value is infinite (2¹⁰²³ · 2¹⁰²³ · 0 gives nan otherwise), the computed value at the
-moduli bounds is at least (1 − γ_d) times E at the exact moduli (the two hypotheses on u and on infinite intermediate
-values were added on 2026-12-08 after the re-derivation of the resolution). If a modulus bound is ∞, the computed value
+More generally, let E be built from non-negative arguments by sums and products along a fixed tree, and let d be the
+rounding count of the tree: 0 for an argument, max(d₁, d₂) + 1 for a sum and d₁ + d₂ + 1 for a product of two subtrees
+with counts d₁ and d₂ (when every product has an argument as one factor, as in the row sum above, d is the largest
+number of operations on a path from the root to a leaf; for a product of two compound factors it is larger). If the
+arguments are finite, du < 1/2, no product of two computed values in the tree underflows and no intermediate value is
+infinite (2¹⁰²³ · 2¹⁰²³ · 0 gives nan otherwise), the computed value at the moduli bounds is at least (1 − γ_d) times E
+at the exact moduli. Until 2026-12-08 d was the largest number of operations on a path from the root to a leaf, which
+is false for a product of two compound factors: with a = 0x1.6a56bdd3cfbbbp+0 the computed (a·a)·(a·a) is below (1 −
+γ₂)a⁴ (and above (1 − γ₃)a⁴), an exact instance of the second re-derivation of the resolution; the hypotheses on u and
+on infinite intermediate values were added on the same day after the first. If a modulus bound is ∞, the computed value
 can be ∞ or nan (∞ · 0 = nan); the corollary then says nothing, and a caller must treat such a value as no bound (Risks
 and limits). An analysis that uses the corollary carries the term w·2⁻¹⁰⁷⁵ or a no-underflow hypothesis: Theorem 1 (S2)
 carries the underflow terms η of `int05_underflow.md`; for the other analyses the treatment is the one each document
@@ -292,11 +297,16 @@ u)^(w−1) Σ_j fl(P_j) ≥ (1 − u)^w Σ_j P_j − w·2⁻¹⁰⁷⁵ ≥ (1 �
 form follows by the same induction over the tree, since E is non-decreasing in each argument. The counterexample to the
 form without the term: a = x = 2⁻⁶⁰⁰ (exact moduli), fl(2⁻⁶⁰⁰·2⁻⁶⁰⁰) = 0 < (1 − γ_1)·2⁻¹²⁰⁰ (independent re-derivation,
 section 2.7). ∎ The tree form under its hypotheses (finite arguments, du < 1/2, no product underflowing and no
-intermediate value infinite, as stated since 2026-12-08): every operation of the tree then has a finite result in the
-standard model, a product or a sum of non-negative values rounded once, so by induction over the tree the computed value
-at a node of depth e is at least (1 − u)^e times the exact value of its subtree at the moduli bounds, which is at least
-the exact value at the exact moduli; (1 − u)^d ≥ 1 − du ≥ 1 − γ_d. Without the hypothesis on infinite values the
-computed value can be nan, (2¹⁰²³ · 2¹⁰²³) · 0, which the induction does not reach.
+intermediate value infinite): every operation of the tree then has a finite result in the standard model, a product or
+a sum of non-negative values rounded once (a sum whose exact result is subnormal is exact), so fl(z) ≥ (1 − u)z for its
+exact result z ≥ 0. By induction over the tree, the computed value at a node of count e is at least (1 − u)^e times the
+exact value of its subtree at the moduli bounds: for computed operands p̂ ≥ (1 − u)^{e₁}p and q̂ ≥ (1 − u)^{e₂}q, a sum
+gives fl(p̂ + q̂) ≥ (1 − u)^{max(e₁, e₂) + 1}(p + q), and at a product the factors multiply, fl(p̂q̂) ≥ (1 − u)^{e₁ +
+e₂ + 1}pq, which is why the count adds there (the count used until 2026-12-08 took max(e₁, e₂) + 1 at a product too,
+the step that the second re-derivation of the resolution rejected). Since E is non-decreasing in each argument, its
+exact value at the moduli bounds is at least its value at the exact moduli, and (1 − u)^d ≥ 1 − du ≥ 1 − γ_d. Without
+the hypothesis on infinite values the computed value can be nan, (2¹⁰²³ · 2¹⁰²³) · 0, which the induction does not
+reach.
 
 **Tightness and slack.** The constant 12 is the first-order count 11 plus room for the second-order terms. The count
 11 is the guard 8u plus 3u from the five roundings: the two squares and the sum together move the sum of squares by
@@ -512,6 +522,11 @@ step the result would be 2⁻¹⁰⁷⁴ < |z| (the second negative control catc
 (e) *z = 2⁶⁰⁰(1 + i).* Scaled branch, m = 5.868301194789815·10¹⁸⁰, 9.10u above |z|; Lemma A returns ∞ (x² overflows).
 
 ## 6 Status
+
+Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_modulus-up_19dd855.txt; independent
+re-derivation: VERDICTS.md row fp_modulus-up, GAP resolved, the latest re-derivations AGREES for the first sentence,
+the refusals and the corrected tree sentence; review: round 17). None of these is a re-derivation by an author. The
+record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-11-18; machine-checked (sampled, exact rational checks: 199 953 random + 26 815 adversarial cases, 0 violations; negative controls: broken variants detected in 14 862 of 19 996, 1 166 and 87 of 26 815 cases, `np.abs` below |z| on 2 of the 3 reference arguments); independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, docs/proofs/VERDICTS.md); resolved 2026-11-18 by stating the corollary for finite moduli with the underflow term w·2⁻¹⁰⁷⁵ (absent without underflow), by rejecting inputs whose components are not binary64 numbers (TypeError) and stepping integer input up from 2⁵³, and, with the upper moduli in the bounds, by the rules for non-finite bounds on which this change builds (the records that rest on an infinite modulus are INCONCLUSIVE: S2, S3, V1 to V3, M1 to M3, N1, G2);
 Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.

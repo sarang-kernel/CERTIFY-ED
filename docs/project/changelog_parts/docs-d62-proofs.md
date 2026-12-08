@@ -17,5 +17,10 @@ the two norm bounds rounded up, no longer rounded to nearest (`tests/test_ozaki_
 Documents: the ten GAP and ERROR rows of `docs/proofs/VERDICTS.md` are completed and re-derived (C-04, E-04, E-07,
 int05, thm1, E-05, D-02, fp_modulus-up, s4_quantum-numbers, c12_labels); `C-07b_spectral_bounds.md` and
 `D-03_ozaki_draft.md` are independently re-derived; the verify scripts of C-04, thm1, D-02, int05, E-07, E-05 and E-04
-have new parts with negative controls and run records in `docs/proofs/runs/`; `tests/test_d62_records.py` pins the rows
-and the files. Every new statement is UNVERIFIED (D-12) until Sarang's check.
+have new parts with negative controls and run records in `docs/proofs/runs/`; `tests/test_d62_records.py` pins the
+rows and the files. The general sentence of the corollary of `fp_modulus-up.md` now counts the roundings of a product
+of two compound factors as the sum of their counts plus one (the count along one path was too small, with an exact
+instance); Lemma U2b of `int05_underflow.md` and the corrected `upper` of D-03 have their independent re-derivations.
+Eleven of the twelve changed derivation documents state their status in the form of decision D-62 (run records of the
+verify scripts at 19dd855, the re-derivations in VERDICTS.md, review round 17); `c12_labels.md` stays UNVERIFIED
+(D-12), since INT-01 is checked in part. `tests/test_proofs_props.py` accepts the status phrase of D-62.

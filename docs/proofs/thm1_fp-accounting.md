@@ -245,6 +245,11 @@ z = 0.02019294356747192 − 0.5012539518584045i (relative error −2.466u) the e
 
 ## 6 Status
 
+Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_thm1_fp-accounting_19dd855.txt;
+independent re-derivation: VERDICTS.md row thm1_fp-accounting, GAP resolved, re-derivation of the completion AGREES;
+review: round 17). None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
+held when each entry was written.
+
 Derived on 2026-10-30; machine-checked (20 000 (40 000 stage checks, 20 000 lemma grid points) random + 246 (480 stage checks, 12 lemma grid points) adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for upper moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
 Proof of Step 2 completed on 2026-12-03 for complex data (upper moduli, (Λ5′) with k = w + 3; the GAP of the independent

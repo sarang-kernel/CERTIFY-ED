@@ -256,6 +256,11 @@ rotations.
 
 ## 6 Status
 
+Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_E-07_19dd855.txt; independent
+re-derivation: VERDICTS.md row E-07_davis_kahan, GAP resolved, re-derivation of the completion AGREES-WITH-REMARKS;
+review: round 17). None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
+held when each entry was written.
+
 Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative
 controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).

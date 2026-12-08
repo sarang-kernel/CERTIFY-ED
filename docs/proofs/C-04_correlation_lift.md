@@ -185,6 +185,11 @@ E 2 929 cases, 0 violations; the negative control of part E is detected in every
 
 ## 6 Status
 
+Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_C-04_19dd855.txt; independent
+re-derivation: VERDICTS.md row C-04_correlation_lift, GAP resolved, re-derivation of the completion AGREES; review:
+round 17). None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held
+when each entry was written.
+
 Derived on 2026-10-30; machine-checked (240 random + 14 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
