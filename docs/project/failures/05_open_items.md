@@ -150,6 +150,13 @@ the count theorems of the three kernel certificates and the refinement of `Certi
 certificate is affected, and adding the two tests to the kernel checks is open. nanoda could not finish
 `npz_S2` and `npz_theorem1` under the limit of 4096 MiB.
 
+Branch `fix/records-3.4` (3.4.0) closes the item of the kernel checks: `checkLowest` tests exact symmetry of the
+decoded matrix and `pairOK` the length and a nonzero squared norm of each vector, the refinement theorems lose the
+two hypotheses, and `CertifyCore/Kernel/Controls.lean` holds an asymmetric matrix and a zero vector that the checks
+of 3.3.1.dev0 accepted and the new ones reject. The project built on the Linux host on 3 December 2026 at d0ff608
+with exit 0 and an axiom audit without other axioms (`docs/lean/LEAN_PRODUCT.md`, section 3); nanoda was not rerun,
+so `npz_S2` and `npz_theorem1` stay where they were.
+
 On the side of scale, the worker pool of D-04 was measured on 22 and 27 November 2026 on 16 pinned cores of a shared
 Linux host (`docs/results/RESULT_d04_speedup.md`, two runs, each configuration once per run): on eleven sector claims
 of the chain of 16 sites it gives a speed-up of 1.77 with 2 workers and 2.75 with 8 (second run: 1.77 and 2.80),
@@ -158,6 +165,15 @@ thresholds of the performance tests (`pytest --perf`) were not tried on an idle 
 again on an idle machine, since the 3.2.2 and 3.2.3 runs shared the machine with other work. One comparison at a
 relative tolerance of 1e-12 in `tests/test_whole_spectrum.py` failed once on the loaded machine and passed when run
 again, which marks it as a test that can fail by chance.
+
+Branch `fix/records-3.4` (3.4.0) closes the item of that comparison and half of the item of the baseline. The
+comparison involves no iterative solver; the dense products of OpenBLAS change with the thread count (up to 2e-19
+from the recording with 1 to 6 threads on the Windows machine), and its tolerance is now derived from the bound of Theorem 1: twice
+the norm of the entrywise error bound of the residual plus 1e-12 relative, 68 to 5000 times the old one. Where the
+limits of `pytest --perf` come from is documented (`docs/results/RESULT_perf_baseline_3.4.md`: round margins set in
+3.3.0, a baseline copied from the 3.2.1 run); on the loaded Windows machine on 8 December 2026 three of the four points
+took 2.6 to 3.6 times the baseline and failed the time limit. The baseline on dedicated cores of the Linux host is
+still open: the host refused submissions that day, and the job that records it is ready.
 
 ## Non-finite claimed values in certificates
 
@@ -182,12 +198,26 @@ ComplexWarning, as in 3.x. `write_bundle` (a bundle holds the real parts only) s
 a bundle manifest field would close that, which is a schema decision (`docs/SCHEMA_RFC_PROCESS.md`).
 `tests/test_dropped_parts_records.py` keeps this list complete.
 
+Branch `fix/records-3.4` (3.4.0) closes the three items through `docs/rfcs/0001-schema-2.2.md` (status proposed; its
+comment period and the decision are the lead maintainer's). S2, S3 and S6 of such a claim are INCONCLUSIVE with the
+new reason code `NONFINITE_CLAIM`, and S4, S8 and, for a `lowest` or `all` claim, S7 are NOT_CHECKED with it; S3 had
+in fact no reason code (INCONCLUSIVE), S4 and S8 had `NEEDS_EIGENVECTORS`, and S7 `NEEDS_WHOLE_SPECTRUM`. The
+certificate is written as schema 2.2, which accepts the non-finite strings in `claim.eigenvalues`, the methods
+`existence-only` and `estimate`, an `"inf"` accuracy target and a null norm bound of a black-box operator (the last
+three were found to fail 2.1 too), and `Certificate.load` reads 2.1 files under 2.2, so such 2.1 files load. The
+producer bundle gains the field `dropped_imaginary_parts`, which `write_bundle` writes and `read_bundle` passes on.
+
 ## Packaging
 
 The `test` and `dev` extras of `pyproject.toml` do not list mpmath, although four test files use it for
 high-precision references (`tests/test_entanglement.py`, `test_nonhermitian.py`, `test_proofs_props.py`,
 `test_thermo.py`) and skip those tests without it, so an install with `pip install .[test]` runs fewer tests. The
 container recipes install it. Adding `"mpmath>=1.2"` to both extras is open.
+
+Branch `fix/records-3.4` (3.4.0) adds `"mpmath>=1.2"` to both extras. The container recipes install the whole `test`
+extra now (hypothesis was missing from both), CI installs `.[all,test]` (the `all` extra lists neither mpmath nor
+hypothesis), and `tests/test_packaging.py` checks the three. The conda recipe `packaging/conda-forge/meta.yaml` runs
+no tests of the suite and needs no change for this; its version line still says 3.1.0.
 
 ## Follow-ups of round 8 of the review (27 November 2026)
 
