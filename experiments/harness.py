@@ -85,7 +85,8 @@ class Run:
             from certify_ed.envcapture import capture_environment
             env["capture"] = capture_environment()
         except Exception as e:
-            env["capture"] = f"capture failed: {e}"
+            env["capture"] = None
+            env["capture_error"] = type(e).__name__     # the type only: an OSError message holds a path
         with open(os.path.join(self.dir, "environment.json"), "w") as f:
             json.dump(env, f, indent=2)
         self.log(f"=== {self.name} started; output {self.dir}")

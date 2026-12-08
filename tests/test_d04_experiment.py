@@ -27,6 +27,13 @@ def test_dropped_fields_are_matched_by_exact_path():
     assert d04._dropped(("environment", "capture", "capture_sha256"))
     assert not d04._dropped(("environment", "capture", "libraries"))
     assert not d04._dropped(("environment", "capture", "memory_cap", "cap_mb"))
+    assert d04._dropped(("environment", "capture", "blas", "openmp_runtime"))   # depends on what the process loaded
+    assert not d04._dropped(("environment", "capture", "blas", "runtime"))
+    pools = [{"internal_api": "openblas", "num_threads": 1}, {"internal_api": "openmp", "num_threads": 1}]
+    dropped = set()
+    kept = d04.strip({"environment": {"blas": pools}}, (), dropped)
+    assert kept == {"environment": {"blas": [{"internal_api": "openblas", "num_threads": 1}]}}
+    assert dropped == {"environment/blas/[openmp]"}
     dropped = set()
     kept = d04.strip({"timing": {"total_seconds": 1.0}, "statements": [{"id": "S2", "seconds": 0.5, "x": 0.25}]},
                      (), dropped)

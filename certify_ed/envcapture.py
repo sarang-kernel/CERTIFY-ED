@@ -6,8 +6,21 @@
 CPU features NumPy detected, the floating-point probe (`fp.probe_float_environment`), the CPU model, the memory cap
 of the process and its mechanism (`cost.process_memory_cap`: a job object on Windows, RLIMIT_AS on POSIX), the
 operating system, the environment variables that set thread counts or CPU features, and the package record. It
-holds no clock reading, no memory in use and no file path, and its keys are sorted when it is written, so the same
-environment gives the same record; `capture_sha256` is the SHA-256 of its canonical JSON without that key.
+holds no clock reading, no memory in use and no file path, and its keys are sorted when it is written;
+`capture_sha256` is the SHA-256 of its canonical JSON without that key.
+
+What "the same environment gives the same record" covers: two processes with the same interpreter, the same
+installed libraries and package files, the same CPU, operating system, memory cap and environment variables give
+equal records, whatever else they imported before the capture, with one exception. The run-time BLAS pools
+(`blas.runtime`) are read after importing numpy and scipy.linalg, so the BLAS libraries of NumPy and SciPy are
+always loaded, and only those are kept (the pools whose library lies in the numpy or scipy package or its `.libs`
+folder; when neither library lies there, as with a shared BLAS of a conda environment, every BLAS pool is kept, and a
+second BLAS loaded by another library would then show). OpenMP pools are loaded by optional libraries (QuSpin, for
+instance), so they are recorded apart, in `blas.openmp_runtime` keyed by library, and they are the exception: a
+process that loaded such a library has pools there that another process has not. `compare_environments` counts a
+pool present in one record only as a difference that does not change results, and a changed thread count of a pool
+present in both as one that may. A thread count changed at run time (threadpoolctl's limits) is part of the
+environment and shows.
 
 `package_record()` says how the running code was installed and gives its hash. Installed from a distribution (a
 wheel, or an sdist built into one): the SHA-256 of the archive when the installer recorded it (`direct_url.json`,
@@ -150,19 +163,56 @@ def _build_blas(module) -> Dict[str, Any]:
     return out
 
 
-def _blas_record() -> Dict[str, Any]:
-    """Build configuration of NumPy's and SciPy's BLAS and LAPACK, and the run-time thread pools (threadpoolctl:
-    library, version, threading layer, architecture and number of threads) when threadpoolctl is installed."""
+_POOL_KEYS = ("user_api", "internal_api", "prefix", "version", "threading_layer", "architecture", "num_threads")
+
+
+def _package_dirs() -> List[str]:
+    """Folders of the numpy and scipy packages and of their bundled libraries (`numpy.libs`, `scipy.libs`)."""
     import numpy as np
     import scipy
-    rec: Dict[str, Any] = {"numpy_build": _build_blas(np), "scipy_build": _build_blas(scipy), "runtime": None}
+    out = []
+    for mod in (np, scipy):
+        d = os.path.dirname(os.path.abspath(mod.__file__))
+        out += [os.path.normcase(d), os.path.normcase(d + ".libs")]
+    return out
+
+
+def _runtime_pools(info: List[dict], dirs: List[str]) -> Tuple[Optional[List[dict]], Dict[str, dict]]:
+    """(BLAS pools of NumPy and SciPy, OpenMP pools keyed by library) from threadpool_info() entries; the file paths
+    decide which BLAS pools belong to NumPy and SciPy and are not recorded."""
+    blas, openmp = [], {}
+    for d in info:
+        rec = {k: d.get(k) for k in _POOL_KEYS}
+        if d.get("user_api") == "blas":
+            path = os.path.normcase(os.path.abspath(str(d.get("filepath") or "")))
+            blas.append((any(path.startswith(p + os.sep) for p in dirs), rec))
+        else:
+            name = str(d.get("prefix") or d.get("internal_api") or "pool")
+            key, i = name, 1
+            while key in openmp:
+                i += 1
+                key = f"{name}_{i}"
+            openmp[key] = rec
+    own = [r for mine, r in blas if mine]
+    pools = own if own else [r for _, r in blas]
+    return sorted(pools, key=lambda r: json.dumps(r, sort_keys=True, default=str)), openmp
+
+
+def _blas_record() -> Dict[str, Any]:
+    """Build configuration of NumPy's and SciPy's BLAS and LAPACK, and the run-time thread pools (threadpoolctl:
+    library, version, threading layer, architecture and number of threads) when threadpoolctl is installed: the BLAS
+    pools of NumPy and SciPy in `runtime`, the OpenMP pools in `openmp_runtime` (module docstring)."""
+    import numpy as np
+    import scipy
+    import scipy.linalg  # noqa: F401  (loads SciPy's BLAS and LAPACK whatever the caller imported)
+    rec: Dict[str, Any] = {"numpy_build": _build_blas(np), "scipy_build": _build_blas(scipy), "runtime": None,
+                           "openmp_runtime": None}
     try:
         from threadpoolctl import threadpool_info
-        pools = [{k: d.get(k) for k in ("user_api", "internal_api", "prefix", "version", "threading_layer",
-                                        "architecture", "num_threads")} for d in threadpool_info()]
-        rec["runtime"] = sorted(pools, key=lambda d: json.dumps(d, sort_keys=True, default=str))
+        info = threadpool_info()
     except Exception:
-        rec["runtime"] = None
+        return rec
+    rec["runtime"], rec["openmp_runtime"] = _runtime_pools(info, _package_dirs())
     return rec
 
 
@@ -468,8 +518,18 @@ def _flatten(x: Any, path: str = "", out: Optional[Dict[str, Any]] = None) -> Di
 _ABSENT = "<absent>"
 
 
+def _openmp_pool_in_one(path: str, a: dict, b: dict) -> bool:
+    """Whether the OpenMP pool named in `path` (blas.openmp_runtime.<pool>...) is in one of the two records only."""
+    pool = path[len("blas.openmp_runtime."):].split(".")[0]
+
+    def has(r):
+        pools = (r.get("blas") or {}).get("openmp_runtime") if isinstance(r, dict) else None
+        return isinstance(pools, dict) and pool in pools
+    return has(a) != has(b)
+
+
 def _thread_counts(record: dict) -> bool:
-    """Whether a record carries the run-time thread count of every BLAS and OpenMP pool (threadpoolctl)."""
+    """Whether a record carries the run-time thread count of every BLAS pool of NumPy and SciPy (threadpoolctl)."""
     pools = (record.get("blas") or {}).get("runtime") if isinstance(record, dict) else None
     return bool(pools) and all(isinstance(p, dict) and p.get("num_threads") is not None for p in pools)
 
@@ -498,9 +558,11 @@ def compare_environments(recorded: dict, current: dict, only_recorded: bool = Fa
             why = (f"the code that ran: recorded as {ka}, here {kb}; hashes of different kinds cannot be compared")
         if path == "package.hash" and same_content:
             effect, why = NO_CHANGE, "another archive of the same package content (content_sha256 equal)"
+        if path.startswith("blas.openmp_runtime.") and _openmp_pool_in_one(path, recorded, current):
+            effect, why = NO_CHANGE, "an OpenMP pool loaded in one process only (by an optional library)"
         if path == "cpu.logical_cpus" and _thread_counts(recorded) and _thread_counts(current):
-            effect, why = NO_CHANGE, "core count (both records carry the BLAS and OpenMP thread counts, compared under " \
-                                     "blas.runtime)"
+            effect, why = NO_CHANGE, "core count (both records carry the thread counts of the BLAS pools, compared " \
+                                     "under blas.runtime)"
         if isinstance(va, list) and isinstance(vb, list):
             added, removed = sorted(set(vb) - set(va)), sorted(set(va) - set(vb))
             if not added and not removed:
@@ -542,9 +604,18 @@ def find_capture(document: dict) -> Tuple[Optional[dict], str]:
         env = document
     if env is not None:
         rec = _legacy_capture(env)
+        failed = "capture" in env and env.get("capture") is None and env.get("capture_error") is not None
         if rec:
-            return rec, "legacy"
+            return rec, ("capture failed" if failed else "legacy")
     return None, "no environment record"
+
+
+def _capture_error(document: dict) -> Optional[str]:
+    """capture_error of the environment block of a certificate body or a run manifest, if any."""
+    if not isinstance(document, dict):
+        return None
+    env = document.get("environment") if isinstance(document.get("environment"), dict) else document
+    return env.get("capture_error")
 
 
 def check_environment(document: dict, current: Optional[dict] = None) -> Dict[str, Any]:
@@ -555,10 +626,13 @@ def check_environment(document: dict, current: Optional[dict] = None) -> Dict[st
     if rec is None:
         return {"found": how, "recorded_sha256": None, "current_sha256": cur.get("capture_sha256"),
                 "differences": [], "may_change": None, "no_change": None, "same": None}
-    diffs = compare_environments(rec, cur, only_recorded=(how == "legacy"))
+    diffs = compare_environments(rec, cur, only_recorded=(how in ("legacy", "capture failed")))
     may = sum(1 for d in diffs if d["effect"] == MAY_CHANGE)
-    return {"found": how, "recorded_sha256": rec.get("capture_sha256"), "current_sha256": cur.get("capture_sha256"),
-            "differences": diffs, "may_change": may, "no_change": len(diffs) - may, "same": not diffs}
+    out = {"found": how, "recorded_sha256": rec.get("capture_sha256"), "current_sha256": cur.get("capture_sha256"),
+           "differences": diffs, "may_change": may, "no_change": len(diffs) - may, "same": not diffs}
+    if how == "capture failed":
+        out["capture_error"] = _capture_error(document)
+    return out
 
 
 def format_check_report(report: dict, source: str = "") -> str:
@@ -570,6 +644,9 @@ def format_check_report(report: dict, source: str = "") -> str:
     if report["found"] == "legacy":
         lines.append("  the file records no environment capture (written before 3.4.0); only the fields it records "
                      "are compared")
+    if report["found"] == "capture failed":
+        lines.append(f"  the capture failed when the file was written (capture_error: {report.get('capture_error')}); "
+                     "only the mapped fields are compared")
     for effect in (MAY_CHANGE, NO_CHANGE):
         ds = [d for d in report["differences"] if d["effect"] == effect]
         if ds:
@@ -578,7 +655,8 @@ def format_check_report(report: dict, source: str = "") -> str:
                 lines.append(f"    {d['path']}: {json.dumps(d['recorded'])} -> {json.dumps(d['current'])} ({d['why']})")
     if report["same"]:
         lines.append("result: same environment" + (f" (capture sha256 {report['current_sha256']})"
-                                                   if report["found"] != "legacy" else ""))
+                                                   if report["found"] not in ("legacy", "capture failed") else
+                                                   " on the mapped fields"))
     else:
         lines.append(f"result: {report['may_change']} difference(s) that may change results, "
                      f"{report['no_change']} that do not")

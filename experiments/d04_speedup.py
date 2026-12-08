@@ -38,9 +38,13 @@ def _dropped(path):
     'timing', 'environment/created_utc', and every key 'seconds' below 'statements' (of a statement, or of a count in
     its evidence). Also the memory cap in the environment capture (3.4, H-06) and the capture hash that covers it:
     each worker caps itself at its budget (rule 2 of certify_ed/parallel.py), so the cap the record names depends on
-    the worker count by construction. They are matched by their exact path; a list index is written '[]'."""
+    the worker count by construction. And the OpenMP pools: they depend on the libraries a process loaded (the main
+    process of the test suite imports QuSpin, a worker does not), so the capture's `blas.openmp_runtime` and the
+    OpenMP entries of the environment's `blas` list (strip) are left out. They are matched by their exact path; a list
+    index is written '[]'."""
     return (path == ("timing",) or path == ("environment", "created_utc")
-            or path in (("environment", "capture", "memory_cap"), ("environment", "capture", "capture_sha256"))
+            or path in (("environment", "capture", "memory_cap"), ("environment", "capture", "capture_sha256"),
+                        ("environment", "capture", "blas", "openmp_runtime"))
             or (len(path) > 1 and path[0] == "statements" and path[-1] == "seconds"))
 
 
@@ -58,6 +62,10 @@ def strip(x, path=(), dropped=None):
             out[k] = strip(v, p, dropped)
         return out
     if isinstance(x, (list, tuple)):
+        if path == ("environment", "blas"):                 # threadpoolctl's pools: the OpenMP ones are left out
+            if dropped is not None:
+                dropped.add("environment/blas/[openmp]")
+            x = [v for v in x if not (isinstance(v, dict) and v.get("internal_api") == "openmp")]
         return [strip(v, path + ("[]",), dropped) for v in x]
     if isinstance(x, np.ndarray):
         return ("ndarray", x.dtype.str, x.shape, x.tobytes())

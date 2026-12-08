@@ -412,3 +412,108 @@ def test_core_count_may_change_unless_both_records_carry_thread_counts():
     b["blas"]["runtime"] = [{"internal_api": "openblas", "num_threads": None}]
     d = {x["path"]: x["effect"] for x in E.compare_environments(a, b)}
     assert d["cpu.logical_cpus"] == E.MAY_CHANGE
+
+
+# ---------------------------------------------------------------------------------------- import history (A F36-9)
+def _sub_env():
+    env = dict(os.environ)
+    env["PYTHONPATH"] = ROOT + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    return env
+
+
+def _run_json(args):
+    p = subprocess.run([sys.executable, *args], cwd=ROOT, env=_sub_env(), capture_output=True, text=True, timeout=600)
+    assert p.returncode == 0, p.stderr[-2000:]
+    return json.loads(p.stdout[p.stdout.index("{"):])
+
+
+_CERT_CAPTURE = ("import json, numpy as np, certify_ed as ce\n"
+                 "spec = ce.heisenberg_chain(6)\n"
+                 "H = ce.build_bitwise(spec)\n"
+                 "w, V = np.linalg.eigh(H.toarray())\n"
+                 "c = ce.certify(ce.Claim(w[:2], V[:, :2], operator=H, kind='lowest'), spec)\n"
+                 "print(json.dumps(c.body['environment']['capture']))\n")
+
+
+def test_env_record_equals_the_capture_of_a_certificate_made_in_another_process():
+    recorded = _run_json(["-m", "certify_ed.cli", "env", "--record"])
+    in_certificate = _run_json(["-c", _CERT_CAPTURE])
+    assert recorded == in_certificate
+    assert recorded["capture_sha256"] == in_certificate["capture_sha256"] == E.capture_sha256(recorded)
+
+
+def test_a_process_that_loaded_openmp_pools_differs_only_harmlessly():
+    pytest.importorskip("quspin")
+    pytest.importorskip("threadpoolctl")
+    plain = _run_json(["-c", "import json, certify_ed.envcapture as E; print(json.dumps(E.capture_environment()))"])
+    loaded = _run_json(["-c", "import quspin, json, certify_ed.envcapture as E; "
+                              "print(json.dumps(E.capture_environment()))"])
+    assert plain["blas"]["runtime"] == loaded["blas"]["runtime"]
+    diffs = E.compare_environments(plain, loaded)
+    assert all(d["effect"] == E.NO_CHANGE for d in diffs), diffs
+    assert all(d["path"].startswith("blas.openmp_runtime.") for d in diffs)
+
+
+def test_runtime_pools_keep_the_blas_of_numpy_and_scipy_and_key_openmp_pools():
+    dirs = [os.path.normcase(os.path.abspath(os.path.join("site", "numpy"))),
+            os.path.normcase(os.path.abspath(os.path.join("site", "numpy.libs")))]
+    own = {"user_api": "blas", "internal_api": "openblas", "prefix": "libopenblas", "version": "0.3", "num_threads": 4,
+           "filepath": os.path.join("site", "numpy.libs", "libopenblas.dll")}
+    other = dict(own, prefix="mkl_rt", internal_api="mkl", filepath=os.path.join("elsewhere", "mkl_rt.dll"))
+    omp = {"user_api": "openmp", "internal_api": "openmp", "prefix": "libomp", "num_threads": 4,
+           "filepath": os.path.join("elsewhere", "libomp.dll")}
+    blas, openmp = E._runtime_pools([other, own, omp, dict(omp)], dirs)
+    assert [p["prefix"] for p in blas] == ["libopenblas"] and all("filepath" not in p for p in blas)
+    assert sorted(openmp) == ["libomp", "libomp_2"] and openmp["libomp"]["num_threads"] == 4
+    blas, _ = E._runtime_pools([other], dirs)                # a shared BLAS outside the packages is kept
+    assert [p["prefix"] for p in blas] == ["mkl_rt"]
+
+
+def test_openmp_pools_in_one_record_only_do_not_change_results_but_their_threads_do():
+    pool = {"internal_api": "openmp", "num_threads": 4}
+    a = {"blas": {"runtime": [], "openmp_runtime": {}}}
+    b = {"blas": {"runtime": [], "openmp_runtime": {"libomp": pool}}}
+    assert {d["effect"] for d in E.compare_environments(a, b)} == {E.NO_CHANGE}
+    c = copy.deepcopy(b)
+    c["blas"]["openmp_runtime"]["libomp"]["num_threads"] = 8
+    d = {x["path"]: x["effect"] for x in E.compare_environments(b, c)}
+    assert d == {"blas.openmp_runtime.libomp.num_threads": E.MAY_CHANGE}
+
+
+# ---------------------------------------------------------------------------------------- a failed capture (A F36-10)
+def test_check_of_a_certificate_whose_capture_failed_names_the_error(cert, tmp_path, capsys):
+    def edit(body):
+        body["environment"]["capture"] = None
+        body["environment"]["capture_error"] = "OSError"
+    path = _saved(cert, tmp_path, edit=edit)
+    rc = main(["env", "--check", path])
+    out = capsys.readouterr().out
+    assert rc in (0, 1) and "capture_error: OSError" in out and "only the mapped fields are compared" in out
+    assert "written before 3.4.0" not in out
+    rep = E.check_environment(json.load(open(path)))
+    assert rep["found"] == "capture failed" and rep["capture_error"] == "OSError"
+
+
+def test_cli_environment_falls_back_when_the_capture_fails(monkeypatch, capsys):
+    def boom(**kw):
+        raise OSError("C:/some/private/path")
+    monkeypatch.setattr(E, "capture_environment", boom)
+    from certify_ed import cli
+    env = cli.environment()
+    assert env["capture"] is None and env["capture_error"] == "OSError"
+    assert env["package_hash"]["value"] == env.get("source_hash")
+    assert main(["env", "--record"]) == 2
+    assert "private" not in capsys.readouterr().err
+
+
+def test_harness_writes_the_type_of_a_failed_capture_only(monkeypatch, tmp_path):
+    sys.path.insert(0, os.path.join(ROOT, "experiments"))
+    import harness
+
+    def boom(**kw):
+        raise OSError("C:/some/private/path")
+    monkeypatch.setattr(E, "capture_environment", boom)
+    with harness.Run("capture_failure", outdir=str(tmp_path)) as run:
+        text = open(os.path.join(run.dir, "environment.json")).read()
+    env = json.loads(text)
+    assert env["capture"] is None and env["capture_error"] == "OSError" and "private" not in text

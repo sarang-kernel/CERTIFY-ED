@@ -84,15 +84,23 @@ def environment():
     from .fp import probe_float_environment
     env = {"certify_ed": __version__, "python": sys.version.split()[0], "numpy": np.__version__,
            "scipy": scipy.__version__, "platform": sys.platform}
-    for mod in ("flint", "quspin", "h5py", "matplotlib", "mpmath"):
-        env[mod] = getattr(__import__(mod), "__version__", "installed") if _have(mod) else "not installed"
-    env["flint_c_library"] = flint_c_version()            # MS-N12: the FLINT C library, not python-flint
     env["float_environment"] = probe_float_environment()
     src = source_fingerprint()
     env.update({k: v for k, v in src.items() if k in ("git_commit", "source_hash", "source_dirty")})
-    from .envcapture import capture_environment, package_hash   # H-06 and B-09: the record certificates carry
-    env["capture"] = capture_environment(probe=env["float_environment"], source=src)
-    env["package_hash"] = package_hash(env["capture"]["package"])
+    # H-06 and B-09: the record certificates carry, taken before the optional libraries below are imported (they can
+    # load OpenMP pools); a capture that fails falls back as in certificate_v2.environment_record
+    try:
+        from .envcapture import capture_environment, package_hash
+        env["capture"] = capture_environment(probe=env["float_environment"], source=src)
+        env["package_hash"] = package_hash(env["capture"]["package"])
+    except Exception as e:
+        env["capture"] = None
+        env["capture_error"] = type(e).__name__          # the type only: an OSError message holds a path
+        env["package_hash"] = {"kind": "source_hash" if src.get("source_hash") else None,
+                               "value": src.get("source_hash")}
+    for mod in ("flint", "quspin", "h5py", "matplotlib", "mpmath"):
+        env[mod] = getattr(__import__(mod), "__version__", "installed") if _have(mod) else "not installed"
+    env["flint_c_library"] = flint_c_version()            # MS-N12: the FLINT C library, not python-flint
     return env
 
 
@@ -115,6 +123,9 @@ def cmd_env(a):
         return _env_check(a.check, as_json=bool(getattr(a, "json", False)))
     env = environment()
     if getattr(a, "record", False):
+        if env["capture"] is None:
+            print(f"env --record: the capture failed ({env['capture_error']})", file=sys.stderr)
+            return 2
         print(json.dumps(env["capture"], indent=2, sort_keys=True))
     else:
         print(json.dumps(env, indent=2, default=str))
@@ -863,7 +874,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="certify-ed", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     ev = sub.add_parser("env", help="floating-point environment probe and versions; --check compares with a certificate")
-    ev.add_argument("--record", action="store_true", help="print only the deterministic capture (environment.capture)")
+    ev.add_argument("--record", action="store_true", help="print only the deterministic capture, the record "
+                    "environment.capture of a certificate made in the same environment (exit 2 when it fails)")
     ev.add_argument("--check", metavar="FILE", help="certificate, run manifest or capture record to compare with this "
                     "environment; exit 0: same or harmless differences, 1: a difference may change results, 2: no "
                     "record, unreadable file or body hash mismatch (a pre-3.4 certificate is compared on the mapped "
