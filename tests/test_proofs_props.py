@@ -167,7 +167,8 @@ def test_fp_modulus_up_document_has_the_format_and_its_independent_files():
 
 
 @pytest.mark.parametrize("name,verdict,date,first", [
-    ("labels_underflow", "AGREES-WITH-REMARKS", "2026-12-08", "verdict AGREES-WITH-REMARKS on Lemmas X, A, I, K and F"),
+    # the VERDICTS row carries the verdict of the third round (round 15b): GAP in the premise of Corollary C12'
+    ("labels_underflow", "GAP", "2026-12-08", "verdict AGREES-WITH-REMARKS on Lemmas X, A, I, K and F"),
     ("moments_underflow", "GAP", "2026-12-08",
      "verdict GAP on Lemma M5, AGREES-WITH-REMARKS on Lemmas P, V, W and M1")])
 def test_underflow_documents_have_the_format_and_their_independent_files(name, verdict, date, first):
