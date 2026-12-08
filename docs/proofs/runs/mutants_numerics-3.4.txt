@@ -1,0 +1,25 @@
+# single-line mutants of the new code of fix/numerics-3.4 against the targeted tests (tests/test_labels_underflow.py,
+# tests/test_moment_bound_stages.py, tests/test_davis_kahan.py), run 2026-12-08 on feb5a2c; M08, M10, M11 and M14 again
+# with the tests added in 238c4aa
+# id | file | original | mutant | killed | first failing test
+M01 | certify_ed/eigenspace.py | if B < 0: | if B < -1: | yes | tests/test_labels_underflow.py::test_a_negative_bound_gives_no_decision
+M02 | certify_ed/eigenspace.py | out["ok"] = (half is None or B < half) | out["ok"] = (half is None or B <= half) | yes | tests/test_labels_underflow.py::test_the_decision_is_exact_next_to_its_boundaries[0.1]
+M03 | certify_ed/eigenspace.py | labels = [round(x / L) * L for x in e] | labels = [Fraction(float(round(x / L) * L)) for x in e] | yes | tests/test_labels_underflow.py::test_the_decision_is_exact_next_to_its_boundaries[L0]
+M04 | certify_ed/eigenspace.py | out.update(ok=False, values=None, reason="a label lies beyond the bina | out.update(values=[math.inf]) | yes | tests/test_labels_underflow.py::test_a_label_beyond_the_binary64_range_gives_no_decision
+M05 | certify_ed/fp.py | return math.ldexp(c, -1075) + ULP_MIN | return math.ldexp(c, -1075) | yes | tests/test_labels_underflow.py::test_umin_term_bounds_the_count_in_every_range
+M06 | certify_ed/davis_kahan.py | t_u = umin_term(2 * wH * wS * (8 if cplx else 3)) | t_u = umin_term(0) | yes | tests/test_labels_underflow.py::test_the_commutator_bound_when_every_product_underflows
+M07 | certify_ed/davis_kahan.py | herm = _is_hermitian(H) and _is_hermitian(S) | herm = True | yes | tests/test_labels_underflow.py::test_the_commutator_bound_is_inf_for_a_matrix_that_is_not_hermitian_or_a_product_that_overflows
+M08 | certify_ed/davis_kahan.py | E.data = np.nextafter(E.data, np.inf)                    # a sum of tw | (line removed) | yes (killed after the added test) | tests/test_labels_underflow.py::test_the_commutator_bound_equals_its_step_by_step_replica
+M09 | certify_ed/eigenspace.py | elif not finite_M: | elif False: | yes | tests/test_labels_underflow.py::test_a_formation_that_overflows_is_inconclusive
+M10 | certify_ed/moments.py | t_add = umin_term(float(mul_up(np.nextafter(math.sqrt(n), np.inf), a)) | t_add = 0.0 | yes (killed after the added test) | tests/test_moment_bound_stages.py::test_the_additive_term_covers_products_that_underflow_without_t_n
+M11 | certify_ed/moments.py | a = float(add_up(div_up(mul_up(rel, float(w1)), d), a)) | a = float(a) | no (survives: equivalent at the bit level, see below) | -
+M12 | certify_ed/moments.py | Hk = float(up(Hk * Hn)) + ULP_MIN | Hk = float(up(Hk * Hn)) | yes | tests/test_moment_bound_stages.py::test_m1_bound_stages_in_exact_rationals[0-False-1e-160-0.5]
+M13 | certify_ed/moments.py | proj_term = 0.0 if proj_norm1 == 0.0 else float(mul_up(mul_up(mul_up(p | proj_term = float(up(proj_norm1 * On * On * Hk)) | yes | tests/test_moment_bound_stages.py::test_m1_bound_stages_in_exact_rationals[0-False-1.0-0.5]
+M14 | certify_ed/moments.py | mul_up(2 * U, abs(m_hat))), ULP_MIN)) | mul_up(2 * U, abs(m_hat))), 0.0)) | no (survives: equivalent at the bit level, see below) | -
+M15 | certify_ed/moments.py | out[i] = b if math.isfinite(b) else math.inf | out[i] = b | yes | tests/test_moment_bound_stages.py::test_an_infinite_modulus_meeting_a_zero_component_gives_inf_not_nan
+M16 | certify_ed/spectral_bounds.py | delta = np.array([float(add_up(2.0 * eps[i], mul_up(u_q, zn[i]))) for  | delta = np.array([float(add_up(eps[i], mul_up(u_q, zn[i]))) for i in r | yes | tests/test_moment_bound_stages.py::test_m5_bound_stages_in_exact_rationals[0-False-0.5]
+M17 | certify_ed/spectral_bounds.py | lf, ok = lower_float(lower) | lf, ok = float(lower), True | yes | tests/test_moment_bound_stages.py::test_declared_spectral_bounds_are_converted_outward
+M18 | certify_ed/spectral_bounds.py | E = np.array([float(add_up(E[i], S[i])) for i in range(g)]) | E = np.array([float(S[i]) for i in range(g)]) | yes | tests/test_moment_bound_stages.py::test_m5_bound_stages_in_exact_rationals[0-False-0.5]
+# M11 drops the shortfall part of the count a of Lemma V (relative O(wu) of a), M14 the final + ULP_MIN of the M1 bound:
+# both change values below the resolution of the rounding that follows (umin_term's subnormal grid; the terms of
+# the T_N of norm2_upper already exceed u_min), so no recorded bit changes; the lemmas keep them for the proof.

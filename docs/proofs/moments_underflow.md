@@ -274,8 +274,8 @@ Lemmas M1 and M5).
 ## 4 Computational verification
 
 `docs/proofs/verify_moments_underflow.py` (exact rationals, `fractions.Fraction`; norms compared through their squares).
-Run of 2026-12-08 at commit 9b9a18a, `--cases 1000 --seed 7` (output in `docs/proofs/runs/moments_underflow.txt`, 188
-s):
+Run of 2026-12-08 at commit 238c4aa, `--cases 1000 --seed 7` (output in `docs/proofs/runs/moments_underflow.txt`, 80 s;
+the run at 9b9a18a gave the same counts):
 
 - Lemma P: 100 000 products, normal, subnormal, below the least subnormal and near the overflow threshold;
 - Lemma V: 1 000 applications (B sparse or dense, real or complex, scales 1 to 1e-300, vectors down to 1e-300), each
@@ -293,9 +293,9 @@ is below its exact value for a tiny ‖O‖, 543; (d) with `fp.TINY_BOUND` set t
 moment near ‖O‖ = 5e-159, 6 of 6.
 
 The independent script `docs/proofs/independent/adversarial_moments_underflow.py` (section 6), written from the amended
-statement, at commit e8c7519 (`docs/proofs/runs/adversarial_moments_underflow.txt`, `--cases 40`, 24 s): 0 violations in
-every check (Lemma P 6 000 products and 400 chains, Lemma V 402 cases, Lemma W 480, the Gershgorin discs 160, M1 375
-records, M5 363, the projector terms 738), and all four controls fired.
+statement, at commit 238c4aa (`docs/proofs/runs/adversarial_moments_underflow.txt`, `--cases 40`, 16 s; the same counts
+as at e8c7519): 0 violations in every check (Lemma P 6 000 products and 400 chains, Lemma V 402 cases, Lemma W 480, the
+Gershgorin discs 160, M1 375 records, M5 363, the projector terms 738), and all four controls fired.
 
 ## 5 Analytic cross-check
 

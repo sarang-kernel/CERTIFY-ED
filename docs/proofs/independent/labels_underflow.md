@@ -578,15 +578,15 @@ a proven one. A case that cannot be decided either way is counted separately as 
 Final line: "violations: 209, controls not fired: 0". The exit code is 1 unless both are 0.
 
 **Run** (paragraph added by the author when filling in the counts). Output in
-`docs/proofs/runs/adversarial_labels_underflow.txt`, 33 s. Besides the checks above, the script checks the
-corollaries end to end (the scan flags a component below 2⁻⁹⁰⁰ and accepts components at or above it, a non-finite M̂
-and the scan of S give INCONCLUSIVE in both label functions, and the labels are recorded exactly: 20 cases, 0
-violations) and has three further controls, all fired (`umin_term` without ULP_MIN, 315 of 423; row sums without the
-factors of `inf_norm_upper`, 139 of 207; the commutator bound from the computed infinity norm alone, 58 of 217). The
-209 violations of the decision check are the cases with B < 0. The run is at commit e8c7519, where `_label_decision`
-refuses a negative B (finding R-1 of section 8) and so returns no labels, while the reference decision of the script,
-written from the statement at 9b9a18a, returns the labels with ok = False. With the reference decision changed to
-treat B < 0 as a refusal (one line, not committed), the same run gives 0 violations in every check.
+`docs/proofs/runs/adversarial_labels_underflow.txt` (rerun at 238c4aa with the same counts), 33 s. Besides the checks
+above, the script checks the corollaries end to end (the scan flags a component below 2⁻⁹⁰⁰ and accepts components at or
+above it, a non-finite M̂ and the scan of S give INCONCLUSIVE in both label functions, and the labels are recorded
+exactly: 20 cases, 0 violations) and has three further controls, all fired (`umin_term` without ULP_MIN, 315 of 423; row
+sums without the factors of `inf_norm_upper`, 139 of 207; the commutator bound from the computed infinity norm alone, 58
+of 217). The 209 violations of the decision check are the cases with B < 0. The run is at commit e8c7519, where
+`_label_decision` refuses a negative B (finding R-1 of section 8) and so returns no labels, while the reference decision
+of the script, written from the statement at 9b9a18a, returns the labels with ok = False. With the reference decision
+changed to treat B < 0 as a refusal (one line, not committed), the same run gives 0 violations in every check.
 
 ## 8 Verdicts
 

@@ -1,4 +1,4 @@
-python docs/proofs/verify_labels_underflow.py --cases 20000 --seed 7; 2026-12-08; commit 9b9a18a; Windows; Python 3.11.17; NumPy 2.4.4
+python docs/proofs/verify_labels_underflow.py --cases 20000 --seed 7; 2026-12-08; commit 238c4aa; Windows; Python 3.11.17; NumPy 2.4.4
 Lemma X decision equals the exact oracle                       cases    20000  violations      0  
 Lemma X labels are the nearest lattice points or values        cases    20000  violations      0  
 Lemma X consequence: no other declared point within B          cases    20000  violations      0  

@@ -420,12 +420,12 @@ The final line reports "violations: 0, controls not fired: 0". The script does n
 conversion of declared bounds; the example of section 5 (1) is suggested as an added test.
 
 **Run** (paragraph added by the author when filling in the counts). Output in
-`docs/proofs/runs/adversarial_moments_underflow.txt`, 24 s, `--cases 40 --seed 20261208` at commit e8c7519. The
-script also checks Lemma 5 (`chebyshev_interval` holds every exact Gershgorin disc in any range: 120 cases, and 40 in
-the M5 records), with 0 violations. The script was patched once for the linter (B009: `spectral_bounds.abs_up` in
-place of a `getattr` with a constant name). R-12 is addressed in the code at e8c7519 (`chebyshev_interval` converts
-declared bounds with `lower_float` and `upper_float`), with the example of section 5 (1) as a test
-(`tests/test_moment_bound_stages.py`, `test_declared_spectral_bounds_are_converted_outward`).
+`docs/proofs/runs/adversarial_moments_underflow.txt`, `--cases 40 --seed 20261208` at commit e8c7519 (24 s) and again at
+238c4aa with the same counts. The script also checks Lemma 5 (`chebyshev_interval` holds every exact Gershgorin disc in
+any range: 120 cases, and 40 in the M5 records), with 0 violations. The script was patched once for the linter (B009:
+`spectral_bounds.abs_up` in place of a `getattr` with a constant name). R-12 is addressed in the code at e8c7519
+(`chebyshev_interval` converts declared bounds with `lower_float` and `upper_float`), with the example of section 5 (1)
+as a test (`tests/test_moment_bound_stages.py`, `test_declared_spectral_bounds_are_converted_outward`).
 
 ## 8 Verdicts
 

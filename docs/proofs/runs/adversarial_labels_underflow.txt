@@ -1,5 +1,5 @@
 # adversarial_labels_underflow.py (independent re-derivation, rule D-12)
-# commit: e8c7519dcb80d3f6fe57f8dbc5f6e17de4c87532
+# commit: 238c4aaafb2c2fc9ed96b9a66f6a534e6e566b75
 # python: 3.11.17, numpy: 2.4.4, scipy: 1.17.1
 # seed: 20261208, cases: 300
 check X-decision: cases 3031, violations 209

@@ -330,8 +330,9 @@ both label functions, no longer scanned).
 ## 4 Computational verification
 
 `docs/proofs/verify_labels_underflow.py` (exact rationals, `fractions.Fraction`; square roots bracketed by integer
-square roots). Run of 2026-12-08 at commit 9b9a18a, `--cases 20000 --seed 7` (output in
-`docs/proofs/runs/labels_underflow.txt`, with the command and the commit at its top, 107 s):
+square roots). Run of 2026-12-08 at commit 238c4aa, `--cases 20000 --seed 7` (output in
+`docs/proofs/runs/labels_underflow.txt`, with the command and the commit at its top, 39 s; the run at 9b9a18a gave the
+same counts):
 
 - Lemma X: 20 000 decisions equal to an independent oracle in integers and Fractions; the labels are the nearest
   lattice points or values in all 20 000; the consequence (no other declared point within B) in all 20 000 (lattices
@@ -351,11 +352,11 @@ or general values, 687 cases; (b) `ldexp(c, −1075)` without + ULP_MIN is below
 commutator bound is below ‖HS − SH‖_∞, 79; (e) the commutator bound with `umin_term` set to 0 is below it, 14; (f) the
 formation error exceeds the bound for S = 5000·2⁻¹⁰⁷⁴·I on 256 sites, 1.
 
-The independent script `docs/proofs/independent/adversarial_labels_underflow.py` (section 6), written from the
-amended statement, at commit e8c7519 (`docs/proofs/runs/adversarial_labels_underflow.txt`, 33 s): 0 violations in every
-check except the decision check, whose 209 violations are the cases with B < 0 that the code refuses since e8c7519
-(finding R-1 of that re-derivation) while its reference decision, written before, returns labels with ok = False; with
-that reference changed to a refusal, 0 violations; all seven controls fired.
+The independent script `docs/proofs/independent/adversarial_labels_underflow.py` (section 6), written from the amended
+statement, at commit 238c4aa (`docs/proofs/runs/adversarial_labels_underflow.txt`, 13 s; the same counts as at e8c7519):
+0 violations in every check except the decision check, whose 209 violations are the cases with B < 0 that the code
+refuses since e8c7519 (finding R-1 of that re-derivation) while its reference decision, written before, returns labels
+with ok = False; with that reference changed to a refusal, 0 violations; all seven controls fired.
 
 ## 5 Analytic cross-check
 

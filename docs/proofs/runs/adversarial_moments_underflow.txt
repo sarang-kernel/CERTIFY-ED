@@ -1,5 +1,5 @@
 adversarial_moments_underflow.py: independent re-derivation of docs/proofs/moments_underflow.md (D-12)
-commit: e8c7519dcb80d3f6fe57f8dbc5f6e17de4c87532
+commit: 238c4aaafb2c2fc9ed96b9a66f6a534e6e566b75
 python 3.11.17, numpy 2.4.4, scipy 1.17.1, certify_ed 3.3.1.dev0
 seed 20261208, cases 40
 check Lemma P: up(x*y) + ULP_MIN >= xy (+inf above the range): cases 6000, violations 0 (not finite or inconclusive: 0)
