@@ -33,8 +33,9 @@ import scipy.sparse as sp
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
 from .eigenspace import EigenspaceCertificate, certify_observable
 from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, abs_up, add_up, div_up, exact_dot, exact_gram, exact_sum, fro_upper,
-                 gamma, gamma_dot, gamma_dot_up, gram_additive_term, inf_norm_upper, max_nnz_per_row, modulus_up, mul_up,
-                 norm2_upper, sub_down, sub_up, umin_term, underflow_scan, up, upper_float)
+                 gamma, gamma_dot, gamma_dot_up, gram_additive_term, guard_range_findings, inf_norm_upper,
+                 max_nnz_per_row, modulus_up, mul_up, norm2_upper, sub_down, sub_up, umin_term, underflow_scan, up,
+                 upper_float)
 from .precision import _stored_values, binary64, summed, widening_record
 from .spec import canonical_json
 
@@ -300,6 +301,20 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
     cplx = np.iscomplexobj(X) or np.iscomplexobj(H.data if sp.issparse(H) else H) or np.iscomplexobj(O.data if sp.issparse(O) else O)
     wH, wO = max_nnz_per_row(H), max_nnz_per_row(O)
     Hn, On = rec["operator"]["H_norm_upper"], rec["operator"]["O_norm_upper"]
+    gr = guard_range_findings(n=n, w=max(wH, wO), where="certified_moments")    # Lemmas V and M1: n, w <= 2^26
+    if gr:
+        note = ("the dimension or a row width exceeds 2^26, the range of the constants of Lemmas V and M1 of "
+                "docs/proofs/moments_underflow.md")
+        rec["guard_range"] = {"findings": gr}
+        for sid in MOMENTS_STATEMENT_IDS[:3]:
+            statements.append(_vstmt(sid, "INCONCLUSIVE", note, {"guard_range": {"findings": gr}},
+                                     reason_code="FP_GUARD_RANGE",
+                                     assumptions=assume_m1 if sid == "M1.moments" else assume))
+        statements.append(_m4(assume))
+        rec["statements"] = statements
+        annotate_record(rec)
+        rec["record_sha256"] = _record_hash(rec)
+        return rec
     findings = []
     if underflow_check:
         findings = underflow_scan([("cluster.vectors", X, UNDERFLOW_THRESHOLD),

@@ -39,8 +39,8 @@ import scipy.sparse as sp
 
 from .certificate_v2 import array_sha256, matrix_sha256
 from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, abs_up, add_up, div_up, exact_dot, exact_sum, gamma, gamma_dot_up,
-                 inf_norm_upper, lower_float, max_nnz_per_row, mul_up, norm2_upper, sub_down, underflow_scan, up,
-                 upper_float)
+                 guard_range_findings, inf_norm_upper, lower_float, max_nnz_per_row, mul_up, norm2_upper, sub_down,
+                 underflow_scan, up, upper_float)
 from .moments import (CLUSTER_RECORD, MOMENTS_SCHEMA, STANDARD_MODEL, UNDERFLOW_MODEL, _apply_error_bounds, _as_matrix,
                       _gram_defect_bounds, _rec_bound, _record_hash, _sum_up, _vstmt)
 from .precision import binary64, widening_record
@@ -220,6 +220,15 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
     if widening is not None:
         rec["input_widening"] = widening
     statements: List[dict] = []
+    gr = guard_range_findings(n=n, w=max(max_nnz_per_row(H), max_nnz_per_row(O)),
+                              where="certified_chebyshev_moments")    # Lemmas V, W and M5: n, w <= 2^26
+    if gr:
+        rec["guard_range"] = {"findings": gr}
+        statements.append(_vstmt("M5.chebyshev_moments", "INCONCLUSIVE",
+                                 ("the dimension or a row width exceeds 2^26, the range of the constants of Lemmas V, "
+                                  "W and M5 of docs/proofs/moments_underflow.md"), {"guard_range": {"findings": gr}},
+                                 reason_code="FP_GUARD_RANGE", assumptions=assume))
+        return _finish(rec, statements, annotate_record)
     findings = []
     if underflow_check:
         findings = underflow_scan([("cluster.vectors", X, UNDERFLOW_THRESHOLD),

@@ -36,9 +36,11 @@ from typing import Dict, List, Optional, Sequence
 import numpy as np
 import scipy.sparse as sp
 
+from .construct import hermitian_part
 from .eigenspace import EigenspaceCertificate, _entry_bound_below, _is_hermitian, _label_decision, _record_labels
-from .fp import (U, abs_up, add_down, add_up, div_up, fro_upper, gamma, gamma_dot, gamma_dot_up, inf_norm_upper,
-                 lower_float, mul_down, mul_up, sub_down, sub_up, umin_term, underflow_scan, up, upper_float)
+from .fp import (U, abs_up, add_down, add_up, div_up, fro_upper, gamma, gamma_dot, gamma_dot_up, guard_range_findings,
+                 inf_norm_upper, lower_float, mul_down, mul_up, sub_down, sub_up, umin_term, underflow_scan, up,
+                 upper_float)
 from .precision import binary64, summed
 
 __all__ = ["sin_theta_davis_kahan", "commutator_bound", "symmetry_label_bound", "approximate_symmetry_label",
@@ -83,8 +85,8 @@ def commutator_bound(H, S) -> Dict[str, float]:
     complex arithmetic (INT-05, Lemma U1), covers the products that underflow, at most 2^-1075 each, of which a row
     of fl(HS) and of fl(SH) has at most w_H w_S. The bound is inf when H or S is not exactly Hermitian (the step from
     the infinity norm to the 2-norm needs an anti-Hermitian commutator), a product is not finite or the dimension exceeds
-    2^26 (the range of the constants). Returns {'bound',
-    'computed_inf_norm', 'rounding_entrywise_inf_norm', 'underflow_term', 'hermitian'}."""
+    fp.GUARD_RANGE_MAX = 2^26 (the range of the constants; the record then holds 'guard_range' with the finding).
+    Returns {'bound', 'computed_inf_norm', 'rounding_entrywise_inf_norm', 'underflow_term', 'hermitian'}."""
     H = sp.csr_matrix(summed(binary64(H, "operator"), "operator"))   # exact, widened before the conversion; repeated
     S = sp.csr_matrix(summed(binary64(S, "symmetry"), "symmetry"))   # entries summed on a copy (precision.py)
     cplx = bool(np.iscomplexobj(H.data) or np.iscomplexobj(S.data))
@@ -99,12 +101,16 @@ def commutator_bound(H, S) -> Dict[str, float]:
     kS = float(div_up(gamma_dot_up(wS + 1, cplx), sub_down(1.0, gamma_dot_up(wS, False))))
     E1, E2 = (aH @ aS).tocsr(), (aS @ aH).tocsr()
     herm = _is_hermitian(H) and _is_hermitian(S)
-    if not (herm and H.shape[0] <= 2 ** 26 and np.all(np.isfinite(C.data)) and np.all(np.isfinite(E1.data))
+    gr = guard_range_findings(n=H.shape[0], where="commutator_bound")     # n <= fp.GUARD_RANGE_MAX, read at call time
+    if not (herm and not gr and np.all(np.isfinite(C.data)) and np.all(np.isfinite(E1.data))
             and np.all(np.isfinite(E2.data))):
         # a product overflowed (Lemma K needs finite results), ||C||_2 <= ||C||_inf is not available (H or S not
         # exactly Hermitian), or the dimension exceeds the 2^26 of the constants: no bound
-        return {"bound": math.inf, "computed_inf_norm": math.inf, "rounding_entrywise_inf_norm": math.inf,
-                "underflow_term": math.inf, "hermitian": bool(herm)}
+        out = {"bound": math.inf, "computed_inf_norm": math.inf, "rounding_entrywise_inf_norm": math.inf,
+               "underflow_term": math.inf, "hermitian": bool(herm)}
+        if gr:
+            out["guard_range"] = gr
+        return out
     E1.data, E2.data = mul_up(E1.data, kH), mul_up(E2.data, kS)
     E = (E1 + E2).tocsr()
     E.data = np.nextafter(E.data, np.inf)                    # a sum of two entries rounded: one step up bounds it
@@ -165,6 +171,19 @@ def symmetry_label_bound(s, eta, S_norm, c, JL, JU, sep, g: int, n: int, width: 
     return out
 
 
+def _infinite_commutator_reason(c_record) -> str:
+    """The reason of a C-12 record whose commutator bound is +inf, with the cause that the commutator record names."""
+    if not isinstance(c_record, dict):
+        return "the commutator bound c is +inf"
+    if c_record.get("hermitian") is False:
+        cause = "H or S is not exactly Hermitian"
+    elif c_record.get("guard_range"):
+        cause = "the dimension exceeds 2^26, the range of the constants of Lemma K"
+    else:
+        cause = "a product or the sum is not finite"
+    return f"the commutator bound is +inf ({cause})"
+
+
 def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name: str, c: float,
                                J: Sequence[Real], S_norm: Optional[float] = None, lattice: Optional[float] = None,
                                allowed_values: Optional[Sequence[float]] = None, c_record: Optional[dict] = None,
@@ -221,13 +240,18 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
         refused = "NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)"
     elif not ok_c:
         refused = "NOT-CERTIFIED (the commutator bound is not a non-negative real number)"
-    uf = underflow_scan([(name, S)]) if underflow_check and not refused else []     # Lemma F needs S only
+    gr = [] if refused else guard_range_findings(n=n, where="approximate_symmetry_label")    # Lemma F: n <= 2^26
+    uf = underflow_scan([(name, S)]) if underflow_check and not (refused or gr) else []     # Lemma F needs S only
     if refused:
         rec["status"] = refused
         if not hermitian:
             rec["reason"] = ("S differs from S^H in some entry; Proposition 2 of E-07 needs a Hermitian S, and "
                              "construct.hermitian_part gives one, (S + S^H)/2 with one rounding per entry, which "
                              "differs from S by half of S^H - S in each entry plus that rounding")
+    elif gr:
+        rec.update(status="INCONCLUSIVE", reason_code="FP_GUARD_RANGE", guard_range={"findings": gr},
+                   reason=(f"n = {n} exceeds 2^26, the range of the constants of Lemma F of "
+                           "docs/proofs/labels_underflow.md"))
     elif uf:
         rec.update(status="INCONCLUSIVE", reason_code="UNDERFLOW_RISK", underflow={"findings": uf},
                    reason=("a nonzero real or imaginary part of an entry of S lies below 2^-900; the rounding "
@@ -235,6 +259,10 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
                            "2^-900 (Lemma F of docs/proofs/labels_underflow.md)"))
     elif not finite_M:
         rec.update(status="INCONCLUSIVE", reason="the computed X^H S X is not finite (an operation overflowed)")
+    elif not math.isfinite(c_up):
+        rec.update(status="INCONCLUSIVE", reason=_infinite_commutator_reason(c_record))
+        if isinstance(c_record, dict) and c_record.get("guard_range"):
+            rec["reason_code"] = "FP_GUARD_RANGE"
     elif not t["valid"] or not t["gamma_0"] > 0:
         rec.update(status="INCONCLUSIVE",
                    reason=("no positive distance from the level to the rest of the spectrum" if t["valid"] else
@@ -261,7 +289,7 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
                             f"the spacing)")
     elif dec is not None:
         rec["status"] = "INCONCLUSIVE"
-        rec["statement"] = dec["reason"] or f"deviation bound {D:.3e} not below half the spacing of the declared values"
+        rec["statement"] = dec["reason"]                    # which condition of the decision failed (Lemma X)
     else:
         rec["status"] = "CERTIFIED-INTERVALS"
         rec["statement"] = f"under ||[H, S]|| <= {c_up:.3e}, each computed label has an eigenvalue of S within {D:.3e}"
@@ -355,7 +383,8 @@ def _entry_parts(name, ent):
 def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref, J: Sequence[Real],
                 underflow_check: bool = True) -> List[str]:
     """S4 hook for Options.approximate_symmetries = {name: (S, lattice_or_None) | (S, lattice, allowed_values)}:
-    computes the commutator bound against the reference operator H_ref and writes ec.quantum_numbers[name]. J is the
+    computes the commutator bound against the Hermitian part of the reference operator H_ref (construct.hermitian_part:
+    H_ref itself when it equals its adjoint exactly) and writes ec.quantum_numbers[name]. J is the
     interval of approximate_symmetry_label (certify passes [a - eps, b + eps] with exact ends, as Fractions). Returns
     the names processed. Without a stored reference matrix the records are NOT-CHECKED."""
     done = []
@@ -367,7 +396,9 @@ def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref
             continue
         S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)   # exact; summed (precision.py)
         Sm = sp.diags(S) if np.ndim(S) == 1 else sp.csr_matrix(S)
-        cb = commutator_bound(H_ref, Sm)
+        # the reference matrix as certify certifies it: construct.hermitian_part is H_ref itself when H_ref equals
+        # its adjoint exactly, else (H_ref + H_ref^H)/2 (labels_underflow.md, Corollary C12')
+        cb = commutator_bound(hermitian_part(H_ref), Sm)
         approximate_symmetry_label(ec, X, Sm, name, cb["bound"], J, lattice=lattice, allowed_values=allowed,
                                    c_record=cb, underflow_check=underflow_check)
         ec.quantum_numbers[name]["approximate_symmetry"] = True

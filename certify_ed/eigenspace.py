@@ -42,7 +42,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from .fp import (U, abs_up, add_up, div_up, gamma_dot, gamma_dot_up, inf_norm_upper, modulus_up, mul_up, sub_down,
-                 underflow_scan, up, upper_float)
+                 guard_range_findings, underflow_scan, up, upper_float)
 from .precision import binary64, is_narrow_float, needs_summing, summed
 
 
@@ -235,7 +235,7 @@ def _label_decision(est, bound, lattice=None, allowed_values=None) -> dict:
     value nearest to est_i. The decision holds when B < L/2 (or B < half the least difference of two allowed values in
     sorted order; any B when there is one value) and |label_i - est_i| <= B for every i, every comparison exact.
     Returns {'ok', 'values' (the labels, each the binary64 number nearest to it), 'exact' (the labels as Fractions, or
-    None), 'reason' (why no decision was possible, or None)}."""
+    None), 'reason' (why no decision was possible, naming the condition or conditions that failed, or None)}."""
     out = {"ok": False, "values": None, "exact": None, "reason": None}
     B = _exact_real(bound)
     e = [_exact_real(v) for v in np.asarray(est, dtype=float).ravel()]
@@ -261,13 +261,30 @@ def _label_decision(est, bound, lattice=None, allowed_values=None) -> dict:
         half = L / 2
         labels = [round(x / L) * L for x in e]
     out["exact"] = labels
-    out["ok"] = (half is None or B < half) and all(abs(v - x) <= B for v, x in zip(labels, e))
-    if out["ok"]:
-        try:
-            out["values"] = [float(v) for v in labels]
-        except OverflowError:                              # a label beyond the binary64 range has no record value
-            out.update(ok=False, values=None, reason="a label lies beyond the binary64 range")
+    failed = []                                            # the conditions of the decision that do not hold
+    if half is not None and not B < half:
+        failed.append(f"the bound {_sci(B)} is not below half the spacing of the declared "
+                      f"{'values' if allowed_values is not None else 'lattice'} ({_sci(half)})")
+    far = [i for i, (v, x) in enumerate(zip(labels, e)) if not abs(v - x) <= B]
+    if far:
+        failed.append(f"computed value {far[0]} lies farther than the bound {_sci(B)} from its label"
+                      + (f" ({len(far)} values)" if len(far) > 1 else ""))
+    if failed:
+        out["reason"] = "; ".join(failed)
+        return out
+    try:
+        out.update(ok=True, values=[float(v) for v in labels])
+    except OverflowError:                                  # a label beyond the binary64 range has no record value
+        out.update(ok=False, values=None, reason="a label lies beyond the binary64 range")
     return out
+
+
+def _sci(x: Fraction) -> str:
+    """x in the form 1.234e-05 (the binary64 number nearest to it), or a note when it lies beyond that range."""
+    try:
+        return f"{float(x):.3e}"
+    except OverflowError:
+        return "beyond the binary64 range"
 
 
 def _record_labels(rec: dict, decision: dict) -> None:
@@ -311,9 +328,10 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
         refused = "NOT-CERTIFIED (S not Hermitian)"
     elif given and not (ok and S_2 >= _entry_bound_below(S)):
         refused = "NOT-CERTIFIED (the given S_norm is not a bound on ||S||_2)"
-    uf = underflow_scan([(name, S)]) if underflow_check and not refused else []     # Lemma F needs S only
-    bound = math.inf if refused or uf else quantum_number_bound(ec.sin_theta, ec.eta, S_2, len(ec.members), n, width,
-                                                                cplx, S_round=S_inf)
+    gr = [] if refused else guard_range_findings(n=n, where="certify_quantum_numbers")    # Lemma F: n <= 2^26
+    uf = underflow_scan([(name, S)]) if underflow_check and not (refused or gr) else []     # Lemma F needs S only
+    bound = math.inf if refused or gr or uf else quantum_number_bound(ec.sin_theta, ec.eta, S_2, len(ec.members), n,
+                                                                      width, cplx, S_round=S_inf)
     rec = {"estimates": est.tolist() if finite_M else None, "bound": float(bound),
            "commutation_certified": bool(commutation_certified),
            "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),
@@ -326,6 +344,10 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
                              "Hermitian matrix, (S + S^H)/2 with one rounding per entry, and a certificate is then "
                              "about that matrix, which differs from S by half of S^H - S in each entry plus that "
                              "rounding")
+    elif gr:
+        rec.update(status="INCONCLUSIVE", reason_code="FP_GUARD_RANGE", guard_range={"findings": gr},
+                   reason=(f"n = {n} exceeds 2^26, the range of the constants of Lemma F of "
+                           "docs/proofs/labels_underflow.md"))
     elif uf:
         rec.update(status="INCONCLUSIVE", reason_code="UNDERFLOW_RISK", underflow={"findings": uf},
                    reason=("a nonzero real or imaginary part of an entry of S lies below 2^-900; the rounding "
@@ -343,8 +365,7 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
             rec["status"] = "CERTIFIED"
         else:
             rec["status"] = "INCONCLUSIVE"
-            if dec["reason"]:
-                rec["reason"] = dec["reason"]
+            rec["reason"] = dec["reason"]                  # which condition of the decision failed (Lemma X)
     else:
         rec["status"] = "CERTIFIED-INTERVALS" if commutation_certified else "NOT-CERTIFIED (commutation unverified)"
     ec.quantum_numbers[name] = rec
