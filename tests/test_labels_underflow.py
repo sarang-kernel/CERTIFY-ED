@@ -227,3 +227,32 @@ def test_a_negative_bound_gives_no_decision():
     for est, kw in (([], {"lattice": 1.0}), ([1.0], {"lattice": 1.0}), ([], {"allowed_values": [1.0, 1.0]})):
         d = _label_decision(est, -1e-300, **kw)
         assert not d["ok"] and d["reason"] == "the bound is negative"
+
+
+def test_the_commutator_bound_equals_its_step_by_step_replica():
+    """Pins each step of commutator_bound (Lemma K) bit for bit against a replica written with numpy.nextafter, so that a
+    step changed from upward to nearest is seen: the products of the absolute values by k_H and k_S, the step up of
+    their sum and of the sum with |C|, the row sums and the additive term."""
+    from certify_ed.fp import abs_up, add_up, div_up, gamma_dot_up, inf_norm_upper, mul_up, sub_down, umin_term
+    rng = np.random.default_rng(5)
+    for cplx in (False, True):
+        n = 7
+        A = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0)
+        A[rng.random((n, n)) < 0.5] = 0
+        H = sp.csr_matrix(A + A.conj().T)
+        Bm = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0)
+        Bm[rng.random((n, n)) < 0.5] = 0
+        S = sp.csr_matrix(Bm + Bm.conj().T)
+        wH, wS = int(np.diff(H.indptr).max()), int(np.diff(S.indptr).max())
+        C = (H @ S - S @ H).tocsr()
+        kH = float(div_up(gamma_dot_up(wH + 1, cplx), sub_down(1.0, gamma_dot_up(wH, False))))
+        kS = float(div_up(gamma_dot_up(wS + 1, cplx), sub_down(1.0, gamma_dot_up(wS, False))))
+        E1, E2 = (abs_up(H) @ abs_up(S)).tocsr(), (abs_up(S) @ abs_up(H)).tocsr()
+        E1.data, E2.data = mul_up(E1.data, kH), mul_up(E2.data, kS)
+        E = (E1 + E2).tocsr()
+        E.data = np.nextafter(E.data, np.inf)
+        W = (abs_up(C) + E).tocsr()
+        W.data = np.nextafter(W.data, np.inf)
+        want = float(add_up(float(inf_norm_upper(W)), umin_term(2 * wH * wS * (8 if cplx else 3))))
+        got = commutator_bound(H, S)
+        assert got["bound"] == want and got["rounding_entrywise_inf_norm"] == float(inf_norm_upper(E))

@@ -367,3 +367,28 @@ def test_the_projector_term_is_exactly_zero_for_s_and_eta_zero():
     assert all(m["terms"]["projector"] == 0.0 for m in rec5["chebyshev"]["moments"])
     rec = mo.certified_moments(H, O, X, 2.0 ** -60, 0.0, K=2, sum_rules=False)
     assert all(m["terms"]["projector"] > 0.0 for m in rec["moments"])
+
+
+def test_the_additive_term_covers_products_that_underflow_without_t_n(monkeypatch):
+    """Lemma V with the term T_N of norm2_upper removed (it dominates the additive term in the library, finding R-7 of
+    the first independent re-derivation): every product of B z underflows, and umin_term(sqrt(n) a) alone covers the
+    exact error; with umin_term set to 0 as well, the bound falls below it in some cases."""
+    from certify_ed import fp
+    monkeypatch.setattr(fp, "norm_underflow_term", lambda *a, **k: 0.0)
+    rng = np.random.default_rng(1)
+    missed_without = 0
+    for _ in range(60):
+        n = int(rng.integers(3, 7))
+        B = rng.standard_normal((n, n)) * 2.0 ** -float(rng.integers(520, 560))
+        B[rng.random((n, n)) < 0.4] = 0
+        Z = rng.standard_normal((n, 1)) * 2.0 ** -float(rng.integers(500, 530))
+        Bs = sp.csr_matrix(B)
+        w = max(int(np.diff(Bs.indptr).max()), 1)
+        fz = (Bs @ Z).ravel()
+        err2 = sum((F(float(fz[i])) - sum(F(float(B[i, j])) * F(float(Z[j, 0])) for j in range(n))) ** 2
+                   for i in range(n))
+        assert F(float(mo._apply_error_bounds(abs_up(Bs), Z, w, False)[0])) ** 2 >= err2
+        with monkeypatch.context() as m:
+            m.setattr(mo, "umin_term", lambda c: 0.0)
+            missed_without += F(float(mo._apply_error_bounds(abs_up(Bs), Z, w, False)[0])) ** 2 < err2
+    assert missed_without > 0
