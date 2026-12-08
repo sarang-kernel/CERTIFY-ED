@@ -87,10 +87,12 @@ From the CHANGELOG (ids INT-xx; D-57):
   basis (the leak) and that it is Hermitian (Hypothesis H of Appendix A) only where it builds a stored reference for
   that basis. On the paths without one (the matrix-free spec operator, D-02, and the matrix-free reference above
   `reference_max_dim`) neither is tested: for a spec that does not conserve the basis the statements then concern the
-  spec operator compressed to it, not the declared model. For a sector claim whose full reference the caller supplies
-  (`check_model_fidelity(..., H_full_ref=...)`), S1 tests neither the leak, nor Hypothesis H, nor that this matrix is
-  CERTIFY-ED's build of the spec; the model shift it reports bounds the distance of CERTIFY-ED's build of the full
-  space from the declared model, not that of the caller's matrix, and the lift to the full operator then concerns the
-  caller's matrix. See `docs/project/failures/05_open_items.md` and `docs/proofs/appA_model-shift.md`.
+  spec operator compressed to it, not the declared model, and the statements rest on Hypothesis H, which is then
+  assumed (the model shift of the reference above `reference_max_dim` bounds the distance to the declared model only
+  under it). For a sector claim whose full reference the caller supplies (`check_model_fidelity(...,
+  H_full_ref=...)`), S1 tests neither the leak, nor Hypothesis H, nor that this matrix is CERTIFY-ED's build of the
+  spec; the model shift it reports bounds the distance of CERTIFY-ED's build of the full space from the declared
+  model, not that of the caller's matrix, and the lift to the full operator then concerns the caller's matrix. See
+  `docs/project/failures/05_open_items.md` and `docs/proofs/appA_model-shift.md`.
 - Certificates made with 3.2.0.dev0 are not comparable by `source_hash` with the 3.1.0 evidence run (the
   computational source changed); a version the paper cites needs its own full run (D-44).

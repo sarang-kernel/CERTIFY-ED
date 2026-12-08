@@ -540,4 +540,7 @@ that conserves S through terms that cancel is no longer refused below that dimen
 written with xx, yy and zz terms has the exact labels of its 13 S^z clusters CERTIFIED, as at 8a60887
 (`tests/test_labels_underflow.py`); above that dimension `construct.contributions_cross` still refuses such a model
 (reviewer B, round 15b). The S4 shift terms are named as the statement that the declared-model case of Corollaries S4′
-and C12′ rests on (reviewer A, round 15b); it is an open item. R16B_REDERIV
+and C12′ rests on (reviewer A, round 15b); it is an open item. The fifteenth to eighteenth re-derivations of Appendix
+A (`docs/proofs/independent/appA_model-shift_r16n.md` to `appA_model-shift_r16q.md`; not a human check) took the
+amended Corollary S4′ with the code: its proof AGREES-WITH-REMARKS, and the last two rounds AGREES-WITH-REMARKS
+overall; what was done with their remarks is in `docs/proofs/VERDICTS.md`.
