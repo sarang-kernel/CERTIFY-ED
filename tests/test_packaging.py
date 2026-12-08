@@ -55,11 +55,32 @@ def test_container_recipes_install_the_test_extra(rel):
         assert re.search(r"\b" + re.escape(pkg) + r"\b", txt), (rel, pkg)
 
 
-def test_ci_installs_the_test_extra():
+def _installs_the_test_extra(run):
+    return any("test" in [x.strip() for x in m.group(1).split(",")]
+               for m in re.finditer(r"pip install[^\n]*?-e\s+\.\[([^\]]*)\]", run))
+
+
+def test_every_workflow_step_that_runs_tests_installs_the_test_extra():
+    """Every step of every workflow that runs pytest or the mutation harness (experiments/e6_mutation.py, which runs
+    the suite for each mutant) comes after a step of its job that installs the test extra: without it the mpmath and
+    hypothesis tests are skipped there and cannot fail (or kill a mutant)."""
     yaml = pytest.importorskip("yaml")
-    ci = yaml.safe_load(_read(".github/workflows/ci.yml"))
-    runs = "\n".join(str(s.get("run", "")) for s in ci["jobs"]["test"]["steps"])
-    assert "pip install -e .[all,test]" in runs
+    names = sorted(f for f in os.listdir(os.path.join(ROOT, ".github", "workflows")) if f.endswith((".yml", ".yaml")))
+    seen = []
+    for name in names:
+        wf = yaml.safe_load(_read(".github/workflows/" + name))
+        for job_name, job in wf["jobs"].items():
+            installed = False
+            for step in job.get("steps", []):
+                run = str(step.get("run", ""))
+                if re.search(r"\bpytest\b|e6_mutation\.py", run):
+                    assert installed, (name, job_name, run[:80])
+                    seen.append((name, job_name))
+                installed = installed or _installs_the_test_extra(run)
+    assert {("ci.yml", "test"), ("nightly-mutation.yml", "mutation-sample"),
+            ("verifier.yml", "build-and-check")} <= set(seen), seen
+    assert not _installs_the_test_extra("pip install -e .[all]")
+    assert _installs_the_test_extra("pip install -e .[all, test]")
 
 
 def test_manifest_ships_schema_and_reference_bundles():

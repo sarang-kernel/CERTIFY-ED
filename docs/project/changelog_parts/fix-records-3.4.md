@@ -36,9 +36,10 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   producer". A record computed from complex values given to `certify` takes precedence. New reference bundle
   `conformance/reference/complex-values/` with the imaginary parts 2^-50 and -2^-48.
 - Packaging: `"mpmath>=1.2"` is in the `test` and `dev` extras (four test files use it for high-precision references
-  and skipped those tests without it). The container recipes install hypothesis too, CI installs `.[all,test]`, and
-  `tests/test_packaging.py` checks that the three agree with `pyproject.toml`. The conda recipe runs no test of the
-  suite and is unchanged.
+  and skipped those tests without it). The container recipes install hypothesis too; the test job of CI and the
+  nightly mutation job install `.[all,test]` and the verifier job `.[test]`. `tests/test_packaging.py` checks the
+  container recipes against `pyproject.toml` and that every workflow step that runs pytest or the mutation harness
+  comes after an install of the test extra. The conda recipe runs no test of the suite and is unchanged.
 - `tests/test_whole_spectrum.py`: the comparison of the recorded radii (dimension 252) uses a tolerance derived from
   the floating-point accounting of Theorem 1 (twice the norm of the entrywise error bound E of the residual, plus
   1e-12 relative) instead of 1e-12 relative plus 1e-16 absolute. The differences come from the BLAS thread count
