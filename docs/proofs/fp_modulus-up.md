@@ -96,7 +96,7 @@ m_ij m_j, each product and each addition rounded once in binary64, in any order,
 
     fl(Σ_j m_ij m_j) ≥ (1 − γ_w) Σ_j |a_ij||x_j| − w·2⁻¹⁰⁷⁵,
 
-and the term w·2⁻¹⁰⁷⁵ is absent when no product m_ij m_j is a nonzero number below 2⁻¹⁰²² (no product underflows).
+and the term w·2⁻¹⁰⁷⁵ is absent when no exact product m_ij m_j is a nonzero number below 2⁻¹⁰²² (no product underflows).
 So a bound that needs only upper bounds on the moduli counts the products and the additions, and nothing for the
 moduli. More generally, let E be built from non-negative arguments by sums and products along a fixed tree in which
 every path from the root to a leaf passes at most d operations. If the arguments are finite and no product in the

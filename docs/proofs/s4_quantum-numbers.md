@@ -64,7 +64,10 @@ arithmetic, is at least γ_m = mu/(1 − mu) (2γ_{n+4} for complex arithmetic),
 or floating scalar, or a 0-d array, `fp.upper_float(x)` returns (f, True) with f the least binary64 number ≥ x (so
 f = x when x is a binary64 number, binary16 and binary32 values included), or f = +∞ above the binary64 range; for
 nan, a bool, a NumPy duration or date, a string, a complex value or any other object it returns (+∞, False), and with
-`nonnegative=True` also for x < 0 (tested on the exact value of x, before the conversion to binary64).
+`nonnegative=True` also for x < 0 (tested on the exact value of x, before the conversion to binary64). An infinite
+float or Decimal x gives (x, True), the least binary64 value ≥ x (with `nonnegative=True`, −∞ is refused). A
+`numbers.Real` of another type is converted by its own float() and compared with the result by its own comparison;
+Lemma C claims nothing for such types (wording added on 2026-12-03).
 
 **Lemma E (the bound).** Let s, η, S and S_r be real numbers (S = ∞ and S_r = ∞ allowed), g, n, w ≥ 1 integers with
 g < 2²⁴ and (w + n + 8)u < 1/2, and c a flag for complex arithmetic. Then B = `quantum_number_bound(s, η, S, g, n, w,
@@ -99,7 +102,7 @@ INCONCLUSIVE.
 for a binary16, binary32 or binary64 value); an ε that Lemma C refuses or that is negative gives e = +∞, recorded with
 a note, and θ_d = +∞. With d = pred(fl(x̲ − e)) and, when d > 0, den = pred(fl(d · d)), the code returns θ_d =
 up(succ(fl(N / den))), N = succ(fl(succ(fl(succ(fl(2r · x̄)) · e)) + succ(fl(succ(fl(succ(fl(H̄ + M)) · e)) · e)))),
-when den > 0 and +∞ otherwise. Then θ_d = +∞ or
+when den > 0 and +∞ otherwise (2r is formed exactly, or is +∞ when r ≥ 2¹⁰²³, and then θ_d = +∞). Then θ_d = +∞ or
 
     θ_d ≥ (2 r x̄ e + (H̄ + M) e²) / (x̲ − e)²,
 

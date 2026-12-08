@@ -64,7 +64,8 @@ eigenvalues of M̂ (the computed Hermitian part of fl(X^H S X)) lie within 10g²
 (the eigensolver allowance of Lemma 5 (b) of E-07, an assumption on LAPACK, here stated for the value the bound
 uses), and the formation of M̂ meets the no-underflow hypothesis INT-01 (no product of the formation has a result in
 the subnormal range, where the relative bound of Lemma 5 (b) does not hold), then every sorted eigenvalue of M̂ has an
-eigenvalue of S within t['bound']. `approximate_symmetry_label` checks that S equals S^H exactly (otherwise
+eigenvalue of S within t['bound']. No hypothesis s < 1 is needed (for s ≥ 1 part (b) of Proposition 2 holds by the
+norm bound of section 2). `approximate_symmetry_label` checks that S equals S^H exactly (otherwise
 NOT-CERTIFIED, with a reason that names `construct.hermitian_part`), sets k from the vectors and S, passes
 S_r = `inf_norm_upper(S)` ≥ ‖S‖_∞ and S = S_r or a norm given by the caller, which it records and refuses
 (NOT-CERTIFIED) when it fails Lemma C, is negative, or lies below the largest component of an entry of S (a lower
