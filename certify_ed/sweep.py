@@ -85,9 +85,10 @@ def term_norm_bound(spec: ModelSpec, op: str) -> float:
 
 
 def h1_norm_bound(h1: ModelSpec, H1_matrix=None, builder_shift: float = 0.0) -> Tuple[float, str]:
-    """B >= ||H1||_2 for the exact spec operator H1: min of the row-sum bound of the built matrix plus the builder's
-    rounding shift (Hermitian: ||.||_2 <= ||.||_inf; `certify._builder_shift` bounds ||H1_built - H1||_2) and the
-    triangle bound sum_t |b_t| ||O_t||_2 over the terms; both are proven upper bounds. Returns (B, which)."""
+    """B >= ||H1||_2 for the exact spec operator H1: min of the norm bound of the built matrix plus the builder's
+    rounding shift (||.||_2 <= max(||.||_1, ||.||_inf), which needs no symmetry of the build; `certify._builder_shift`
+    bounds ||H1_built - H1||_2) and the triangle bound sum_t |b_t| ||O_t||_2 over the terms; both are proven upper
+    bounds (docs/proofs/E-04_parameter_intervals.md, Bounds (i) and (ii)). Returns (B, which)."""
     tri = 0.0
     for t in h1.terms:
         nb = term_norm_bound(h1, t.op)
@@ -95,8 +96,9 @@ def h1_norm_bound(h1: ModelSpec, H1_matrix=None, builder_shift: float = 0.0) -> 
             tri = float(add_up(tri, up(modulus_up(complex(c)) * nb)))
     if H1_matrix is None:
         return tri, "triangle inequality over the terms"
-    row = float(add_up(inf_norm_upper(H1_matrix), builder_shift))
-    return (row, "row-sum bound of the built H1 (+ builder shift)") if row <= tri else (tri, "triangle inequality over the terms")
+    row = float(add_up(max(inf_norm_upper(H1_matrix), inf_norm_upper(H1_matrix.T)), builder_shift))
+    return (row, "row- and column-sum bound of the built H1 (+ builder shift)") if row <= tri else \
+        (tri, "triangle inequality over the terms")
 
 
 def matrix_affinity_defect(Ha, Hb, dc: float, H1) -> float:
@@ -184,13 +186,13 @@ def certified_sweep(spec_fn: Callable[[float], ModelSpec], couplings: Sequence[f
     h1_spec the derivative spec (inferred from the first two couplings when None), states_fn(spec) -> StateSet to
     work in a U(1) block (H1 must conserve it: zero leak), sector_fn(spec, states) -> V0 a symmetry-sector isometry
     within the block (e.g. `cyclic_isometry(states, translation(spec), j)`): the scan then concerns the stored
-    block family H_s(c_k) + (c - c_k) H1_s (H_s = V0^H H V0, H1_s = V0^H H1 V0, floating point), with ranks in the
-    block, S1 auditing V0 at every grid point and the lift to the full operator certified at the grid points only
-    (recorded per point). Returns the scan record (JSON-able; certificates in `record["_certificates"]`, not
+    block family H_s(c_k) + (c - c_k) H1_s (the Hermitian parts of V0^H H V0 and V0^H H1 V0 in floating point), with
+    ranks in the block, S1 auditing V0 at every grid point and the lift to the full operator certified at the grid
+    points only (recorded per point). Returns the scan record (JSON-able; certificates in `record["_certificates"]`, not
     serialised)."""
     from .certify import Claim, Options, certify, _builder_shift
     from .basis import sector_matrix
-    from .construct import full_state_set
+    from .construct import full_state_set, hermitian_part
     cs = [float(c) for c in couplings]
     if len(cs) < 2 or any(b <= a for a, b in zip(cs, cs[1:])):
         raise ValueError("couplings must be an increasing sequence of at least two values")
@@ -216,8 +218,10 @@ def certified_sweep(spec_fn: Callable[[float], ModelSpec], couplings: Sequence[f
             V_full = (P @ V0).tocsr()
         else:
             V_full = V0
-        H1_s = sector_matrix(H1, V0)
-        B, B_source = float(inf_norm_upper(H1_s)), "row-sum bound of the stored block H1_s = V0^H H1 V0"
+        # certify() certifies the Hermitian part of a stored block that is Hermitian only up to rounding; the family
+        # is built from the Hermitian parts, for which the row-sum bound bounds the spectral norm (E-04, Bound (i))
+        H1_s = hermitian_part(sector_matrix(H1, V0))
+        B, B_source = float(inf_norm_upper(H1_s)), "row-sum bound of the Hermitian part of the block H1_s = V0^H H1 V0"
     else:
         B, B_source = h1_norm_bound(h1, H1, _builder_shift(h1, states))
     if V0 is None:
@@ -231,7 +235,7 @@ def certified_sweep(spec_fn: Callable[[float], ModelSpec], couplings: Sequence[f
             raise ValueError(f"H({c}) does not conserve the block defined by states_fn (leak {leak:.2e})")
         if V0 is not None:
             H = sector_matrix(H, V0)
-            blocks.append(H)
+            blocks.append(hermitian_part(H))
         w, Y = solver(H, k)
         check_values(w, "solver eigenvalues")          # before the conversion (precision.py)
         w_given = np.asarray(w)                        # complex values as given: certify records what it drops
@@ -274,8 +278,9 @@ def certified_sweep(spec_fn: Callable[[float], ModelSpec], couplings: Sequence[f
            "family": (("F_k(c) = H(c_k) + (c - c_k) H1 on each segment [c_k, c_{k+1}]; H1 "
                        + ("declared by the user" if h1_spec is not None else "inferred from the coefficients at the first two couplings"))
                       if V0 is None else
-                      ("stored block family F_k(c) = H_s(c_k) + (c - c_k) H1_s on each segment, H_s = V0^H H V0 and "
-                       "H1_s = V0^H H1 V0 in floating point; ranks and tubes refer to the block; the lift to the full "
+                      ("stored block family F_k(c) = H_s(c_k) + (c - c_k) H1_s on each segment, H_s and H1_s the "
+                       "Hermitian parts of V0^H H V0 and V0^H H1 V0 in floating point (construct.hermitian_part; the "
+                       "blocks the certificates concern); ranks and tubes refer to the block; the lift to the full "
                        "operator is certified at the grid points only (sector_lift_shift per point)")),
            "h1_spec": h1.to_dict(), "h1_spec_sha256": h1.sha256(), "B": float(B), "B_source": B_source,
            "affinity_defects": [float(d) for d in defects], "exactly_affine": bool(all(d == 0.0 for d in defects)),
@@ -313,17 +318,21 @@ def _segment(rec: dict, c: float) -> int:
 
 def tube_at(rec: dict, level: int, c: float) -> Dict[str, Any]:
     """Certified interval for the eigenvalue of sorted index `level` (0 = lowest) of F_k(c) at coupling c
-    (intersection of the tubes of the two grid points of the segment; the right point's tube includes the
-    segment's affinity defect). Raises ValueError when neither grid point has a certified interval."""
+    (intersection of the tubes of the two grid points of the segment when both ranks are certified; the right point's
+    tube includes the segment's affinity defect). Without S3 at both points an enclosure holds an eigenvalue of some
+    index that may differ between the points, so only one point's tube is used (the left one when it has one) and
+    `rank_certified` is False. Raises ValueError when neither grid point has a certified interval."""
     k = _segment(rec, c)
     B = rec["B"]
     d = rec["affinity_defects"][k]
     lo, hi = -math.inf, math.inf
     ranked = True
     used = []
-    for side, pt in (("left", rec["points"][k]), ("right", rec["points"][k + 1])):
-        if pt["lower"] is None or level >= len(pt["lower"]):
-            continue
+    sides = [(side, pt) for side, pt in (("left", rec["points"][k]), ("right", rec["points"][k + 1]))
+             if pt["lower"] is not None and level < len(pt["lower"])]
+    if len(sides) == 2 and not (sides[0][1]["rank_certified"] and sides[1][1]["rank_certified"]):
+        sides = sides[:1]                      # E-04, Proposition 1: unranked enclosures may concern different indices
+    for side, pt in sides:
         dist = abs(c - pt[rec["parameter"]])
         widen = up(B * dist)
         if side == "right":
@@ -369,7 +378,10 @@ def certified_crossing_interval(rec_a: dict, level_a: int, rec_b: Optional[dict]
     (docs/proofs/E-04_parameter_intervals.md, Lemma 3; d_a, d_b the affinity defects of the segments of the two
     scans that end at c_{i+1}, zero unless c_{i+1} is an interior grid point of that scan), and likewise for '>'. Returns the maximal runs where '<'
     or '>' is certified, the remaining 'not separated' runs, and `crossing_intervals`: not-separated runs with '<'
-    certified on one side and '>' on the other (each contains a crossing of the two branches)."""
+    certified on one side and '>' on the other (each contains a crossing of the branches of one segment family, or one
+    of its `defect_points`, where the two levels lie within the recorded defect sum). An interval that ends at an
+    interior grid point of a scan without certified ranks at both neighbouring points is 'not separated' (Lemma 3').
+    """
     rec_b = rec_a if rec_b is None else rec_b
     level_b = level_a if level_b is None else level_b
     pa, pb = rec_a["parameter"], rec_b["parameter"]
@@ -402,8 +414,18 @@ def certified_crossing_interval(rec_a: dict, level_a: int, rec_b: Optional[dict]
                 return float(rec["affinity_defects"][k - 1])
         return 0.0
 
+    def _end_unranked(rec: dict, c_end: float) -> bool:
+        # without S3 at both points around an interior grid point the tube there may hold an eigenvalue of another
+        # index than the tube of the segment that ends there (tube_at), so Lemma 3' does not apply to that interval
+        cps, pts = rec["couplings"], rec["points"]
+        return any(cps[k] == c_end and not (pts[k - 1]["rank_certified"] and pts[k]["rank_certified"])
+                   for k in range(1, len(cps) - 1))
+
     labels = []
     for i in range(len(cs) - 1):
+        if _end_unranked(rec_a, cs[i + 1]) or _end_unranked(rec_b, cs[i + 1]):
+            labels.append("not separated")
+            continue
         D = float(np.nextafter(cs[i + 1] - cs[i], np.inf))
         slack = float(up(B * D))
         slack = float(add_up(slack, add_up(_end_defect(rec_a, cs[i + 1]), _end_defect(rec_b, cs[i + 1]))))
@@ -424,7 +446,13 @@ def certified_crossing_interval(rec_a: dict, level_a: int, rec_b: Optional[dict]
         if r["relation"] == "not separated" and 0 < j < len(runs) - 1:
             left, right = runs[j - 1]["relation"], runs[j + 1]["relation"]
             if {left, right} == {"<", ">"}:
-                crossings.append({"interval": list(r["interval"]), "from": left, "to": right})
+                a_, b_ = r["interval"]
+                # at a grid point with a nonzero affinity defect the branches jump (to the next segment family), and the
+                # relation may change there without a crossing; the two levels of H(c_g) then lie within the defect sum
+                # (E-04, Lemma 3' and the crossing remark), recorded with the interval
+                jumps = [{"coupling": g, "defect_sum": dsum} for g in grid if a_ <= g <= b_
+                         for dsum in [float(add_up(_end_defect(rec_a, g), _end_defect(rec_b, g)))] if dsum > 0]
+                crossings.append({"interval": list(r["interval"]), "from": left, "to": right, "defect_points": jumps})
     ranked = all(p["rank_certified"] for p in rec_a["points"] if p["lower"] is not None) and \
         all(p["rank_certified"] for p in rec_b["points"] if p["lower"] is not None)
     out = {"schema": "certify-ed/sweep-crossing/1.0", "level_a": int(level_a), "level_b": int(level_b),
@@ -433,9 +461,11 @@ def certified_crossing_interval(rec_a: dict, level_a: int, rec_b: Optional[dict]
            "runs": runs, "crossing_intervals": crossings, "ranks_certified": bool(ranked),
            "statement": _crossing_statement(runs, crossings, level_a, level_b, pa if pa == pb else f"{pa}/{pb}"),
            "basis": ("interval comparison of the certified tubes; between sample points the 2B-Lipschitz bound on the "
-                     "margin certifies the relation on the whole sample interval (Lemma 3 of "
-                     "docs/proofs/E-04_parameter_intervals.md); a crossing lies in every not-separated run flanked by "
-                     "opposite certified relations (continuity of the sorted eigenvalues in c)")}
+                     "margin and the affinity defects at grid points certify the relation on the whole sample interval "
+                     "(Lemma 3' of docs/proofs/E-04_parameter_intervals.md); a not-separated run flanked by opposite "
+                     "certified relations contains a crossing of the branches of one segment family (continuity of the "
+                     "sorted eigenvalues in c) or one of its defect_points, where the two levels of H(c_g) lie within "
+                     "the recorded defect sum")}
     return out
 
 
@@ -450,7 +480,10 @@ def _crossing_statement(runs, crossings, la, lb, pname) -> str:
         else:
             parts.append(f"not separated for {pname} in [{a!r}, {b!r}]")
     if crossings:
-        parts.append("crossing interval(s): " + ", ".join(f"[{c['interval'][0]!r}, {c['interval'][1]!r}]" for c in crossings))
+        parts.append("crossing interval(s): " + ", ".join(
+            f"[{c['interval'][0]!r}, {c['interval'][1]!r}]" + "".join(
+                f" (or the two levels within {d['defect_sum']!r} at the grid point {pname} = {d['coupling']!r})"
+                for d in c.get("defect_points", [])) for c in crossings))
     else:
         parts.append("no certified crossing")
     return "; ".join(parts)
