@@ -342,9 +342,9 @@ no longer scanned).
 ## 4 Computational verification
 
 `docs/proofs/verify_labels_underflow.py` (exact rationals, `fractions.Fraction`; square roots bracketed by integer
-square roots). Run of 2026-12-08 at commit 238c4aa, `--cases 20000 --seed 7` (output in
-`docs/proofs/runs/labels_underflow.txt`, with the command and the commit at its top, 39 s; the run at 9b9a18a gave the
-same counts):
+square roots). Run of 2026-12-08 at commit 3933d3e, `--cases 20000 --seed 7` (output in
+`docs/proofs/runs/labels_underflow.txt`, with the command and the commit at its top, 23 s; the runs at 9b9a18a and
+238c4aa gave the same counts):
 
 - Lemma X: 20 000 decisions equal to an independent oracle in integers and Fractions; the labels are the nearest
   lattice points or values in all 20 000; the consequence (no other declared point within B) in all 20 000 (lattices

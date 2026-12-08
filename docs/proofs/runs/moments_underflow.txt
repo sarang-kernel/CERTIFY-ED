@@ -1,4 +1,4 @@
-python docs/proofs/verify_moments_underflow.py --cases 1000 --seed 7; 2026-12-08; commit e2b6a48; Windows; Python 3.11.17; NumPy 2.4.4
+python docs/proofs/verify_moments_underflow.py --cases 1000 --seed 7; 2026-12-08; commit 3933d3e; Windows; Python 3.11.17; NumPy 2.4.4
 Lemma P up(x y) + ULP_MIN >= x y                               cases   100000  violations      0  
 control (a) up(x y) alone below x y: detected                  cases   100000  violations      0  in 1213 cases
 Lemma V componentwise |error| <= v_k + a u_min                 cases     1000  violations      0  
