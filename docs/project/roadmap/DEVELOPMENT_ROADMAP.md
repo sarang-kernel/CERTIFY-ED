@@ -163,7 +163,7 @@ to the writing rules of `docs/project/STYLE.md`.
 | G-10 | Benchmark page: tightness and cost against Arb, VERSOFT verifyeig and INTLAB from E3, updated per release | 8 | 3.3 | S | 6 | no | part now | script on `dev/3.3`, table of 4 small points; on `feat/wave8-small` the page `docs/results/BENCHMARKS.md` (6 E3 points, Arb and mpmath); VERSOFT and INTLAB need MATLAB and are not compared |
 | H-03 | Type hints with mypy strict, a stable public API list and semantic versioning | 8 | 3.3 | M | 3 | no |  |  |
 | H-04 | Performance regression tests from E2 points, run per release | 8 | 3.3 | S | 4 | no | now | on `dev/3.3`, behind `pytest --perf` |
-| H-06 | Deterministic environment capture in every certificate (library versions, FP probe, CPU model, cap mechanism) and a `certify-ed env --check` command | 8 | 3.3 | S | 5 | no | now | done on `feat/wave8-small` (record `certify-ed/environment/1.0`, RFC 0002) |
+| H-06 | Deterministic environment capture in every certificate (library versions, FP probe, CPU model, cap mechanism) and a `certify-ed env --check` command | 8 | 3.3 | S | 5 | no | now | done on `feat/wave8-small` (record `certify-ed/environment/1.0`; optional fields of schema 2.1, design record `docs/rfcs/0002-environment-capture.md`) |
 | B-10 | Invite an external soundness audit (two groups, written report) and publish it with the responses | community | Sarang | S | 6 | no |  |  |
 | G-01 | Public release of 3.1.0: GitHub push (D-56), Zenodo version under the concept DOI, release notes (blocked) | community | Sarang | S | 6 | no |  |  |
 | G-02 | Software paper (JOSS or SciPost Codebases) for the package, separate from the physics paper | community | Sarang | M | 7 | no |  |  |
