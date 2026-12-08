@@ -38,10 +38,10 @@ import numpy as np
 import scipy.sparse as sp
 
 from .certificate_v2 import array_sha256, matrix_sha256
-from .fp import (U, UNDERFLOW_THRESHOLD, abs_up, add_up, exact_dot, exact_sum, gamma, gamma_dot, inf_norm_upper,
-                 max_nnz_per_row, modulus_up, norm2_upper, sub_down, underflow_scan, up)
-from .moments import (CLUSTER_RECORD, MOMENTS_SCHEMA, STANDARD_MODEL, _as_matrix, _gram_defect_bounds, _rec_bound,
-                      _record_hash, _sum_bounds, _vstmt)
+from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, abs_up, add_up, div_up, exact_dot, exact_sum, gamma, gamma_dot_up,
+                 inf_norm_upper, max_nnz_per_row, mul_up, norm2_upper, sub_down, underflow_scan, up, upper_float)
+from .moments import (CLUSTER_RECORD, MOMENTS_SCHEMA, STANDARD_MODEL, UNDERFLOW_MODEL, _apply_error_bounds, _as_matrix,
+                      _gram_defect_bounds, _rec_bound, _record_hash, _sum_up, _vstmt)
 from .precision import binary64, widening_record
 
 # named in the assumptions of every M5 and M6 statement (rule D-12: new mathematics is marked until it is re-derived)
@@ -183,7 +183,7 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
     O_sha = matrix_sha256(O)
     O = O.tocsr() if sp.issparse(O) else sp.csr_matrix(O)
     labels = _spectrum_labels(iv, spectrum_lower, spectrum_upper, spectrum_source, proved_lower_source)
-    assume = [STANDARD_MODEL, CLUSTER_RECORD, "the spectrum of H lies in the interval of the record (Gershgorin discs"
+    assume = [UNDERFLOW_MODEL, CLUSTER_RECORD, "the spectrum of H lies in the interval of the record (Gershgorin discs"
               + (f"; {labels}" if labels else "") + ")", DERIVATION]
     rec: Dict[str, Any] = {
         "schema": MOMENTS_SCHEMA,
@@ -233,8 +233,6 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
 
     cplx = np.iscomplexobj(X) or np.iscomplexobj(H.data) or np.iscomplexobj(O.data)
     wH, wO = max_nnz_per_row(H), max_nnz_per_row(O)
-    gO, gwO = gamma_dot(wO, cplx), gamma(wO)
-    gA, gwA = gamma_dot(wH + 2, cplx), gamma(wH + 4)
     absO, absH = abs_up(O), abs_up(H)
     absc = abs(c)
     On = rec["operator"]["O_norm_upper"]
@@ -243,24 +241,17 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
         # fl(s_c (fl(H z) - fl(c z))): a sum of at most w + 1 products per component, then one multiplication
         return ((H @ Z) - c * Z) * sc
 
-    def matvec_error(Z):
-        # || fl(A z) - A z ||_2 for each column z, A = (H - c I) s_c (Lemma 7 of C-07b): per component at most
-        # s_c gamma_dot(w + 2) (|H| |z| + |c| |z|); the bound vector is formed from nonnegative terms in at most w + 4
-        # operations, covered by the division by 1 - gamma_{w+4}; the roundings of that division and of the two gammas
-        # (at most four relative errors u) are covered by up() of the 2-norm (a factor 1 + 8u, rounded once)
-        out = []
-        for i in range(g):
-            m = modulus_up(Z[:, i])
-            out.append(float(up(norm2_upper(gA * sc * (absH @ m + absc * m) / (1 - gwA)))))
-        return np.array(out)
-
+    # Every bound below is evaluated one step up per operation, for quantities of any magnitude
+    # (docs/proofs/moments_underflow.md, Lemmas V, W and M5; UNVERIFIED until Sarang's check, D-12). The error of fl(A z)
+    # (Lemma 7 of C-07b with the additive terms of the products that underflow) and of fl(O x) come from
+    # moments._apply_error_bounds.
     Y = O @ X
-    # the divisor 1 - gamma_{w_O} covers the w_O roundings of fl(|O| m); the product by gamma_dot, the two rounded
-    # gammas, 1 - gamma and the division (at most five relative errors u) are covered by up() (at least 1 + 6u)
-    e_y = np.array([float(up(norm2_upper(gO * (absO @ modulus_up(X[:, i])) / (1 - gwO)))) for i in range(g)])
+    e_y = _apply_error_bounds(absO, X, wO, cplx)
     ynorm = np.array([float(norm2_upper(Y[:, i])) for i in range(g)])
-    proj = float(up(up(2 * g * s + g * eta) * On * On))      # (2gs + g eta) ||O||^2 ||T_j(Hs)||, ||T_j(Hs)|| <= 1
-    step1 = np.array([float(up((2 * ynorm[i] + e_y[i]) * e_y[i])) for i in range(g)])
+    s_up, eta_up = upper_float(s)[0], upper_float(eta)[0]
+    proj = float(mul_up(mul_up(add_up(mul_up(2.0 * g, s_up), mul_up(float(g), eta_up)), On), On))   # ||T_j(A)|| <= 1
+    step1 = np.array([float(mul_up(add_up(2.0 * ynorm[i], e_y[i]), e_y[i])) for i in range(g)])
+    u_q = float(div_up(U, sub_down(1.0, U)))                  # >= u / (1 - u)
     S = np.zeros(g)                                           # sum of the local errors delta_1..delta_j
     E = np.zeros(g)                                           # E_j = sum_i (j - i + 1) delta_i >= ||z_j - T_j y||
     Zm, Z = None, Y.copy()
@@ -268,34 +259,36 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
     for j in range(K + 1):
         if j == 1:
             Zn = apply_A(Z)
-            delta = matvec_error(Z)
+            delta = _apply_error_bounds(absH, Z, wH, cplx, scale=sc, shift_abs=absc)
             Zm, Z = Z, Zn
         elif j >= 2:
             W = apply_A(Z)
-            eps = matvec_error(Z)
+            eps = _apply_error_bounds(absH, Z, wH, cplx, scale=sc, shift_abs=absc)
             Zn = 2.0 * W - Zm                                 # 2 W exact; one rounding of the subtraction
             zn = np.array([float(norm2_upper(Zn[:, i])) for i in range(g)])
-            delta = np.array([float(up(2.0 * eps[i] + (U / (1 - U)) * zn[i])) for i in range(g)])
+            delta = np.array([float(add_up(2.0 * eps[i], mul_up(u_q, zn[i]))) for i in range(g)])
             Zm, Z = Z, Zn
         if j >= 1:
-            S = np.array([float(up(S[i] + delta[i])) for i in range(g)])
-            E = np.array([float(up(E[i] + S[i])) for i in range(g)])
+            S = np.array([float(add_up(S[i], delta[i])) for i in range(g)])
+            E = np.array([float(add_up(E[i], S[i])) for i in range(g)])
         vals, errs, absv = [], [], []
         for i in range(g):
             v, e = exact_dot(Y[:, i], Z[:, i])
             vals.append(float(np.real(v)))
             errs.append(float(e))
             absv.append(abs(float(np.real(v))))
-        # the three terms of each member are added upward (add_up); their sum over the members is correctly rounded
-        # (math.fsum: one relative error u, covered by the up() of the bound; inf when it overflows)
-        fp_terms = _sum_bounds(float(add_up(add_up(step1[i], float(up(ynorm[i] * E[i]))), errs[i])) for i in range(g))
+        # the three terms of each member and their sum over the members, one step up per addition and product
+        fp_terms = _sum_up(add_up(add_up(step1[i], mul_up(ynorm[i], E[i])), errs[i]) for i in range(g))
         total = exact_sum(vals)
-        sum_rnd = gamma(g + 1) * exact_sum(absv) + U * abs(total)
+        sum_rnd = float(add_up(mul_up(gamma_dot_up(g + 1, False), _sum_up(absv)), mul_up(U, abs(total))))
         t_hat = total / g
-        bound = float(add_up(up((proj + fp_terms + sum_rnd) / g), 2 * U * abs(t_hat)))   # the last addition upward
+        # |t_hat - total/g| <= 2u |t_hat| + ULP_MIN (a quotient in the subnormal range has an absolute error u_min)
+        bound = float(add_up(add_up(div_up(add_up(add_up(proj, fp_terms), sum_rnd), float(g)),
+                                    mul_up(2 * U, abs(t_hat))), ULP_MIN))
         lo, hi = float(np.nextafter(t_hat - bound, -np.inf)), float(np.nextafter(t_hat + bound, np.inf))
         moments.append({"j": j, "value": float(t_hat), "bound": bound, "interval": [lo, hi],
-                        "terms": {"projector": float(proj / g), "rounding": float((fp_terms + sum_rnd) / g)}})
+                        "terms": {"projector": float(div_up(proj, float(g))),
+                                  "rounding": float(div_up(add_up(fp_terms, sum_rnd), float(g)))}})
     finite = all(math.isfinite(v) for m in moments for v in (m["value"], m["bound"], *m["interval"]))
     if not finite:
         for m in moments:

@@ -1,10 +1,16 @@
-"""Stage-by-stage check of the M1 and M5 bounds in exact rationals (round 9 of the review).
+"""Stage-by-stage check of the M1 and M5 bounds in exact rationals (round 9 of the review; directed steps since
+3.4.0.dev0, docs/proofs/moments_underflow.md).
 
 For two members at K = 3 the test forms the floating-point stages as certified_moments (C-07 Lemma 3) and
-certified_chebyshev_moments (C-07b Lemma 7) do, requires the recorded bound to equal them bit for bit, so that a change
-of an upward step is seen, and checks every upward stage and the bound against their exact counterparts in Fractions:
-the power of the norm bound, the recursion of the error bounds, the per-member terms and their upward sum, and the bound
-against the exact value of its argument plus 2u|value|."""
+certified_chebyshev_moments (C-07b Lemma 7) do since every bound is evaluated one step up per operation, with a replica
+written with numpy.nextafter, requires the recorded bound to equal it bit for bit, so that a step changed to rounding to
+nearest is seen, and checks every stage against its exact counterpart in Fractions: the error of fl(O x) and of each
+application of H or A (exact vectors), the power of the norm bound, the recursion of the error bounds, the per-member
+terms and their upward sum, and the moment interval against the exact moment of the binary64 inputs. The scales 1e-160
+of H (M1) and 1e-160 and 1e-170 of O put intermediate quantities in or below the subnormal range, where the additive
+terms of the products that underflow carry the bounds.
+"""
+import math
 from fractions import Fraction as F
 
 import numpy as np
@@ -13,11 +19,10 @@ import scipy.sparse as sp
 
 from certify_ed import moments as mo
 from certify_ed import spectral_bounds as sb
-from certify_ed.fp import (U, ULP_MIN, abs_up, add_up, exact_dot, exact_sum, gamma, gamma_dot, max_nnz_per_row,
-                           modulus_up, norm2_upper, up)
+from certify_ed.fp import U, ULP_MIN, abs_up, exact_dot, exact_sum, max_nnz_per_row, modulus_up, norm2_upper, up
 
 
-def _case(seed, n, g, cplx, hscale=1.0):
+def _case(seed, n, g, cplx, hscale=1.0, oscale=0.5):
     rng = np.random.default_rng(seed)
 
     def herm(scale):
@@ -29,149 +34,292 @@ def _case(seed, n, g, cplx, hscale=1.0):
         return sp.csr_matrix(A)
 
     X = rng.standard_normal((n, g)) + (1j * rng.standard_normal((n, g)) if cplx else 0)
-    return herm(hscale), herm(0.5), np.linalg.qr(X)[0]
+    return herm(hscale), herm(oscale), np.linalg.qr(X)[0]
 
 
-def _members_and_bound(Y, Z, t1, t2, g, proj, sum_bounds):
-    """The last stages of both bounds: members, their sum, the summation term, the value and the bound."""
+def nx(x):
+    return float(np.nextafter(x, np.inf))
+
+
+def nxd(x):
+    return float(np.nextafter(x, -np.inf))
+
+
+def g_up(m, cplx):
+    """Replica of gamma_dot_up."""
+    k = m + 4 if cplx else m
+    v = nx(k * U / nxd(1.0 - k * U))
+    return 2.0 * v if cplx else v
+
+
+def err_bounds(absB, Z, w, cplx, scale=None, shift=0.0):
+    """Replica of moments._apply_error_bounds."""
+    n = Z.shape[0]
+    kappa = 6.0 if cplx else 1.0
+    w1 = w + 1 if scale is not None else w
+    d = nxd(1.0 - g_up(w1, False))
+    if scale is None:
+        rel = g_up(w, cplx)
+        a = nx(kappa * w * nx(1.0 + g_up(w, False)))
+    else:
+        rel = nx(scale * g_up(w + 2, cplx))
+        a = nx(nx(nx(nx(scale * (1.0 + 4 * U)) * (kappa * w1)) * nx(1.0 + g_up(w, False))) + kappa)
+    a = nx(nx(nx(rel * float(w1)) / d) + a)
+    t_add = math.ldexp(nx(nx(math.sqrt(n)) * a), -1075) + ULP_MIN
+    out = []
+    for i in range(Z.shape[1]):
+        m = modulus_up(Z[:, i])
+        t = absB @ m
+        if scale is not None:
+            t = t + shift * m
+        v = np.nextafter(np.nextafter(t * rel, np.inf) / d, np.inf)
+        out.append(nx(float(norm2_upper(v)) + t_add))
+    return out
+
+
+def sum_up(xs):
+    acc = float(xs[0])
+    for x in xs[1:]:
+        acc = nx(acc + float(x))
+    return acc
+
+
+def Fc(z):
+    return (F(float(np.real(z))), F(float(np.imag(z))))
+
+
+def _rows(A):
+    return [[Fc(v) for v in row] for row in A.toarray()]
+
+
+def _cmul(a, b):
+    return (a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0])
+
+
+def _mv(M, v):
+    out = []
+    for row in M:
+        re = im = F(0)
+        for a, b in zip(row, v):
+            if a[0] or a[1]:
+                p = _cmul(a, b)
+                re, im = re + p[0], im + p[1]
+        out.append((re, im))
+    return out
+
+
+def _vec(z):
+    return [Fc(v) for v in z]
+
+
+def _norm2_sq(u, v):
+    """||u - v||^2 exactly (u, v lists of (re, im) Fractions)."""
+    return sum((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 for a, b in zip(u, v))
+
+
+def _dot_re(u, v):
+    """Re <u, v> = Re sum conj(u_k) v_k."""
+    return sum(a[0] * b[0] + a[1] * b[1] for a, b in zip(u, v))
+
+
+def _last_stages(Y, Z, t1, t2, g, proj):
+    """The last stages of both bounds as the library forms them: members, their sum, the summation term, the value and
+    the bound, each step upward; the bound is checked against the exact value of its argument."""
     vals, absv, members = [], [], []
     for i in range(g):
         v, e = exact_dot(Y[:, i], Z[:, i])
         vals.append(float(np.real(v)))
         absv.append(abs(float(np.real(v))))
-        mem = float(add_up(add_up(t1[i], t2[i]), float(e)))
+        mem = nx(nx(t1[i] + t2[i]) + float(e))
         assert F(mem) >= F(t1[i]) + F(t2[i]) + F(float(e))          # the per-member sum is upward
         members.append(mem)
-    fp_terms = sum_bounds(members)
+    fp_terms = sum_up(members)
     total = exact_sum(vals)
-    sum_rnd = gamma(g + 1) * exact_sum(absv) + U * abs(total)
+    sum_rnd = nx(nx(g_up(g + 1, False) * sum_up(absv)) + nx(U * abs(total)))
     value = total / g
-    bound = float(add_up(up((proj + fp_terms + sum_rnd) / g), 2 * U * abs(value)))
-    exact_arg = (F(proj) + sum(F(m) for m in members) + F(gamma(g + 1)) * sum(F(a) for a in absv)
-                 + F(U) * abs(F(total)))
-    assert F(bound) >= exact_arg / g + 2 * F(U) * abs(F(value))        # every rounding of the last steps is covered
+    bound = nx(nx(nx(nx(nx(proj + fp_terms) + sum_rnd) / g) + nx(2 * U * abs(value))) + ULP_MIN)
+    exact_arg = F(proj) + sum(F(m) for m in members) + F(g_up(g + 1, False)) * sum(F(a) for a in absv) \
+        + F(U) * abs(F(total))
+    assert F(bound) >= exact_arg / g + 2 * F(U) * abs(F(value)) + F(ULP_MIN)     # every last step is upward
     return value, bound
 
 
-@pytest.mark.parametrize("seed,cplx,hscale", [(s, c, 1.0) for s in range(6) for c in (False, True)]
-                         + [(0, False, 1e-160), (1, True, 1e-160)])
-def test_m1_bound_stages_in_exact_rationals(seed, cplx, hscale):
-    """hscale 1e-160 puts the second power of the norm bound in the subnormal range and the third below it, where only
-    ULP_MIN keeps it above the exact power. The underflow check then gives no statement; with the check off the stages
-    are still pinned bit for bit, but the products that underflow are not compared with their exact values."""
-    H, O, X = _case(seed, 7, 2, cplx, hscale)
-    if hscale != 1.0:
-        guarded = mo.certified_moments(H, O, X, 0.0, 0.0, K=3, sum_rules=False)
-        st = {s["id"]: s for s in guarded["statements"]}
-        assert st["M1.moments"]["status"] == "INCONCLUSIVE"
-        assert st["M1.moments"]["evidence"]["reason_code"] == "UNDERFLOW_RISK"
-        assert any("||H||^k from k = 2" in f["where"] for f in guarded["underflow_check"]["findings"])
-    rec = mo.certified_moments(H, O, X, 0.0, 0.0, K=3, sum_rules=False, underflow_check=hscale == 1.0)
+M1_CASES = ([(s, c, 1.0, 0.5) for s in range(4) for c in (False, True)]
+            + [(0, False, 1e-160, 0.5), (1, True, 1e-160, 0.5), (2, False, 1.0, 5e-159), (3, True, 1.0, 0.5e-170)])
+
+
+@pytest.mark.parametrize("seed,cplx,hscale,oscale", M1_CASES)
+def test_m1_bound_stages_in_exact_rationals(seed, cplx, hscale, oscale):
+    """hscale 1e-160 puts the second power of the norm bound in the subnormal range and the third below it (the guard
+    of 3.3.0 made M1 INCONCLUSIVE there; since 3.4.0.dev0 the bound holds in any range); oscale 5e-159 and 0.5e-170
+    make the products of the bound with ||O|| subnormal or zero. Every stage is compared with its exact value."""
+    H, O, X = _case(seed, 7, 2, cplx, hscale, oscale)
+    rec = mo.certified_moments(H, O, X, 0.0, 0.0, K=3, sum_rules=False)
+    st = {s["id"]: s for s in rec["statements"]}
+    assert st["M1.moments"]["status"] == "CERTIFIED" and not rec["underflow_check"]["findings"]
     g = X.shape[1]
     wH, wO = max_nnz_per_row(H), max_nnz_per_row(O)
     Hn, On = rec["operator"]["H_norm_upper"], rec["operator"]["O_norm_upper"]
-    gO, gH, gwO, gwH = gamma_dot(wO, cplx), gamma_dot(wH, cplx), gamma(wO), gamma(wH)
     absO, absH = abs_up(O), abs_up(H)
+    Hf, Of = _rows(H), _rows(O)
     Y = O @ X
-    e_y = [float(up(norm2_upper(gO * (absO @ modulus_up(X[:, i])) / (1 - gwO)))) for i in range(g)]
+    yex = [_mv(Of, _vec(X[:, i])) for i in range(g)]                   # O x_i exactly
+    e_y = err_bounds(absO, X, wO, cplx)
+    for i in range(g):
+        assert F(e_y[i]) ** 2 >= _norm2_sq(_vec(Y[:, i]), yex[i])       # Lemma V for fl(O x)
     yn = [float(norm2_upper(Y[:, i])) for i in range(g)]
-    proj_norm1 = up(2 * g * rec["state"]["sin_theta_bound"] + g * rec["state"]["eta_used"])
+    s_, eta_ = rec["state"]["sin_theta_bound"], rec["state"]["eta_used"]
+    proj_norm1 = nx(nx(2.0 * g * s_) + nx(float(g) * eta_))
     Z, D, Hk = Y.copy(), [0.0] * g, 1.0
+    zex = [_vec(Y[:, i]) for i in range(g)]                             # H^k y_hat exactly
     for k in range(4):
         if k:
-            eps = [float(up(norm2_upper(gH * (absH @ modulus_up(Z[:, i])) / (1 - gwH)))) for i in range(g)]
+            eps = err_bounds(absH, Z, wH, cplx)
+            hz = [_mv(Hf, _vec(Z[:, i])) for i in range(g)]
             Z = H @ Z
-            Dn = [float(up(Hn * D[i] + eps[i])) for i in range(g)]
-            for i in range(g if hscale == 1.0 else 0):
+            for i in range(g):
+                assert F(eps[i]) ** 2 >= _norm2_sq(_vec(Z[:, i]), hz[i])  # Lemma V for fl(H z)
+            Dn = [nx(nx(Hn * D[i]) + eps[i]) for i in range(g)]
+            for i in range(g):
                 assert F(Dn[i]) >= F(Hn) * F(D[i]) + F(eps[i])           # the recursion of D, upward
             D = Dn
+            zex = [_mv(Hf, z) for z in zex]
             Hk = float(up(Hk * Hn)) + ULP_MIN
+        for i in range(g):
+            assert F(D[i]) ** 2 >= _norm2_sq(_vec(Z[:, i]), zex[i])     # D_k >= ||z_k - H^k y_hat||
         assert F(Hk) >= F(Hn) ** k                                      # the power of the norm bound, upward
-        t1 = [float(up(Hk * (2 * yn[i] + e_y[i]) * e_y[i])) for i in range(g)]
-        t2 = [float(up(yn[i] * D[i])) for i in range(g)]
-        for i in range(g if hscale == 1.0 else 0):
+        t1 = [nx(nx(Hk * nx(2 * yn[i] + e_y[i])) * e_y[i]) for i in range(g)]
+        t2 = [nx(yn[i] * D[i]) for i in range(g)]
+        for i in range(g):
             assert F(t1[i]) >= F(Hn) ** k * (2 * F(yn[i]) + F(e_y[i])) * F(e_y[i])
             assert F(t2[i]) >= F(yn[i]) * F(D[i])
-        proj = up(proj_norm1 * On * On * Hk)
-        value, bound = _members_and_bound(Y, Z, t1, t2, g, proj, mo._sum_bounds)
+        proj = nx(nx(nx(proj_norm1 * On) * On) * Hk)
+        value, bound = _last_stages(Y, Z, t1, t2, g, proj)
         m = rec["moments"][k]
         assert (m["value"], m["bound"]) == (value, bound), (k, m["value"], value, m["bound"], bound)
-        assert m["M_norm_upper"] == float(up(On * On * Hk)), (k, m["M_norm_upper"], Hk)    # pins the power itself
+        assert m["M_norm_upper"] == nx(nx(On * On) * Hk), (k, m["M_norm_upper"], Hk)    # pins the power itself
+        exact = sum(_dot_re(y, z) for y, z in zip(yex, [_mv_pow(Hf, y, k) for y in yex])) / g
+        assert F(m["interval"][0]) <= exact <= F(m["interval"][1]), (k, m["interval"], float(exact))
 
 
-@pytest.mark.parametrize("seed,cplx", [(s, c) for s in range(6) for c in (False, True)])
-def test_m5_bound_stages_in_exact_rationals(seed, cplx):
-    H, O, X = _case(100 + seed, 7, 2, cplx)
+def _mv_pow(M, v, k):
+    for _ in range(k):
+        v = _mv(M, v)
+    return v
+
+
+M5_CASES = [(s, c, 0.5) for s in range(4) for c in (False, True)] + [(0, False, 5e-160), (1, True, 0.5e-170)]
+
+
+@pytest.mark.parametrize("seed,cplx,oscale", M5_CASES)
+def test_m5_bound_stages_in_exact_rationals(seed, cplx, oscale):
+    H, O, X = _case(100 + seed, 7, 2, cplx, 1.0, oscale)
     rec = sb.certified_chebyshev_moments(H, O, X, 0.0, 0.0, K=3)
     g = X.shape[1]
     ch = rec["chebyshev"]
     c, sc = ch["center"], ch["scale"]
     wH, wO = max_nnz_per_row(H), max_nnz_per_row(O)
-    gO, gwO = gamma_dot(wO, cplx), gamma(wO)
-    gA, gwA = gamma_dot(wH + 2, cplx), gamma(wH + 4)
     absO, absH = abs_up(O), abs_up(H)
     On = rec["operator"]["O_norm_upper"]
+    Hf, Of, cf, sf = _rows(H), _rows(O), F(c), F(sc)
     Y = O @ X
-    e_y = [float(up(norm2_upper(gO * (absO @ modulus_up(X[:, i])) / (1 - gwO)))) for i in range(g)]
+    yex = [_mv(Of, _vec(X[:, i])) for i in range(g)]
+    e_y = err_bounds(absO, X, wO, cplx)
     yn = [float(norm2_upper(Y[:, i])) for i in range(g)]
-    proj = float(up(up(2 * g * rec["state"]["sin_theta_bound"] + g * rec["state"]["eta_used"]) * On * On))
-    step1 = [float(up((2 * yn[i] + e_y[i]) * e_y[i])) for i in range(g)]
+    s_, eta_ = rec["state"]["sin_theta_bound"], rec["state"]["eta_used"]
+    proj = nx(nx(nx(nx(2.0 * g * s_) + nx(float(g) * eta_)) * On) * On)
+    step1 = [nx(nx(2 * yn[i] + e_y[i]) * e_y[i]) for i in range(g)]
     for i in range(g):
         assert F(step1[i]) >= (2 * F(yn[i]) + F(e_y[i])) * F(e_y[i])
-    def matvec_error(Z):
-        out = []
-        for i in range(g):
-            mz = modulus_up(Z[:, i])
-            out.append(float(up(norm2_upper(gA * sc * (absH @ mz + abs(c) * mz) / (1 - gwA)))))
-        return out
 
+    def A_exact(v):
+        return [((a[0] - cf * b[0]) * sf, (a[1] - cf * b[1]) * sf) for a, b in zip(_mv(Hf, v), v)]
+
+    u_q = nx(U / nxd(1.0 - U))
     Zm, Z, S, E = None, Y.copy(), [0.0] * g, [0.0] * g
+    tex_m, tex = None, [_vec(Y[:, i]) for i in range(g)]                # T_j(A) y_hat exactly
     for j in range(4):
         if j == 1:
-            delta = matvec_error(Z)
+            delta = err_bounds(absH, Z, wH, cplx, scale=sc, shift=abs(c))
+            az = [A_exact(_vec(Z[:, i])) for i in range(g)]
             Zm, Z = Z, ((H @ Z) - c * Z) * sc
+            for i in range(g):
+                assert F(delta[i]) ** 2 >= _norm2_sq(_vec(Z[:, i]), az[i])   # Lemma W for fl(A z)
+            tex_m, tex = tex, [A_exact(t) for t in tex]
         elif j >= 2:
             W = ((H @ Z) - c * Z) * sc
-            eps = matvec_error(Z)
+            eps = err_bounds(absH, Z, wH, cplx, scale=sc, shift=abs(c))
+            az = [A_exact(_vec(Z[:, i])) for i in range(g)]
+            for i in range(g):
+                assert F(eps[i]) ** 2 >= _norm2_sq(_vec(W[:, i]), az[i])     # Lemma W for fl(A z)
             Zn = 2.0 * W - Zm
             zn = [float(norm2_upper(Zn[:, i])) for i in range(g)]
-            delta = [float(up(2.0 * eps[i] + (U / (1 - U)) * zn[i])) for i in range(g)]
+            delta = [nx(2.0 * eps[i] + nx(u_q * zn[i])) for i in range(g)]
             for i in range(g):                                            # the local error, upward
                 assert F(delta[i]) >= 2 * F(eps[i]) + F(U) / (1 - F(U)) * F(zn[i])
             Zm, Z = Z, Zn
+            tex_m, tex = tex, [[(2 * a[0] - b[0], 2 * a[1] - b[1]) for a, b in zip(A_exact(t), tm)]
+                               for t, tm in zip(tex, tex_m)]
         if j >= 1:
-            Sn = [float(up(S[i] + delta[i])) for i in range(g)]
-            En = [float(up(E[i] + Sn[i])) for i in range(g)]
+            Sn = [nx(S[i] + delta[i]) for i in range(g)]
+            En = [nx(E[i] + Sn[i]) for i in range(g)]
             for i in range(g):                                            # the two accumulations, upward
                 assert F(Sn[i]) >= F(S[i]) + F(delta[i]) and F(En[i]) >= F(E[i]) + F(Sn[i])
             S, E = Sn, En
-        t2 = [float(up(yn[i] * E[i])) for i in range(g)]
+        for i in range(g):
+            assert F(E[i]) ** 2 >= _norm2_sq(_vec(Z[:, i]), tex[i])        # E_j >= ||z_j - T_j(A) y_hat||
+        t2 = [nx(yn[i] * E[i]) for i in range(g)]
         for i in range(g):
             assert F(t2[i]) >= F(yn[i]) * F(E[i])
-        value, bound = _members_and_bound(Y, Z, step1, t2, g, proj, sb._sum_bounds)
+        value, bound = _last_stages(Y, Z, step1, t2, g, proj)
         m = ch["moments"][j]
         assert (m["value"], m["bound"]) == (value, bound), (j, m["value"], value, m["bound"], bound)
+        lo = nxd(value - bound)
+        assert m["interval"] == [lo, nx(value + bound)]
+        exact = sum(_dot_re(y, t) for y, t in zip(yex, _cheb_exact(Hf, cf, sf, yex, j))) / g
+        assert F(m["interval"][0]) <= exact <= F(m["interval"][1]), (j, m["interval"], float(exact))
 
 
-def test_plain_additions_in_place_of_the_upward_ones_are_seen(monkeypatch):
-    """Negative control: with np.add in place of add_up in both modules the bit-for-bit comparison fails."""
-    monkeypatch.setattr(mo, "add_up", np.add)
-    monkeypatch.setattr(sb, "add_up", np.add)
-    with pytest.raises(AssertionError):
-        test_m1_bound_stages_in_exact_rationals(0, False, 1.0)
-    with pytest.raises(AssertionError):
-        test_m5_bound_stages_in_exact_rationals(0, False)
+def _cheb_exact(Hf, cf, sf, ys, j):
+    """T_j(A) y exactly for each y (A = (H - c) s)."""
+    def A(v):
+        return [((a[0] - cf * b[0]) * sf, (a[1] - cf * b[1]) * sf) for a, b in zip(_mv(Hf, v), v)]
+    out = []
+    for y in ys:
+        zm, z = None, y
+        for k in range(1, j + 1):
+            if k == 1:
+                zm, z = z, A(z)
+            else:
+                zm, z = z, [(2 * a[0] - b[0], 2 * a[1] - b[1]) for a, b in zip(A(z), zm)]
+        out.append(z)
+    return out
 
 
-@pytest.mark.parametrize("hscale,K,first", [(1e-100, 2, None), (1e-100, 3, 3), (1e-140, 2, 2)])
-def test_the_norm_power_scan_at_its_boundaries(hscale, K, first):
-    """h_2 is about 1e-200 and h_3 about 1e-300 for a norm near 1e-100, h_2 about 1e-280 for 1e-140: the scan names the
-    first k with h_k below 2^-900 (about 1.1e-271), not a smaller threshold, and stops at K."""
+def test_plain_operations_in_place_of_the_upward_ones_are_seen(monkeypatch):
+    """Negative control: with np.add in place of add_up, or np.multiply in place of mul_up, in both modules the
+    bit-for-bit comparison fails."""
+    for name, plain in (("add_up", np.add), ("mul_up", np.multiply)):
+        with monkeypatch.context() as mp:
+            mp.setattr(mo, name, plain)
+            mp.setattr(sb, name, plain)
+            with pytest.raises(AssertionError):
+                test_m1_bound_stages_in_exact_rationals(0, False, 1.0, 0.5)
+            with pytest.raises(AssertionError):
+                test_m5_bound_stages_in_exact_rationals(0, False, 0.5)
+
+
+@pytest.mark.parametrize("hscale,K", [(1e-100, 3), (1e-140, 2)])
+def test_no_norm_power_scan_since_the_accounting_holds_in_any_range(hscale, K):
+    """3.3.0 made M1 INCONCLUSIVE (UNDERFLOW_RISK) when a bound h_k on ||H||^k fell below 2^-900; since 3.4.0.dev0 the
+    intermediate quantities need no such hypothesis (docs/proofs/moments_underflow.md), and M1 is CERTIFIED with the
+    exact moments inside their intervals."""
     H, O, X = _case(0, 7, 2, False, hscale)
     rec = mo.certified_moments(H, O, X, 0.0, 0.0, K=K, sum_rules=False)
-    found = [f for f in rec["underflow_check"]["findings"] if "||H||^k" in f["where"]]
-    status = {s["id"]: s["status"] for s in rec["statements"]}["M1.moments"]
-    if first is None:
-        assert not found and status == "CERTIFIED"
-    else:
-        assert found and found[0]["where"].endswith(f"from k = {first}") and status == "INCONCLUSIVE"
+    assert not rec["underflow_check"]["findings"]
+    assert {s["id"]: s["status"] for s in rec["statements"]}["M1.moments"] == "CERTIFIED"
+    Hf, Of = _rows(H), _rows(O)
+    yex = [_mv(Of, _vec(X[:, i])) for i in range(2)]
+    for k, m in enumerate(rec["moments"]):
+        exact = sum(_dot_re(y, _mv_pow(Hf, y, k)) for y in yex) / 2
+        assert F(m["interval"][0]) <= exact <= F(m["interval"][1])
