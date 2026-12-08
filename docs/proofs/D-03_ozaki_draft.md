@@ -126,7 +126,9 @@ per matvec, three additions, moduli rounded once each for complex data) minus th
 products, and the code inflates by (1 + γ_{w+6})(1 + 8u)² + (2w + 4)·2⁻¹⁰⁷⁴ (as for Theorem G, valid for w ≤ 2²⁶).
 Finally ‖R_c‖₂ ≤ ‖R̂_c‖₂ + ‖R̂_c − R_c‖₂ ≤ `norm2_upper`(R̂_c) + `norm2_upper`(E_c), and the sum, the division by
 `norm2_lower`(x_c) and the product with 1 + 4u are covered exactly as in step 5 of `thm1_fp-accounting.md` (three
-roundings, (1 + 4u) ≥ (1 − u)⁻³, + 2·2⁻¹⁰⁷⁴ for a subnormal quotient or product). ∎
+roundings, (1 + 4u) ≥ (1 − u)⁻³, + 2·2⁻¹⁰⁷⁴ for a subnormal quotient or product). ∎ That argument covers `rel_bound`;
+the stored `upper` itself is the sum, which the code rounded to nearest until 2026-12-08 and now rounds up (`add_up`;
+correction at the end of section 3), so `upper[c]` ≥ `norm2_upper`(R̂_c) + `norm2_upper`(E_c) ≥ ‖R_c‖₂ as stated.
 
 **What the theorems do not need.** No hypothesis on the producer, on how BLAS orders or blocks its sums, or on
 FMA; the γ_n inner-product model of `fp.py` is used only for the remainder terms, which vanish when the split is
@@ -154,6 +156,14 @@ each for complex data" for |H|, taken with `numpy.abs`, whose error is not bound
 `ozaki_residual` takes |H| from `fp.abs_up` (≥ the exact moduli, Lemma M there); the moduli of the slices and
 remainders are |Re| + |Im| of exact components, an upper bound on |z| with one addition, as before. The constant
 γ_{w+6} is kept, with spare counts.
+
+**Correction (2026-12-08), the stored `upper` of Theorem R; UNVERIFIED (D-12).** `ozaki_residual` formed
+`upper = R_up + E_up` with one rounding to nearest, which can give a value below the exact sum of the two norm bounds and
+so is not established as an upper bound on ‖H x_c − μ_c x_c‖₂ (the independent re-derivation of 2026-12-08; no input
+was found where the result fell below the exact residual norm, because `norm2_upper` carries slack). The sum is now
+rounded up (`fp.add_up`, line 553); `rel_bound` is unchanged. `tests/test_ozaki_upper.py` sets the two norm bounds to
+1 and 2⁻⁵⁴, whose sum rounds to nearest down to 1, and checks `upper` ≥ 1 + 2⁻⁵⁴; the single-line mutant that restores
+the plain sum fails it.
 
 ## 4 Computational verification
 
@@ -246,3 +256,8 @@ Derived 11 November 2026 (draft); machine-checked (1000 random + 14 adversarial 
 0 violations); independent re-derivation: not done; Sarang's check (D-12): pending. UNVERIFIED: not used by
 `certify()`; no default changes.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
+`docs/proofs/independent/D-03_ozaki_draft.md`, adversarial script `docs/proofs/independent/adversarial_D-03_ozaki_draft.py`,
+run `docs/proofs/runs/adversarial_D-03_ozaki_draft.txt`): verdict AGREES-WITH-REMARKS overall, with a GAP on the stored
+`upper` of Theorem R (a sum rounded to nearest), corrected on the same day (end of section 3); the draft stays unused by
+`certify()`.
