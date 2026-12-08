@@ -46,10 +46,10 @@ of the whole document before it has the status.
 Third, a review. A review round whose task named the document and its mapped functions, and in which three reviewers
 read both in full (or a named part, with the earlier round that read the rest), ended with three APPROVE verdicts for a
 head at which the content of the document and the source of the mapped functions are the same as at the carrying commit.
-A change made for a nit of the approving round changes the content and needs the next round. The round is recorded in
-the review ledger of the private record (see `docs/project/README.md`). Each round that a Status line cites is also
-listed, with its head, its three verdicts and the documents it covered, in `docs/proofs/REVIEW_ROUNDS.md`, so that a
-reader can check the citation without the ledger.
+A change made for a nit of the approving round that changes the content or a mapped function needs the next round. The
+round is recorded in the review ledger of the private record (see `docs/project/README.md`). Each round that a Status
+line cites is also listed, with its head, its three verdicts and the documents it covered, in
+`docs/proofs/REVIEW_ROUNDS.md`, so that a reader can check the citation without the ledger.
 
 Every remark of the re-derivations and the review, nits of the approving round included, is either resolved or named in
 the Status line as an open condition, and the Status line or the VERDICTS.md row says so. A remark is resolved when the

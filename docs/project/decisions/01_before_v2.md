@@ -100,7 +100,6 @@ document may instead have the status `Verified under D-62`, which rests on a mac
 and a review by three reviewers, none of which is a check by a person
 ([06_d62_verified_derivations.md](06_d62_verified_derivations.md)).
 
-
 ## D-13 (13 July 2026): documentation is mandatory
 
 Every project document is versioned and has a changelog, `PROJECT_STATE.md` is the entry point, the decision log is
