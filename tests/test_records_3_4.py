@@ -239,6 +239,27 @@ def test_eigenvalue_only_narrowed_and_finite_claims(heis6):
     assert st["S2.eigenpairs"][0] == "CERTIFIED"
 
 
+@needs_jsonschema
+def test_the_command_line_reports_the_known_issue_as_a_schema_refusal(tmp_path, capsys):
+    """The known issue on the command line (docs/limitations.md): `certify-ed verify` on a stored certificate with an
+    `existence-only` enclosure prints 'integrity: FAILED (certificate does not conform to ...)' and returns 1,
+    although its hashes are intact; `certify-ed statement` stops with SchemaValidationError, also with --no-verify,
+    which skips only the hashes. No switch skips only the schema check in 3.4.0."""
+    from certify_ed.cli import main
+    for f in ("existence_only.json", "existence_only.arrays.npz"):
+        shutil.copy(os.path.join(STORED_21, f), tmp_path / f)
+    path = str(tmp_path / "existence_only.json")
+    assert main(["verify", path]) == 1
+    out = capsys.readouterr().out
+    assert out.startswith("integrity: FAILED (certificate does not conform to certify-ed/certificate/2.1: "
+                          "enclosures/0/method: 'existence-only' is not one of "
+                          "['single', 'cluster', 'residual interval']"), out
+    assert Certificate.load(path, validate_schema=False).verify_integrity()["ok"]      # the hashes are intact
+    for argv in (["statement", path], ["statement", "--no-verify", path]):
+        with pytest.raises(SchemaValidationError, match="existence-only"):
+            main(argv)
+
+
 def test_narrowed_s4_of_a_finite_claim_outside_the_guard_range(heis6, monkeypatch):
     """The second case of the S4 change: a finite claim with eigenvectors whose S2 forms no enclosure, here because
     the dimension (64) is above the floating-point guard range (lowered to 63, as a dimension above 2^26 would be).

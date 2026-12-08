@@ -17,12 +17,15 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   NOT_APPLICABLE statements the action that fixes the producer's output. No reason code is added; a code of its own
   is proposed in `docs/rfcs/0001-schema-2.2.md` (`tests/test_records_3_4.py`).
 - Known issue of 3.4.0: certificates that the 2.1 schema rejects. The certificate schema stays 2.1: a test checks that
-  `schema/certificate-2.1.schema.json` adds no enumeration value, no required field and no type change to the file
-  of the 3.3.0 release (a copy is in `tests/fixtures/`; new optional fields stay allowed), and in five cases the
-  writer writes a value that it does not accept: a non-finite claimed value (`"nan"`, `"inf"`, `"-inf"` in
-  `claim.eigenvalues`), the enclosure methods `existence-only` and `estimate`, `claim.accuracy_target` `"inf"`, and a
-  null `subject.operator.norm_upper_bound`. `Certificate.load` with the default validation refuses such a
-  certificate; `Certificate.load(path, validate_schema=False)` reads it and still checks the hashes
+  `schema/certificate-2.1.schema.json` keeps every key and value of the file of the 3.3.0 release (a copy is in
+  `tests/fixtures/`; only new optional fields and definitions and other description text are allowed), and in five
+  cases the writer writes a value that it does not accept: a non-finite claimed value (`"nan"`, `"inf"`, `"-inf"` in
+  `claim.eigenvalues`), the enclosure methods `existence-only` (for example with a zero claimed vector) and
+  `estimate`, `claim.accuracy_target` `"inf"`, and a null `subject.operator.norm_upper_bound`. `Certificate.load`
+  with the default validation refuses such a certificate; `Certificate.load(path, validate_schema=False)` reads it and
+  still checks the hashes. `certify-ed verify` prints `integrity: FAILED (certificate does not conform to ...)` for
+  it, a schema refusal and not a hash failure, and `statement`, `crossing`, `levelstats`, `extrapolate` and
+  `variational --gap-certificate` stop with the same error; no command-line switch skips only the schema check
   (`docs/limitations.md`). RFC 0001 (schema 2.2, status proposed) admits these values; it is announced with this
   release, its comment period of two weeks runs from the release date, and it is decided for 3.5.0. Ten certificates
   written at 8a60887 are stored in `tests/fixtures/certificates_2_1/`: six load under the default validation, and

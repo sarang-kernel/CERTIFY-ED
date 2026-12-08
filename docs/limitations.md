@@ -88,10 +88,17 @@ From the CHANGELOG (ids INT-xx; D-57):
   3.4.0 writes a value that `schema/certificate-2.1.schema.json` does not accept, so `Certificate.load(path)` with the
   default validation (when jsonschema is installed) raises `SchemaValidationError`: a non-finite claimed value (written
   `"nan"`, `"inf"` or `"-inf"` in `claim.eigenvalues`); an enclosure of method `existence-only` (overlapping Theorem 1
-  intervals without a cluster bound, for example with claimed vectors scaled by about 1e-170); an enclosure of method
+  intervals without a cluster bound, for example with a zero claimed vector or with claimed vectors scaled by about
+  1e-170); an enclosure of method
   `estimate` (a black-box operator, residuals without a rounding bound); `claim.accuracy_target` `"inf"` (no
   target); a null `subject.operator.norm_upper_bound` (a black-box operator). The statements and the hashes of such a
-  certificate are those of any other; only the schema check fails. Workaround:
-  `Certificate.load(path, validate_schema=False)`, which still checks the hashes. RFC 0001 proposes schema 2.2, which
+  certificate are those of any other; only the schema check fails. The commands that load a certificate fail on it
+  in the same way: `certify-ed verify` prints `integrity: FAILED (certificate does not conform to
+  certify-ed/certificate/2.1: ...)` and exits with code 1 although both hashes are intact (a schema refusal, not a
+  hash failure), and `certify-ed statement`, `crossing`, `levelstats`, `extrapolate` and `variational
+  --gap-certificate` stop with `SchemaValidationError`. Workaround: `Certificate.load(path, validate_schema=False)` in
+  Python, which still checks the hashes. In 3.4.0 no command-line switch skips only the schema check: `--no-verify`
+  skips the hash checks of those commands but not the schema check, and that of `verify` skips the whole integrity
+  check. RFC 0001 proposes schema 2.2, which
   admits these values; it is announced with 3.4.0 and decided for 3.5.0. Examples are stored in
   `tests/fixtures/certificates_2_1/` (`nonfinite_nan`, `nonfinite_inf`, `existence_only`, `blackbox_estimate`).
