@@ -13,13 +13,13 @@ Three terms are used below. The content of a derivation document is its statemen
 sections 1 to 3 of the D-59 form (for a document in another form, the paragraphs that give the statement, the proof and
 the mapping), compared up to line wrapping, line numbers, dates of corrections and status labels (UNVERIFIED (D-12),
 Sarang's check pending, and the wording that replaces them). The mapped functions are the functions and module-level
-constants that the code mapping names; a mapping that names a file or a class means every function in it. The code
-mapping names every function and module-level constant of the package that a statement or a step of the proof relies on,
-and the review checks that it does. The source of a mapped function is compared up to the same status labels where they
-stand in a comment, a docstring or an assumption string. The evidence commit is the commit named in the run record of
-the machine check. A derivation document in `docs/proofs/` has the status `Verified under D-62` at a commit (the
-carrying commit) when its content and the source of every mapped function are the same at the carrying commit as at the
-evidence commit, and when three kinds of evidence exist.
+constants that the code mapping names; a mapping that names a file or a class means every function and module-level
+constant in it. The code mapping names every function and module-level constant of the package that a statement or a
+step of the proof relies on, and the review checks that it does. The source of a mapped function is compared up to the
+same status labels where they stand in a comment, a docstring or an assumption string. The evidence commit is the commit
+named in the run record of the machine check. A derivation document in `docs/proofs/` has the status
+`Verified under D-62` at a commit (the carrying commit) when its content and the source of every mapped function are the
+same at the carrying commit as at the evidence commit, and when three kinds of evidence exist.
 
 First, a machine check. A verify script that computes its reference values in exact rational arithmetic, or with at
 least 50 significant digits where a reference value is irrational (the precision named in the run record), exercises
@@ -81,9 +81,9 @@ Not a human check.
 A document that does not meet the rule keeps the wording `UNVERIFIED (D-12)`, names the missing kind of evidence in one
 sentence, and the CHANGELOG of every release lists it. This sentence is required from the release that first gives a
 document the status; the change that relabels the documents adds it to every document without the status, and until then
-the Status sections keep their text. A test checks the mechanical conditions of every Status line: the sameness of
-content and mapped functions with the evidence commit, the run record and its result, the VERDICTS.md row, and the round
-in `docs/proofs/REVIEW_ROUNDS.md`.
+the Status sections keep their text. A test, added with the first Status line, checks the mechanical conditions of every
+Status line: the sameness of content and mapped functions with the evidence commit, the run record and its result, the
+VERDICTS.md row, and the round in `docs/proofs/REVIEW_ROUNDS.md`.
 
 Until a document is relabelled, the wording of D-12 stays wherever it describes that document: in README.md,
 CONTRIBUTING.md, GOVERNANCE.md, `docs/theory.md`, `docs/what_certified_means.md`, `docs/SCOPE_MATRIX.md`,
