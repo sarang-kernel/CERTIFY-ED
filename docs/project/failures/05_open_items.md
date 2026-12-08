@@ -98,7 +98,8 @@ certificate is affected; a check that refuses to certify above the range, with a
 with the E6 pinning tests and the memory gate. The other findings of that document are corrected by documentation
 commits or need no change. The statements that the formalization left partial or did not take up are listed in
 `docs/lean/VERIFICATION_REPORT.md`; whether a Lean theorem can stand in for Sarang's re-derivation is the
-subject of the proposal `docs/project/decisions/05_proposed_d62_lean.md`, which is not adopted.
+subject of the proposal `docs/project/decisions/05_proposed_d62_lean.md`, which decision D-62 of 3 December 2026
+superseded.
 
 ## After the first development phase (11 to 13 November 2026)
 
