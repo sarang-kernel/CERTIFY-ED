@@ -150,7 +150,7 @@ Euclidean norm of A x minus mu x. The main theorems are these.
 | `pairOK_theorem1` | if `pairOK c p` holds, the vector has the matrix's length and is nonzero, and the decoded matrix is symmetric, some eigenvalue of it lies within the recorded existence radius of the claimed value |
 | `pairOK_theorem1_shift`, `pairOK_theorem1_shift_rad` | for every symmetric H with spectral norm of H minus A at most the recorded model shift, some eigenvalue of H lies within the exported existence radius, and within the exported radius |
 | `checkLowest_theorem1` | if `checkLowest c` holds, every claimed pair has an eigenvalue of the decoded matrix within its existence radius, and the existence radius is at most the radius (until 3.3.1.dev0 with the hypotheses `symOK c.A` and `vecOK c`, which since 3.4.0 follow from `checkLowest c`: `symOK_of_checkLowest`, `vecOK_of_checkLowest`) |
-| `checkLowest_S2` | if `checkLowest c` holds, then for every symmetric H within the model shift every claimed pair has an eigenvalue of H within its exported radius, and every exported radius meets the accuracy target (until 3.3.1.dev0 with the hypothesis `vecOK c`) |
+| `checkLowest_S2` | if `checkLowest c` holds, then for every symmetric H within the model shift every claimed pair has an eigenvalue of H within its exported radius, and every exported radius meets the accuracy target (until 3.3.1.dev0 with the hypothesis `vecOK c` and acceptance by the old `checkLowest`, which did not test symmetry; the premise now also contains `symmetricOK c.A`, so it is stronger for an asymmetric decoded matrix, which the checker now rejects, and the conclusion is unchanged) |
 | `matrixFree_theorem1`, `denseArrays_theorem1`, `npz_theorem1`, `matrixFree_S2`, `denseArrays_S2`, `npz_S2` | the last two for the three literal certificates (`CertifyMathlib/Refine/Small.lean`) |
 
 Two checks had to be added, because `checkLowest` does not make them. `symOK` tests exact symmetry of the decoded
@@ -164,9 +164,12 @@ that a radius forgery does not reach the refinement theorems at all.
 
 Since 3.4.0 (branch `fix/records-3.4`) both tests are part of the kernel checks. `checkLowest` ends with
 `symmetricOK c.A` (the same function as `symOK`, `symmetricOK_eq_symOK` by `rfl`), and `pairOK` ends with the tests
-that the vector has the matrix's length and a nonzero squared norm. The refinement theorems lose the two hypotheses,
-and the six theorems `matrixFree_symOK` to `npz_vecOK` of `Refine/Small.lean` are now read off `checkLowest` instead
-of being evaluated a second time. `CertifyCore/Kernel/Controls.lean` holds the negative controls for `checkLowest`
+that the vector has the matrix's length and a nonzero squared norm. The refinement theorems lose the two hypotheses.
+`checkLowest_theorem1` is equivalent to its 3.3 form (the old `checkLowest` with `symOK` and `vecOK` holds exactly
+when the new one does); `checkLowest_S2` did not assume symmetry before and now assumes it through `checkLowest`, a
+stronger premise only for an asymmetric decoded matrix, with the same conclusion. The six theorems
+`matrixFree_symOK` to `npz_vecOK` of `Refine/Small.lean` are now read off `checkLowest` instead of being evaluated a
+second time. `CertifyCore/Kernel/Controls.lean` holds the negative controls for `checkLowest`
 itself: an upper triangular 2 x 2 matrix with an exact eigenpair, and a diagonal 2 x 2 matrix with a zero vector,
 are accepted by a copy of the checks of 3.3.1.dev0 (`checkLowest33`) and rejected by `checkLowest`, and the diagonal
 matrix with a unit vector is accepted (positive control). The Lean project was built on the Linux host on 3 December

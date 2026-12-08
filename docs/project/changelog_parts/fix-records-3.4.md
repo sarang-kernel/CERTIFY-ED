@@ -53,7 +53,10 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   2.6 to 3.6 times the baseline and failed the time limit, while memory stayed within one percent of it.
 - Lean: `checkLowest` in `lean/CertifyCore/Kernel/Defs.lean` tests exact symmetry of the decoded matrix and `pairOK`
   the length and a nonzero squared norm of each vector, as `cecheck` does. `checkLowest_theorem1` and
-  `checkLowest_S2` no longer take `symOK` and `vecOK` as hypotheses (`symOK_of_checkLowest`, `vecOK_of_checkLowest`),
-  and `lean/CertifyCore/Kernel/Controls.lean` holds an asymmetric matrix and a zero vector that the checks of
-  3.3.1.dev0 accepted and the new ones reject (`docs/lean/LEAN_PRODUCT.md`, `docs/lean/VERIFICATION_REPORT.md`).
+  `checkLowest_S2` no longer take `symOK` and `vecOK` as hypotheses (`symOK_of_checkLowest`, `vecOK_of_checkLowest`).
+  The first is equivalent to before; the second, which did not assume symmetry, now assumes it through `checkLowest`,
+  a stronger premise for an asymmetric decoded matrix (which the checker now rejects) with the same conclusion. The
+  unbuilt draft `lean/Drafts/LeanProduct/RefineResidual.lean` is marked as superseded, and
+  `lean/CertifyCore/Kernel/Controls.lean` holds an asymmetric matrix and a zero vector that the checks of 3.3.1.dev0
+  accepted and the new ones reject (`docs/lean/LEAN_PRODUCT.md`, `docs/lean/VERIFICATION_REPORT.md`).
 ```
