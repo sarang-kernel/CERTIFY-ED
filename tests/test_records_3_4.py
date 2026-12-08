@@ -76,6 +76,16 @@ def test_reason_code_is_registered_with_its_next_action():
             assert "`NONFINITE_CLAIM`" in f.read(), doc
 
 
+def test_next_action_follows_the_code_not_the_wording():
+    """An INCONCLUSIVE statement with NONFINITE_CLAIM gets its next action from the code, whatever its summary says
+    (the summaries of 3.4.0 also say "non-finite", which reaches the same action through the wording)."""
+    stmt = {"id": "S3.completeness", "status": "INCONCLUSIVE", "summary": "counts cannot be matched",
+            "evidence": {"reason_code": "NONFINITE_CLAIM"}}
+    assert next_action(stmt) == NEXT_ACTION_BY_CODE["NONFINITE_CLAIM"]
+    stmt["evidence"] = {}
+    assert next_action(stmt) != NEXT_ACTION_BY_CODE["NONFINITE_CLAIM"]        # control: without the code
+
+
 @pytest.mark.parametrize("kind", ["lowest", "window", "all", "subset"])
 def test_claim_with_vectors_and_a_nonfinite_value_gets_nonfinite_claim(heis6, kind):
     """S2, S3 INCONCLUSIVE and S4, S8 NOT_CHECKED, all with NONFINITE_CLAIM (before: S2 and S3 without a code, S4 and
@@ -330,7 +340,8 @@ def test_write_bundle_without_nonzero_imaginary_parts_writes_no_field(heis6, tmp
 
 
 @pytest.mark.parametrize("bad", [{"count": 0, "max_abs": 0.5}, {"count": 1, "max_abs": -1.0},
-                                 {"count": 1, "max_abs": float("nan")}, {"count": True, "max_abs": 1.0},
+                                 {"count": 1, "max_abs": float("nan")}, {"count": 1, "max_abs": 0.0},
+                                 {"count": True, "max_abs": 1.0},
                                  {"count": 1}, {"count": 1.5, "max_abs": 1.0}, [1, 0.5], {"count": 2, "max_abs": "x"}])
 def test_a_malformed_field_is_refused(heis6, tmp_path, bad):
     spec, H, w, V = heis6
