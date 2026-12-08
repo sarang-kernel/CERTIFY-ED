@@ -446,7 +446,10 @@ def _static_parts() -> Dict[str, Any]:
 
 def capture_environment(probe: Optional[dict] = None, source: Optional[dict] = None) -> Dict[str, Any]:
     """The deterministic environment record (module docstring). `probe` is a fp.probe_float_environment() result to
-    reuse (run here when None); `source` a provenance.source_fingerprint() result to reuse."""
+    reuse (run here when None); `source` a provenance.source_fingerprint() result to reuse. The static parts (the
+    interpreter, operating system and CPU, the library versions, a distribution's package hash) are read once per
+    process; the thread pools, the BLAS build configuration, the CPU features, the memory cap and the thread
+    variables on every call (a few milliseconds with threadpoolctl, about one without, on the release workstation)."""
     from . import __version__
     if probe is None:
         from .fp import probe_float_environment
