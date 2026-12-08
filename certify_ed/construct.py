@@ -177,7 +177,9 @@ def build_bitwise(spec: ModelSpec, states: Optional[StateSet] = None,
     """Build H restricted to `states` (default: full space) by digit arithmetic.
 
     Returns the CSR matrix (and, if return_leak, the Frobenius norm of the
-    amplitude that maps outside the state set: zero for a conserved quantity).
+    amplitude that maps outside the state set: zero for a conserved quantity; positive whenever a contribution
+    with a nonzero coupling and nonzero local amplitudes leaves the set, also when its computed amplitude or the
+    square of it underflows, then at least 2^-1074).
     """
     st = states if states is not None else full_state_set(spec)
     s_order = st.states_in_order()
@@ -185,14 +187,20 @@ def build_bitwise(spec: ModelSpec, states: Optional[StateSet] = None,
     col_idx = np.arange(n)
     rows, cols, vals = [], [], []
     leak2 = 0.0
+    leaves = False          # a contribution with a nonzero coupling and nonzero local amplitudes leaves the set
     for term in spec.terms:
         for c, sites in term.couplings:
             for s_fin, amp, ok in _apply_string(spec, term.op, sites, c, s_order):
                 m = ok & (amp != 0)
+                if return_leak and c != 0 and np.any(ok & ~m):
+                    # a product that underflows to 0 is dropped from the matrix, but it leaves the set all the same
+                    _, found0 = st.index_of(s_fin[ok & ~m])
+                    leaves = leaves or not bool(np.all(found0))
                 if not np.any(m):
                     continue
                 r, found = st.index_of(s_fin[m])
                 if not np.all(found):
+                    leaves = True
                     leak2 += float(np.sum(np.abs(amp[m][~found]) ** 2))
                 rows.append(r[found])
                 cols.append(col_idx[m][found])
@@ -204,7 +212,10 @@ def build_bitwise(spec: ModelSpec, states: Optional[StateSet] = None,
         H = sp.csr_matrix((n, n), dtype=complex)
     H = _finalize(H, spec)
     if return_leak:
-        return H, float(np.sqrt(leak2))
+        leak = float(np.sqrt(leak2))
+        # the squares of small amplitudes can underflow: a contribution that leaves gives a positive leak regardless
+        # (the smallest positive binary64 number when the sum of squares is 0; docs/proofs/appA_model-shift.md)
+        return H, (leak if leak > 0 or not leaves else 2.0 ** -1074)
     return H
 
 

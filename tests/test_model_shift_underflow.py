@@ -1,0 +1,205 @@
+"""The model shift of S1 in any range (docs/proofs/appA_model-shift.md, correction of 2026-12-08: Lemmas A1' to A3',
+Hypothesis H and the leak; UNVERIFIED (D-12)). The normal range keeps the value of 3.3.1 bit for bit; below it the
+shift covers the build error, which the 3.3.1 expression did not (0 where the product of the row and column sums
+underflows); a spec that is not Hermitian, or whose leaving contribution underflows, makes S1 FAILED."""
+import math
+from fractions import Fraction
+
+import numpy as np
+import pytest
+import scipy.linalg as la
+import scipy.sparse as sp
+
+import certify_ed as ce
+from certify_ed.basis import magnetization_state_set
+from certify_ed.certify import Options, _builder_shift, _builder_underflow_terms, check_model_fidelity
+from certify_ed.checker import exact_matrix
+from certify_ed.construct import SpecOperator, build_bitwise, hermitian_part
+from certify_ed.fp import U, gamma, up
+
+mp = pytest.importorskip("mpmath")
+LS = ce.LocalSpace
+T, UB = 0.8455688622360784, 1.5297667543220537
+
+
+def _shift_331(spec, states=None):
+    """The expression of _builder_shift in 3.3.1, as a replica."""
+    op = SpecOperator(spec, states)
+    n = op.shape[0]
+    if n == 0 or spec.n_terms == 0:
+        return 0.0
+    ml = max(len(t.op) for t in spec.terms)
+    w = spec.n_terms * 2 ** ml + 2 * ml + 2
+    row = float(np.max(op.abs_matvec(np.ones(n))))
+    col = float(np.max(op.abs_rmatvec(np.ones(n))))
+    return up(gamma(w) * math.sqrt(row * col) / (1 - gamma(w)) * (1 + 4 * U))
+
+
+def _spin1(scale):
+    return ce.ModelSpec.from_static(2, LS.spin_space("1", "spin"),
+                                    [["zz", [[0.7 * scale, 0, 1]]], ["+-", [[0.3 * scale, 0, 1]]],
+                                     ["-+", [[0.3 * scale, 0, 1]]], ["x", [[0.11 * scale, 0]]]], name="spin1_pair")
+
+
+def _bose_both_orders():
+    bonds = [(0, 1), (1, 2)]
+    static = [["+-", [[-T, i, j] for i, j in bonds] + [[-T, j, i] for i, j in bonds]],
+              ["nn", [[0.5 * UB, i, i] for i in range(3)]], ["n", [[-0.5 * UB, i] for i in range(3)]]]
+    return ce.ModelSpec.from_static(3, LS.boson_space(4), static, name="bose_hubbard_both_orders")
+
+
+def _error(spec, symmetrised=False):
+    """(||M - H_spec||_2, max |M - H_spec|_ij) for M = H_ref or hermitian_part(H_ref), with H_spec exact (the rational
+    matrix of checker.exact_matrix and the square roots of its weights, 60 digits)."""
+    ex = exact_matrix(spec)
+    n = len(ex.weights)
+    M = build_bitwise(spec)
+    M = (hermitian_part(M) if symmetrised else M).toarray()
+    with mp.workdps(60):
+        E = mp.matrix(n, n)
+        for i in range(n):
+            for j in range(n):
+                E[i, j] = mp.mpc(complex(M[i, j]))
+        d = [1 / mp.sqrt(int(w)) for w in ex.weights]
+        for r, c, a, b in zip(ex.rows, ex.cols, ex.re, ex.im):
+            w = int(ex.weights[int(r)])
+            E[int(r), int(c)] -= d[int(r)] * mp.mpc(w * int(a), w * int(b)) / int(ex.den) * d[int(c)]
+        sv = mp.svd_c(E, compute_uv=False)
+        return max(abs(x) for x in sv), max(abs(E[i, j]) for i in range(n) for j in range(n))
+
+
+@pytest.mark.parametrize("make", [lambda: ce.heisenberg_chain(8, J2=0.3), _bose_both_orders, lambda: _spin1(1.0),
+                                  lambda: _spin1(1e-100), lambda: _spin1(1e100), lambda: _spin1(1e-150),
+                                  lambda: ce.ModelSpec.from_static(2, LS.spin_space("1/2", "spin"),
+                                                                   [["xy", [[0.3, 0, 1]]], ["yx", [[0.3, 0, 1]]]],
+                                                                   name="xy")])
+def test_the_normal_range_keeps_the_value_of_3_3_1_bit_for_bit(make):
+    spec = make()
+    assert _builder_shift(spec) == _shift_331(spec)
+
+
+def test_a_sector_state_set_keeps_the_value_of_3_3_1_bit_for_bit():
+    spec = ce.heisenberg_chain(8, J2=0.3)
+    st = magnetization_state_set(spec, 0)
+    assert _builder_shift(spec, st) == _shift_331(spec, st)
+
+
+@pytest.mark.parametrize("scale", [1e-160, 1e-200, 1e-300])
+def test_the_shift_covers_the_build_error_where_the_product_underflows(scale):
+    """Below row sums of about 2^-511 the product r c is subnormal or 0: the 3.3.1 expression lost its relative accuracy
+    (1e-160) or was 0 (1e-200, 1e-300) while the build error is not 0; the shift covers the error of H_ref and of its
+    Hermitian part (Lemma A3')."""
+    spec = _spin1(scale)
+    shift = _builder_shift(spec)
+    for symmetrised in (False, True):
+        norm, largest = _error(spec, symmetrised)
+        assert largest > 0 and norm <= shift
+    if scale <= 1e-200:
+        assert _shift_331(spec) == 0.0 < _error(spec)[1]                  # the control: 3.3.1 gave 0
+
+
+def test_a_spec_whose_monomials_all_underflow():
+    """S^x with the coupling 2^-1074: every monomial, 2^-1075, is built as 0, so H_ref = 0, while ||H_spec||_2 = 2^-1075.
+    The shift (the additive term E alone) covers it, the 3.3.1 expression was 0; through certify the subnormal shift is
+    found by the scan of INT-01 and S2 is INCONCLUSIVE (UNDERFLOW_RISK)."""
+    spec = ce.ModelSpec.from_static(2, LS.spin_space("1/2", "spin"), [["x", [[2.0 ** -1074, 0]]]], name="tiny")
+    assert build_bitwise(spec).count_nonzero() == 0
+    norm, _ = _error(spec)
+    assert norm == mp.mpf(2) ** -1075
+    assert _shift_331(spec) == 0.0 < norm <= _builder_shift(spec)
+    w, V = la.eigh(np.zeros((4, 4)))
+    cert = ce.certify(ce.Claim(w[:1], V[:, :1], kind="lowest"), spec, Options())
+    s2 = cert.statement("S2.eigenpairs")
+    assert cert.statements[0]["status"] == "CERTIFIED" and cert.statements[0]["evidence"]["model_shift_bound"] > 0
+    assert s2["status"] == "INCONCLUSIVE" and s2["evidence"]["reason_code"] == "UNDERFLOW_RISK"
+    assert [f["where"] for f in s2["evidence"]["underflow"]["findings"]] == ["model_shift"]
+
+
+def test_the_additive_terms_are_bounds_in_exact_arithmetic():
+    """X >= m sqrt(2) u_min sum_{k < L} (F (1 + u))^k and E >= (1 + gamma_{m+1}) X + 2 m sqrt(2) u_min, in Fractions,
+    for a boson spec (F = sqrt(3), cutoff 4) with strings of length 3."""
+    spec = ce.ModelSpec.from_static(3, LS.boson_space(4), [["+-n", [[0.3, 0, 1, 2]]], ["-+n", [[0.3, 0, 1, 2]]]],
+                                    name="b3")
+    ml = 3
+    m = spec.n_terms * 2 ** ml
+    X, E = _builder_underflow_terms(spec, m, ml)
+    u, umin = Fraction(U), Fraction(2) ** -1075
+    sqrt2, F = Fraction(141421357, 10 ** 8), Fraction(17320509, 10 ** 7)          # above sqrt(2) and sqrt(3)
+    geo = sum((F * (1 + u)) ** k for k in range(ml))
+    assert Fraction(X) >= m * sqrt2 * umin * geo
+    g1 = (m + 1) * u / (1 - (m + 1) * u)
+    assert Fraction(E) >= (1 + g1) * Fraction(X) + 2 * m * sqrt2 * umin
+
+
+def _claim_for(spec, **kw):
+    H = hermitian_part(build_bitwise(spec)).toarray()
+    w, V = la.eigh(H)
+    return ce.Claim(w[:2], V[:, :2], kind="lowest", **kw)
+
+
+def test_a_spec_that_is_not_hermitian_fails_s1():
+    """Hypothesis H: a hopping written in one order only. The exact test (n <= exact_max_dim) and, above it, the
+    necessary condition ||H_ref - H_ref^H|| <= 2 Delta_builder both find it."""
+    spec = ce.ModelSpec.from_static(3, LS.boson_space(3), [["+-", [[-0.8, 0, 1], [-0.8, 1, 2]]],
+                                                          ["nn", [[0.7, i, i] for i in range(3)]]], name="one_order")
+    for opts in (Options(), Options(exact_max_dim=1)):
+        stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, opts)
+        assert stmt["status"] == "FAILED" and "not Hermitian" in stmt["summary"]
+        assert "spec_not_hermitian" in stmt["evidence"]
+    # with a producer matrix equal to the build, S1 fails as well
+    P = build_bitwise(spec)
+    stmt, _, _ = check_model_fidelity(_claim_for(spec, operator=P), spec, Options())
+    assert stmt["status"] == "FAILED" and "spec_not_hermitian" in stmt["evidence"]
+
+
+def test_a_spec_that_departs_from_hermiticity_by_one_ulp():
+    """The coupling of the conjugate string one float above: the exact test finds it; the necessary condition above
+    exact_max_dim cannot (the departure lies below 2 Delta_builder), which the document names as an open condition."""
+    c = 0.3
+    spec = ce.ModelSpec.from_static(2, LS.spin_space("1", "spin"),
+                                    [["+-", [[c, 0, 1]]], ["-+", [[float(np.nextafter(c, 1.0)), 0, 1]]]], name="ulp")
+    stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, Options())
+    assert stmt["status"] == "FAILED" and stmt["evidence"]["spec_not_hermitian"]["test"].startswith("exact")
+    stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, Options(exact_max_dim=1))
+    assert stmt["status"] == "CERTIFIED"
+
+
+def test_hermitian_specs_pass_both_tests():
+    """A declared model that is Hermitian passes, also when its build is not exactly Hermitian (the hopping of the
+    Bose-Hubbard chain written in both orders)."""
+    for spec in (_bose_both_orders(), ce.heisenberg_chain(6, J2=0.3), _spin1(1.0)):
+        for opts in (Options(), Options(exact_max_dim=1)):
+            stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, opts)
+            assert stmt["status"] == "CERTIFIED" and "spec_not_hermitian" not in stmt["evidence"]
+
+
+def test_a_sector_claim_of_a_spec_that_is_not_hermitian_fails_s1():
+    spec = ce.ModelSpec.from_static(4, LS.spin_space("1/2", "spin"),
+                                    [["zz", [[1.0, i, i + 1] for i in range(3)]], ["+-", [[0.5, i, i + 1] for i in range(3)]]],
+                                    name="half_hopping")
+    st = magnetization_state_set(spec, 0)
+    idx = st.states_in_order()
+    full = np.arange(spec.dim)
+    V = sp.csr_matrix((np.ones(len(idx)), (np.searchsorted(full, idx), np.arange(len(idx)))), shape=(spec.dim, len(idx)))
+    Hs = hermitian_part(build_bitwise(spec, st)).toarray()
+    w, X = la.eigh(Hs)
+    claim = ce.Claim(w[:1], X[:, :1], kind="lowest", operator=sp.csr_matrix(Hs), sector_isometry=V)
+    stmt, _, _ = check_model_fidelity(claim, spec, Options())
+    assert stmt["status"] == "FAILED" and "spec_not_hermitian" in stmt["evidence"]
+
+
+@pytest.mark.parametrize("K", [1e-170, 2.0 ** -1074])
+def test_a_leaving_contribution_that_underflows_is_a_leak(K):
+    """S^x on one site leaves the sector S^z = 0. With the coupling 1e-170 the square of the amplitude underflows, with
+    2^-1074 the amplitude itself: before, the leak was 0 and S1 did not fail."""
+    spec = ce.ModelSpec.from_static(4, LS.spin_space("1/2", "spin"),
+                                    [["zz", [[1.0, i, i + 1] for i in range(3)]],
+                                     ["+-", [[0.5, i, i + 1] for i in range(3)]],
+                                     ["-+", [[0.5, i, i + 1] for i in range(3)]], ["x", [[K, 0]]]], name="leak")
+    st = magnetization_state_set(spec, 0)
+    _, leak = build_bitwise(spec, st, return_leak=True)
+    assert leak > 0
+    H = hermitian_part(build_bitwise(spec, st)).toarray()
+    w, V = la.eigh(H)
+    stmt, _, _ = check_model_fidelity(ce.Claim(w[:1], V[:, :1], kind="lowest", states=st), spec, Options())
+    assert stmt["status"] == "FAILED" and "does not conserve" in stmt["summary"]
