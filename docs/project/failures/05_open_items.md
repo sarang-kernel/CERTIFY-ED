@@ -258,17 +258,28 @@ checks it only in part (O = 2⁻⁶⁰⁰Ô passes the scan while the entries of
 relative widenings to quantities that can then be subnormal or zero); the scan also makes M1 and M5 INCONCLUSIVE where
 their proofs would not need it (conservative).
 
-Open (found in round 15b by the third independent re-derivation of `docs/proofs/labels_underflow.md`, remarks R-1, R-5
-and R-7 of `docs/proofs/independent/labels_underflow_r15b.md`; they predate the branch): the model shift of S1 rests on
-Appendix A (`docs/proofs/appA_model-shift.md`), whose relative error model covers neither a build whose products
-underflow (a contribution below 2⁻¹⁰⁷⁴ is built as 0) nor `certify._builder_shift` when the product of its row and
-column sums underflows (row sums below about 2⁻⁵¹¹). The scan of INT-01 flags a built matrix with an entry below
-2⁻⁹⁰⁰ and a model shift in (0, 2⁻⁹⁰⁰), so S2 to S4 are then INCONCLUSIVE; it does not flag a spec all of whose
-contributions underflow (model shift 0) or a spec at a scale where the row sums lie below about 2⁻⁵¹¹ while the entries
-stay above 2⁻⁹⁰⁰ (the model shift can then be too small). A remedy that leaves every other record unchanged is to form
-√r·√c in place of √(rc) and to add an additive term for the products that underflow only when rc is below 2⁻¹⁰²².
-The leak test of `build_bitwise` sums the squares of the leaving amplitudes that are not 0 after rounding, so a leaving
-contribution whose amplitude or its square underflows is missed and S1 is not FAILED. On the path without a producer
-matrix S1 does not test that the declared model is Hermitian, which Lemma A2 of Appendix A and the statements of S2
-to S4 assume; for a spec without its Hermitian conjugate terms the statements concern the Hermitian part of its
-build while they name the declared model.
+Resolved in round 16 (2026-12-08, 18e18f7, 4af383a and 835f3e9; found in round 15b by the third independent
+re-derivation of `docs/proofs/labels_underflow.md`, remarks R-1, R-5 and R-7 of
+`docs/proofs/independent/labels_underflow_r15b.md`): Appendix A is corrected for entries of any magnitude (the
+correction of 2026-12-08 in `docs/proofs/appA_model-shift.md`, Lemmas A1′ to A3′; `_builder_shift` keeps the value of
+3.3.1 bit for bit where the product of the row and column sums is a normal number and the additive terms lie within
+its slack, and adds them otherwise), the leak of `build_bitwise` is at least 2⁻¹⁰⁷⁴ for a leaving contribution of any
+size, and S1 tests that the declared model is Hermitian (Hypothesis H). Open conditions of Hypothesis H, where S1 does
+not test it: above `Options.exact_max_dim` states a departure below 2Δ_builder, and every departure when Δ_builder is
++∞; the paths without a stored reference (D-02, and the matrix-free reference above `reference_max_dim`); the sector
+path when the caller supplies the full reference; `compose`, `variational` and `sweep`. In `compose` and `variational`
+the arithmetic model (gradual underflow, round to nearest) is not probed, and `compose` does not scan its build shift
+against 2⁻⁹⁰⁰.
+
+Open (found in round 16 by the second independent re-derivation of `docs/proofs/appA_model-shift.md`, remarks R-10
+and R-11 of `docs/proofs/independent/appA_model-shift_r16.md`; they predate the branch): step (v) of E-05
+(`variational`) applies Weyl's inequality to the build H_ref, which need not be Hermitian, so its eigenvalues are not
+controlled by the shift; the bounds of V1 and V2 can be taken for H_spec directly (‖(H_spec − θ)ψ‖/‖ψ‖ ≤ r + σ for real
+θ), V3 (Temple) needs a new argument, and `variational` does not check the leak. `sweep.h1_norm_bound` uses ‖·‖₂ ≤ ‖·‖∞
+for the stored H1, which holds when H1 is exactly Hermitian as stored; otherwise max(‖·‖₁, ‖·‖∞) is needed.
+
+Open (found in round 16 by the third independent re-derivation of `docs/proofs/appA_model-shift.md`, remarks R-11 and
+R-13 of `docs/proofs/independent/appA_model-shift_r16b.md`; it predates the branch): with an accuracy target of +∞
+given by the producer, an infinite model shift (a build whose sums overflow) leaves S2 CERTIFIED with an infinite
+radius, and the exported radii, which `crossings` reads as including the shift, drop a shift that is not finite (the
+export of `arrays` in `certify`). A remedy is to export +∞ there, or to require a finite shift for CERTIFIED.
