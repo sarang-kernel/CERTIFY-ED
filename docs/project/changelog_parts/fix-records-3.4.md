@@ -13,9 +13,9 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   `NEEDS_EIGENVECTORS`. A fourth record change: S4 narrowed by the user (`eigenspaces='none'`) of a claim with
   eigenvectors is `NARROWED_BY_USER` also when no enclosure was formed, where 3.3.1.dev0 said `NEEDS_EIGENVECTORS`;
   this is so for a claim with a non-finite value and for a finite claim with eigenvectors whose S2 formed no
-  enclosure (a dimension above 2^26, for example), and a test covers each case. `diagnostics.next_action` gives the
-  NOT_APPLICABLE statements the action that fixes the producer's output. No reason code is added; a code of its own
-  is proposed in `docs/rfcs/0001-schema-2.2.md` (`tests/test_records_3_4.py`).
+  enclosure (S2 INCONCLUSIVE with FP_GUARD_RANGE: a dimension, row width or normed length above 2^26), and a test
+  covers each case. `diagnostics.next_action` gives the NOT_APPLICABLE statements the action that fixes the
+  producer's output. No reason code is added; a code of its own is proposed in `docs/rfcs/0001-schema-2.2.md` (`tests/test_records_3_4.py`).
 - Known issue of 3.4.0: certificates that the 2.1 schema rejects. The certificate schema stays 2.1: a test checks that
   `schema/certificate-2.1.schema.json` keeps every key and value of the file of the 3.3.0 release (a copy is in
   `tests/fixtures/`; only new optional fields and definitions and other description text are allowed), and in five
