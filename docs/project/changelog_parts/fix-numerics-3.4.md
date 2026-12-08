@@ -58,3 +58,7 @@ term carries); `moments_from_certificate` 7 of 7 by 3 to 8 ulps; M5 96 of 136 by
 additive terms: 4 commutator bounds (33 ulps), 2 C-12 bounds (63 and 86 ulps), 23 M1 bounds (7 to 1159 ulps; 1.5e-323
 becomes 5.74e-321) and 40 M5 bounds (9 to 10 ulps). The record hashes of C-12, M1 and M5 records change with these
 values and with the assumption strings.
+
+In the experiment `experiments/m6_spectral_bounds.py` (Heisenberg ring, N = 8, 10, 12, 14, K = 32, 64, 128; main 8a60887
+against 6df18b4, whose code is that of 238c4aa) no status, interval or bound of the result file changes except the
+largest moment half-width, which is lower in all 12 runs by a relative 1.3e-14 to 6.4e-14.
