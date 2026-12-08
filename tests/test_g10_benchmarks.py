@@ -28,7 +28,7 @@ def test_point_measures_every_method(row):
                 "arb_eig_halfwidth", "actual_error"):
         assert len(row[key]) == row["k"], key
     ce_r, lo, up = (np.array(row[k]) for k in ("ce_existence_radius", "arb_residual_lower", "arb_residual_upper"))
-    assert np.all(lo <= up) and np.all(ce_r >= lo)            # the binary64 Theorem 1 bound is not below Arb's lower end
+    assert np.all(lo <= up) and np.all(ce_r >= lo)            # the binary64 Theorem 1 bound is not below Arb's ball
     assert np.all(ce_r <= 100 * up)                           # and it is the same quantity, not a cluster radius
     assert 0 <= row["cluster_members"] <= row["k"]
     assert np.all(np.array(row["mp_residual"]) <= up) and np.all(np.array(row["mp_residual"]) >= lo)
@@ -88,6 +88,8 @@ def test_page_gives_the_error_interval_multiplicity_and_the_checked_points(row):
     assert "At the 1 of 1 points where Arb enclosed" in md
     assert (f"kind {kind}:" if kind else "package hash not known") in md
     assert "package hash not known" in G.markdown([row], dict(G.meta_record(), source_hash=None, hash_kind=None))
+    no_hash = dict(G.meta_record(), source_hash=None, hash_kind="source_hash")     # a kind without a hash
+    assert "package hash not known" in G.markdown([row], no_hash)
     spec = ce.heisenberg_chain(6, J2=0.2)
     w = np.linalg.eigvalsh(ce.build_bitwise(spec, magnetization_state_set(spec, 0)).toarray())
     assert row["largest_multiplicity"] == G._largest_multiplicity(w)
@@ -111,9 +113,23 @@ def test_page_compares_theorem_1_radii_and_shows_the_reported_radius_apart():
     k = next(i for i in range(1, w.size) if w[i] - w[i - 1] < 1e-8)        # a cut inside a degenerate level
     r = G.measure_point("H4", spec, states, k=k, arb_eig_max_dim=0, with_mp=False)
     s = G.summary(r)
-    assert r["cluster_members"] >= 2 and s["ce_max"] == max(r["ce_existence_radius"])
+    member = [(i > 0 and w[i] - w[i - 1] < 1e-8) or (i + 1 < w.size and w[i + 1] - w[i] < 1e-8) for i in range(r["k"])]
+    assert r["cluster_members"] == sum(member) >= 2
+    assert r["ce_existence_radius"] != r["ce_radius"]            # the reported radius of a member is the cluster radius
+    assert all(e == c for e, c, m in zip(r["ce_existence_radius"], r["ce_radius"], member) if not m)
+    assert s["ce_max"] == max(r["ce_existence_radius"])
     assert s["reported_max"] == max(r["ce_radius"])
     assert s["ratio_max"] == max(e / a for e, a in zip(r["ce_existence_radius"], r["arb_residual_upper"]))
     md = G.markdown([r], G.meta_record())
     assert "certify-ed Theorem 1 radius (max)" in md and "certify-ed reported radius (max)" in md
     assert "rounded outward to binary64" in md and "Theorem 1 radius is at least the lower end" in md
+
+
+def test_main_records_both_dimension_limits(tmp_path):
+    rec = tmp_path / "g10.json"
+    G.main(["--quick", "--arb-eig-max-dim", "0", "--mp-eig-max-dim", "0", "--out", str(tmp_path),
+            "--record", str(rec), "--md", str(tmp_path / "B.md")])
+    import json
+    meta = json.loads(rec.read_text(encoding="utf-8"))["meta"]
+    assert meta["arb_eig_max_dim"] == 0 and meta["mp_eig_max_dim"] == 0
+    assert "(mp.eigsy, run up to dimension 0)" in (tmp_path / "B.md").read_text(encoding="utf-8")

@@ -503,9 +503,12 @@ def test_runtime_pools_keep_the_blas_of_numpy_and_scipy_and_key_the_others():
     other = dict(own, prefix="mkl_rt", internal_api="mkl", filepath=os.path.join("elsewhere", "mkl_rt.dll"))
     omp = {"user_api": "openmp", "internal_api": "openmp", "prefix": "libomp", "num_threads": 4,
            "filepath": os.path.join("elsewhere", "libomp.dll")}
-    blas, others = E._runtime_pools([other, own, omp, dict(omp)], dirs)
+    dotted = dict(omp, prefix="libgomp.1", filepath=os.path.join("elsewhere", "libgomp.1.so"))
+    blas, others = E._runtime_pools([other, own, omp, dict(omp), dotted], dirs)
     assert [p["prefix"] for p in blas] == ["libopenblas"] and all("filepath" not in p for p in blas)
-    assert sorted(others) == ["blas:mkl_rt", "openmp:libomp", "openmp:libomp_2"]
+    assert sorted(others) == ["blas:mkl_rt", "openmp:libgomp_1", "openmp:libomp", "openmp:libomp_2"]
+    one = E.compare_environments({"blas": {"other_runtime": {}}}, {"blas": {"other_runtime": others}})
+    assert one and all(d["effect"] == E.NO_CHANGE for d in one)             # a key with a dot would split the path
     assert others["openmp:libomp"]["num_threads"] == 4
     blas, others = E._runtime_pools([other], dirs)          # a shared BLAS outside the packages counts as theirs
     assert [p["prefix"] for p in blas] == ["mkl_rt"] and others == {}
@@ -588,6 +591,9 @@ def test_check_of_a_certificate_whose_capture_failed_names_the_error(cert, tmp_p
     assert "written before 3.4.0" not in out
     rep = E.check_environment(json.load(open(path)))
     assert rep["found"] == "capture failed" and rep["capture_error"] == "OSError"
+    assert all(d["recorded"] != E._ABSENT for d in rep["differences"])      # the mapped fields only
+    if not rep["differences"]:
+        assert "same environment on the mapped fields" in E.format_check_report(rep)
 
 
 def test_cli_environment_falls_back_when_the_capture_fails(monkeypatch, capsys):
@@ -613,3 +619,19 @@ def test_harness_writes_the_type_of_a_failed_capture_only(monkeypatch, tmp_path)
         text = open(os.path.join(run.dir, "environment.json")).read()
     env = json.loads(text)
     assert env["capture"] is None and env["capture_error"] == "OSError" and "private" not in text
+
+
+def test_harness_writes_pool_values_that_are_not_json_scalars_as_null(monkeypatch, tmp_path):
+    sys.path.insert(0, os.path.join(ROOT, "experiments"))
+    import harness
+
+    def fmm_version():
+        return "1.0"
+    _fake_threadpoolctl(monkeypatch, [
+        {"user_api": "scipy", "internal_api": "scipy_mmio", "prefix": "_fmm_core", "version": fmm_version,
+         "num_threads": 1, "filepath": "x"}])
+    with harness.Run("pool_values", outdir=str(tmp_path)) as run:
+        text = open(os.path.join(run.dir, "environment.json")).read()
+    env = json.loads(text)
+    assert env["blas"] == [{"internal_api": "scipy_mmio", "version": None, "num_threads": 1}]
+    assert "fmm_version" not in text and " at 0x" not in text

@@ -111,6 +111,10 @@ def test_spinpack_output_of_one_sector_needs_no_sector_argument(tmp_path):
                  "#                        +1.25000000\n")
     claim = ce.claim_from_spinpack(str(p), layout="output")
     assert claim.eigenvalues.size == 5 and set(claim.producer["sectors"]) == {"nud=1,4"}
+    q = tmp_path / "subblock.txt"
+    q.write_text("#a4 sym_k= 0 0  eigenvals=  -0.75000000  +1.25000000\n")       # result lines without nud= only
+    with pytest.raises(ce.io.FormatError, match="pass sector="):
+        ce.claim_from_spinpack(str(q), layout="output")
 
 
 def test_spinpack_output_with_a_non_finite_token_is_refused(tmp_path):
