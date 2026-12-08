@@ -578,7 +578,8 @@ else:
                    "recheck.json stamped (source_hash, tests_hash), or docs/results/E6_verdicts.md with "
                    "docs/results/e6_pin_check.json")
     else:
-        pending("MutGapsClosedStamped", "E6 inspection.json / recheck.json of this run carry no provenance stamp (MS-N03)")
+        pending("MutGapsClosedStamped", "E6 inspection.json / recheck.json of this run carry no provenance stamp, "
+                "and no verdict section with a stamped pin-check record stands in for them (MS-N03)")
     with open(os.path.join(MS, "tables", "apps_e6.tex"), "w") as f:
         f.write("\\begin{tabular}{@{}l r@{}}\n\\toprule\nOutcome & mutants\\\\\n\\midrule\n")
         f.write(f"sampled & {sm['n']}\\\\\nkilled by the test suite & {sm['killed']}\\\\\n"
