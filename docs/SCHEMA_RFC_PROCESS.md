@@ -1,6 +1,6 @@
 # Changing the certificate format: the RFC process
 
-The certificate (`schema/certificate-2.2.schema.json`; 2.1 frozen), the producer bundle
+The certificate (`schema/certificate-2.1.schema.json`), the producer bundle
 (`schema/producer-bundle-1.0.schema.json`), the model spec (`certify-ed/model-spec/1.0`) and the scope
 vocabulary (`certify_ed/scope.py`) are read by people and programs that are not this repository. A change
 to any of them is a change to a published interface and goes through the steps below. `docs/schema.md`

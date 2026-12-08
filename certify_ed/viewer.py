@@ -204,7 +204,7 @@ def schema_report(cert: Certificate) -> Dict[str, Any]:
     except Exception as e:                       # a malformed body must still render
         return {"ok": False, "detail": f"{type(e).__name__}: {e}"}
     if r:
-        return {"ok": True, "detail": "the body validates against schema/certificate-2.2.schema.json "
+        return {"ok": True, "detail": "the body validates against schema/certificate-2.1.schema.json "
                                       "(jsonschema) and passes the structural checks"}
     return {"ok": None, "detail": "structural checks passed; the JSON Schema itself was not applied "
                                   "(the optional jsonschema package is not installed)"}

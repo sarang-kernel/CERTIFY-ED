@@ -6,7 +6,7 @@
   2. meta.json and spec.json against schema/producer-bundle-1.0.schema.json (when jsonschema is installed),
   3. the import (`read_bundle`: arrays read, shapes agree, no non-finite entries),
   4. `certify()` with the bundle's suggested scope (or the given options),
-  5. the certificate body against schema/certificate-2.2.schema.json plus the structural checks,
+  5. the certificate body against schema/certificate-2.1.schema.json plus the structural checks,
   6. optionally, the statuses against `expected.json` in the bundle (`{"S1.model_fidelity": "CERTIFIED", ...}`),
      which is what the reference bundles under conformance/ carry.
 

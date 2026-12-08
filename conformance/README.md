@@ -11,7 +11,7 @@ python conformance/check_bundle.py my_run/ # the same without installing the con
 
 Exit code 0 and the last line `CONFORMANT` mean: the directory has the required files, `meta.json` and
 `spec.json` conform to `schema/producer-bundle-1.0.schema.json`, the arrays were read and agree in shape,
-`certify()` ran, and the certificate it wrote conforms to `schema/certificate-2.2.schema.json`. Whether
+`certify()` ran, and the certificate it wrote conforms to `schema/certificate-2.1.schema.json`. Whether
 the statements come out CERTIFIED is a property of your data, not of conformance; the report prints them.
 When `expected.json` is present in the bundle (`{"S2.eigenpairs": "CERTIFIED", ...}`), the statuses are
 compared as a seventh step, which is how the reference bundles are regression-tested.

@@ -32,7 +32,7 @@ fails. S6 and the `exact_*` functions do not rely on that model at all: floating
 pip install -e .            # numpy, scipy: S1-S5, whole-spectrum enclosure
 pip install -e .[exact]     # python-flint: S6, exact re-checks, Arb references, applications
 pip install -e .[all]       # + QuSpin, h5py, matplotlib, pytest
-pip install -e .[schema]    # jsonschema: validate certificates against schema/certificate-2.2.schema.json
+pip install -e .[schema]    # jsonschema: validate certificates against schema/certificate-2.1.schema.json
 ```
 
 Tested with Python 3.11, NumPy 2.4, SciPy 1.17, python-flint 0.9, QuSpin 1.0.1.

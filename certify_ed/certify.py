@@ -950,8 +950,7 @@ def _exact_statement(claim, spec, mu, X, opts, statements, t0):
     if is_streamed(X):                 # within exact_max_dim: the exact layer works on in-memory arrays
         X = read_columns(X, slice(0, int(X.shape[1])))
     if not (np.all(np.isfinite(mu)) and np.all(np.isfinite(X))):
-        return _stmt(sid, "INCONCLUSIVE", "claim contains non-finite values", {}, [], time.time() - t0,
-                     reason_code="NONFINITE_CLAIM")
+        return _stmt(sid, "INCONCLUSIVE", "claim contains non-finite values", {}, [], time.time() - t0)
     if not _have_flint():
         return _stmt(sid, "NOT_CHECKED", "python-flint not installed (pip install 'certify-ed[exact]')",
                      {"missing": "python-flint", "extra": "certify-ed[exact]"}, [], time.time() - t0,
@@ -1307,7 +1306,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                                 f"claim contains non-finite values (eigenvalue indices {bad_mu[:8]}, eigenvector "
                                 f"columns {bad_x[:8]}): no enclosure can be formed",
                                 {"non_finite_eigenvalues": bad_mu, "non_finite_eigenvector_columns": bad_x},
-                                [], time.time() - t0, reason_code="NONFINITE_CLAIM"))
+                                [], time.time() - t0))
     elif X is None:
         statements.append(_stmt("S2.eigenpairs", "NOT_CHECKED",
                                 "eigenvalue-only claim: no vectors to bound (see S3 for counts)",
@@ -1427,7 +1426,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     elif nonfinite:
         statements.append(_stmt("S3.completeness", "INCONCLUSIVE",
                                 "claim contains non-finite values: counts cannot be matched to the claimed set",
-                                {"n_claimed": int(mu.size)}, reason_code="NONFINITE_CLAIM"))
+                                {"n_claimed": int(mu.size)}))
     elif underflow and enc is not None and claim.kind in ("lowest", "window", "all"):
         statements.append(_stmt("S3.completeness", "INCONCLUSIVE",
                                 "S2 inconclusive under UNDERFLOW_RISK: the enclosures and the factorization bounds "
@@ -1613,10 +1612,12 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     if s4_gate is not None:
         statements.append(s4_gate)
     elif nonfinite and X is not None and opts.eigenspaces != "none":
-        # 3.4.0: the claim has eigenvectors, so NEEDS_EIGENVECTORS ('the claim has eigenvalues only') was not true
+        # 3.4.0: the claim has eigenvectors, so NEEDS_EIGENVECTORS ('the claim has eigenvalues only') was not true.
+        # NOT_APPLICABLE ('the statement does not apply to this input') is, and it is the code the variational records
+        # give a trial state with non-finite entries; schema 2.1 has no code of its own for it (docs/rfcs/0001)
         statements.append(_stmt("S4.eigenspaces", "NOT_CHECKED",
                                 "claim contains non-finite values: no enclosures, so no eigenspace is checked",
-                                reason_code="NONFINITE_CLAIM"))
+                                reason_code="NOT_APPLICABLE"))
     elif gr_findings and X is not None and opts.eigenspaces != "none":
         statements.append(_stmt("S4.eigenspaces", "INCONCLUSIVE",
                                 "S2 inconclusive under FP_GUARD_RANGE: no certified separations or projector bounds",
@@ -1821,7 +1822,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         elif nonfinite and X is not None and claim.kind in ("all", "lowest"):
             statements.append(_stmt("S7.thermodynamics", "NOT_CHECKED",
                                     "claim contains non-finite values: no enclosure to sum over",
-                                    reason_code="NONFINITE_CLAIM"))
+                                    reason_code="NOT_APPLICABLE"))        # 3.4.0 (before: NEEDS_WHOLE_SPECTRUM)
         elif gr_findings and claim.kind in ("all", "lowest") and X is not None:
             statements.append(_stmt("S7.thermodynamics", "INCONCLUSIVE",
                                     "S2 inconclusive under FP_GUARD_RANGE: no complete enclosure to sum over",
@@ -1891,7 +1892,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         elif nonfinite and X is not None:
             statements.append(_stmt("S8.degeneracy", "NOT_CHECKED",
                                     "claim contains non-finite values: no level enclosures to count against",
-                                    reason_code="NONFINITE_CLAIM"))
+                                    reason_code="NOT_APPLICABLE"))        # 3.4.0 (before: NEEDS_EIGENVECTORS)
         elif gr_findings and X is not None:
             statements.append(_stmt("S8.degeneracy", "INCONCLUSIVE",
                                     "S2 inconclusive under FP_GUARD_RANGE: no level enclosures to count against",

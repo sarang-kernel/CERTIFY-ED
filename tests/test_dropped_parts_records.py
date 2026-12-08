@@ -308,7 +308,7 @@ NUMBERS = {
     ("rigorous.py", "arb_residual_radii"): "residual radii",
     ("invariants.py", "spectrum_invariants"): "trace and sum of squares",
 }
-OPEN = {}         # 3.4.0: write_bundle records them in meta.json (docs/rfcs/0001-schema-2.2.md)
+OPEN = {}         # 3.4.0: write_bundle records them in meta.json (a new optional bundle field)
 
 
 def _local_names(tree):

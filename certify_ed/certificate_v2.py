@@ -48,9 +48,7 @@ import scipy.sparse as sp
 
 from .spec import canonical_json
 
-CERT_SCHEMA = "certify-ed/certificate/2.2"        # written since 3.4.0 (docs/rfcs/0001-schema-2.2.md)
-CERT_SCHEMA_2_1 = "certify-ed/certificate/2.1"
-READABLE_CERT_SCHEMAS = (CERT_SCHEMA_2_1, CERT_SCHEMA)   # Certificate.load reads both, under the 2.2 rules
+CERT_SCHEMA = "certify-ed/certificate/2.1"
 STATUSES = ("CERTIFIED", "FAILED", "INCONCLUSIVE", "NOT_CHECKED")
 STATEMENT_IDS = ("S1.model_fidelity", "S2.eigenpairs", "S3.completeness", "S4.eigenspaces", "S5.corroboration",
                  "S6.exact_recheck", "S7.thermodynamics", "S8.degeneracy")
@@ -348,11 +346,9 @@ class Certificate:
     @staticmethod
     def load(path: str, verify: bool = True, validate_schema: Optional[bool] = None) -> "Certificate":
         """Load a certificate. `verify` checks the hashes. `validate_schema`: None validates the body against
-        schema/certificate-2.2.schema.json when the optional `jsonschema` package is installed (structural
+        schema/certificate-2.1.schema.json when the optional `jsonschema` package is installed (structural
         checks only otherwise); True requires jsonschema (ImportError without it); False skips both. A body
-        that does not conform raises certify_ed.schema.SchemaValidationError (a ValueError). A 2.1 body is read
-        under the 2.2 rules, which only add values (so a 2.1 file with a non-finite claimed value, an infinite
-        accuracy target or an existence-only enclosure, which 2.1 rejected, loads)."""
+        that does not conform raises certify_ed.schema.SchemaValidationError (a ValueError)."""
         with open(path) as f:
             body = json.load(f)
         arrays = {}

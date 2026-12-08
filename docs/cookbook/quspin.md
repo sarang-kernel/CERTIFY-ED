@@ -33,7 +33,7 @@ Output (certify-ed 3.2.0.dev0, Python 3.11, numpy 2.4.4, scipy 1.17.1; Windows):
 
 ```text
 sector basis size 26 ; full dimension 1024
-CERTIFY-ED certificate (certify-ed/certificate/2.2)
+CERTIFY-ED certificate (certify-ed/certificate/2.1)
   subject : heisenberg_chain
   claim   : lowest claim, 4 eigenvalues
   [   CERTIFIED] S1.model_fidelity: producer sector block is an invariant, orthonormal restriction of the spec operator (isometry defect 8.1e-14, invariance defect 1.3e-13)

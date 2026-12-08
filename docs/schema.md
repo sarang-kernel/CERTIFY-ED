@@ -1,14 +1,13 @@
-# The certificate schema (2.2) and the producer-bundle schema (1.0)
+# The certificate schema (2.1) and the producer-bundle schema (1.0)
 
 Two JSON Schema (draft 2020-12) documents are published in `schema/`:
 
 | file | identifier in the data | describes |
 |---|---|---|
-| `schema/certificate-2.2.schema.json` | `"schema": "certify-ed/certificate/2.2"` (also accepts 2.1) | the JSON body a certificate consists of (`Certificate.save`, since 3.4.0) |
-| `schema/certificate-2.1.schema.json` | `"schema": "certify-ed/certificate/2.1"` | the body written up to 3.3; frozen since 3.4.0 (byte for byte the file of 3.3.1.dev0) |
+| `schema/certificate-2.1.schema.json` | `"schema": "certify-ed/certificate/2.1"` | the JSON body a certificate consists of (`Certificate.save`) |
 | `schema/producer-bundle-1.0.schema.json` | `"schema": "certify-ed/producer-bundle/1.0"` | `meta.json` of a producer bundle, with `spec.json` under `$defs/model_spec` |
 
-All are rendered from `certify_ed/schema.py` (`python -m certify_ed.schema --write schema`), where the
+Both are rendered from `certify_ed/schema.py` (`python -m certify_ed.schema --write schema`), where the
 enumerations come from the code: statement ids from `certificate_v2.STATEMENT_IDS`, statuses from
 `certificate_v2.STATUSES` plus `CORROBORATED`, reason codes from `scope.REASON_CODES`. A test fails when
 the files and the definitions drift apart (`tests/test_schema_conformance.py`).
@@ -52,11 +51,6 @@ the computation behind it was right; only re-running `certify` does (see `certif
 * Adding an enumeration value (a new statement id, status or reason code) is a minor version bump of the
   schema (2.2), announced in the CHANGELOG and documented in `docs/SCOPE_MATRIX.md`; a 2.1 validator rejects
   such files, which is the intended signal to upgrade.
-* 2.2 (3.4.0, `docs/rfcs/0001-schema-2.2.md`) adds the reason code `NONFINITE_CLAIM`, the enclosure methods
-  `existence-only` and `estimate`, the non-finite strings in `claim.eigenvalues` and `claim.accuracy_target`, and null
-  for `subject.operator.norm_upper_bound`: values the 3.3 writer already wrote and the 2.1 file rejected. Nothing is
-  removed, so every body valid under 2.1 is valid under 2.2, and `Certificate.load` validates bodies of either version
-  under 2.2 (a 2.1 file with such a value, which did not load, now loads).
 * Removing or re-typing a field, or changing the canonicalization behind `integrity.body_sha256`, is a
   major version (3.0) and goes through `docs/SCHEMA_RFC_PROCESS.md`.
 * The `arrays` sidecar hashing (SHA-256 over `dtype.str`, the JSON shape list and the little-endian C-order
@@ -72,7 +66,7 @@ no non-finite numbers; `_jsonable` writes them as strings). All SHA-256 values a
 
 | field | type | required | meaning |
 |---|---|---|---|
-| `schema` | `certify-ed/certificate/2.2` (written since 3.4.0) or `certify-ed/certificate/2.1` (read) | yes | format identifier |
+| `schema` | const `certify-ed/certificate/2.1` | yes | format identifier |
 | `subject` | object | yes | what was certified: the declared model and the operator |
 | `claim` | object | yes | the producer's claim: eigenvalues, kind of completeness, provenance |
 | `statements` | array of statement | yes | S1..S8 records, in order, for every statement that was reached |
@@ -99,7 +93,7 @@ no non-finite numbers; `_jsonable` writes them as strings). All SHA-256 values a
 | `operator.kind` | `matrix` / `spec` / `blackbox` / `stable` | how the operator was applied (`OperatorAdapter.kind`) |
 | `operator.dimension` | integer | dimension of the space the statements concern (the sector block, if any) |
 | `operator.matrix_sha256` | sha256 or null | hash of the canonical CSR form of a stored matrix |
-| `operator.norm_upper_bound` | number* or null | upper bound on the spectral norm used by the bounds; null for a black-box operator that gives none (2.2; 2.1 rejected null) |
+| `operator.norm_upper_bound` | number* | upper bound on the spectral norm used by the bounds |
 | `sector` | object or null | for symmetry-adapted blocks: `isometry_sha256`, `dimension`, `lift_shift` (certified shift to the full operator) |
 
 `model_spec`: `schema`, `n_sites`, `local_space` (`kind` spin/boson/fermion, `q`, and kind-specific fields),
@@ -117,10 +111,10 @@ no non-finite numbers; `_jsonable` writes them as strings). All SHA-256 values a
 | `n_eigenvalues` | integer | equals `len(eigenvalues)` |
 | `has_eigenvectors` | boolean | whether eigenvectors were supplied (S2-S4 need them) |
 | `producer` | object | free form: `name`, `version`, `bundle`, `files` and whatever the producer recorded |
-| `accuracy_target` | number* or null | the producer's claimed absolute accuracy (S2 FAILED when a radius exceeds it); `"inf"`: no target (2.2; 2.1 rejected it) |
-| `eigenvalues` | array of number* | the claimed values, in the claim's order; a non-finite value is written `"nan"`, `"inf"` or `"-inf"` (2.2; 2.1 allowed numbers only), and then S2 is INCONCLUSIVE with reason code `NONFINITE_CLAIM` |
+| `accuracy_target` | number or null | the producer's claimed absolute accuracy (S2 FAILED when a radius exceeds it) |
+| `eigenvalues` | array of number | the claimed values, in the claim's order |
 | `eigenvectors_sha256` | sha256 or null | hash of the eigenvector array (whether or not it was stored) |
-| `dropped_imaginary_parts` | object, optional | `count` and `max_abs` of the finite nonzero imaginary parts of complex claimed values; the statements concern the real parts, as in 3.x (a non-finite imaginary part makes the value non-finite); since 3.4.0 also `source` when the parts were dropped before the claim was formed (the field of the same name in a producer bundle's `meta.json`) |
+| `dropped_imaginary_parts` | object, optional | `count` and `max_abs` of the finite nonzero imaginary parts of complex claimed values; the statements concern the real parts, as in 3.x (a non-finite imaginary part makes the value non-finite) |
 
 ### `statements[]`
 
@@ -160,9 +154,7 @@ so that a reader knows what to expect; it does not forbid additional ones. The i
 ### `enclosures[]`
 
 `index`, `claimed`, `lower`, `upper`, `radius` (required); `existence_radius`, `residual_bound`,
-`residual_computed`, `method` (`single` / `cluster` / `residual interval`; since 2.2 also `existence-only`, a group of
-overlapping intervals without a cluster bound whose members keep their Theorem 1 radii, and `estimate`, residuals of an
-operator whose rounding is not bounded), `group`, `group_size`, `distinct`.
+`residual_computed`, `method` (`single` / `cluster` / `residual interval`), `group`, `group_size`, `distinct`.
 `radius` includes the model shift and the sector lift shift when they apply (`S2.evidence.radius_refers_to`).
 
 ### `gaps` (since 3.2.0.dev0, roadmap C-01)
@@ -214,9 +206,7 @@ Reason codes (closed list, `scope.REASON_CODES`; `docs/SCOPE_MATRIX.md` says whi
 `NEEDS_EIGENVECTORS`, `NEEDS_SPEC`, `NEEDS_MATRIX`, `NEEDS_WHOLE_SPECTRUM`, `NEEDS_TEMPERATURES`,
 `NEEDS_DEPENDENCY`, `NEEDS_OBSERVABLES`, `NO_COMPLETENESS_CLAIM`, `NO_CLUSTERS`, `SIZE_LIMIT`,
 `UNSUPPORTED_CLAIM`, `UNSUPPORTED_MODEL`, `NOT_IMPLEMENTED`, `OUT_OF_SCOPE_DYNAMICS`,
-`OUT_OF_SCOPE_EXTRAPOLATION`, `NOT_APPLICABLE`; added within 2.1 by 3.2 and 3.3 (the 2.1 file lists them):
-`MISSING_DEPENDENCY`, `UNDERFLOW_RISK`, `FP_GUARD_RANGE`, `ILL_CONDITIONED_EIGENVECTORS`, `NONFINITE_BOUND`,
-`UNRESOLVED_VECTOR_NORM`, `DECLARED_ESTIMATE`; added by 2.2: `NONFINITE_CLAIM`.
+`OUT_OF_SCOPE_EXTRAPOLATION`, `NOT_APPLICABLE`.
 
 ### `spectrum_enclosure`
 
@@ -243,8 +233,7 @@ the canonical JSON of the body with `integrity` removed (`arrays` included).
 
 A third-party checker that writes certificates (rather than producer bundles for CERTIFY-ED to read) must:
 
-1. write the body with `schema: certify-ed/certificate/2.2` and the required sections above (a writer that targets
-   2.1 validates against the 2.1 file and does not use what 2.2 adds);
+1. write the body with `schema: certify-ed/certificate/2.1` and the required sections above;
 2. use only the closed enumerations for `statements[].id`, `statements[].status`, `claim.kind`, and reason
    codes; a quantity it cannot certify goes into `scope.out_of_scope` with a reason code, never into a
    statement with a status of its own invention;
@@ -256,7 +245,7 @@ A third-party checker that writes certificates (rather than producer bundles for
    non-finite values as the strings above), hash it, and add `integrity`; hash each sidecar array as
    `array_sha256` does;
 6. validate: `python -m certify_ed.schema the_certificate.json` or any draft 2020-12 validator against
-   `schema/certificate-2.2.schema.json`, plus `certify_ed.schema.structural_check` for the scope invariants.
+   `schema/certificate-2.1.schema.json`, plus `certify_ed.schema.structural_check` for the scope invariants.
 
 Producing a *bundle* for CERTIFY-ED to certify is the easier route and is what `docs/producer_bundle.md`
 and `conformance/README.md` describe.

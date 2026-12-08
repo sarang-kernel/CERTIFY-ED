@@ -44,7 +44,7 @@ print(path)
 Output (certify-ed 3.2.0.dev0, Python 3.11, numpy 2.4.4, scipy 1.17.1; Windows):
 
 ```text
-CERTIFY-ED certificate (certify-ed/certificate/2.2)
+CERTIFY-ED certificate (certify-ed/certificate/2.1)
   subject : heisenberg_chain
   claim   : lowest claim, 4 eigenvalues
   [   CERTIFIED] S1.model_fidelity: producer matrix equals the spec matrix entrywise (max |diff| 0.0e+00 <= 1.7e-13)
