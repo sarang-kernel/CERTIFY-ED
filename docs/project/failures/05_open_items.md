@@ -228,7 +228,8 @@ one guard over relative errors, which does not cover a product |H||S| in the sub
 (S4 and C-12) assumed the part of the no-underflow hypothesis that the scan of S and the cluster vectors does not see.
 Resolved on `fix/numerics-3.4` (2026-12-03, `docs/proofs/labels_underflow.md`, UNVERIFIED, D-12): the decision is made
 in exact rational arithmetic for any lattice or values (Lemma X; the records of the library's lattices and values are
-unchanged), `commutator_bound` is evaluated upward with an additive term per product and is +∞ for inputs that are not
+unchanged, except that a label 0 is written as 0.0 where 3.3.1 wrote -0.0),
+`commutator_bound` is evaluated upward with an additive term per product and is +∞ for inputs that are not
 exactly Hermitian or products that are not finite (Lemma K), and the formation lemma suggested by reviewer C in round
 14 is proved (Lemma F: with every nonzero entry of S at least 2⁻⁹⁰⁰ in modulus and M̂ finite, the unused part of the
 rounding term covers the products that underflow, for vectors of any magnitude; the cluster vectors are no longer
