@@ -462,11 +462,14 @@ _ABSENT = "<absent>"
 def compare_environments(recorded: dict, current: dict, only_recorded: bool = False) -> List[Dict[str, Any]]:
     """Differences between two capture records: [{'path', 'recorded', 'current', 'effect', 'why'}] sorted by path.
     Lists of strings (CPU features) compare as sets and report the added and removed items. The package is compared
-    by its hash: hashes of different kinds give one difference saying the code cannot be compared. With
+    by its hash: hashes of different kinds give one difference saying the code cannot be compared, and two archives
+    whose installed package content is equal (content_sha256, the files of RECORD) differ harmlessly. With
     only_recorded, paths that the recorded document lacks are not reported (an older record)."""
     a, b = _flatten(recorded), _flatten(current)
     diffs: List[Dict[str, Any]] = []
     ka, kb = a.get("package.hash_kind"), b.get("package.hash_kind")
+    same_content = a.get("package.content_sha256") is not None and \
+        a.get("package.content_sha256") == b.get("package.content_sha256")
     for path in sorted(set(a) | set(b)):
         if path in ("capture_sha256", "package.hash_kind"):
             continue
@@ -478,6 +481,8 @@ def compare_environments(recorded: dict, current: dict, only_recorded: bool = Fa
         effect, why = classify(path)
         if path == "package.hash" and ka != kb:
             why = (f"the code that ran: recorded as {ka}, here {kb}; hashes of different kinds cannot be compared")
+        if path == "package.hash" and same_content:
+            effect, why = NO_CHANGE, "another archive of the same package content (content_sha256 equal)"
         if isinstance(va, list) and isinstance(vb, list):
             added, removed = sorted(set(vb) - set(va)), sorted(set(va) - set(vb))
             if not added and not removed:

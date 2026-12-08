@@ -218,7 +218,9 @@ entry or are missing. `envcapture.content_sha256_of_wheel` gives the same number
 package can be matched with a released wheel (`packaging/make_sbom.py` writes it into the release's hash file).
 `certify-ed env --check CERT.json` compares the record of a certificate (or of a run manifest, or a bare record)
 with the environment it runs in and lists every difference as one that may change results or one that does not;
-the command exits with 1 when a difference may change results. A certificate written before 3.4.0 has no `capture`;
+the command exits with 1 when a difference may change results. Two archives of the same package content (a wheel
+rebuilt from the sdist has another archive hash and the same `content_sha256`) count as the same code. A
+certificate written before 3.4.0 has no `capture`;
 the check then compares the fields of its `environment` block that it can map.
 
 ### `scope` (`certify-ed/scope/1.0`)

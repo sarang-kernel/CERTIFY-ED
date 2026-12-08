@@ -364,3 +364,16 @@ def test_installed_distribution_records_archive_and_content_hash(tmp_path):
     assert rec["hash_kind"] == "content_sha256" and rec["archive_sha256"] is None
     assert rec["content_mismatches"] == 1
     assert rec["content_sha256"] != E.content_sha256_of_wheel(whl)["content_sha256"]
+
+
+def test_two_archives_of_the_same_content_are_the_same_code():
+    """A wheel rebuilt from the sdist has another archive hash but the same installed files (B-09)."""
+    base = {"package": {"hash_kind": "archive_sha256", "hash": "a" * 64, "archive_sha256": "a" * 64,
+                        "content_sha256": "c" * 64}}
+    other = copy.deepcopy(base)
+    other["package"].update(hash="b" * 64, archive_sha256="b" * 64)
+    d = {x["path"]: x["effect"] for x in E.compare_environments(base, other)}
+    assert d == {"package.hash": E.NO_CHANGE, "package.archive_sha256": E.NO_CHANGE}
+    other["package"]["content_sha256"] = "d" * 64
+    d = {x["path"]: x["effect"] for x in E.compare_environments(base, other)}
+    assert d["package.hash"] == E.MAY_CHANGE
