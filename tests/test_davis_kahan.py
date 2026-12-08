@@ -300,3 +300,13 @@ def test_statement_names_the_spectral_form_with_a_model_shift():
     rec0 = dk.sin_theta_davis_kahan(1e-3, 1e-3, 0.01, 0.005, 0.1, 1.0)
     assert "Frobenius form" in rec0["statement"] and rec0["bound"] < rec["bound"]
 
+
+def test_the_bound_is_upward_when_a_product_or_the_quotient_underflows():
+    """Review round 17: the residual product and the quotient take one step outward (mul_up, div_up), so the bound
+    stays at or above s_DK when R_fro sqrt(1/(1 - eta)) is subnormal or s_DK lies below the subnormal range."""
+    from fractions import Fraction as F
+    r = dk.sin_theta_davis_kahan(R_fro=5e-324, XR=0.0, eta=0.5, delta=0.3, spread=0.0, dist=1e-300)
+    assert F(r["bound"]) ** 2 * F(1e-300) ** 2 >= 2 * F(5e-324) ** 2     # s_DK = R sqrt(2) / dist
+    r = dk.sin_theta_davis_kahan(R_fro=1.158509710640086e-245, XR=7.640132371829804e+116, eta=0.5171361706115742,
+                                 delta=0.44643582982807906, spread=4.9087238872114907e-110, dist=5.900309834684603e+126)
+    assert r["bound"] > 0.0                                               # s_DK is about 2e-372 here

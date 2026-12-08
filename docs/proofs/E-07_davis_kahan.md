@@ -160,16 +160,17 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
 (branch `track/new-statements`):
 
 * Proposition 1: `sin_theta_davis_kahan` (davis_kahan.py 53–78). Inputs from `enclosure._cluster_bound`, which now
-  exports its upper bounds `R_fro` (= Rg_fro ≥ ‖R‖_F, a Frobenius sum of the per-column residual bounds), `XR`
-  (≥ ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 63–64 add √(1+η)σ to ‖R‖_F
-  and (1+η)σ to ‖XᴴR‖₂ (the replacement of the operator by the declared model changes R by at most σ‖X‖₂ ≤ σ√(1+η)
-  in the spectral norm and XᴴR by at most σ‖X‖₂² ≤ σ(1+η); Proposition 1, model shift, through Lemma 1′; the
-  value passed is `eps_s3`, certify.py line 1670 at 8a60887). w′ at line 67 (`up`), the gap dist − w′ at 68
-  (`sub_down`), s_DK at 71 (`up`). The statement text of the result (lines 72–76, since review round 17) names the
-  spectral-norm form of Lemma 1′ with √(1+η)σ when σ > 0 and the Frobenius form of Lemma 1 when σ = 0; before that
-  round it named the Frobenius form in both cases although the bound with σ > 0 rests on Lemma 1′. The statement
-  enters the eigenspace record (key `davis_kahan_record`, eigenspace.py line 117), so records of runs with σ > 0
-  change in this text.
+  exports its upper bounds `R_fro` (= Rg_fro ≥ ‖R‖_F, a Frobenius sum of the per-column residual bounds), `XR` (≥
+  ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 63–64 add √(1+η)σ to ‖R‖_F and
+  (1+η)σ to ‖XᴴR‖₂ (the replacement of the operator by the declared model changes R by at most σ‖X‖₂ ≤ σ√(1+η) in the
+  spectral norm and XᴴR by at most σ‖X‖₂² ≤ σ(1+η); Proposition 1, model shift, through Lemma 1′; the value passed is
+  `eps_s3`, certify.py line 1670 at 8a60887). w′ at line 67 (`mul_up`, `add_up`, `up`), the gap dist − w′ at 68
+  (`sub_down`), s_DK at 71 (`mul_up`, `div_up`, `up`); since review round 17 each product and the quotient take one
+  step outward, which bounds them also when they are subnormal or underflow, where the relative guard of `up` does not.
+  The statement text of the result (lines 72–76, since review round 17) names the spectral-norm form of Lemma 1′ with
+  √(1+η)σ when σ > 0 and the Frobenius form of Lemma 1 when σ = 0; before that round it named the Frobenius form in
+  both cases although the bound with σ > 0 rests on Lemma 1′. The statement enters the eigenspace record (key
+  `davis_kahan_record`, eigenspace.py line 117), so records of runs with σ > 0 change in this text.
   The hook: `certify.py` S4 loop, `dist` (line 1663, the outward-rounded distance of [a, b] to the other claimed
   enclosures and the window edges — S3's certified window is what makes dist a bound for *every* other eigenvalue),
   `s_dk` (1669) and `certify_eigenspace(..., sin_theta_alt=s_dk)` (1671). `eigenspace.certify_eigenspace`
@@ -222,17 +223,17 @@ binary64 output is compared). Run of 2026-10-30:
 Total: 553 cases, 0 violations. Run of 2026-12-03 after the completion (seed 20261203,
 `docs/proofs/runs/verify_E-07.txt`): A 60, B 116, C 105, D 80 + 60, E 79, F 60, G 100 cases, total 660, 0 violations;
 every negative control detected (C 20/20, D 20/20; G: shift omitted 35 cases, halved 22, δ′ from the claimed value
-20/20). In part G the Frobenius norm of (I − P)Q̂ exceeds s_DK,σ in 10 cases. Tests `tests/test_davis_kahan.py` (11;
+20/20). In part G the Frobenius norm of (I − P)Q̂ exceeds s_DK,σ in 10 cases. Tests `tests/test_davis_kahan.py` (12;
 the three added in review round 14 check the interval `certify` passes to the labels, the record for a cluster bound
-that is not finite, and the hand-over of `underflow_check`; the one added in review round 17 checks the statement for
-σ > 0 and σ = 0): on the 8-site Heisenberg ring both bounds are recorded and s_DK < s₆ for the singlet and the triplet
-(used: davis_kahan); the function bounds the exact sin θ on 40 planted matrices and the planted-gap negative control
-breaks it; approximate-symmetry labels for the exact S^z_total (c = rounding, 4·10⁻¹⁴), for S^z_total + 10⁻³S^x₀ and
-with declared allowed values (all snap to the exact labels), the hypothesis c covers the exact commutator norm, a 0.05
-perturbation stays CERTIFIED with every label within D of an eigenvalue of S, a 0.6 perturbation is INCONCLUSIVE
-(D ≥ 1/2), no reference matrix → NOT-CHECKED; fidelity of the ground states at J2 = 0 and 0.1 contains |⟨ψ₁|ψ₂⟩|²
-(bound < 10⁻¹¹), the triplet subspaces' overlap contains tr(P₁P₂), shape and missing-vector errors, and 20 planted
-rotations.
+that is not finite, and the hand-over of `underflow_check`; the two added in review round 17 check the statement for
+positive and zero σ and the bound when a product or the quotient underflows): on the 8-site Heisenberg ring both bounds
+are recorded and s_DK < s₆ for the singlet and the triplet (used: davis_kahan); the function bounds the exact sin θ on
+40 planted matrices and the planted-gap negative control breaks it; approximate-symmetry labels for the exact S^z_total
+(c = rounding, 4·10⁻¹⁴), for S^z_total + 10⁻³S^x₀ and with declared allowed values (all snap to the exact labels), the
+hypothesis c covers the exact commutator norm, a 0.05 perturbation stays CERTIFIED with every label within D of an
+eigenvalue of S, a 0.6 perturbation is INCONCLUSIVE (D ≥ 1/2), no reference matrix → NOT-CHECKED; fidelity of the
+ground states at J2 = 0 and 0.1 contains |⟨ψ₁|ψ₂⟩|² (bound < 10⁻¹¹), the triplet subspaces' overlap contains tr(P₁P₂),
+shape and missing-vector errors, and 20 planted rotations.
 
 ## 5 Analytic cross-check
 
