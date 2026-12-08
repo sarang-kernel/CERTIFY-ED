@@ -162,14 +162,15 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
 * Proposition 1: `sin_theta_davis_kahan` (davis_kahan.py 53–78). Inputs from `enclosure._cluster_bound`, which now
   exports its upper bounds `R_fro` (= Rg_fro ≥ ‖R‖_F, a Frobenius sum of the per-column residual bounds), `XR` (≥
   ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 63–64 add √(1+η)σ to ‖R‖_F and
-  (1+η)σ to ‖XᴴR‖₂ (the replacement of the operator by the declared model changes R by at most σ‖X‖₂ ≤ σ√(1+η) in the
-  spectral norm and XᴴR by at most σ‖X‖₂² ≤ σ(1+η); Proposition 1, model shift, through Lemma 1′; the value passed is
-  `eps_s3`, certify.py line 1670 at 8a60887). w′ at line 67 (`mul_up`, `add_up`, `up`), the gap dist − w′ at 68
-  (`sub_down`), s_DK at 71 (`mul_up`, `div_up`, `up`); since review round 17 each product and the quotient take one
-  step outward, which bounds them also when they are subnormal or underflow, where the relative guard of `up` does not.
-  The statement text of the result (lines 72–76, since review round 17) names the spectral-norm form of Lemma 1′ with
-  √(1+η)σ when σ > 0 and the Frobenius form of Lemma 1 when σ = 0; before that round it named the Frobenius form in
-  both cases although the bound with σ > 0 rests on Lemma 1′. The statement enters the eigenspace record (key
+  (1+η)σ to ‖XᴴR‖₂, each product formed by `mul_up` from σ and the upward factor `up`(√(1+η)) or `up`(1 + η) and added
+  by `add_up` (since review round 17) (the replacement of the operator by the declared model changes R by at most σ‖X‖₂
+  ≤ σ√(1+η) in the spectral norm and XᴴR by at most σ‖X‖₂² ≤ σ(1+η); Proposition 1, model shift, through Lemma 1′; the
+  value passed is `eps_s3`, certify.py line 1670 at 8a60887). w′ at line 67 (`mul_up`, `add_up`, `up`), the gap dist −
+  w′ at 68 (`sub_down`), s_DK at 71 (`mul_up`, `div_up`, `up`); since review round 17 each product and the quotient
+  take one step outward, which bounds them also when they are subnormal or underflow, where the relative guard of `up`
+  does not. The statement text of the result (lines 72–76, since review round 17) names the spectral-norm form of Lemma
+  1′ with √(1+η)σ when σ > 0 and the Frobenius form of Lemma 1 when σ = 0; before that round it named the Frobenius
+  form in both cases although the bound with σ > 0 rests on Lemma 1′. The statement enters the eigenspace record (key
   `davis_kahan_record`, eigenspace.py line 117), so records of runs with σ > 0 change in this text.
   The hook: `certify.py` S4 loop, `dist` (line 1663, the outward-rounded distance of [a, b] to the other claimed
   enclosures and the window edges — S3's certified window is what makes dist a bound for *every* other eigenvalue),
