@@ -64,11 +64,11 @@ chain written with xx, yy and zz terms, the parts of S^x S^x and S^y S^y that ch
 by the new `construct.contributions_cross`, which asks that no nonzero contribution join two values of S; a spec that
 fails has its exact labels NOT-CERTIFIED (commutation unverified), with the new field `commutation_note`. Above
 `Options.exact_max_dim` a model written with terms that cancel (the Heisenberg chain written with xx, yy and zz terms)
-therefore keeps its exact labels NOT-CERTIFIED, with σ = 0 as well; below it the exact labels of such a model are
-decided as in 3.3.1. When S1 does not certify a producer matrix, the commutation test and the commutator bound use
-that matrix, whose clusters S4 describes; before, both used the reference built from the spec, and a producer matrix
-10⁻⁹ away from a spec that conserves N had both kinds of labels of N CERTIFIED (`tests/test_labels_underflow.py`).
-This closes the open item of round 15 on the model shift.
+therefore keeps its exact labels NOT-CERTIFIED, with σ = 0 as well; below it such a model can have its exact labels
+CERTIFIED again, as in 3.3.1. When S1 does not certify a producer matrix, the commutation test and the commutator
+bound use that matrix, whose clusters S4 describes; before, both used the reference built from the spec, and a
+producer matrix 10⁻⁹ away from a spec that conserves N had both kinds of labels of N CERTIFIED
+(`tests/test_labels_underflow.py`). This closes the open item of round 15 on the model shift.
 
 `docs/proofs/verify_C-07b.py` has a new part R that checks the M5 intervals against the exact moments in Fractions for
 exact eigenvectors with s = η = 0, where the rounding term alone carries the bound, with a negative control that

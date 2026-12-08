@@ -169,18 +169,18 @@ Where S1 certified the operator against the spec outside a sector, the cluster r
 delivers J, sep, s and η for H (Theorem 4 and Proposition 1 with the model shift σ = ε₃). This case rests on a
 statement that has no derivation document yet, an open item of round 16 (`docs/project/failures/05_open_items.md`): S4
 grows its cluster bounds with the model shift (ρ by 2.5σ, ε by lip·σ, after Theorems 2′ and 4 for the operator used),
-under the hypothesis √(1 + η) + δ < 2.5; Corollaries S4′ and C12′ for the declared model rest on it. Then ‖H − A‖₂ ≤ σ
-(σ bounds the distance of the declared model from the Hermitian part of the reference built from the spec, in any
-range: `appA_model-shift.md`, Lemmas A1′ to A3′ and Theorem A4 of its correction of 2026-12-08, under its Hypothesis
-H, a Hermitian declared model, which S1 tests exactly up to `Options.exact_max_dim` states and in part above), and
-`labels_hook` passes c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)) (binary64
-numbers), a bound on ‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is recorded on its own (`hypothesis.record.model_shift`), and a σ
-that is not a non-negative real number is taken as +∞. With σ = 0 it passes c. Until 8be554f the code passed c in both
-cases (found in round 15). The remaining hypotheses are the eigensolver allowance, a norm of S given by the caller, a
-commutator bound given by the caller to `approximate_symmetry_label` directly, and that the eigenvalues of S near the
-computed labels lie on the declared lattice or in the declared values (Lemma X). Through `labels_hook`, the reference
-matrix is summed and widened exactly before `commutator_bound`, and no norm of S is given, so S = S_r and no norm
-hypothesis remains.
+under the hypothesis √(1 + η) + δ < 2.5, which `certify` does not test; Corollaries S4′ and C12′ for the declared
+model rest on it. Then ‖H − A‖₂ ≤ σ (σ bounds the distance of the declared model from the Hermitian part of the
+reference built from the spec, in any range: `appA_model-shift.md`, Lemmas A1′ to A3′ and Theorem A4 of its correction
+of 2026-12-08, under its Hypothesis H, a Hermitian declared model, which S1 tests exactly up to
+`Options.exact_max_dim` states and in part above), and `labels_hook` passes c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ =
+max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)) (binary64 numbers), a bound on ‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is
+recorded on its own (`hypothesis.record.model_shift`), and a σ that is not a non-negative real number is taken as +∞.
+With σ = 0 it passes c. Until 8be554f the code passed c in both cases (found in round 15). The remaining hypotheses
+are the eigensolver allowance, a norm of S given by the caller, a commutator bound given by the caller to
+`approximate_symmetry_label` directly, and that the eigenvalues of S near the computed labels lie on the declared
+lattice or in the declared values (Lemma X). Through `labels_hook`, the reference matrix is summed and widened exactly
+before `commutator_bound`, and no norm of S is given, so S = S_r and no norm hypothesis remains.
 
 ## 2 Proof
 

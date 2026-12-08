@@ -3,6 +3,8 @@ Hypothesis H and the leak; UNVERIFIED (D-12)). The normal range keeps the value 
 shift covers the build error, which the 3.3.1 expression did not (0 where the product of the row and column sums
 underflows); a spec that is not Hermitian, or whose leaving contribution underflows, makes S1 FAILED."""
 import math
+import os
+import tempfile
 from fractions import Fraction
 
 import numpy as np
@@ -240,23 +242,33 @@ def _heisenberg(J, N=4):
                                               ["-+", [[J / 2, i, i + 1] for i in range(N - 1)]]], name="heisenberg")
 
 
+def _code(stmt):
+    return stmt.get("reason_code") or stmt["evidence"].get("reason_code")
+
+
 @pytest.mark.filterwarnings("ignore::RuntimeWarning")
 def test_a_model_shift_that_is_not_finite_leaves_nothing_certified_and_exports_infinite_radii():
     """Couplings 1e155: the build is finite, but the product of its row and column sums overflows and the shift is
-    +inf (branch (c)). S1 is INCONCLUSIVE and names the shift, no statement is CERTIFIED, the exported radii are +inf
-    and the crossings refuse them; before, S1 was CERTIFIED and, against a target +inf, S2 too, with finite exported
-    radii from which level_interval formed an interval for the declared model (appA_model-shift.md, section 3)."""
+    +inf (branch (c)). S1 is INCONCLUSIVE and says so, no statement that rests on it is CERTIFIED (S6, the exact
+    re-check, uses no shift), the exported radii are +inf and the crossings refuse them; before, S1 was CERTIFIED and,
+    against a target +inf, S2 too, with finite exported radii from which level_interval formed an interval for the
+    declared model (appA_model-shift.md, section 3). The claim is the singlet ground state, so that no multiplet is
+    split."""
     from certify_ed import crossings
     spec = _heisenberg(1e155)
     assert _builder_shift(spec) == math.inf
     H = hermitian_part(build_bitwise(spec)).toarray()
     w, V = la.eigh(H)
     for kw in ({}, {"operator": H, "accuracy_target": math.inf}):
-        cert = ce.certify(ce.Claim(w[:2], V[:, :2], kind="lowest", **kw), spec, Options())
+        cert = ce.certify(ce.Claim(w[:1], V[:, :1], kind="lowest", **kw), spec, Options())
         s1 = cert.statement("S1.model_fidelity")
-        assert s1["status"] == "INCONCLUSIVE" and s1["evidence"]["reason_code"] == "NONFINITE_BOUND"
+        assert s1["status"] == "INCONCLUSIVE" and _code(s1) == "NONFINITE_BOUND"
         assert "model shift" in s1["summary"] and s1["evidence"]["model_shift_bound"] == math.inf
-        assert not [s["id"] for s in cert.body["statements"] if s["status"] == "CERTIFIED"]
+        assert not [s["id"] for s in cert.body["statements"]
+                    if s["status"] == "CERTIFIED" and s["id"] != "S6.exact_recheck"]
+        for sid in ("S2.eigenpairs", "S3.completeness", "S4.eigenspaces", "S8.degeneracy"):
+            st = cert.statement(sid)
+            assert st["status"] == "INCONCLUSIVE" and _code(st) == "NONFINITE_BOUND" and "model shift" in st["summary"]
         assert cert.statement("S2.eigenpairs")["evidence"]["model_shift"] == math.inf
         assert np.all(np.asarray(cert.arrays["radius"]) == math.inf)
         with pytest.raises(ValueError):
@@ -270,7 +282,7 @@ def test_the_sweep_has_no_tube_where_the_model_shift_is_not_finite():
     """Through the sweep: every grid certificate has S1 INCONCLUSIVE and no certified interval, even against an
     accuracy target +inf, so no tube and no crossing is formed from radii without the shift."""
     from certify_ed import sweep
-    rec = sweep.certified_sweep(lambda c: _heisenberg(c * 1e155), [1.0, 2.0], k=2, accuracy_target=math.inf)
+    rec = sweep.certified_sweep(lambda c: _heisenberg(c * 1e155), [1.0, 2.0], k=1, accuracy_target=math.inf)
     assert [p["S1"] for p in rec["points"]] == ["INCONCLUSIVE", "INCONCLUSIVE"]
     assert all(p["S2"] != "CERTIFIED" and p["radius"] is None for p in rec["points"])
     with pytest.raises(ValueError):
@@ -281,10 +293,11 @@ def test_the_sweep_has_no_tube_where_the_model_shift_is_not_finite():
 @pytest.mark.parametrize("path", ["window", "all", "subset", "no_stored_reference", "sector"])
 def test_no_path_certifies_a_statement_on_a_model_shift_that_is_not_finite(path):
     """The other kinds, the S1 without a stored reference (above reference_max_dim) and a sector claim, with couplings
-    1e155 (shift +inf): S1 is INCONCLUSIVE (NONFINITE_BOUND), S2 is not CERTIFIED and the exported radii are +inf.
-    Outside a sector nothing is CERTIFIED; on the sector path S3, S4, S7 and S8 take the shift 0 and concern the
+    1e155 (shift +inf): S1 and S2 are INCONCLUSIVE (NONFINITE_BOUND) and the exported radii are +inf, also after a save
+    and a load. Outside a sector S3 (with a completeness claim), S4 and S8 are INCONCLUSIVE for the shift and nothing is
+    CERTIFIED but S6, which uses no shift; on the sector path S3, S4, S7 and S8 take the shift 0 and concern the
     producer's sector block (appA_model-shift.md, section 3). Options(matrix_free=True) has no model shift (D-02: the
-    rounding of the amplitudes is in the S2 radius)."""
+    rounding of the amplitudes is in the S2 radius). No claim splits a multiplet."""
     from certify_ed import crossings
     spec = _heisenberg(1e155)
     opts = Options(reference_max_dim=8) if path == "no_stored_reference" else Options()
@@ -294,19 +307,31 @@ def test_no_path_certifies_a_statement_on_a_model_shift_that_is_not_finite(path)
         V = sp.csr_matrix((np.ones(len(idx)), (idx, np.arange(len(idx)))), shape=(spec.dim, len(idx)))
         Hs = hermitian_part(build_bitwise(spec, st)).toarray()
         w, X = la.eigh(Hs)
-        claim = ce.Claim(w[:2], X[:, :2], kind="lowest", operator=sp.csr_matrix(Hs), sector_isometry=V)
+        claim = ce.Claim(w[:1], X[:, :1], kind="lowest", operator=sp.csr_matrix(Hs), sector_isometry=V)
     else:
         w, X = la.eigh(hermitian_part(build_bitwise(spec)).toarray())
         kind = "lowest" if path == "no_stored_reference" else path
-        sel = slice(1, 3) if kind == "subset" else slice(0, w.size if kind == "all" else 2)
-        window = (w[0] - abs(w[0]), (w[1] + w[2]) / 2) if kind == "window" else None
+        sel = slice(1, 4) if kind == "subset" else slice(0, w.size if kind == "all" else 1)   # 1:4 is the triplet
+        window = (2 * w[0], (w[0] + w[1]) / 2) if kind == "window" else None
         claim = ce.Claim(w[sel], X[:, sel], kind=kind, window=window)
     cert = ce.certify(claim, spec, opts)
-    s1 = cert.statement("S1.model_fidelity")
-    assert s1["status"] == "INCONCLUSIVE" and s1["evidence"]["reason_code"] == "NONFINITE_BOUND"
-    certified = {s["id"] for s in cert.body["statements"] if s["status"] == "CERTIFIED"}
-    allowed = {"S3.completeness", "S4.eigenspaces", "S7.thermodynamics", "S8.degeneracy"} if path == "sector" else set()
-    assert certified <= allowed and cert.statement("S2.eigenpairs")["status"] != "CERTIFIED"
+    s1, s2 = cert.statement("S1.model_fidelity"), cert.statement("S2.eigenpairs")
+    assert s1["status"] == s2["status"] == "INCONCLUSIVE" and _code(s1) == _code(s2) == "NONFINITE_BOUND"
+    assert "model shift" in s2["summary"]
+    certified = {s["id"] for s in cert.body["statements"] if s["status"] == "CERTIFIED"} - {"S6.exact_recheck"}
+    if path == "sector":
+        assert certified <= {"S3.completeness", "S4.eigenspaces", "S7.thermodynamics", "S8.degeneracy"}
+    else:
+        assert not certified
+        for sid in (("S4.eigenspaces", "S8.degeneracy") if path == "subset" else
+                    ("S3.completeness", "S4.eigenspaces", "S8.degeneracy")):
+            st_ = cert.statement(sid)
+            assert st_["status"] == "INCONCLUSIVE" and _code(st_) == "NONFINITE_BOUND"
+            assert "model shift" in st_["summary"]
     assert np.all(np.asarray(cert.arrays["radius"]) == math.inf)
-    with pytest.raises(ValueError):
-        crossings.level_interval(cert, 0)
+    with tempfile.TemporaryDirectory() as d:
+        loaded = ce.Certificate.load(cert.save(os.path.join(d, "cert")))
+    assert np.all(np.asarray(loaded.arrays["radius"]) == math.inf)
+    for c in (cert, loaded):
+        with pytest.raises(ValueError):
+            crossings.level_interval(c, 0)
