@@ -9,16 +9,18 @@ of it (`construct.build_bitwise`); H_p = the producer's stored matrix, H_h = (H_
 
 ## 1 Statement
 
-**The builder.** Each entry of H_ref is formed as follows (`construct._apply_string`, `build_bitwise`,
-`_finalize`): for every coupling (c, sites) of every term with operator string o₁ … o_L, and every choice of
-one component per letter (`LocalSpace.shift_components`: S^x, S^y have two components, all other letters one),
-a *monomial* maps each basis state s to a state s′ with amplitude t = c · f₁ ⋯ f_L, where f_ℓ is the local
-amplitude of letter ℓ at the digit of s (real, or purely imaginary for S^y; exact for spin-½ and fermions,
-one rounding — a square root — for S ≥ 1 and bosons), times an exact sign (Jordan–Wigner). The computed
-amplitude is t̂ = fl(⋯fl(fl(c·f̂₁)·f̂₂)⋯f̂_L) with f̂_ℓ = fl(f_ℓ). The entry (s′, s) is the floating-point sum of the
-monomials that map s to s′ (`coo → csr`, `sum_duplicates`, any order), at most m := n_terms · 2^{L_max} of them,
-where L_max is the longest string. A coupling whose monomial leaves `states` contributes to `leak`; the
-statements below assume leak = 0 (otherwise S1 is FAILED).
+**The builder.** Each entry of H_ref is formed as follows (`construct._apply_string`, `build_bitwise`, `_finalize`):
+for every coupling (c, sites) of every term with operator string o₁ … o_L, and every choice of one component per
+letter (`LocalSpace.shift_components`: S^x, S^y have two components, all other letters one), a *monomial* maps each
+basis state s to a state s′ with amplitude t = c · f₁ ⋯ f_L, where f_ℓ is the local amplitude of letter ℓ at the digit
+of its site in the state reached after the letters to its right have acted (the rightmost letter acts first; real, or
+purely imaginary for S^y; exact for spin-½ and fermions, one rounding — a square root — for S ≥ 1 and bosons;
+hypotheses on `LocalSpace`, see the correction below), times an exact sign (Jordan–Wigner). The computed amplitude is
+t̂ = fl(⋯fl(fl(c·f̂_L)·f̂_{L−1})⋯f̂₁) with f̂_ℓ = fl(f_ℓ), the letters taken from the right
+(`construct._apply_string`). The entry (s′, s) is the floating-point sum of the monomials that map s to s′ (`coo →
+csr`, `sum_duplicates`, any order), at most m := n_terms · 2^{L_max} of them, where L_max is the longest string. A
+coupling whose monomial leaves `states` contributes to `leak`; the statements below assume leak = 0 (where S1 tests
+it: the Leak paragraph of the correction below).
 
 **Lemma A1 (entrywise builder error).** |H_ref − H_spec|_{ij} ≤ γ_{m+2L_max−1} (|H|_abs)_{ij}, where
 (|H|_abs)_{ij} := Σ over the monomials mapping j to i of |t| (exact amplitudes). The same bound holds for
@@ -49,71 +51,135 @@ distinct eigenvalues of H_spec within r + Δ (compose with the sorted bijection 
 β → β + Δ; (S4) separations shrink by 2Δ. (The full S3 pairing is `docs/proofs/cor5_pairing.md`, Step 4.)
 
 **Correction (2026-12-08), the model shift in any range; UNVERIFIED (D-12).** Lemmas A1 to A3 as first written model
-every rounding of the build as relative. A product that underflows has an absolute error (a monomial below 2⁻¹⁰⁷⁴ is
-built as 0), the halving of `hermitian_part` is inexact for a subnormal result, and `_builder_shift` formed
-√(fl(r·c)), which loses its relative accuracy when r·c is subnormal and is 0 when it underflows (found in round 15b by
-the third independent re-derivation of `labels_underflow.md`). The lemmas are restated for entries of any magnitude;
-Theorems A4 and A5 hold as stated with the Δ_builder below. The arithmetic is the standard model with gradual
-underflow: for a finite result fl(x ∘ y) = (x ∘ y)(1 + δ) + η, |δ| ≤ u, |η| ≤ u_min, η = 0 for additions and
-subtractions (a subnormal sum is exact; overflow is treated in branch (c) and the overflow remark below);
-`fp.probe_float_environment` checks gradual underflow and round to nearest at run time, and `certify` makes every
-CERTIFIED statement but S6 INCONCLUSIVE when a probe fails. The probe runs in `certify` (and so in `sweep`, which
-calls it); in `compose` and `variational` the arithmetic model is an open condition. The stored local amplitudes are
-real or purely imaginary (`LocalSpace.shift_components`), so each component of a product of the build is one real
-product, rounded once (NumPy's complex multiply adds an exact ±0). Notation: u_min = 2⁻¹⁰⁷⁵ (half the smallest
-positive binary64 number); F ≥ the largest modulus of a stored local amplitude of the spec's letters (taken with
-`fp.modulus_up`); ê := √2 u_min Σ_{k<L_max} (F(1 + u))^k; p_{ij} the number of monomials mapping j to i; m =
-`spec.n_terms` · 2^{L_max}, where `n_terms` counts the couplings of all terms.
+every rounding of the build as relative. A product that underflows has an absolute error of up to u_min in each
+component (a component of modulus at most 2⁻¹⁰⁷⁵ is built as 0), the halving of `hermitian_part` is inexact for a
+subnormal result, and `_builder_shift` formed √(fl(r·c)), which loses its relative accuracy when r·c is subnormal and
+is 0 when it underflows (found in round 15b by the third independent re-derivation of `labels_underflow.md`). Lemmas
+A1 to A3 hold as first written where no product or sum of the build, of `hermitian_part`, of the computed sums
+(`abs_matvec`, `abs_rmatvec`) or of `_builder_shift` underflows or overflows (Lemma A3 uses the average form of the
+first sentence of Lemma A2, applied to the majorant γ_W |H|_abs with ‖(A + Aᵀ)/2‖₂ ≤ ‖A‖₂ and the monotonicity |M| ≤ N
+entrywise ⇒ ‖M‖₂ ≤ ‖N‖₂, not its display); Lemmas A1′ to A3′ below restate them for entries of any magnitude, and from
+here on Δ_builder denotes the value that `_builder_shift` returns (Lemma A3′), which in branch (a) is the expression
+of 3.3.1, bit for bit. Theorems A4 and A5 hold as stated with this Δ_builder. The arithmetic is the standard model
+with gradual underflow: for a finite result fl(x ∘ y) = (x ∘ y)(1 + δ) + η, |δ| ≤ u, |η| ≤ u_min, η = 0 for additions
+and subtractions (a subnormal sum is exact). Lemmas A1′ to A3′ assume finite couplings and a finite build, every
+product and every sum of H_ref and of `hermitian_part` finite; where the build is not finite, Δ_builder = +∞.
+`build_bitwise` and `SpecOperator` form the same products (both through `construct._apply_string`, and both keep
+exactly the monomials with `ok & (amp != 0)`), so a product that overflows makes r̂ and ĉ infinite or nan (its
+overflowing component is ±∞; NumPy's complex multiply, taken to be the plain formula, forms a nan from ∞ · 0 at the
+next factor and nan components after it; `modulus_up` returns +∞ or nan for these, and `np.max` keeps a nan), and an
+entry of H_ref, or a sum in `hermitian_part`, that overflows has a modulus of at least Ω/2 before its last rounding (Ω
+the largest binary64 number), so that r̂ and ĉ exceed 2⁵¹²; in both cases fl(r̂ĉ) is not finite and branch (c)
+applies. The couplings are checked to be finite in `certify` (the hash of the spec, below); where `_builder_shift` is
+called otherwise they are a hypothesis. `fp.probe_float_environment` checks gradual underflow and round to nearest at
+run time, and `certify`, where it assembles the certificate after it has formed the statements (that every return of
+`certify` with statements passes there is a condition), makes every CERTIFIED statement but S6 (the exact recheck,
+which uses no floating point) INCONCLUSIVE when a probe fails (the records formed with them, among them the
+enclosures, the Kato–Temple bounds, the gap, spectrum and truncation records and the exported arrays, stay in the
+certificate: open item). The probe runs in `certify`, and so for the certificates that `sweep` computes at its grid
+points; in `compose`, in `variational` and in the bound of `sweep` between grid points (`h1_norm_bound` with
+`_builder_shift(h1, states)`) the arithmetic model is an open condition. The directed steps used below (`add_up`,
+`sub_down`, `mul_up`, `mul_down`, `div_up`, `upper_float` and `umin_term`, also across underflow and overflow, and
+`up`, whose factor `fp._GUARD` = 1 + 8u covers one rounding of a normal result) are those of `s4_quantum-numbers.md`
+(Lemmas N and C) and `labels_underflow.md` (Lemma A), and `modulus_up` that of `fp_modulus-up.md` (Lemma M),
+UNVERIFIED (D-12) as these are; `gamma(W)` rounds at most two operations and raises for W u ≥ 1/2 before either
+branch, so that `_builder_shift` returns no value there and W u < 1/2 in both branches. The constants are
+`fp.UNDERFLOW_THRESHOLD` = 2⁻⁹⁰⁰ and `certify._NORMAL_MIN` = 2⁻¹⁰²². The stored local amplitudes are taken to be
+finite, real or purely imaginary (the real part exactly 0 for S^y), exact for spin ½ and fermions and rounded once (a
+square root) for S ≥ 1 and bosons (hypotheses on `LocalSpace.shift_components`, as in the builder paragraph; a nan
+amplitude could leave F too small or make it +∞), and `_apply_string` starts every monomial with the coupling and
+multiplies by one local amplitude per letter, in the order of the builder paragraph (the rightmost letter first, at
+the digit of the current state; the order does not matter for the bounds below, since F bounds every factor), so each
+component of a product of the build is one real product, rounded once (NumPy's complex multiply adds an exact ±0).
+Notation: u_min = 2⁻¹⁰⁷⁵ (half the smallest positive binary64 number); F ≥ the largest modulus of a stored local
+amplitude of the spec's letters (taken with `fp.modulus_up`); ê := √2 u_min Σ_{k<L_max} (F(1 + u))^k; p_{ij} the
+number of monomials mapping j to i; m = `spec.n_terms` · 2^{L_max}, where `ModelSpec.n_terms` is the number of
+couplings of all terms (`sum(len(t.couplings) for t in self.terms)`).
 
 **Hypothesis H (a Hermitian declared model).** H_spec = H_specᴴ; Lemma A2, Theorem A5 and the statements S2 to S4 rest
-on it. S1 tests it on the space it builds (`certify._spec_not_hermitian`; S1 FAILED with the evidence field
-`spec_not_hermitian` otherwise): exactly when n ≤ `Options.exact_max_dim` (`checker.exact_matrix`,
-`is_hermitian_exact`, which compares the rational matrix W K with its adjoint, where `exact_matrix` gives H_spec =
-D K D⁻¹ = D⁻¹(W K)D⁻¹ with D = diag(d_k), d_k > 0, W = D² and d_k² = `LocalSpace.exact_weights()`, so that H_spec is
-Hermitian exactly when W K is), and above that a necessary condition only: every real and imaginary part of an
-entry of the computed H_ref − H_refᴴ, taken one step down twice, is at most 2Δ_builder (under Hypothesis H, ‖H_ref −
-H_refᴴ‖₂ ≤ 2‖H_ref − H_spec‖₂ ≤ 2Δ_builder by the part of Lemma A3′ that does not use it). Hypothesis H is an open
-condition where it is not tested: above `exact_max_dim` for a departure from Hermiticity below that threshold, and for
-every departure when 2Δ_builder is +∞; on the paths without a stored reference (D-02, and the matrix-free reference
-above `reference_max_dim`); on the sector path when the caller supplies the full reference
-(`check_model_fidelity(..., H_full_ref=...)`); and in `compose` (Theorem 8), `variational` (E-05) and `sweep`, which
-call `_builder_shift` without S1.
+on it. S1 tests it on the space it builds, on the sector path only when it builds the reference itself (the U(1) block
+or the full space) (`certify._spec_not_hermitian`; S1 FAILED with the evidence field `spec_not_hermitian` otherwise):
+exactly when n ≤ `Options.exact_max_dim` (`checker.exact_matrix`, `is_hermitian_exact`, which compares the rational
+matrix W K with its adjoint, where `exact_matrix` gives H_spec = D K D⁻¹ = D⁻¹(W K)D⁻¹ with D = diag(d_k), d_k > 0, W
+= D² and d_k² = `LocalSpace.exact_weights()`, so that H_spec is Hermitian exactly when W K is), and above that a
+necessary condition only: every real and imaginary part of an entry of the computed H_ref − H_refᴴ, multiplied twice
+by 1 − u with each product rounded down (`mul_down`), is at most 2Δ_builder (under Hypothesis H, ‖H_ref − H_refᴴ‖₂ ≤
+2‖H_ref − H_spec‖₂ ≤ 2Δ_builder by the part of Lemma A3′ that does not use it). Hypothesis H is an open condition
+where it is not tested: above `exact_max_dim` for a departure from Hermiticity below that threshold, and for every
+departure when 2Δ_builder is +∞; on the paths without a stored reference (D-02, and the matrix-free reference above
+`reference_max_dim`); on the sector path when the caller supplies the full reference (`check_model_fidelity(...,
+H_full_ref=...)`); and in `compose` (Theorem 8), `variational` (E-05) and `sweep` (its h1), which call
+`_builder_shift` without S1; there leak = 0 is not tested either (open condition).
 
 **Leak.** The statements assume leak = 0. `build_bitwise` reports a positive leak whenever a monomial with a nonzero
 coupling and nonzero local amplitudes maps a state of `states` outside it, also when its computed amplitude or the
-square of it underflows (then at least 2⁻¹⁰⁷⁴), so S1 is FAILED for such a spec.
+square of it underflows (then at least 2⁻¹⁰⁷⁴, as also when the sum of the squares is nan after an overflow), so S1 is
+FAILED for such a spec where it builds a stored reference for `states` (the path without a sector audit). On the
+sector path the audit space is the full space, which no monomial leaves, or a U(1) block, which `restrict_to_u1`
+returns only when its leak is 0 (that `u1_state_set`, `index_of` and `_finalize` are correct is a condition); on the
+sector path with a full reference supplied by the caller neither the leak nor the identity of that matrix with
+CERTIFY-ED's build, which the model shift bounds, is tested, and S1 still records the assumption that CERTIFY-ED built
+it (open condition); on the paths without a stored reference (D-02, and the matrix-free reference above
+`reference_max_dim`) the leak is not tested (open condition), nor in `compose`, `variational` and `sweep`.
 
 **Lemma A1′ (entrywise builder error, any range).** |H_ref − H_spec|_{ij} ≤ γ_{m+2L_max−1}(|H|_abs)_{ij} +
 (1 + γ_{m−1}) p_{ij} ê, and every row and every column of H_ref receives at most m monomials (Σ_j p_{ij} ≤ m,
 Σ_i p_{ij} ≤ m). The computed sums r̂ = max(`abs_matvec(ones)`) and ĉ = max(`abs_rmatvec(ones)`) satisfy
 r ≤ (r̂ + mê)/(1 − γ_{m+2L_max−1}) and c ≤ (ĉ + mê)/(1 − γ_{m+2L_max−1}).
 
-**Lemma A2′ (symmetrisation, any range).** Under Hypothesis H, for fl(Ĥ) = `construct.hermitian_part`(H_ref),
-|fl(Ĥ) − H_spec|_{ij} ≤ γ_{m+2L_max} max((|H|_abs)_{ij}, (|H|_abs)_{ji}) + (1 + γ_m)(p_{ij} + p_{ji})ê/2 + √2 u_min,
-the last term only for the at most 2m entries of a row that receive a monomial in (i, j) or (j, i).
+**Lemma A2′ (symmetrisation, any range).** Under Hypothesis H, for fl(Ĥ) = `construct.hermitian_part`(H_ref), |fl(Ĥ) −
+H_spec|_{ij} ≤ γ_{m+2L_max}((|H|_abs)_{ij} + (|H|_abs)_{ji})/2 + (1 + γ_m)(p_{ij} + p_{ji})ê/2 + √2 u_min, and so ≤
+γ_{m+2L_max} max((|H|_abs)_{ij}, (|H|_abs)_{ji}) + (1 + γ_m)(p_{ij} + p_{ji})ê/2 + √2 u_min; the last term only for
+the at most 2m entries of a row, and of a column, that receive a monomial in (i, j) or (j, i).
 
 **Lemma A3′ (the builder shift, any range).** With X ≥ mê and E ≥ (1 + γ_{m+1})X + 2√2 m u_min, ‖H_ref − H_spec‖₂ ≤ B
 and, under Hypothesis H, ‖fl(Ĥ) − H_spec‖₂ ≤ B, where B := γ_{m+2L_max}/(1 − γ_{m+2L_max−1}) · √(r̂ + X) · √(ĉ + X) +
 E. `certify._builder_shift` returns a Δ_builder that bounds both norms, computing X and E upward
-(`_builder_underflow_terms`); in branches (a) to (c) Δ_builder ≥ B, and in (d) Δ_builder = 0 equals them: (a)
-where fl(r̂ĉ) is a normal number, X ≤ u·min(r̂, ĉ) and E ≤ u²√(r̂ĉ) (each right-hand side taken one step down), the
+(`_builder_underflow_terms`); in branches (a) to (c) Δ_builder ≥ B, and in (d) Δ_builder = 0 equals them: (a) where
+fl(r̂ĉ) is a normal number, X ≤ u·min(r̂, ĉ) and E ≤ u²√(r̂ĉ) (each right-hand side taken one step down), the
 expression of 3.3.1, up(γ̂ √fl(r̂ĉ) / fl(1 − γ̂) · (1 + 4u)) with γ̂ = `gamma(W)`, bit for bit; (b) otherwise G √(r̂ +
 X) √(ĉ + X) + E with G ≥ γ_W/(1 − γ_W) and every operation one step up, γ_W/(1 − γ_W) ≥ γ_{m+2L_max}/(1 −
 γ_{m+2L_max−1}), a nan (from a nan X or E) returned as +∞; (c) where fl(r̂ĉ) is +∞ or nan, the expression of 3.3.1,
-+∞, with a nan returned as +∞ (a nan is not a bound; 3.3.1 returned it); (d) a spec whose couplings are all 0 (the
-test is on the couplings, not on r̂ĉ, which is 0 also when every monomial underflows): Δ_builder = 0 (H_ref = H_spec =
-0; H_spec has no part outside the couplings of its terms). X and E are +∞ at least when the upward count
-m√2 Σ_{k<L_max} (F(1 + u))^k exceeds the binary64 range (before it is scaled by u_min), and then Δ_builder = +∞ (a
-loss of use, not of soundness; no local space of the library comes near it). `certify` and `check_model_fidelity`
-refuse a spec with a non-finite coupling (the canonical JSON of `spec.sha256` raises), so there a nan reaches
-`_builder_shift` only from an overflow inside the build (an infinite product times a zero amplitude). Theorem A4 holds
-with this Δ_builder in any range, and so do the uses of the model shift (S2 to S4, S8, E-05, Corollary 5, Theorem 8
-Step 4, the sweep), which need Δ ≥ ‖H_h − H_spec‖₂. Branch (a) never gives a Δ below 2⁻⁹⁰⁰ (there r̂ĉ ≥ 2⁻¹⁰²², so Δ ≥
-γ_W 2⁻⁵¹¹). A positive Δ below 2⁻⁹⁰⁰ is a finding of the scan of INT-01 (reason code UNDERFLOW_RISK; with
-`underflow_check=False` its hypothesis is assumed): S2, and S3, S4, S7 and S8 where they rest on the enclosures of S2
-or on the factorization bounds (the eigenvalue-only window count of C-02 included), are INCONCLUSIVE, so a subnormal Δ
-never reaches the steps of these statements that would round it to nearest. `variational` scans the shift in the same
-way; `compose` does not scan m_build, which is an open condition there with the arithmetic model.
++∞, with a nan returned as +∞ (a nan is not a bound; 3.3.1 returned it); (d) a spec whose couplings are all 0, an
+empty state set and a spec without terms (the test is on the couplings, not on r̂ĉ, which is 0 also when every
+monomial underflows): Δ_builder = 0 (H_ref = H_spec = 0; H_spec has no part outside the couplings of its terms). X and
+E are +∞ at least when the upward count m√2 Σ_{k<L_max} (F(1 + u))^k exceeds the binary64 range (before it is scaled
+by u_min), and then, outside (d), Δ_builder = +∞ (a loss of use, not of soundness; no local space of the library comes
+near it). `certify` refuses a spec with a non-finite coupling: `check_model_fidelity`, the first statement, hashes the
+spec, and the canonical JSON of `spec.sha256` raises for a nan or an infinity (`ModelSpec.to_dict` writes the
+couplings with `_coeff_to_json`, and `certify`, which forms S1 before it uses the model shift, does not catch the
+exception; `tests/test_model_shift_underflow.py` checks that `certify` raises); there a nan reaches `_builder_shift`
+only from an overflow inside the build (an infinite component and the nan that NumPy's complex multiply forms from
+it). A spec with a non-finite coupling has no H_spec, and where it reaches `_builder_shift` otherwise the value bounds
+nothing: it is +∞ when that coupling has a monomial mapping a state of `states` into `states`, and may be finite when
+every monomial of that coupling vanishes on `states` or leaves it. Theorem A4 holds with this Δ_builder in any range,
+and so do the uses of the model shift (S2 to S4, S8, E-05, Corollary 5, Theorem 8 Step 4, the sweep), which need Δ ≥
+‖H_h − H_spec‖₂. Branch (a) never gives a value below 2⁻⁹⁰⁰ (there r̂ĉ ≥ 2⁻¹⁰²², so Δ_builder ≥ γ_W 2⁻⁵¹¹). `certify`
+scans eps_shift, the model shift (with a sector audit up(e + model shift), at least the exact sum), for a claim whose
+values and vectors are finite: a positive eps_shift below 2⁻⁹⁰⁰ is a finding of the scan of INT-01 (reason code
+UNDERFLOW_RISK; with `underflow_check=False` its hypothesis is assumed). Then no statement whose status rests on the
+shift is CERTIFIED: `certify` passes it to S2, and as eps_s3 (the model shift off the sector path, 0 on it) to S3, S4,
+S7 and S8; each of these has a branch for the finding that makes it INCONCLUSIVE, and the branches before it (budget
+gates, FP_GUARD_RANGE, NOT_CHECKED for an eigenvalue-only claim, a missing matrix, or a part not requested or too
+large) and after it (reached when its condition on the enclosures or on the claim kind fails) do not certify either.
+S1 records the shift and keeps its status. Conditions of this sentence: `_gate` never returns CERTIFIED,
+`underflow_scan` reports every positive value below its threshold, and S6, the statements formed before the scan other
+than S1, and the code after the statements are formed (among it the probe) set no status from the shift. Under a
+finding S8 is not CERTIFIED and does not reach `degeneracy_counts`, to which it passes eps_s3 otherwise (it is
+NOT_CHECKED for an eigenvalue-only claim and INCONCLUSIVE with enclosures). A claim with non-finite values or vectors
+is not scanned; it gets no enclosure, and S2 and S3 are not CERTIFIED for it. Among the records formed with the shift,
+the intervals of S7 (`intervals_from_enclosure`) and its truncated upper bound, the Kato-Temple bounds, the gap
+records, which need S2 and S3 CERTIFIED and take the radii with the shift added upward, and the exported radii, which
+are formed also under a finding, add it with `add_up` and `sub_down` (that the functions not shown with this appendix
+do so is a condition); the shift terms of S4 (the cluster bounds, Davis-Kahan, the labels) belong to
+`E-07_davis_kahan.md` and to Corollary C12′ of `labels_underflow.md`, not to this appendix; the exported radii drop a
+shift that is not finite (open item). The accuracy test of S2 compares the sum of radius and shift, rounded to
+nearest, with the target, itself rounded to nearest in the default case, so it can keep CERTIFIED where the exact sum
+exceeds the target by a rounding; it decides only whether an enclosure meets the presumed accuracy, and the bound is
+the directed sum of the exported arrays (the evidence holds radius and shift separately, and the summary prints them,
+or their rounded sum on the sector path). On the sector path S2 to S4 and S7 concern the producer's sector block; the
+accuracy test of S2 and the exported radii include the shift to the full operator. `variational` scans the shift in
+the same way; `compose` does not scan m_build, which is an open condition there with the arithmetic model.
 
 ## 2 Proof
 
@@ -168,7 +234,8 @@ count below σ − β − Δ for H_spec is ≤ the count below σ − β for H_h
 *Products.* A stored local amplitude f̂ is real or purely imaginary, so for z = x + iy the product z f̂ has the
 components x f̂ and y f̂ up to an exact swap and sign: NumPy forms each component as one real product plus or minus a
 product with an exact zero, which adds nothing (also under fused multiply-add, fma(p, q, ±0) = fl(pq)). Hence fl(z f̂)
-= z f̂ (1 + δ_z) + η_z with |δ_z| ≤ u and |η_z| ≤ √2 u_min. Along a monomial, t̂_0 = c and t̂_ℓ = fl(t̂_{ℓ−1} f̂_ℓ), so
+= z f̂ (1 + δ_z) + η_z with |δ_z| ≤ u and |η_z| ≤ √2 u_min. Along a monomial, with the letters numbered in the order
+in which they act, t̂_0 = c and t̂_ℓ = fl(t̂_{ℓ−1} f̂_ℓ), so
 
     t̂_L = c Π_ℓ f̂_ℓ (1 + δ_ℓ) + Σ_ℓ η_ℓ Π_{k>ℓ} f̂_k (1 + δ_k).
 
@@ -396,4 +463,15 @@ after the first, in which no check ran (`docs/proofs/runs/adversarial_appA_model
 re-derivation (`docs/proofs/independent/appA_model-shift_r16b.md`, of the change 18e18f7..4af383a and the amended
 statement, with every use of the model shift at Δ = +∞, 0 and below 2⁻⁹⁰⁰; not a human check): AGREES-WITH-REMARKS,
 with one GAP in a consumer that predates the correction (the exported radii drop a shift that is not finite, open
-item). What was done with the remarks of both is in `docs/proofs/VERDICTS.md`. Sarang's check (D-12): pending.
+item). What was done with the remarks of both is in `docs/proofs/VERDICTS.md`.
+Section 1 of the correction was re-derived again after it was first committed (ca46740), and each amendment that
+followed by a fresh re-derivation of the change with the code it names (fourth to twelfth rounds,
+`docs/proofs/independent/appA_model-shift_r16c.md` to `appA_model-shift_r16k.md`; not a human check). The fourth round
+found two sentences that rested on code not shown (the reach of the arithmetic probe; which statements a model shift
+below 2⁻⁹⁰⁰ stops); the rounds after it narrowed the wording, named conditions and open conditions, rewrote the
+builder paragraph (the rightmost letter acts first, at the digit of the current state), and found conditions that
+predate the branch (the leak is not tested on the paths without a stored reference and with a full reference supplied
+by the caller; the records formed with the statements stay after a failed probe; open items). No round found an error
+in a bound, and no code changed after 4af383a; one test was added (`certify` refuses a spec with a non-finite
+coupling). The twelfth round, on the text as it stands: AGREES-WITH-REMARKS (`docs/proofs/VERDICTS.md`).
+Sarang's check (D-12): pending.

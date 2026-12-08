@@ -216,3 +216,16 @@ def test_couplings_that_are_all_zero_give_the_shift_zero_and_a_nan_is_returned_a
     except (ValueError, TypeError):
         pytest.skip("the spec refuses a nan coupling")
     assert math.isnan(_shift_331(bad)) and _builder_shift(bad) == math.inf
+
+
+def test_certify_refuses_a_spec_with_a_non_finite_coupling():
+    """A nan or an infinite coupling has no declared model: certify raises at S1, where the spec is hashed
+    (spec.sha256, canonical JSON without nan), before any model shift is used (docs/proofs/appA_model-shift.md,
+    Lemma A3' of the correction of 2026-12-08)."""
+    w, V = np.linalg.eigh(np.eye(9))
+    for bad in (math.nan, math.inf, -math.inf):
+        spec = ce.ModelSpec.from_static(2, LS.spin_space("1", "spin"), [["zz", [[bad, 0, 1]]]], name="non-finite")
+        with pytest.raises(ValueError):
+            ce.certify(ce.Claim(w[:1], V[:, :1], kind="lowest"), spec, Options())
+        with pytest.raises(ValueError):
+            check_model_fidelity(ce.Claim(w[:1], V[:, :1], kind="lowest"), spec, Options())
