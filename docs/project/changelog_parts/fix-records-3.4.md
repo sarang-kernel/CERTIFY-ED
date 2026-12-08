@@ -13,8 +13,9 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   `NEEDS_EIGENVECTORS`, and S4 narrowed by the user keeps `NARROWED_BY_USER`. `diagnostics.next_action` gives these
   statements the action that fixes the producer's output. No reason code is added; a code of its own is proposed in
   `docs/rfcs/0001-schema-2.2.md` (`tests/test_records_3_4.py`).
-- Known issue of 3.4.0: certificates that the 2.1 schema rejects. The certificate schema stays 2.1
-  (`schema/certificate-2.1.schema.json` unchanged byte for byte, its SHA-256 pinned by a test), and in five cases the
+- Known issue of 3.4.0: certificates that the 2.1 schema rejects. The certificate schema stays 2.1: a test checks that
+  `schema/certificate-2.1.schema.json` adds no enumeration value, no required field and no type change to the file
+  of the 3.3.0 release (a copy is in `tests/fixtures/`; new optional fields stay allowed), and in five cases the
   writer writes a value that it does not accept: a non-finite claimed value (`"nan"`, `"inf"`, `"-inf"` in
   `claim.eigenvalues`), the enclosure methods `existence-only` and `estimate`, `claim.accuracy_target` `"inf"`, and a
   null `subject.operator.norm_upper_bound`. `Certificate.load` with the default validation refuses such a

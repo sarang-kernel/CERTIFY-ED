@@ -1,13 +1,12 @@
 """Records of 3.4.0 (branch fix/records-3.4): the reasons of S4, S7 and S8 for a claim with eigenvectors and a
-non-finite value (the existing code NOT_APPLICABLE), the frozen certificate schema 2.1 with the stored 2.1
-certificates (six load under the default validation; four show the known issue of 3.4.0, docs/limitations.md and
-docs/rfcs/0001-schema-2.2.md, and are read with validate_schema=False), and the producer-bundle field
-dropped_imaginary_parts.
+non-finite value (the existing code NOT_APPLICABLE), the certificate schema 2.1 (nothing added that needs a minor
+version) with the stored 2.1 certificates (six load under the default validation; four show the known issue of 3.4.0,
+docs/limitations.md and docs/rfcs/0001-schema-2.2.md, and are read with validate_schema=False), and the
+producer-bundle field dropped_imaginary_parts.
 
 Soundness note: no bound and no CERTIFIED status changes. A claim with a non-finite value was INCONCLUSIVE in S2, S3 and
 S6 before and is so now; S4, S7 and S8 were NOT_CHECKED and are so now, with a reason code that is true of the claim.
 """
-import hashlib
 import json
 import os
 import shutil
@@ -31,8 +30,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STORED_21 = os.path.join(HERE, "fixtures", "certificates_2_1")
 needs_jsonschema = pytest.mark.skipif(not have_jsonschema(), reason="jsonschema not installed")
-# sha256 of schema/certificate-2.1.schema.json at 8a60887 (3.3.1.dev0): 3.4.0 writes 2.1 and the file is frozen
-SHA256_2_1 = "559ff895e49aea179d69a451cee4a663d38f87160e2cc5f14418f1fcefc7fcf1"
+# schema/certificate-2.1.schema.json of the 3.3.0 release (merge commit 35760b69 of release/3.3.0; the tag v3.3.0
+# follows the merge). 3.4.0 writes 2.1; optional fields may be added to it without a new version
+# (docs/SCHEMA_RFC_PROCESS.md)
+RELEASE_330_2_1 = os.path.join(HERE, "fixtures", "certificate-2.1.schema.v3.3.0.json")
 # the stored certificates that the 2.1 file rejects (the known issue of 3.4.0) and the part of the body it names
 KNOWN_ISSUE = {"nonfinite_nan.json": ("claim/eigenvalues",), "nonfinite_inf.json": ("claim/eigenvalues",),
                "existence_only.json": ("method",), "blackbox_estimate.json": ("method", "norm_upper_bound")}
@@ -70,8 +71,9 @@ def _nonfinite_claims(w, V, kind):
 
 
 # ------------------------------------------------------------------------------------ the reasons
-def test_no_new_reason_code_and_the_2_1_file_is_frozen():
-    """3.4.0 adds no enumeration value: the writer keeps schema 2.1, whose file is the one of 3.3.1.dev0."""
+def test_no_new_reason_code_and_no_2_1_change_that_needs_a_version():
+    """3.4.0 adds no enumeration value: the writer keeps schema 2.1, whose file adds nothing to the 3.3.0 one that
+    would need a minor version."""
     assert "NONFINITE_CLAIM" not in REASON_CODES and "NOT_APPLICABLE" in REASON_CODES
     assert REASON_CODES["NOT_APPLICABLE"] == "the statement does not apply to this input"
     assert CERT_SCHEMA == "certify-ed/certificate/2.1"
@@ -79,12 +81,63 @@ def test_no_new_reason_code_and_the_2_1_file_is_frozen():
     assert sorted(SCHEMA_FILES) == ["certificate-2.1.schema.json", "producer-bundle-1.0.schema.json",
                                     "statement-record-1.0.schema.json"]
     assert not os.path.exists(os.path.join(ROOT, "schema", "certificate-2.2.schema.json"))
-    with open(os.path.join(ROOT, "schema", "certificate-2.1.schema.json"), "rb") as f:
+    with open(os.path.join(ROOT, "schema", "certificate-2.1.schema.json"), encoding="utf-8") as f:
         raw = f.read()
-    assert hashlib.sha256(raw).hexdigest() == SHA256_2_1
-    assert raw.decode("utf-8") == render(CERTIFICATE_SCHEMA)
+    assert raw == render(CERTIFICATE_SCHEMA)
+    with open(RELEASE_330_2_1, encoding="utf-8") as f:
+        assert _changes_against_release(json.load(f), json.loads(raw)) == []
     assert CERTIFICATE_SCHEMA["$defs"]["enclosure"]["properties"]["method"]["enum"] == ["single", "cluster",
                                                                                         "residual interval"]
+
+
+def _changes_against_release(old, new, path=""):
+    """What a 2.1 file changes relative to the 3.3.0 one that a minor version would be needed for: an enumeration value
+    or a const that is not in the old file, a required field that the old object did not require, a changed type or
+    $ref, or a removed property. New optional properties (and whatever they contain) are allowed."""
+    out = []
+    if isinstance(old, dict) and isinstance(new, dict):
+        if "enum" in new and set(map(json.dumps, new["enum"])) - set(map(json.dumps, old.get("enum", []))):
+            out.append(f"{path}: enumeration value added")
+        for key in ("const", "type", "$ref"):
+            if old.get(key) != new.get(key):
+                out.append(f"{path}: {key} changed")
+        if set(new.get("required", [])) - set(old.get("required", [])):
+            out.append(f"{path}: required field added")
+        for key, sub in old.items():
+            if key in ("enum", "required", "description", "title"):
+                continue
+            if key not in new:
+                out.append(f"{path}/{key}: removed")
+            else:
+                out += _changes_against_release(sub, new[key], f"{path}/{key}")
+    elif isinstance(old, list) and isinstance(new, list):
+        if len(new) != len(old):
+            out.append(f"{path}: list length changed")
+        out += [x for o, n, i in zip(old, new, range(len(old))) for x in _changes_against_release(o, n, f"{path}/{i}")]
+    return out
+
+
+def test_the_structural_check_sees_each_kind_of_change():
+    """Negative controls of _changes_against_release on the 3.3.0 file itself."""
+    with open(RELEASE_330_2_1, encoding="utf-8") as f:
+        old = json.load(f)
+    assert _changes_against_release(old, old) == []
+    planted = {
+        "enumeration value": lambda s: s["$defs"]["reason_code"]["enum"].append("NONFINITE_CLAIM"),
+        "method": lambda s: s["$defs"]["enclosure"]["properties"]["method"]["enum"].append("existence-only"),
+        "required field": lambda s: s["$defs"]["claim"]["required"].append("dropped_imaginary_parts"),
+        "type change": lambda s: s["$defs"]["claim"]["properties"]["eigenvalues"].__setitem__(
+            "items", {"$ref": "#/$defs/number_or_special"}),
+        "removed property": lambda s: s["$defs"]["claim"]["properties"].pop("accuracy_target"),
+        "schema string": lambda s: s["properties"]["schema"].__setitem__("const", "certify-ed/certificate/2.2"),
+    }
+    for label, plant in planted.items():
+        new = json.loads(json.dumps(old))
+        plant(new)
+        assert _changes_against_release(old, new), label
+    new = json.loads(json.dumps(old))                    # a new optional field is allowed (RFC process, first row)
+    new["$defs"]["claim"]["properties"]["new_optional"] = {"type": "object", "required": ["a"]}
+    assert _changes_against_release(old, new) == []
 
 
 @pytest.mark.parametrize("kind", ["lowest", "window", "all", "subset"])

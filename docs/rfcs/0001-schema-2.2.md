@@ -140,7 +140,9 @@ reasons in the previous section.
 ## Reference implementation
 
 Branch `feat/schema-2.2` (from 8a60887; head 7803a25, the state of `fix/records-3.4` before the decision of
-8 December 2026; its version marks say 3.4.0 and become 3.5.0 when it is merged): `certify_ed/scope.py`
+8 December 2026; its version marks say 3.4.0 and become 3.5.0 when it is merged, and its test that pins the 2.1 file
+byte for byte becomes the structural check of 3.4.0, since 3.4.0 adds optional fields to that file):
+`certify_ed/scope.py`
 (`NONFINITE_CLAIM`), `certify_ed/certify.py` (the
 statements, `Claim.dropped_imaginary_parts`, the claim record), `certify_ed/corroborate.py`, `certify_ed/diagnostics.py`
 (next action), `certify_ed/certificate_v2.py` (`CERT_SCHEMA` 2.2, `READABLE_CERT_SCHEMAS`), `certify_ed/schema.py`
