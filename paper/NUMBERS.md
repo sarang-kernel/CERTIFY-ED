@@ -10,8 +10,8 @@ python paper/make_paper_numbers.py results/run_full_<date>
 and rebuilds the PDF. The script copies the macros of the run's `paper/numbers.tex` and `paper/numbers_apps.tex`
 (written by `experiments/make_numbers.py` and `experiments/make_numbers_apps.py` in the run), computes the others from
 the run's `data.json` records, `classification.json` and `manifest.json`, and from the repository's latest corpus report
-`corpus/results/certify-ed/report.json`, and checks 172 macros' worth of statements of the text (38 checks at the
-3.3.0 run, all holding). A failed check is printed as `CHECK FAILED` and written as a comment into `numbers_run.tex`;
+`corpus/results/certify-ed/report.json`, and checks 38 statements of the text against the records (all of them hold
+at the 3.3.0 run). A failed check is printed as `CHECK FAILED` and written as a comment into `numbers_run.tex`;
 the sentence it names must then be reworded by hand. One sentence is kept by hand in `numbers_manual.tex`: the
 comparison of the cited run with the previous run, from the result document of the cited run.
 
