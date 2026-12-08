@@ -183,7 +183,43 @@ When the probe fails, every CERTIFIED floating-point statement is downgraded to 
 `python`, `platform`, `machine`, `numpy`, `scipy`, `created_utc` (required); `blas` (threadpoolctl
 records or numpy's build dependency record), `certify_ed`, `source_hash` / `source_dirty` / `git_commit`
 (the computational source fingerprint, `provenance.py`; null outside a checkout), `python_flint`,
-`flint_c_library`. `distribution_sha256` is reserved (not written by 3.1; see `packaging/SIGNING.md`).
+`flint_c_library`. `distribution_sha256` was reserved and null from 3.1 to 3.3; since 3.4.0 it is the SHA-256
+of the sdist or wheel the package was installed from when the installer recorded it (`direct_url.json`, written
+for an install from a file or a URL), and null otherwise (see `packaging/SIGNING.md`).
+
+Since 3.4.0 (field addition of schema 2.2, `docs/rfcs/0002-environment-capture.md`; roadmap H-06 and B-09) the
+block also holds three optional fields. `package_hash` (`kind`, `value`) names the code that ran: `archive_sha256`
+(the sdist or wheel), else `content_sha256` (the files of an installed distribution, see below), else
+`source_hash` (a checkout or an editable install); both are null when none is known. `capture` is the
+deterministic environment record `certify-ed/environment/1.0` written by `envcapture.capture_environment`, or null
+when the capture failed, with `capture_error` saying why. The record holds no clock reading, no memory in use and
+no path, so the same environment gives the same record and the same `capture_sha256` (the SHA-256 of its canonical
+JSON without that key). Its keys:
+
+| key | content |
+|---|---|
+| `schema` | `certify-ed/environment/1.0` |
+| `python` | `version`, `implementation`, `compiler`, `build` |
+| `libraries` | installed versions of `certify_ed`, `numpy`, `scipy`, `python_flint`, `flint_c_library`, `mpmath`, `quspin`, `h5py`, `matplotlib`, `jsonschema`, `threadpoolctl` (null when not installed) |
+| `blas` | `numpy_build` and `scipy_build` (the BLAS and LAPACK name, version and configuration their builds report) and `runtime` (threadpoolctl's pools with their thread counts, null without threadpoolctl) |
+| `numpy_cpu_features` | the CPU features NumPy detected, which select its SIMD loops |
+| `float_probe` | `standard_model_hypotheses_hold` and `checks` of `fp.probe_float_environment` (the certification's own probe) |
+| `cpu` | `model` (as the operating system reports it), `machine`, `logical_cpus` |
+| `memory_cap` | `platform_mechanism` (`job object` or `RLIMIT_AS`), `active`, `mechanism`, `cap_mb` of `cost.process_memory_cap` |
+| `os` | `system`, `release`, `version`, `machine`, `byteorder`, `libc` |
+| `thread_settings` | the value (or null) of each environment variable that sets BLAS, OpenMP or NumPy threads and CPU features |
+| `package` | `name`, `version`, `installed_as` (`checkout`, `editable`, `distribution`, `unknown`), `hash_kind`, `hash`, `archive`, `archive_sha256`, `content_sha256`, `content_files`, `content_mismatches`, `source_hash`, `source_dirty` |
+| `capture_sha256` | SHA-256 of the canonical JSON of the record without this key |
+
+The content hash of an installed distribution is the SHA-256 over the sorted lines `<path>,sha256=<digest>` of the
+package files its `RECORD` lists, with the digest (urlsafe base64 of SHA-256, as in `RECORD`) of each file as it is
+on disk; byte code is not part of it. `content_mismatches` counts the files whose bytes differ from their `RECORD`
+entry or are missing. `envcapture.content_sha256_of_wheel` gives the same number for a wheel file, so an installed
+package can be matched with a released wheel (`packaging/make_sbom.py` writes it into the release's hash file).
+`certify-ed env --check CERT.json` compares the record of a certificate (or of a run manifest, or a bare record)
+with the environment it runs in and lists every difference as one that may change results or one that does not;
+the command exits with 1 when a difference may change results. A certificate written before 3.4.0 has no `capture`;
+the check then compares the fields of its `environment` block that it can map.
 
 ### `scope` (`certify-ed/scope/1.0`)
 
