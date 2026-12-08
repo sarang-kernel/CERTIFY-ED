@@ -379,6 +379,17 @@ U1 750, U2 750 + 200, U2b 1 125 + 99, U3 200 750 + 23, U5 375 + 150, U6 375; 0 v
 `norm2_lower` of 3.2.0 (+∞ for an overflowing sum) makes the radius finite and below the exact one in 6 of the 6
 cases where it is defined.
 
+Run after review round 17 (same options; record named in section 6): two negative controls on the term T_N of Lemma U3
+are added. `norm2_lower` without T_N on vectors whose squares round up in the subnormal range (v_j = c_j·2⁻⁵³⁷ with
+c_j² ∈ (1/2, 1), so that fl(v_j²) = 2⁻¹⁰⁷⁴ > v_j²; for instance c_j = √0.75) exceeds the exact norm in 50 of 50 cases,
+and `norm2_upper` without T_N on vectors whose squares all flush to 0 (such as three entries 2⁻¹⁰⁷⁴ and seven entries
+2⁻⁶⁰⁰, where the computed norm is 0) falls below it in 50 of 50; `norm2_lower` and `norm2_upper` with T_N hold on the
+same vectors. The other counts are those of the run of 2026-12-03 (U3 200 750 + 125 adversarial checks, 102 of them
+new: the 100 vectors and the two controls); 0 violations. Before this round the only control of the verify script
+concerned the overflow branch; the control of the independent re-derivation that removes T_N (u3_no_T_N) removes it
+from the lower bound only where the computed norm is below the exact one, where the bound without T_N is at most the
+computed norm: that control cannot fire (vacuous by construction, not short), and the two controls above cover T_N.
+
 ## 5 Analytic cross-check
 
 (i) *Theorem U5 at normal magnitudes.* When every intermediate is normal, (M-U) is the standard model and the
@@ -396,15 +407,15 @@ matrix entries ≈ 10⁻²⁶⁵ (normal); E_i ≈ γ·10⁻²⁶⁵; ‖E‖ is
 10⁻¹⁶⁰ exceeds the lost mass (≤ √n·10⁻²⁶⁵) by 10⁵ orders of magnitude while remaining 10¹⁴⁵ below the radius: the
 statuses of all recorded fixtures are unchanged (`test_lapack_eigenvectors_with_numerically_zero_entries_are_not_flagged`).
 
-(v) *The overflow case.* A = diag(1, 2), μ = 1 + 10⁻⁸, x = (10¹⁶⁰, 0): ‖x‖² = 10³²⁰ > Ω, so s = +∞, `xl` = 0 and the
-radius is +∞; the exact radius is 10⁻⁸, and the eigenvalue 1 lies within it. The 3.2.0 code returned `xl` = +∞ and
-the radius 2·ULP_MIN = 2⁻¹⁰⁷³, which no eigenvalue satisfies (the ERROR of the independent re-derivation). The scale
-of x matters, not of the residual: x = (10¹⁵⁴, 0) has ‖x‖² = 10³⁰⁸ < Ω and a finite radius about 10⁻⁸.
-
 (iv) *The pre-branch scaled test.* `test_radius_forced_tiny_by_exact_eigenpair_of_scaled_operator` (operator
 scaled to 10⁻²⁵⁸, eigenvectors of norm 10¹²⁵, radius ≈ 10⁻²⁷⁴): under (M-U) the radius is a valid bound for every
 magnitude (Theorem U5), so the claim is now CERTIFIED where 3.2.0.dev0 reported UNDERFLOW_RISK; the exact
 eigenvalues lie inside the tiny intervals.
+
+(v) *The overflow case.* A = diag(1, 2), μ = 1 + 10⁻⁸, x = (10¹⁶⁰, 0): ‖x‖² = 10³²⁰ > Ω, so s = +∞, `xl` = 0 and the
+radius is +∞; the exact radius is 10⁻⁸, and the eigenvalue 1 lies within it. The 3.2.0 code returned `xl` = +∞ and
+the radius 2·ULP_MIN = 2⁻¹⁰⁷³, which no eigenvalue satisfies (the ERROR of the independent re-derivation). The scale
+of x matters, not of the residual: x = (10¹⁵⁴, 0) has ‖x‖² = 10³⁰⁸ < Ω and a finite radius about 10⁻⁸.
 
 ## 6 Status
 
@@ -422,5 +433,14 @@ the completion: done 2026-12-08 (written before the completed proof was read, no
 Theorem U5 AGREES-WITH-REMARKS, the ERROR resolved; docs/proofs/independent/int05_underflow.md, last section; run
 docs/proofs/runs/adversarial_completions_upward.txt) (UNVERIFIED, D-12).
 Lemma U2b (the top of the range) and the narrowed statement of Lemma U2 added on 2026-11-21 (UNVERIFIED, D-12):
-machine-checked by U2b of the verify script (counts in section 4); no independent re-derivation yet; Sarang's check
-(D-12): pending.
+machine-checked by U2b of the verify script (counts in section 4); no independent re-derivation at that time
+(re-derived on 2026-12-08, entry below); Sarang's check (D-12): pending.
+Independent re-derivation of Lemma U2b on 2026-12-08 (written before the original proof was read, not a human check;
+docs/proofs/independent/int05_underflow.md, section 'Re-derivation of Lemma U2b'; adversarial script
+docs/proofs/independent/adversarial_int05_U2b.py, run docs/proofs/runs/adversarial_int05_U2b.txt, 154 545 checks,
+0 violations, 5 of 5 counted controls detected): AGREES-WITH-REMARKS (implicit hypotheses of (ii) in the wording,
+slack in (i) and (iv), the complex tiny counts charged to both components). The correction of 2026-11-18 for the
+moduli of Lemma U4 and its paragraph rest on Lemma M (i) of `fp_modulus-up.md` (m ≥ |z|, also for subnormal
+components), whose own status covers them; the re-derivation of the completion takes U4 as given.
+Review round 17: two negative controls on T_N added to the verify script (section 4); item (v) of section 5 moved
+after item (iv).

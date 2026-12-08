@@ -138,18 +138,18 @@ complete (every E2 point below).
 
 | proof object | code (`certify_ed/ozaki.py`) | rounding direction |
 |---|---|---|
-| β(L), (H3) | `split_beta`, line 56 | exact integer arithmetic |
-| exponents t | `_exponent`, line 68 (frexp) | exact |
-| slices and remainder (S1, S2, S3), the floor 2⁻⁵³⁷ of (H4) | `_slice_values`, lines 106 and 113 | exact |
-| column / row splits | `split_columns` 128, `split_complex_columns` 142, `split_rows` 199 | exact |
-| unit-pair check (second guard of (H4)) | `_units_ok`; raised at lines 363, 411, 489 | refusal |
-| Sum2 (Lemma A) and its bound | `_Sum2.add` 267, `_Sum2.result` 280, `sum2_coefficient` 290 | upward |
-| Gram slice products (Lemma P) | `ozaki_gram`, line 375 | exact |
-| Gram remainder | `_remainder_gram`, line 337 | upward |
-| residual slice products, μ terms | `ozaki_residual`, lines 510 and 518 | exact |
-| residual remainder | `ozaki_residual`, line 542 | upward |
-| Theorem-1 upper bound and radius | `ozaki_residual`, lines 549 and 551 | upward |
-| hook into Theorems 1, 2, 2′ | `residual_report` 558; `enclosure.enclose(..., residual_report=...)` | as the default path |
+| β(L), (H3) | `split_beta`, line 57 | exact integer arithmetic |
+| exponents t | `_exponent`, line 69 (frexp) | exact |
+| slices and remainder (S1, S2, S3), the floor 2⁻⁵³⁷ of (H4) | `_slice_values`, lines 107 and 114 | exact |
+| column / row splits | `split_columns` 129, `split_complex_columns` 143, `split_rows` 200 | exact |
+| unit-pair check (second guard of (H4)) | `_units_ok`; raised at lines 365, 413, 492 | refusal |
+| Sum2 (Lemma A) and its bound | `_Sum2.add` 269, `_Sum2.result` 282, `sum2_coefficient` 292 | upward |
+| Gram slice products (Lemma P) | `ozaki_gram`, line 377 | exact |
+| Gram remainder | `_remainder_gram`, line 328 | upward |
+| residual slice products, μ terms | `ozaki_residual`, lines 513 and 521 | exact |
+| residual remainder | `ozaki_residual`, line 541 | upward |
+| Theorem-1 upper bound and radius | `ozaki_residual`, lines 553 and 555 | upward |
+| hook into Theorems 1, 2, 2′ | `residual_report` 562; `enclosure.enclose(..., residual_report=...)` | as the default path |
 
 **Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Theorem R's remainder bound counts "moduli rounded once
 each for complex data" for |H|, taken with `numpy.abs`, whose error is not bounded (`docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0
@@ -157,13 +157,14 @@ each for complex data" for |H|, taken with `numpy.abs`, whose error is not bound
 remainders are |Re| + |Im| of exact components, an upper bound on |z| with one addition, as before. The constant
 γ_{w+6} is kept, with spare counts.
 
-**Correction (2026-12-08), the stored `upper` of Theorem R; UNVERIFIED (D-12).** `ozaki_residual` formed
-`upper = R_up + E_up` with one rounding to nearest, which can give a value below the exact sum of the two norm bounds
-and so is not established as an upper bound on ‖H x_c − μ_c x_c‖₂ (the independent re-derivation of 2026-12-08; no input
-was found where the result fell below the exact residual norm, because `norm2_upper` carries slack). The sum is now
-rounded up (`fp.add_up`, line 553); `rel_bound` is unchanged. `tests/test_ozaki_upper.py` sets the two norm bounds to
-1 and 2⁻⁵⁴, whose sum rounds to nearest down to 1, and checks `upper` ≥ 1 + 2⁻⁵⁴; the single-line mutant that restores
-the plain sum fails it.
+**Correction (2026-12-08), the stored `upper` of Theorem R; UNVERIFIED (D-12).** `ozaki_residual` formed `upper =
+R_up + E_up` with one rounding to nearest, which can give a value below the exact sum of the two norm bounds and so
+is not established as an upper bound on ‖H x_c − μ_c x_c‖₂ (the independent re-derivation of 2026-12-08; no input was
+found where the result fell below the exact residual norm, because `norm2_upper` carries slack). The sum is now
+rounded up (`fp.add_up`, line 553); `rel_bound` (line 555) is computed from that `upper` by the same formula
+(monotone roundings), so its value can grow by about a unit in the last place. `tests/test_ozaki_upper.py` sets the
+two norm bounds to 1 and 2⁻⁵⁴, whose sum rounds to nearest down to 1, and checks `upper` ≥ 1 + 2⁻⁵⁴; the single-line
+mutant that restores the plain sum fails it.
 
 ## 4 Computational verification
 

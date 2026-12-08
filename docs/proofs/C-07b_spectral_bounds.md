@@ -2,7 +2,9 @@
 
 Status: Verified under D-62 on 2026-12-08 (machine check: docs/proofs/runs/verify_C-07b_19dd855.txt; independent
 re-derivation: VERDICTS.md row C-07b_spectral_bounds, AGREES-WITH-REMARKS; review: round 17). None of these is a
-re-derivation by an author. Derived on 24 November 2026; machine check script `docs/proofs/verify_C-07b.py`.
+re-derivation by an author.
+
+Derived on 24 November 2026; machine check script `docs/proofs/verify_C-07b.py`.
 Code: `certify_ed/spectral_bounds.py` (statements M5 and M6 of the moments record family).
 
 Notation as in `docs/proofs/C-07_moments.md`: H Hermitian n × n and O Hermitian n × n (both stored), X (n × g) the stored

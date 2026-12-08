@@ -206,15 +206,23 @@ the eigenvalues). Run of 2026-10-30:
 | F (2026-12-03) | Lemma 3 (v): stored H_ref = H_spec + E with E not Hermitian (‖E‖₂ = 2⁻⁵²‖H_spec‖₂ or 10⁻⁸…10⁻²‖H_spec‖₂), σ ≥ ‖H_ref − H_spec‖₂ exactly; `rayleigh_interval` on H_ref and `_temple` with the code's r = r_stored + σ; V1, V2 and V3 against the exact eigenvalues of H_spec (ρ = λ₂(H_spec) rounded down); adversarial H_ref = H_spec ∓ σ₀I + E with ψ the ground state of H_spec; **negative controls**: V1 without + σ, the V2 radius without σ, V3 without the final − σ | 200 random + 132 adversarial | 0 |
 
 Total: 666 random + 294 adversarial cases, 0 violations; negative control broken 66/66. Run of 2026-12-03 after the
-completion of
-(v) (`--cases 200 --seed 20261203`, `docs/proofs/runs/verify_E-05_2026-12-03.txt`): A–E as before (200 + 0, 200 + 0,
-200 + 198, 66 + 66, 0 + 30), F 200 random + 132 adversarial; total 866 random + 426 adversarial cases, 0 violations;
-negative controls broken 66/66 (false gap), 66/66 (V1 without + σ), 66/66 (V2 radius without σ), 66/66 (V3 without
-− σ). Tests
-`tests/test_variational.py` cover the 8-site Heisenberg ring (V1 above λ₁, V3 under a declared gap and from a
+completion of (v) (`--cases 200 --seed 20261203`, `docs/proofs/runs/verify_E-05_2026-12-03.txt`): A–E as before
+(200 + 0, 200 + 0, 200 + 198, 66 + 66, 0 + 30), F 200 random + 132 adversarial; total 866 random + 426 adversarial
+cases, 0 violations; negative controls broken 66/66 (false gap), 66/66 (V1 without + σ), 66/66 (V2 radius without σ),
+66/66 (V3 without − σ).
+
+Run after review round 17 (same options; record named in section 6): part F gains 66 adversarial cases with x in the
+span of the two lowest eigenvectors of H_spec (where the Temple bound is an equality for H_spec) and the rank-one shift
+E = −c(H_spec − θI)xxᴴ/‖x‖², which keeps the Rayleigh quotient, makes the stored residual (1 − c)r and σ = ‖E‖₂ = cr:
+the stored residual understates the residual of H_spec by σ. A new negative control, V3 with r = r_stored and without
+the final − σ, is broken in 66/66 of these cases; V3 with r = r_stored and the final − σ kept is not broken (0/66,
+reported as informational: to first order in σ the final − σ covers the σ missing from r, so this single edit is not
+expected to be detectable). Total 866 random + 492 adversarial cases, 0 violations.
+
+Tests `tests/test_variational.py` cover the 8-site Heisenberg ring (V1 above λ₁, V3 under a declared gap and from a
 certificate, the negative controls: false gap hypothesis, orthogonal state, mismatched certificate, tiny norms,
-non-Hermitian operator, duplicate CI indices, MPS size limit), the adapters, the declared estimates, the record
-schema and the CLI.
+non-Hermitian operator, duplicate CI indices, MPS size limit), the adapters, the declared estimates, the record schema
+and the CLI.
 
 ## 5 Analytic cross-check
 

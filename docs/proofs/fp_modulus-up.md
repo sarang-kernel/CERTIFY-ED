@@ -501,6 +501,14 @@ the branch head.
 | N = 14, complex | 3.74, 3.58 | 3.42, 2.67 | 8.13, 6.82 | 9.56, 6.40 |
 | N = 20, T = 120 | 11.67, 10.35 | 8.86, 9.04 | 263.35, 245.56 | 275.03, 222.85 |
 
+**The general sentence of the corollary (review round 17).** `verify_modulus-up.py` checks it in exact rationals
+since that round (record named in section 6): on 20 000 random expression trees of sums and products of depth up to
+5 (leaves near 1, upper moduli of random complex numbers and random magnitudes) and 2 000 balanced product trees whose
+products round down by nearly u, fl(E) ≥ (1 − γ_d)E with the recursive count d held in all 22 001 cases inside the
+hypotheses (the largest loss is 0.9999 d u). The exact instance a = 0x1.6a56bdd3cfbbbp+0 gives (a·a)·(a·a) at
+−2.9486u, below (1 − γ₂)a⁴ and above (1 − γ₃)a⁴ (d = 3, path count 2). Negative control: the path count in place of
+d is broken in 1 205 of the 8 998 trees whose two counts differ.
+
 ## 5 Analytic cross-check
 
 The values below are those of `modulus_up` on branch `fix/upper-moduli`, with the relative excesses computed to 40

@@ -56,25 +56,32 @@ which contains λ_a(H^a(c_{k+1})). Put d^a := d_k in that case and d^a := 0 othe
 are certified at c_k and c_{k+1} (S3, so that the two tubes concern the same index a), and
 max(m(c_i), m(c_{i+1})) + B D + d^a + d^b < 0, then λ_a(F^a_k(c)) < λ_b(F^b_{k′}(c)) for every c ∈ [c_i, c_{i+1}].
 Without certified ranks at both grid points around such a switch the conclusion is not available; the code then
-labels the interval 'not separated'.
+labels the interval 'not separated'. On a sample interval whose two tube ends come from one grid point without
+certified ranks (no switch in between), Lemma 3 applies to the branch of the index that the grid point's enclosure
+holds (Proposition 1 without ranks): the relation then concerns that eigenvalue, of uncertified index, and the code
+records the run's rank flags and words its statement so (since review round 17).
 
-**Crossings.** Let a 'not separated' run [a, b] of the code be flanked by '<' on one side and '>' on the other, both
-scans with certified ranks. Then either the branches of one pair of segment families are equal at some c ∈ [a, b],
-or at a grid point c_g ∈ [a, b] of either scan with d^a(c_g) + d^b(c_g) > 0 (the code's `defect_points`) the two levels
-of the families to the right of c_g differ by at most d^a(c_g) + d^b(c_g). Without defects at the grid points of the
-run, the run contains a crossing.
+**Crossings.** Let a 'not separated' run [a, b] of the code be flanked by '<' on one side and '>' on the other, with
+ranks certified by S3 at every grid point of both scans that the run and its two flanking runs use (the grid points of
+every segment that meets the union of the three runs). Then either the branches of one pair of segment families are
+equal at some c ∈ [a, b], or at a grid point c_g ∈ [a, b] of either scan with d^a(c_g) > 0 or d^b(c_g) > 0 (the code's
+`defect_points`) the two levels of the families to the right of c_g differ by at most d^a(c_g) + d^b(c_g). Without
+defects at the grid points of the run, the run contains a crossing. Without those ranks the code gives no crossing
+interval and lists the run in `crossings_withheld` with the grid points whose ranks are missing; the statement says
+so (since review round 17: before, a crossing interval was also given for scans without ranks, and its relations were
+written for λ_a and λ_b, which can be false, section 5, example 7).
 
 **Bounds used for B.** (i) Norm bound of the built H1: ‖H1‖₂ ≤ max(‖H1_built‖₁, ‖H1_built‖_∞) + ‖H1 − H1_built‖₂,
 the second term being the builder shift of `certify._builder_shift`; the build need not be exactly Hermitian (before
 2026-12-08 the bound used ‖H1_built‖_∞ alone, which presumes it). For a sector scan, H1 is the Hermitian part of the
-stored block and ‖H1‖₂ ≤ ‖H1‖_∞. (ii) Triangle bound Σ_t |b_t| ‖O_t‖₂ with ‖O_t‖₂ ≤ Π_letters ‖o‖_∞ (Lemma 4). Both are
-upper bounds; the code uses the smaller.
+stored block and ‖H1‖₂ ≤ ‖H1‖_∞. (ii) Triangle bound Σ_t |b_t| ‖O_t‖₂ with ‖O_t‖₂ ≤ Π_letters max(‖o‖₁, ‖o‖_∞)
+(Lemma 4). Both are upper bounds; the code uses the smaller.
 
 **Lemma 4 (term norm).** For an operator string O = o₁ ⊗ … ⊗ o_m on distinct sites (with Jordan–Wigner signs where
-the local space is fermionic) whose letters are Hermitian or have at most one nonzero entry in each row and in each
-column, ‖O‖₂ ≤ Π_i ‖o_i‖₂ ≤ Π_i ‖o_i‖_∞. Every letter of the spin, fermion and boson local spaces (I, x, y, z, +, −,
-n) is of this kind. For other letters the second inequality can fail: o = [[1, 0], [1, 0]] has ‖o‖_∞ = 1 and
-‖o‖₂ = √2 (the statement before 2026-12-08 did not name the hypothesis).
+the local space is fermionic), ‖O‖₂ ≤ Π_i ‖o_i‖₂ ≤ Π_i max(‖o_i‖₁, ‖o_i‖_∞), with no hypothesis on the letters. (Before
+2026-12-08 the bound was Π_i ‖o_i‖_∞, which can fail: o = [[1, 0], [1, 0]] has ‖o‖_∞ = 1 and ‖o‖₂ = √2; from 2026-12-08
+to review round 17 the lemma kept that bound under the hypothesis that each letter is Hermitian or has at most one
+nonzero entry in each row and column, which every letter of the spin, fermion and boson local spaces satisfies.)
 
 ## 2 Proof
 
@@ -121,10 +128,15 @@ of one pair of affine families, a continuous function of c (the sorted eigenvalu
 grid point c_g the margin of the families to the left, μ⁻, and to the right, μ⁺, satisfy
 |μ⁺ − μ⁻| ≤ d^a(c_g) + d^b(c_g) (Weyl, as in Lemma 3′). The sign changes between the two flanks; if it changes inside a
 piece, μ vanishes there (intermediate value theorem), a crossing; otherwise it changes at a grid point where
-μ⁻ < 0 < μ⁺ or μ⁻ > 0 > μ⁺, so |μ⁺| ≤ |μ⁺ − μ⁻| ≤ d^a(c_g) + d^b(c_g), which is then positive, and c_g is in
-`defect_points`. When no grid
-point of [a, b] has a defect, μ is continuous on [a, b] and a crossing lies in the run. For two levels of one scan with
-certified ranks, λ_a(c) ≤ λ_b(c) for a < b at every c, and the procedure returns no crossing. ∎
+μ⁻ < 0 < μ⁺ or μ⁻ > 0 > μ⁺, so |μ⁺| ≤ |μ⁺ − μ⁻| ≤ d^a(c_g) + d^b(c_g), which is then positive, so one of the two
+defects is positive and c_g is in `defect_points` (the code tests the two defects before adding them; their rounded
+sum is positive even when both are 0). When no grid point of [a, b] has a defect, μ is continuous on [a, b] and a
+crossing lies in the run. For two levels of one scan with certified ranks, λ_a(c) ≤ λ_b(c) for a < b at every c, and
+the procedure returns no crossing. The argument uses the ranks twice: the flanks certify the relation of λ_a and λ_b
+only when the tubes they rest on concern those indices (Lemma 3′), and μ⁻, μ⁺ at a grid point are margins of the same
+two indices on both sides. Without S3 at a grid point that the run or a flank uses, the tubes on the two sides may
+hold eigenvalues of other indices, and a change of the relation need not be a crossing of λ_a and λ_b (section 5,
+example 7); the hypothesis of the statement excludes that case. ∎
 
 **Bound (i) for B.** For every matrix A, ‖A‖₂ ≤ (‖A‖₁‖A‖_∞)^{1/2} ≤ max(‖A‖₁, ‖A‖_∞) (Horn & Johnson, Corollary 5.6.35
 / the Schur test), and ‖A‖₁ = ‖Aᵀ‖_∞; `fp.inf_norm_upper` of A and of Aᵀ bounds the row and the column sums with their
@@ -135,13 +147,11 @@ model shift (it assumes no symmetry, `docs/proofs/appA_model-shift.md`). For a s
 the stored block, so ‖H1‖₂ ≤ ‖H1‖_∞, and no builder shift enters: the family is defined by the stored blocks.
 **Bound (ii) and Lemma 4.** ‖Σ_t b_t O_t‖₂ ≤ Σ_t |b_t|‖O_t‖₂ (triangle inequality). ‖A ⊗ B‖₂ = ‖A‖₂‖B‖₂ (singular
 values of a Kronecker product are the products); Jordan–Wigner strings multiply by diagonal ±1 matrices, which
-are unitary and do not change the spectral norm; ‖o‖₂ ≤ ‖o‖_∞ for a Hermitian letter (‖o‖₁ = ‖o‖_∞, Bound (i)), and
-for a letter with at most one nonzero entry in each row and column ‖o‖₂ = max |o_ij| = ‖o‖_∞ (o is a partial
-permutation matrix times a diagonal one). The code evaluates `inf_norm_upper` of the upper moduli of the letter,
-the largest row sum only, which is ‖o‖_∞ and bounds ‖o‖₂ under the hypothesis of Lemma 4 and not in general (the
-example in section 1). The letters of the three local spaces (I, S^x, S^y, S^z, S^±, c^±, n, the parity z, b^±) are
-Hermitian or have at most one nonzero per row and column (section 4, part I). The float letter matrices differ
-from the exact ones by a relative u per entry (one rounding of a square root), covered by the factor (1 + 4u). ∎
+are unitary and do not change the spectral norm; ‖o‖₂ ≤ max(‖o‖₁, ‖o‖_∞) for every letter (Bound (i)). The code
+evaluates `inf_norm_upper` of the upper moduli of the letter and of their transpose, the largest row and column sums,
+and takes the larger (since review round 17; before, the row sums alone, which needed the hypothesis named above).
+The float letter matrices differ from the exact ones by a relative u per entry (one rounding of a square root),
+covered by the factor (1 + 4u). ∎
 
 **Affinity defect.** For the spec family, H(c_{k+1}) − H(c_k) − Δc H1 = Σ_t e_t O_t with e_t = coef_t(c_{k+1}) −
 coef_t(c_k) − Δc b_t, so by the triangle inequality and Lemma 4 the norm is ≤ Σ_t |e_t| ‖O_t‖₂; e_t is computed
@@ -158,7 +168,8 @@ Hermitian), so the family is now built from the same matrices. ∎
 `certify_ed/sweep.py` (branch `track/new-statements`):
 
 * `derivative_spec` (56–72): H1 from the coefficients at c₀, c₁ (declaration; the defect checks it).
-* Lemma 4: `term_norm_bound` (75–83), product of `inf_norm_upper(|o|)` over the letters times (1 + 4u).
+* Lemma 4: `term_norm_bound` (75–83), product of `inf_norm_upper(|o|)` over the letters times (1 + 4u); since review
+  round 17 (76–85) the product of max(`inf_norm_upper(|o|)`, `inf_norm_upper(|o|ᵀ)`).
 * B: `h1_norm_bound` (86–98): triangle bound (line 90 ff., `add_up`/`up`), row-sum bound plus builder shift (97),
   the smaller returned (98); in `certified_sweep` line 219 (full or U(1)-block family, with
   `certify._builder_shift(h1, states)`), line 217 for a sector block family (row-sum bound of the stored H1_s).
@@ -192,6 +203,18 @@ intersects the two grid points' tubes only when both are rank-certified (334). L
 statement by `_crossing_statement` (472–489). Tests: `tests/test_sweep_e04.py` (five tests, one per change, each
 failing under a single-line mutant of its change, section 4).
 
+*Since review round 17 (line numbers at the commit of the run record, section 4).* The helpers of the crossing
+function are at module level: `_end_defect` (373–379), `_end_unranked` (382–388) and `_unranked_points` (391–398), the
+grid points without certified ranks of the segments that meet an interval. `certified_crossing_interval` (401–518)
+records the rank flags of the two tubes at every sample point and of every '<' or '>' run (471), adds the defects to
+the slack only when one of them is positive (455–456), gives a crossing interval only when `_unranked_points` finds
+none for the run and its two flanks and otherwise lists the run in `crossings_withheld` with the reason (481–488),
+and lists a grid point in `defect_points` only when one of its two defects is positive (497–498). `_crossing_statement`
+(521–541) writes a relation from a tube without certified ranks as one about the eigenvalue in that tube and names
+every withheld crossing. The basis text of the crossing record names both conditions. Bound (i): `h1_norm_bound`
+(88–102, builder shift at 100); sector scans: `certified_sweep` (178–301, `hermitian_part` at 224 and 239);
+`tube_at` (320–352, the rank test at 334). Tests: `tests/test_sweep_e04.py`, eleven tests (section 4).
+
 *Sector scans.* With `sector_fn` the scan concerns the stored block family F_k(c) = H_s(c_k) + (c − c_k) H1_s
 (H_s and H1_s the Hermitian parts of V₀ᴴHV₀ and V₀ᴴH1V₀ in floating point): the ranks are ranks within the block,
 S1 audits V₀ at every grid point, and the lift to the full operator (sector lift shift) is certified at the grid
@@ -219,9 +242,9 @@ Run of 2026-10-30:
 | D | Lemma 4 against the exact spectral norm of the Kronecker product, all six local spaces, strings of 1–3 letters | 108 | 0 |
 | E | end to end: TFIM N = 4 (k = 2, grid 0.3/0.8/1.3) and XXZ N = 6 in the S^z = 0 block (k = 1, Δ grid 0.5/1/2): tube ∋ dense eigenvalue at 100 random couplings each | 300 tube evaluations | 0 |
 | F | negative controls: B/20 → violation or inconsistent (empty) intersection at 50/50 random couplings; declared H1 = 0 → `exactly_affine` False, defect 2 = ‖H(0.8) − H(0.3)‖₂ | — | detected |
-| G (2026-12-08) | Lemma 3′ and the crossing statement on scans of diagonal families with exact rational eigenvalues, random grids for two scans, affinity defects at the grid points (jumps up to 0.3) and points without certified ranks (subset claims that omit the lowest eigenvalue): every certified relation holds for the segment families on its closed intervals, every tube contains the branch of the point it was taken from, every crossing interval has a sign change inside one pair of segment families or at a recorded defect point; adversarial: a branch that rises to a grid point where the next grid Hamiltonian jumps down, an unranked point whose enclosure holds a lower eigenvalue, a crossing made by a jump alone (10 scales each); **negative controls**: the criterion without the defects (10 of 10 detected), without the rule for unranked grid points (10 of 10), tubes intersected without ranks (216 cases) | 150 random + 30 adversarial | 0 |
+| G (2026-12-08) | Lemma 3′ and the crossing statement on scans of diagonal families with exact rational eigenvalues, random grids for two scans, affinity defects at the grid points (jumps up to 0.3) and points without certified ranks (subset claims that omit the lowest eigenvalue); since review round 17 rank flags drawn per grid point (all, some or no points ranked): every certified relation holds for the eigenvalue that the tube holds on its closed intervals, every tube contains the branch of the point it was taken from, a crossing interval is given only when every grid point used by the run and its flanks is ranked and then has a sign change inside one pair of segment families or at a recorded defect point, every not-separated run between opposite relations is a crossing or withheld; adversarial: a branch that rises to a grid point where the next grid Hamiltonian jumps down, an unranked point whose enclosure holds a lower eigenvalue, the inputs of review round 17 (ranks at some points only, x1 adapted and x2; diag(0, 0.3) without ranks against 0.15), a crossing made by a jump alone, an exactly affine crossing at a grid point (10 scales each); **negative controls**: the criterion without the defects (10 detected), without the rule for unranked grid points (10), that rule at the grid point only (10) or at the point before only (10), crossings without the rank condition (23), tubes intersected without ranks (388) | 150 random + 70 adversarial | 0 |
 | H (2026-12-08) | Bound (i) for a built H1 that is not Hermitian (random with asymmetry 10⁻¹³ and column-heavy matrices, n ≤ 12, real and complex): B ≥ ‖A‖₂ at 50 digits; **negative control**: the row sums alone are below ‖A‖₂ in 19 cases | 60 | 0 |
-| I (2026-12-08) | Lemma 4's hypothesis on every letter of six local spaces (Hermitian or at most one nonzero per row and column); the letter [[1, 0], [1, 0]] outside it has ‖o‖₂ > ‖o‖_∞ | 33 | 0 |
+| I (2026-12-08; review round 17) | Lemma 4 without a hypothesis on the letters: `term_norm_bound` of a one-letter string against the exact ‖o‖₂ (50 digits) for every letter of six local spaces, [[1, 0], [1, 0]] and 20 random complex letters; **negative control**: the row sums alone fall below ‖o‖₂ on [[1, 0], [1, 0]] | 54 | 0 |
 
 Total: 1 156 cases, 0 violations. Tests `tests/test_sweep.py` (7): TFIM N = 6 (k = 2) and XXZ (S^z = 0) tubes
 contain the dense eigenvalues at 60 + 30 random couplings (100 %) with the gap line below λ₃; grid-point tubes
@@ -240,6 +263,18 @@ intersected; a crossing made by a jump at a grid point names that point; an unra
 is not separated. Single-line mutants (the column sums dropped; `hermitian_part` dropped for H1_s, for the blocks;
 the defect points dropped; the unranked tubes intersected; the unranked rule switched off) each fail exactly their
 test (six mutants, six detected).
+
+Run after review round 17 (seed 20261208, record named in section 6): A 87, B 261, C 400, D 108, E 300, G 220, H 60,
+I 54 cases, total 1 490, 0 violations; every negative control detected; in part G 28 crossings were withheld for want
+of ranks and 11 sign changes were explained by a recorded defect point. `tests/test_sweep_e04.py` has eleven tests
+since that round: the five above and the inputs of the review (no crossing interval and relations about the eigenvalue
+in the tube for diag(0, 0.3) without ranks; an exactly affine crossing at a grid point with no defect point; the defect
+of the second scan in the defect sum; ranks at some points only, x1 and x2, with either scan partly ranked; `tube_at`
+with one ranked and one unranked point; Lemma 4 for [[1, 0], [1, 0]]). Single-line mutants, each detected by these
+tests: the rule for unranked grid points at the grid point only, at the point before only, for the first scan only;
+the defect of the second scan dropped from the defect sum; tubes intersected when one point is ranked; the defect
+filter with ≥ in place of >; crossings given without the rank condition; relations from unranked tubes written for
+λ_a (eight mutants, eight detected).
 
 ## 5 Analytic cross-check
 
@@ -267,6 +302,15 @@ test (six mutants, six detected).
    λ_0(H(1)) = −1; scan b: 0.15 − 0.1c. With B = 0.1 and one sample interval [0, 1] the computed margins are −0.15
    and −1.05, and −0.15 + 0.1 < 0, yet λ_1(F_0(1)) = 0.1 > 0.05 = β(1): the relation '<' would be false. The interval
    is now 'not separated' (test and part G).
+7. *A change of relation without ranks (review round 17).* Scan a models diag(0, 0.3) for every c without ranks; its
+   enclosures hold 0 at c = 0 and 0.3 at c = 1 and 2 (B = 10⁻⁹, no defects); scan b holds 0.15 with ranks. The
+   relation of the tubes is '<' on [0, 0.95], 'not separated' on [0.95, 1] and '>' on [1, 2]. No eigenvalue of scan a
+   crosses 0.15, and λ_0 of scan a is 0 < 0.15 on [1, 2]: a crossing interval [0.95, 1], and '>' written for λ_0, would
+   both be false. The record now gives no crossing interval (`crossings_withheld`, the grid points without ranks named)
+   and writes the relations for the eigenvalue in the tube of scan a (test and part G).
+8. *An exactly affine crossing at a grid point.* Ranked scans without defects: 0, 0.15, 0.3 at c = 0, 1, 2 (B = 0.15)
+   against 0.15. The crossing interval contains c = 1 and has no defect point (before review round 17 the rounded sum
+   of two zero defects, 2⁻¹⁰⁷⁴, listed c = 1 and qualified the statement).
 
 ## 6 Status
 
