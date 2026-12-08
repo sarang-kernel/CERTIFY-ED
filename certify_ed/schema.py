@@ -69,7 +69,12 @@ ENVIRONMENT_CAPTURE = {
                       "additionalProperties": _STR_OR_NULL},
         "blas": {"type": "object", "required": ["numpy_build", "scipy_build", "runtime"],
                  "properties": {"numpy_build": {"type": "object"}, "scipy_build": {"type": "object"},
-                                "runtime": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "object"}}]}}},
+                                "runtime": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "object"}}],
+                                            "description": "threadpoolctl's BLAS pools of NumPy and SciPy"},
+                                "openmp_runtime": {"oneOf": [{"type": "null"},
+                                                             {"type": "object", "additionalProperties": {"type": "object"}}],
+                                                   "description": "threadpoolctl's OpenMP pools, keyed by library; they "
+                                                                  "depend on the libraries the process loaded"}}},
         "numpy_cpu_features": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "string"}}]},
         "float_probe": {"type": "object", "required": ["standard_model_hypotheses_hold", "checks"],
                         "properties": {"standard_model_hypotheses_hold": {"type": "boolean"},
@@ -360,9 +365,10 @@ def _certificate_schema() -> dict:
                                                             "(3.1 to 3.3 reserved the field and wrote null)")},
                     "package_hash": {"type": "object", "required": ["kind", "value"],
                                      "description": ("since 3.4.0 (optional field of schema 2.1, B-09): the hash of the "
-                                                     "code that ran, envcapture.package_hash: the archive SHA-256, "
-                                                     "else the content hash of the installed files, else the "
-                                                     "computational source hash of a checkout"),
+                                                     "code that ran, envcapture.package_hash: the archive SHA-256 when "
+                                                     "the installed files match its RECORD, else the content hash of "
+                                                     "the installed files, else the computational source hash of a "
+                                                     "checkout"),
                                      "properties": {"kind": {"enum": list(PACKAGE_HASH_KINDS) + [None]},
                                                     "value": {"type": ["string", "null"]}}},
                     "capture": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/environment_capture"}],

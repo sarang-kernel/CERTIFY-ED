@@ -1383,7 +1383,7 @@
             "kind",
             "value"
           ],
-          "description": "since 3.4.0 (optional field of schema 2.1, B-09): the hash of the code that ran, envcapture.package_hash: the archive SHA-256, else the content hash of the installed files, else the computational source hash of a checkout",
+          "description": "since 3.4.0 (optional field of schema 2.1, B-09): the hash of the code that ran, envcapture.package_hash: the archive SHA-256 when the installed files match its RECORD, else the content hash of the installed files, else the computational source hash of a checkout",
           "properties": {
             "kind": {
               "enum": [
@@ -1499,7 +1499,22 @@
                     "type": "object"
                   }
                 }
-              ]
+              ],
+              "description": "threadpoolctl's BLAS pools of NumPy and SciPy"
+            },
+            "openmp_runtime": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object"
+                  }
+                }
+              ],
+              "description": "threadpoolctl's OpenMP pools, keyed by library; they depend on the libraries the process loaded"
             }
           }
         },

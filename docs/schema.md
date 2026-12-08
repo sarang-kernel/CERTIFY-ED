@@ -197,15 +197,19 @@ else `source_hash` (a checkout or an editable install); both are null when none 
 deterministic environment record `certify-ed/environment/1.0` written by `envcapture.capture_environment`, or null
 when the capture failed, with `capture_error` giving the exception type (not its message, which can hold a path).
 The record holds no clock reading, no memory in use and
-no path, so the same environment gives the same record and the same `capture_sha256` (the SHA-256 of its canonical
-JSON without that key). Its keys:
+no path, and `capture_sha256` is the SHA-256 of its canonical JSON without that key. Two processes with the same
+interpreter, installed libraries and package files, CPU, operating system, memory cap and environment variables give
+the same record whatever else they imported, except `blas.openmp_runtime`: the OpenMP pools that optional libraries
+(QuSpin, for instance) load are recorded there, and a pool present in one record only counts as a difference that
+does not change results. `certify-ed env --record` takes the record before it imports the optional libraries, so it
+prints the record a certificate made in the same environment carries. Its keys:
 
 | key | content |
 |---|---|
 | `schema` | `certify-ed/environment/1.0` |
 | `python` | `version`, `implementation`, `compiler`, `build` |
 | `libraries` | installed versions of `certify_ed`, `numpy`, `scipy`, `python_flint`, `flint_c_library`, `mpmath`, `quspin`, `h5py`, `matplotlib`, `jsonschema`, `threadpoolctl` (null when not installed) |
-| `blas` | `numpy_build` and `scipy_build` (the BLAS and LAPACK name, version and configuration their builds report) and `runtime` (threadpoolctl's pools with their thread counts, null without threadpoolctl) |
+| `blas` | `numpy_build` and `scipy_build` (the BLAS and LAPACK name, version and configuration their builds report), `runtime` (threadpoolctl's BLAS pools with their thread counts, read after importing numpy and scipy.linalg and kept to the libraries of NumPy and SciPy; every BLAS pool when neither lies in those packages, as with a shared BLAS; null without threadpoolctl) and `openmp_runtime` (threadpoolctl's OpenMP pools keyed by library, null without threadpoolctl) |
 | `numpy_cpu_features` | the CPU features NumPy detected, which select its SIMD loops |
 | `float_probe` | `standard_model_hypotheses_hold` and `checks` of `fp.probe_float_environment` (the certification's own probe) |
 | `cpu` | `model` (as the operating system reports it), `machine`, `logical_cpus` |
@@ -228,8 +232,9 @@ be read, holds no environment record, or is a certificate whose body hash does n
 command also exits with 2). The installed files decide whether the code is the same: a change of `content_sha256`
 or `content_mismatches` may change results, and two archives of the same package content (a wheel rebuilt from the
 sdist has another archive hash and the same `content_sha256`) count as the same code. A change of the core count
-may change results unless both records carry the run-time thread counts of BLAS and OpenMP (`blas.runtime`, with
-threadpoolctl), because the default thread count follows the cores. A certificate written before 3.4.0 has no
+may change results unless both records carry the run-time thread counts of the BLAS pools (`blas.runtime`, with
+threadpoolctl), because the default thread count follows the cores. An OpenMP pool present in one record only does
+not change results; a changed thread count of a pool present in both may. A certificate written before 3.4.0 has no
 `capture`; the check then compares only the fields of its `environment` block that it can map, so exit 0 for such a
 certificate says that those fields agree, not that the environments are the same.
 
