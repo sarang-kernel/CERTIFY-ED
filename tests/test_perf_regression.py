@@ -12,6 +12,12 @@ experiments/e2_cost.py measures it and compared with the baseline recorded on th
 The factors are generous because the times of one machine vary with its load; they can be set with the
 environment variables CERTIFY_ED_PERF_TIME_FACTOR and CERTIFY_ED_PERF_MEMORY_FACTOR. A baseline from another machine
 says little: re-record it there first (the test prints the recorded machine).
+
+Where the numbers come from: the four limits (TIME_FACTOR 2.0 with TIME_SLACK_S 2 s, MEMORY_FACTOR 1.5 with
+MEMORY_SLACK_MB 64 MB) were set with this test in 3.3.0 as round margins, not from a measured spread, and the
+committed baseline is the E2 record of the 3.2.1 evidence run on the release machine (Windows, i5-1135G7, 5 November
+2026, with two experiments running in parallel). docs/results/RESULT_perf_baseline_3.4.md records what was measured
+against them for 3.4.0 and on which machine.
 """
 import json
 import os
