@@ -114,11 +114,14 @@ def test_exact_residual_of_an_exact_factorization_is_zero():
 # ---------------------------------------------------------------- checker.py:219 exact_matrix (3.1.0)
 # constant 0 -> 1: the empty exact matrix got one row index and no column index
 
-def test_exact_matrix_of_a_spec_without_terms_is_empty_and_rechecked():
-    spec = _pauli(2, [])
-    ex = exact_matrix(spec)
+def test_exact_matrix_of_a_spec_without_terms_is_empty():
+    ex = exact_matrix(_pauli(2, []))
     assert (ex.rows.size, ex.cols.size, ex.re.size, ex.im.size) == (0, 0, 0, 0)
-    r = exact_recheck_lowest(spec, np.array([0.0]), np.eye(4)[:, :1])
+
+
+@needs_flint
+def test_exact_recheck_of_a_spec_without_terms_ends_with_a_status():
+    r = exact_recheck_lowest(_pauli(2, []), np.array([0.0]), np.eye(4)[:, :1])
     assert r["status"] in ("CERTIFIED", "INCONCLUSIVE", "FAILED", "NOT_CHECKED")
 
 

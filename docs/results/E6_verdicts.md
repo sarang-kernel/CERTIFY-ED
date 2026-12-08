@@ -67,7 +67,7 @@ Source `acbef11af991c860`, tests not recorded here; commit `e860a83`. 64 mutants
 | 310-11 | `sectors.py:64` | 26 | `audit_sector` | constant 1->2 | test gap | V11 | `test_audit_sector_of_an_empty_operator_uses_width_one` |
 | 310-12 | `certify.py:809` | 368 | `certify (S3 gate)` | Eq->NotEq | test gap | V12 | `test_s3_gate_uses_the_estimate_of_the_chosen_method` |
 | 310-13 | `checker.py:230` | 68 | `exact_matrix` | Mult->Div | equivalent | V13 | none |
-| 310-14 | `checker.py:217` | 259 | `exact_matrix` | constant 0->1 | test gap | V14 | `test_exact_matrix_of_a_spec_without_terms_is_empty_and_rechecked` |
+| 310-14 | `checker.py:217` | 259 | `exact_matrix` | constant 0->1 | test gap | V14 | `test_exact_matrix_of_a_spec_without_terms_is_empty`<br>`test_exact_recheck_of_a_spec_without_terms_ends_with_a_status` |
 | 310-15 | `exact_sectors.py:141` | 91 | `orbit_columns` | Add->Sub | soundness-relevant | V15 | `test_sector_recheck_fails_a_claim_that_omits_the_sector_ground_state` |
 
 ## Run run_full_20261105 (3.2.1), record e6_mutation_20261105_154612
@@ -236,7 +236,8 @@ every processable input the same runs are summed. No test.
 **test gap**. The exact matrix of a spec without terms gets one row index and no column index; the next use raises
 ValueError ('array is not broadcastable'), so S6 (and exact_recheck_lowest) end with an exception for the zero
 Hamiltonian instead of a status. Input: two spin-1/2 sites with no terms, claim 0 with e_0. Test:
-`tests/test_e6_verdicts.py::test_exact_matrix_of_a_spec_without_terms_is_empty_and_rechecked`.
+`tests/test_e6_verdicts.py::test_exact_matrix_of_a_spec_without_terms_is_empty`,
+`tests/test_e6_verdicts.py::test_exact_recheck_of_a_spec_without_terms_ends_with_a_status`.
 
 **V15.** `orbit_columns`, Add->Sub; 3.1.0 `exact_sectors.py:141` (site 91); head `exact_sectors.py:142` (site 92).
 Verdict: **soundness-relevant**. The real part of every accumulated orbit coefficient is negated, so each column w
