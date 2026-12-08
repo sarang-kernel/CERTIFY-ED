@@ -499,4 +499,12 @@ def test_labels_hook_adds_the_model_shift_term_only_when_sigma_is_positive():
         r3 = _ec()
         dk.labels_hook(r3, X, {"S": (S, 1.0)}, H, J, model_shift=bad)
         q = r3.quantum_numbers["S"]
-        assert q["status"] == "INCONCLUSIVE" and "model-shift term" in q["reason"]
+        assert q["status"] == "INCONCLUSIVE" and "model-shift term 2 sigma ||S||_2 is +inf" in q["reason"]
+    # a finite bound and a finite term whose sum overflows: the reason says so
+    r4 = _ec()
+    dk.labels_hook(r4, X, {"S": (S, 1.0)}, sp.csr_matrix(np.array([[0.0, 1e308], [1e308, 0.0]])), J,
+                   model_shift=4e307)
+    q = r4.quantum_numbers["S"]
+    assert math.isfinite(q["hypothesis"]["record"]["bound"]) and math.isfinite(q["hypothesis"]["record"]
+                                                                              ["model_shift"]["term"])
+    assert q["status"] == "INCONCLUSIVE" and "the sum of the bound and the model-shift term overflows" in q["reason"]

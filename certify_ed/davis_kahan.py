@@ -181,7 +181,8 @@ def _infinite_commutator_reason(c_record) -> str:
     elif c_record.get("guard_range"):
         cause = "the dimension exceeds 2^26, the range of the constants of Lemma K"
     elif isinstance(c_record.get("model_shift"), dict) and math.isfinite(c_record.get("bound", math.inf)):
-        cause = "the model-shift term 2 sigma ||S||_2 is +inf"
+        cause = ("the model-shift term 2 sigma ||S||_2 is +inf" if not math.isfinite(c_record["model_shift"]["term"])
+                 else "the sum of the bound and the model-shift term overflows")
     else:
         cause = "a product or the sum is not finite"
     return f"the commutator bound is +inf ({cause})"

@@ -1612,9 +1612,12 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         n_ok = 0
         rad = enc.radius
         # the matrix the label statements of S4 refer to (docs/proofs/labels_underflow.md, Corollaries S4' and C12'):
-        # the declared model when S1 certified it with a model shift (eps_s3 > 0), through the reference built from
-        # the spec; that reference when there is no producer operator; else the operator used for the bounds
-        if eps_s3 > 0 or claim.operator is None:
+        # the declared model when S1 certified the operator against the spec outside a sector (S3 and S4 then concern
+        # it, with the model shift eps_s3), through the reference built from the spec; that reference when there is
+        # no producer operator; else the operator used for the bounds. `declared` does not test eps_s3 > 0, so that a
+        # model shift that is 0 or not a number takes the same branch here as in labels_hook
+        declared = spec is not None and s1_status == "CERTIFIED" and audit is None
+        if declared or claim.operator is None:
             s4_ref = Href if Href is not None else (op if is_matrix(op) else None)
         else:
             s4_ref = op if is_matrix(op) else None
@@ -1702,11 +1705,11 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                         _total_spin(ec, X, name, spec, claim, rec, underflow_check=opts.underflow_check)
                         continue
                     # [A, S] = 0 is needed for the matrix the statement refers to (s4_ref above). For the declared
-                    # model (eps_s3 > 0) it is read off the contributions of the spec's terms as well, which no
-                    # rounding, cancellation or underflow of the build hides (construct.contributions_cross)
+                    # model it is read off the contributions of the spec's terms as well, which no rounding,
+                    # cancellation or underflow of the build hides (construct.contributions_cross)
                     comm_op = s4_ref
                     okc = commutes_diagonal(comm_op, sdiag) if comm_op is not None else False
-                    if okc and eps_s3 > 0 and spec is not None:
+                    if okc and declared:
                         if name not in crosses:
                             crosses[name] = contributions_cross(spec, claim.states, sdiag)
                         okc = not crosses[name]
@@ -1718,16 +1721,17 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     if crosses.get(name):
                         ec.quantum_numbers[name]["commutation_note"] = (
                             "the reference matrix built from the spec commutes with S, but a nonzero contribution of "
-                            "the spec's terms joins two different values of S (the contributions cancel or underflow "
-                            "in the build), so [H, S] = 0 is not established for the declared model")
+                            "the spec's terms joins two different values of S (such contributions cancel, exactly "
+                            "or in the build, or underflow), so [H, S] = 0 is not established for the declared model")
                 if opts.approximate_symmetries:
                     # C-12: labels of approximately conserved operators, hypothesis ||[H, S]|| <= c recorded (davis_kahan.py)
                     from .davis_kahan import labels_hook
                     # J = [a - eps, b + eps] with exact ends: it contains the cluster eigenvalues (Theorem 4) and sep is
                     # measured from it, as Proposition 2 of E-07 needs (the hull (JL, JU) may be wider, and ends rounded
                     # outward would make gamma_0 = sep + w/2 too large; docs/proofs/c12_labels.md)
-                    # with eps_s3 > 0 the clusters are those of the declared model, within eps_s3 of the Hermitian part
-                    # of s4_ref: labels_hook adds the term 2 eps_s3 ||S||_2 to the commutator bound (Corollary C12')
+                    # when `declared`, the clusters are those of the declared model, within eps_s3 of the Hermitian part
+                    # of s4_ref: labels_hook adds the term 2 eps_s3 ||S||_2 to the commutator bound (Corollary C12'; a
+                    # model shift that is not a non-negative number is taken there as +inf)
                     labels_hook(ec, X, opts.approximate_symmetries, s4_ref, J_c, underflow_check=opts.underflow_check,
                                 model_shift=eps_s3)
                 r = ec.to_dict()
