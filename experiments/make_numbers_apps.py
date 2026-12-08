@@ -74,6 +74,45 @@ def symveig_outside_count(text):
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+E6_VERDICT_CLASSES = ("equivalent", "benign", "test gap", "soundness-relevant")
+
+
+def e6_verdict_table(text, record):
+    """The verdict table of one E6 record in docs/results/E6_verdicts.md: (head, rows), where head holds the version
+    named in the section heading and the source and tests hashes of the line under it ('tests_hash' None when the
+    section says the tests hash is not recorded), and rows are the lines of the first table of the section as dicts
+    with 'id', 'module', 'line', 'site', 'mutation', 'verdict' and 'tests' (test names, [] for 'none'). None when no
+    section heading names the record."""
+    import re
+    m = re.search(r"^## Run \S+ \(([0-9.]+)\), record " + re.escape(record) + r"\s*$", text or "", re.M)
+    if not m:
+        return None
+    rest = text[m.end():]
+    nxt = re.search(r"^## ", rest, re.M)
+    sec = rest[:nxt.start()] if nxt else rest
+    st = re.search(r"Source `([0-9a-f]+)`, tests (?:`([0-9a-f]+)`|not recorded here)", sec)
+    head = {"version": m.group(1), "source_hash": st.group(1) if st else None,
+            "tests_hash": st.group(2) if st else None}
+    rows, header = [], None
+    for line in sec.splitlines():
+        if not line.startswith("|"):
+            if header is not None:
+                break                       # the first table ends here
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None:
+            header = cells
+            continue
+        if not "".join(cells).strip("-: "):
+            continue                        # the separator line
+        r = dict(zip(header, cells))
+        module, _, ln = r["site"].strip("`").rpartition(":")
+        tests = [] if r["test"] == "none" else [t.strip().split(" ")[0].strip("`") for t in r["test"].split("<br>")]
+        rows.append({"id": r["id"], "module": module, "line": int(ln), "site": int(r["site index"]),
+                     "mutation": r["mutation"], "verdict": r["verdict"], "tests": tests})
+    return head, rows
+
+
 def write_pending(path, items):
     """generated/numbers_todo.tex: the macros still waiting for a record, each as \\todo{reason}; an empty
     file (comment only) when every macro of the manuscript is emitted. main.tex inputs it unconditionally."""
@@ -485,14 +524,59 @@ else:
             check(bool(rechecked) and closed <= sum(1 for v in rechecked.values() if v.get("recheck") not in (None, "survived")),
                   "E6: every 'test added, mutant now killed' verdict is backed by a recheck.json entry")
     elif cats.get("needs inspection"):
-        SKIPPED.append(f"E6 inspection ({cats['needs inspection']} survivors await a human verdict)")
+        # the verdicts of a run without inspection.json: its section of docs/results/E6_verdicts.md, whose line under
+        # the heading names the run's source and tests hashes (the stamp of MS-N03 for a repository document), and
+        # the pin-check record docs/results/e6_pin_check.json for 'test added, mutant now killed'
+        vt = None
+        vpath = os.path.join(ROOT, "docs", "results", "E6_verdicts.md")
+        if os.path.exists(vpath):
+            with open(vpath, encoding="utf-8") as f:
+                vt = e6_verdict_table(f.read(), os.path.basename(e6dir))
+        if vt is None:
+            SKIPPED.append(f"E6 inspection ({cats['needs inspection']} survivors await a human verdict)")
+        else:
+            vhead, vrows = vt
+            same = bool(vhead["source_hash"]) and vhead["source_hash"] == env6.get("source_hash", vhead["source_hash"])
+            check(same, "E6 verdicts (docs/results/E6_verdicts.md) refer to the computational source of the E6 run "
+                        f"({env6.get('source_hash')})")
+            if vhead["tests_hash"] and env6.get("tests_hash"):
+                check(vhead["tests_hash"] == env6["tests_hash"], "E6 verdicts refer to the test suite of the E6 run")
+                same = same and vhead["tests_hash"] == env6["tests_hash"]
+            want = sorted((r["module"], r["line"], r["mutation"]) for r in cls["survivors"]
+                          if r["category"] == "needs inspection")
+            check(sorted((r["module"], r["line"], r["mutation"]) for r in vrows) == want,
+                  "E6: every survivor that needed inspection has a recorded verdict (docs/results/E6_verdicts.md)")
+            check(all(r["verdict"] in E6_VERDICT_CLASSES for r in vrows),
+                  "E6: every verdict is one of " + ", ".join(E6_VERDICT_CLASSES))
+            verdicts = {c: sum(r["verdict"] == c for r in vrows) for c in E6_VERDICT_CLASSES}
+            pin = {}
+            ppath = os.path.join(ROOT, "docs", "results", "e6_pin_check.json")
+            if os.path.exists(ppath):
+                with open(ppath, encoding="utf-8") as f:
+                    pin = json.load(f)
+            killed = {(m["module"], tok) for m in pin.get("mutants", []) if m.get("outcome") == "killed"
+                      for tok in str(m.get("survivors", "")).split()}
+            gaps = [r for r in vrows if r["verdict"] in ("test gap", "soundness-relevant")]
+            closed = sum(1 for r in gaps if r["tests"] and (r["module"], f"{vhead['version']}:{r['line']}") in killed)
+            check(closed == len(gaps), "E6: every test gap and soundness-relevant survivor has a test that kills its "
+                                       "mutant (docs/results/e6_pin_check.json)")
+            verdicts["test added, mutant now killed"] = closed
+            pv = pin.get("provenance") or {}
+            STAMPS["E6_verdicts.md"] = same and bool(pv.get("source_hash")) and bool(pv.get("tests_hash"))
+            macro("MutVerdictEquivalent", verdicts["equivalent"])
+            macro("MutVerdictBenign", verdicts["benign"])
+            macro("MutVerdictTestGap", verdicts["test gap"])
+            macro("MutVerdictSoundness", verdicts["soundness-relevant"])
     macro("MutNeedInspection", cats.get("needs inspection", 0))
     macro("MutGapsClosed", verdicts.get("test added, mutant now killed", 0))
     # MS-N03: the same count, emitted only when inspection.json and recheck.json carry provenance stamps that
-    # name the source of the E6 run (so the number is tied to a test suite and a source); otherwise pending
-    if STAMPS.get("inspection.json") and STAMPS.get("recheck.json"):
+    # name the source of the E6 run (so the number is tied to a test suite and a source), or when the verdict section
+    # names that source and the pin-check record carries its stamp; otherwise pending
+    if (STAMPS.get("inspection.json") and STAMPS.get("recheck.json")) or STAMPS.get("E6_verdicts.md"):
         macro("MutGapsClosedStamped", verdicts.get("test added, mutant now killed", 0),
-              note="E6 inspection.json summary 'test added, mutant now killed', with inspection.json and recheck.json stamped (source_hash, tests_hash)")
+              note="E6 inspection.json summary 'test added, mutant now killed', with inspection.json and "
+                   "recheck.json stamped (source_hash, tests_hash), or docs/results/E6_verdicts.md with "
+                   "docs/results/e6_pin_check.json")
     else:
         pending("MutGapsClosedStamped", "E6 inspection.json / recheck.json of this run carry no provenance stamp (MS-N03)")
     with open(os.path.join(MS, "tables", "apps_e6.tex"), "w") as f:
