@@ -92,17 +92,18 @@ def test_no_new_reason_code_and_no_2_1_change_that_needs_a_version():
 
 def _changes_against_release(old, new, path="", parent=None):
     """What a 2.1 file changes relative to the 3.3.0 one. The rule is complete rather than a list of kinds: every key of
-    the old file must be in the new one with an equal value (recursively, lists element by element), apart from
-    description and title text; a key that the old file lacks may be added only directly under `properties` or
-    `$defs` (a new optional field or definition, the first row of the table of docs/SCHEMA_RFC_PROCESS.md). So a
-    removed or narrowed enumeration, a removed required entry, a changed or new constraint (minimum, pattern,
-    additionalProperties, ...) and a changed type are all reported."""
+    the old file must be in the new one with an equal value (recursively, lists element by element, scalars of the same
+    JSON type), apart from description and title text (the annotations; a property of that name, as the claim and the
+    subject have, is compared like any other); a key that the old file lacks may be added only directly under
+    `properties` or `$defs` (a new optional field or definition, the first row of the table of
+    docs/SCHEMA_RFC_PROCESS.md). So a removed or narrowed enumeration, a removed required entry, a changed or new
+    constraint (minimum, pattern, additionalProperties, ...) and a changed type are all reported."""
     if isinstance(old, dict):
         if not isinstance(new, dict):
             return [f"{path}: changed"]
         out = []
         for key, sub in old.items():
-            if key in ("description", "title"):
+            if key in ("description", "title") and parent != "properties":
                 continue
             if key not in new:
                 out.append(f"{path}/{key}: removed")
@@ -148,6 +149,11 @@ def test_the_structural_check_sees_each_kind_of_change():
         "pattern added": lambda s: s["$defs"]["claim"]["properties"]["kind"].__setitem__("pattern", "^[a-z]+$"),
         "pattern changed": lambda s: _at(s, "/$defs/claim/properties/eigenvectors_sha256/oneOf/0").__setitem__(
             "pattern", "^[0-9a-f]{32}$"),
+        "property named description retyped": lambda s: _at(s, "/$defs/claim/properties/description").__setitem__(
+            "type", "integer"),
+        "property named description removed": lambda s: s["$defs"]["subject"]["properties"].pop("description"),
+        "boolean constant made a number": lambda s: _at(
+            s, "/$defs/arithmetic/properties/input_widening/properties/exact").__setitem__("const", 1),
     }
     for label, plant in planted.items():
         new = json.loads(json.dumps(old))
