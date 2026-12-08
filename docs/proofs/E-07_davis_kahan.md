@@ -135,12 +135,15 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
   (98–120): s₆ at line 106, s = min(s₆, s_DK) at 110, `used` at 113; both bounds and the Davis–Kahan record are
   stored in `sin_theta_bounds` of the cluster record. A cluster with s₆ ≥ 1 but s_DK < 1 is now certified (the
   statement rests on Proposition 1 alone); every downstream quantity uses s.
-* Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (75–96: E at 91, `inf_norm_upper(|C| + E)` at 95, guarded);
+* Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (since 3.4.0.dev0 every step upward, with the additive term
+  `umin_term(2 w_H w_S (κ + 2))` for the products that underflow and +∞ for H or S not exactly Hermitian or a product
+  that is not finite: Lemma K of `docs/proofs/labels_underflow.md`);
   `approximate_symmetry_label` (145–246) with the bound D of `symmetry_label_bound` (99–142): since 3.3.1.dev0 the
   arguments are converted outward, w is bounded above in the numerator and below in γ₀ = sep + w/2, and every operation
   takes one step outward (`docs/proofs/c12_labels.md`, Lemma D); the function also tests S = S^H exactly, refuses a
   given norm below the largest entry component and a commutator bound that is not a non-negative real number, scans S
-  and the cluster vectors for underflow (INT-01), and forms the rounding term with `inf_norm_upper(S)` (Corollary C12
+  for underflow (Lemma F of `docs/proofs/labels_underflow.md`; the cluster vectors are no longer scanned) and checks
+  that the computed M̂ is finite, and forms the rounding term with `inf_norm_upper(S)` (Corollary C12
   there). `labels_hook` (332–352) is called from the S4 loop (certify.py line 1712) with the reference matrix (the
   spec's, else the stored operator) and J = [a − ε, b + ε] with exact ends (`J_c`, line 1640, recorded with ε in the
   cluster record), the interval from which sep is measured; without a stored matrix the record is NOT-CHECKED

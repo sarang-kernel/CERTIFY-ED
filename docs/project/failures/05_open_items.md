@@ -216,33 +216,37 @@ carried the shortfall, with a thin margin in the smallest case (a shortfall up t
 kappa + kappa^2 is formed as eta/(1 - eta), which equals it, and every operation takes one step outward; in
 `variational.py` the denominator `(xl - e) ** 2` of the Lemma 5 term is formed from `sub_down` and a product bounded
 below. The account is `docs/proofs/s4_quantum-numbers.md` (new mathematics, UNVERIFIED until Sarang's check, D-12; its
-independent re-derivation is recorded in `docs/proofs/VERDICTS.md`). Round 13 of the review noted what remains outside
-that account (not changed by the branch): the label decision after the bound, `bound < half_gap` and
-`|snapped - est| <= bound`, uses differences and `est / lattice` rounded to nearest; this is exact for the lattices 1/2
-and 1 and the S(S+1) values the library passes (dyadic numbers; the differences are exact by Sterbenz where the test
-can pass), but not for a general lattice or general allowed values given by a caller, which are taken as exact binary64
-numbers. The eigensolver allowance 10 g^2 u ||S|| stays an assumption on LAPACK. The labels of approximately conserved
-operators (C-12, `davis_kahan.approximate_symmetry_label`, reached through `labels_hook`) have had the same treatment
-since 3.3.1.dev0 (`docs/proofs/c12_labels.md`: the bound evaluated upward, the arguments converted outward, the
-infinity norm in the rounding term, the exact Hermitian test, the record fields); their comparison with half the
-spacing and with |snapped - est| is the one described above and has the same limits. The commutator bound of
-`commutator_bound` (Lemma 5 (a) of E-07) keeps one guard over at most four rounded operations on non-negative
-quantities; in the subnormal range a product |H||S| loses its relative accuracy, which that guard does not cover. Both
-label corollaries assume the part of the no-underflow hypothesis that the scan of S and the cluster vectors does not
-see (entries of S above 2⁻⁹⁰⁰ whose products with the vector entries underflow). Round 14 of the review (reviewer C)
-suggests that for the formation of M this part can be derived instead: with every nonzero entry of S at least 2⁻⁹⁰⁰ in
-modulus, an underflowing product adds at most 2⁻¹⁰⁷⁵ per operation, far below the part of the rounding term that the
-index shift +4 leaves unused (in 598 exact cases the error of the computed M stayed below an eighth of the first part
-of the rounding term, γ S_r (1 + η) g (1 + 4u), which also covers the ordinary rounding errors). Neither document has
-such a lemma yet; the eigensolver allowance and the commutator bound would remain hypotheses.
+independent re-derivation is recorded in `docs/proofs/VERDICTS.md`). Round 13 of the review noted what remained outside
+that account: the label decision after the bound (`bound < half_gap`, `|snapped - est| <= bound`) used differences and
+`est / lattice` rounded to nearest, exact for the lattices 1/2 and 1 and the S(S+1) values the library passes but not
+for a general lattice or general allowed values; the commutator bound of `commutator_bound` (Lemma 5 (a) of E-07) kept
+one guard over relative errors, which does not cover a product |H||S| in the subnormal range; and both label corollaries
+(S4 and C-12) assumed the part of the no-underflow hypothesis that the scan of S and the cluster vectors does not see.
+Resolved on `fix/numerics-3.4` (2026-12-03, `docs/proofs/labels_underflow.md`, UNVERIFIED, D-12): the decision is made
+in exact rational arithmetic for any lattice or values (Lemma X; the records of the library's lattices and values are
+unchanged), `commutator_bound` is evaluated upward with an additive term per product and is +∞ for inputs that are not
+exactly Hermitian or products that are not finite (Lemma K), and the formation lemma suggested by reviewer C in round
+14 is proved (Lemma F: with every nonzero entry of S at least 2⁻⁹⁰⁰ in modulus and M̂ finite, the unused part of the
+rounding term covers the products that underflow, for vectors of any magnitude; the cluster vectors are no longer
+scanned). The eigensolver allowance 10 g^2 u ||S|| stays an assumption on LAPACK.
 
-The moments keep the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`). The scan of
-the bounds on ‖H‖ᵏ in M1 (3.3.0) is a partial proxy: in round 10 of the review, inputs that pass every scan (a small
-‖O‖, or a small ‖H‖ with a large k together with a small ‖O‖) made quantities of the M1 and M5 bounds subnormal, and
-every exact moment stayed in its interval. `tests/test_underflow_observations.py` (since 3.3.1.dev0) records three
-regimes: containment is trivial near ‖O‖ = 1e-170, carried by the additive term of `exact_dot` near 1e-160, and by
-that term or T_N of `norm2_upper` for a small ‖H‖ with K = 27 (controls with the terms set to zero fail). The
-products ‖O‖²h_k (M_norm_upper) and the projector term of M1 round to zero for a tiny ‖O‖ and come first. An upward
-step for every product of the two bounds (+ ULP_MIN, as for the norm power), or a derivation from the additive terms
-of INT-05 (errors of a few u_min per operation against T_N in every norm bound), would remove the hypothesis there;
-neither is done, and the observations are not a derivation (UNVERIFIED, D-12).
+Open (found by the independent re-derivation of `labels_underflow.md`): the complex constant 2γ_{k+4} of `gamma_dot`
+for an inner product of k terms holds when the BLAS forms each complex product and then sums (or accumulates the four
+real sums separately), with the constant √2γ_{k+1} (Assumption C of `labels_underflow.md`), but not when it evaluates
+each component as one chain of 2k real multiply-adds (√2γ_{2k}, above 2γ_{k+4} for k ≥ 10). The library does not
+check the order; every complex inner-product bound that uses `gamma_dot` rests on it (Lemma 5 of E-07, whose statement
+that the two products of (b) compose to γ̇_{w_S+n} needs it for complex data, Lemma E of `s4_quantum-numbers.md`,
+Lemma D of `c12_labels.md`, Lemma 3 of C-07, Lemma 7 of C-07b and the bounds of INT-05). It is now stated as an
+assumption where it is used; a probe of the BLAS at run time, or a constant valid for every order, would remove it.
+
+The moments kept the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`) until 3.3.1:
+the scan of the bounds on ‖H‖ᵏ in M1 (3.3.0) was a partial proxy, and `tests/test_underflow_observations.py` recorded
+three regimes in which inputs that pass every scan made quantities of the M1 and M5 bounds subnormal while every exact
+moment stayed in its interval. Resolved on `fix/numerics-3.4` for M1 and M5 (2026-12-03,
+`docs/proofs/moments_underflow.md`, UNVERIFIED, D-12): every bound is evaluated one step up per operation, each
+application of O, H and of the Chebyshev step carries an additive term for the products that underflow, the projector
+term and M_norm_upper are formed by `mul_up`, the scan of the h_k is removed, and the three regimes are instances of
+Lemmas M1 and M5. Open: M2 and M3 keep the hypothesis for their intermediate quantities, and the scan of the inputs
+checks it only in part (O = 2⁻⁶⁰⁰Ô passes the scan while the entries of the formed O² underflow, and the code applies
+relative widenings to quantities that can then be subnormal or zero); the scan also makes M1 and M5 INCONCLUSIVE where
+their proofs would not need it (conservative).

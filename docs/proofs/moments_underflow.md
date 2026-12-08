@@ -240,3 +240,98 @@ by E_j and m̂_k by τ̂_j: the member term `add_up`(`add_up`(`mul_up`(`add_up`(
 e)e + ȳE_j + d, then the sum, the division and b_j as in M1; the ends fl(τ̂_j − b_j) stepped towards −∞ and fl(τ̂_j +
 b_j) stepped towards +∞ are lower and upper bounds on τ̂_j ∓ b_j (E1). For j = 0, E_0 = 0 and ẑ_0 = ŷ. ∎
 
+## 3 Where the code implements it
+
+Branch `fix/numerics-3.4` (commits a18008a and c1e0155).
+
+| quantity | code | lemma |
+|---|---|---|
+| model | `moments.UNDERFLOW_MODEL`, the assumption string of M1 and M5 (M2 and M3 keep `STANDARD_MODEL`) | model |
+| norm power | `certified_moments`: `Hk = float(up(Hk * Hn)) + ULP_MIN`; the scan of h_k below 2⁻⁹⁰⁰ of 3.3.0 removed | P |
+| one application | `moments._apply_error_bounds(absB, Z, w, cplx)`: `d = sub_down(1, gamma_dot_up(w, False))`, `rel = gamma_dot_up(w, cplx)`, `a = add_up(div_up(mul_up(rel, w), d), mul_up(κw, add_up(1, gamma_dot_up(w, False))))`, `t_add = umin_term(mul_up(nextafter(√n, +∞), a))`; per column `t = absB @ modulus_up(z)`, `v = div_up(mul_up(t, rel), d)`, `add_up(norm2_upper(v), t_add)`, +∞ when not finite | V |
+| one Chebyshev step | the same with `scale = s_c`, `shift_abs = abs(c)`: `t = t + shift_abs * m`, `rel = mul_up(s_c, gamma_dot_up(w + 2, cplx))`, `d = sub_down(1, gamma_dot_up(w + 1, False))`, `a` with `s_c (1 + 4u) κ (w + 1)(1 + γ_w) + κ` | W |
+| sums of bounds | `moments._sum_up`: the first term, then one `add_up` per term | M1, M5 |
+| M1 | `certified_moments`: `e_y`, `eps_k` from `_apply_error_bounds`; `D = add_up(mul_up(Hn, D), eps_k)`; `proj_norm1 = add_up(mul_up(2g, s), mul_up(g, η))`; member terms, `fp_terms`, `sum_rnd`, `proj_term = mul_up(mul_up(mul_up(proj_norm1, On), On), Hk)`, `bound = add_up(add_up(div_up(…, g), mul_up(2u, abs(m_hat))), ULP_MIN)`, ends `sub_down`, `add_up`; `M_norm_upper = mul_up(mul_up(On, On), Hk)` | M1 |
+| M5 | `spectral_bounds._chebyshev_moments`: `apply_A`, `delta`, `S`, `E` with `add_up`, `u_q = div_up(u, sub_down(1, u))`, `proj = mul_up(mul_up(add_up(…), On), On)`, member terms and bound as in M1, ends `nextafter` towards ∓∞ | M5 |
+| spectral interval | `spectral_bounds._gershgorin`, `chebyshev_interval` (unchanged; this document proves them in any range) | M5 |
+
+Every bound of M1 and M5 is evaluated one step up per operation (Lemma N); the guard `up` remains only in h_k (Lemma P)
+and inside `_gram_defect_bounds`, `inf_norm_upper`, `norm2_upper`, which are covered in any range (thm2, Lemmas I and
+U3). Tests: `tests/test_moment_bound_stages.py` (26 tests: each stage of M1 and M5 against its exact counterpart in
+Fractions at scales whose intermediate quantities are subnormal, the recorded bounds equal to a replica written with
+`numpy.nextafter` bit for bit, and the +∞ of a modulus that overflows against a zero component) and
+`tests/test_underflow_observations.py` (the three regimes, now covered by Lemmas M1 and M5).
+
+## 4 Computational verification
+
+`docs/proofs/verify_moments_underflow.py` (exact rationals, `fractions.Fraction`; norms compared through their squares).
+Run of 2026-12-08 at commit 9b9a18a, `--cases 1000 --seed 7` (output in `docs/proofs/runs/moments_underflow.txt`, 188
+s):
+
+- Lemma P: 100 000 products, normal, subnormal, below the least subnormal and near the overflow threshold;
+- Lemma V: 1 000 applications (B sparse or dense, real or complex, scales 1 to 1e-300, vectors down to 1e-300), each
+  component of the exact error at most v_k + a·u_min, and the returned bound at least ‖fl(Bz) − Bz‖₂;
+- Lemma W: 1 000 Chebyshev steps, with c and s_c of `chebyshev_interval` and H down to 1e-160 (s_c up to about 1e160
+  before the padding of the interval), the same two checks;
+- Lemmas M1 and M5: 250 records each, the exact (1/g)Σ_i⟨Ox_i, HᵏOx_i⟩ (respectively with T_j((H − c)s_c)) of the
+  binary64 inputs inside every interval (s = η = 0), in the three regimes of `tests/test_underflow_observations.py` and
+  in random regimes; M1 and M5 CERTIFIED in all 500 (no scan of h_k); with s, η > 0 the recorded projector term at
+  least (2gs + gη)Ō²h_k (M1) or (2gs + gη)Ō² (M5) exactly, 250 records.
+
+0 violations. Negative controls, each detected: (a) up(xy) without + ULP_MIN is below xy, 1 213 cases; (b) the relative
+part v alone is below a component of the exact error in Lemma V or W, 261; (c) the 3.3.1 projector term up(p·Ō·Ō·h_k)
+is below its exact value for a tiny ‖O‖, 543; (d) with `fp.TINY_BOUND` set to 0 an M1 or M5 interval misses its exact
+moment near ‖O‖ = 5e-159, 6 of 6.
+
+The independent script `docs/proofs/independent/adversarial_moments_underflow.py` (section 6) is run on the amended
+statement; its output is in `docs/proofs/runs/adversarial_moments_underflow.txt`.
+
+## 5 Analytic cross-check
+
+(i) *The three observed regimes.* ‖O‖ near 1e-170: ŷ_i has entries near 1e-170, every product of ⟨ŷ_i, ẑ_i⟩ is near
+1e-340 and rounds to 0, the computed moments are 0 and the exact ones below the least subnormal number; the interval
+[−b_k, b_k] holds with b_k ≥ ULP_MIN. ‖O‖ near 5e-159: the exact moments are subnormal and the computed ones 0; the
+error d_i of `exact_dot` carries 2⁻⁹⁶⁶ per product it leaves out (Lemma U2), which is what control (d) removes. ‖H‖
+near 1e-10 with K = 27: H̄²⁷ lies near the threshold 2⁻⁹⁰⁰ of the scan that 3.3.0 applied to h_k, which made M1
+INCONCLUSIVE; Lemma P bounds h_k in any range, and M1 is CERTIFIED there.
+
+(ii) *The projector term.* With s, η > 0 and Ō near 1e-160, p·Ō² is near 1e-320·p and p·Ō²·h_k rounds to 0 or to a
+few multiples of 2⁻¹⁰⁷⁴ below the exact value; the 3.3.1 form up(p·Ō·Ō·h_k) is then below it (control (c)), the form
+`mul_up` of Lemma N is not.
+
+(iii) *Normal magnitudes.* When every intermediate quantity is normal, the additive terms are of order √n·a·2⁻¹⁰⁷⁵ <
+2⁻¹⁰³⁰ and lie far below the ulp of every bound (the term T_N ≥ 2⁻⁵³⁷ of `norm2_upper` already dominates them), and the
+directed steps replace the guard up() of 3.3.1 by one step per operation: the bounds differ from those of 3.3.1 by a
+few ulps, in either direction, and no status changes on the records of the test suite (measured in the changelog part).
+
+(iv) *M2 and M3 are not covered.* O = 2⁻⁶⁰⁰Ô with entries of Ô near 1 passes the scan (every entry is at least
+2⁻⁹⁰⁰), but the entries of the formed O² are near 2⁻¹²⁰⁰ and round to 0, and the code applies relative widenings
+(`up(On * On + dev2)`, `lo2 -= abs(lo2) * 4 * U`) to quantities that can be subnormal or zero. So the PASS or FAIL
+verdicts of M2 and M3 rest on INT-01, which their records state and the scan checks only in part (open item).
+
+## 6 Status
+
+Derived on 2026-12-03 and amended on 2026-12-08 (UNVERIFIED, D-12). Machine-checked: section 4 (100 000 + 1 000 +
+1 000 + 500 + 250 cases, 0 violations, four controls detected). A first independent re-derivation (fresh context, from
+section 1 as first written and the cited statements, before sections 2 to 6 existed; not a human check), with its
+adversarial script run at commits 74a1937 and ba5b103 (0 violations in every check, three controls fired), gave the
+verdicts P, M1, M5 and the remark AGREES-WITH-REMARKS, V and W ERROR (in the statement only). Its document and script
+were lost with the working copy before they were committed; its findings and what was done:
+- R-1 (Lemma P: the guard and the +∞ cases): G = 1 + 2⁻⁵⁰ ≥ (1 + u)² stated, "+∞ when fl(xy)·G overflows", the case
+  of one factor +∞;
+- R-2 (V and W: nan, and a finite bound when fl(Bz) overflows): the lemmas now assume fl(Bz) (â(z)) finite, and a
+  value that is not finite is returned as +∞ (c1e0155, with a test); M1 and M5 need no change, since finite ends imply
+  finite iterates;
+- R-3, R-5, R-6 (the constants of V and W, the denominator 1 − γ_{w+1}, s_c ≤ 2⁴¹): stated, the code comments
+  corrected;
+- R-4, R-9, R-10 (the hypotheses): the relative parts are derived again with the additive parts, the implementation
+  facts F1 to F4 and Assumption C are stated, finite entries and Hermitian H and O are hypotheses, the scan is not, the
+  replaced η cites thm2, s and s_c are distinct, the declared spectral bounds must be proved, ū is spare;
+- R-7 (the additive term lies below the resolution of `norm2_upper`): section 5 (iii); the controls zero `TINY_BOUND`;
+- R-8 (the per-k claim): Lemma M1 is stated for k such that the intervals of m_0, …, m_k are finite;
+- R-11 (the spectral interval needs no scan): proved in section 2 (Lemma M5); the remark is corrected;
+- R-12 (M2 and M3): section 5 (iv), recorded as an open item; R-13 (M1 and M5 refused when the scan fires although
+  their proofs do not use it): kept, as a conservative gate.
+
+A second independent re-derivation, of the amended statement, is `docs/proofs/independent/moments_underflow.md`.
+Sarang's check (D-12): pending.

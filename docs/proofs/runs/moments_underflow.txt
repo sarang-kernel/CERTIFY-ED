@@ -1,0 +1,16 @@
+python docs/proofs/verify_moments_underflow.py --cases 1000 --seed 7; 2026-12-08; commit 9b9a18a; Windows; Python 3.11.17; NumPy 2.4.4
+Lemma P up(x y) + ULP_MIN >= x y                               cases   100000  violations      0  
+control (a) up(x y) alone below x y: detected                  cases   100000  violations      0  in 1213 cases
+Lemma V componentwise |error| <= v_k + a u_min                 cases     1000  violations      0  
+Lemma V bound >= ||fl(B z) - B z||                             cases     1000  violations      0  
+Lemma W componentwise |error| <= v_k + a u_min                 cases     1000  violations      0  
+Lemma W bound >= ||fl(A z) - A z||                             cases     1000  violations      0  
+control (b) relative part alone below an error: detected       cases     2000  violations      0  in 261 cases
+Lemma M1 exact moments inside the intervals                    cases      250  violations      0  
+Lemma M5 exact moments inside the intervals                    cases      250  violations      0  
+M1 and M5 CERTIFIED in every case (no scan of h_k)             cases      500  violations      0  
+projector term >= (2 g s + g eta) O_bar^2 h_k (M1, M5)         cases      250  violations      0  
+control (c) 3.3.1 projector term below exact: detected         cases      250  violations      0  in 543 cases
+control (d) TINY_BOUND 0, an interval misses: detected         cases        6  violations      0  in 6 cases
+violations 0; controls detected [1213, 261, 543, 6]
+OK

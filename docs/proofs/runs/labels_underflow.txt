@@ -1,0 +1,17 @@
+python docs/proofs/verify_labels_underflow.py --cases 20000 --seed 7; 2026-12-08; commit 9b9a18a; Windows; Python 3.11.17; NumPy 2.4.4
+Lemma X decision equals the exact oracle                       cases    20000  violations      0  
+Lemma X labels are the nearest lattice points or values        cases    20000  violations      0  
+Lemma X consequence: no other declared point within B          cases    20000  violations      0  
+Lemma X equals 3.3.1 on 1/2, 1 and S(S+1) (decision, values)   cases     7223  violations      0  
+control (a) 3.3.1 decision wrong on a general set: detected    cases    20000  violations      0  in 687 cases
+Lemma A umin_term(c) >= c 2^-1075                              cases    20000  violations      0  
+control (b) ldexp without + ULP_MIN is below: detected         cases    20000  violations      0  in 3560 cases
+Lemma I inf_norm_upper(W) >= ||W||_inf                         cases     2000  violations      0  
+control (c) numpy.abs row sums below ||W||_inf: detected       cases     2000  violations      0  in 498 cases
+Lemma K commutator_bound >= ||HS - SH||_inf                    cases      424  violations      0  
+control (d) 3.3.1 commutator bound below: detected             cases      424  violations      0  in 79 cases
+control (e) umin_term set to 0, bound below: detected          cases      424  violations      0  in 14 cases
+Lemma F ||M_hat - X^H S X||_F <= gamma S_r (1 + eta) g         cases      200  violations      0  largest ratio 7.744e-02
+control (f) subnormal S, error above the bound: detected       cases        1  violations      0  in 1 cases
+violations 0; controls detected [687, 3560, 498, 79, 14, 1]
+OK
