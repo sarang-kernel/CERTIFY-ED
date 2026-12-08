@@ -15,6 +15,10 @@ Let Q̂ be orthonormal (n × g), H′ = Q̂ᴴAQ̂, R′ = AQ̂ − Q̂H′. Let
 eigenvalues and suppose every eigenvalue of A *not* in that set lies at distance ≥ δ′ > 0 from every eigenvalue
 of H′. Then ‖(I − P)Q̂‖_F ≤ ‖(I − P)R′‖_F/δ′ ≤ ‖R′‖_F/δ′.
 
+**Lemma 1′ (sin Θ, spectral-norm form; Davis & Kahan 1970, the interval case).** With Q̂, H′, R′ and P as in Lemma 1,
+suppose the eigenvalues of H′ lie in an interval [α, β] and every eigenvalue of A not in the set of P lies outside
+(α − δ′, β + δ′), δ′ > 0. Then ‖(I − P)Q̂‖₂ ≤ ‖(I − P)R′‖₂/δ′ ≤ ‖R′‖₂/δ′.
+
 **Lemma 2 (polar identities).** (i) (I − Q̂Q̂ᴴ)AQ̂ = (I − Q̂Q̂ᴴ)RM⁻¹, hence ‖AQ̂ − Q̂H′‖_F = ‖(I − Q̂Q̂ᴴ)AQ̂‖_F ≤
 ‖R‖_F/√(1−η). (ii) ‖H′ − Λ‖₂ ≤ w′ := ‖XᴴR‖₂/(1−η) + δ·spread(μ)/√(1−η), spread(μ) = max μ − min μ.
 
@@ -25,6 +29,16 @@ of H′. Then ‖(I − P)Q̂‖_F ≤ ‖(I − P)R′‖_F/δ′ ≤ ‖R′�
 Theorem 6's bound s₆ = ρ/(dist − ε) (ρ = ‖R‖ + (‖A‖ + ‖Λ‖)δ, ε the cluster radius; `docs/theory.md` §4 and the
 manuscript appendix) remains valid; S4 uses s = min(s₆, s_DK) and records both. Everything downstream of s
 (‖XXᴴ − P‖₂ ≤ s + η, Theorem 6 observables, Proposition 7 labels, C-03, C-04, C-13) is unchanged.
+
+*Model shift (S1).* Let the certified operator be A = H_spec, while R_ref := H_refX − XΛ and XᴴR_ref are formed with a
+stored H_ref, ‖H_spec − H_ref‖₂ ≤ σ, and let dist be a lower bound on the distance from [a, b] to every eigenvalue of
+H_spec other than its g cluster eigenvalues (P their spectral projector). With w′_σ := (‖XᴴR_ref‖₂ + (1+η)σ)/(1−η) +
+δ·spread/√(1−η), if dist > w′_σ then
+
+    sin θ_max ≤ s_DK,σ := (‖R_ref‖_F + √(1+η)σ) / (√(1−η) (dist − w′_σ)).
+
+This is the quantity the code computes with a model shift (section 3). The increment √(1+η)σ is a spectral-norm
+increment; the proof uses Lemma 1′ (the Frobenius route of Lemma 1 would need √(g(1+η))σ).
 
 **Lemma 3 (alignment).** With U the unitary polar factor of QᴴQ̂ and s ≥ sin θ_max: ‖Q̂ − QU‖₂ ≤ s + s².
 
@@ -63,7 +77,16 @@ Y in the eigenbases: A_⊥ = Σ_k λ_k u_ku_kᴴ, H′ = Σ_j h_j v_jv_jᴴ; the
 (λ_k − h_j) u_kᴴYv_j, so |u_kᴴYv_j| ≤ |u_kᴴ(I − P)R′v_j|/δ′ for every (k, j), and summing the squares over the
 orthonormal bases, ‖Y‖_F ≤ ‖(I − P)R′‖_F/δ′ (the Frobenius norm is unitarily invariant). ‖(I − P)R′‖_F ≤ ‖R′‖_F
 because ‖I − P‖₂ ≤ 1. ∎ (This is the Frobenius version of the Davis–Kahan sin Θ theorem; the spectral-norm
-version needs the stronger hypothesis that the spectra lie in an interval and its complement and is not used.)
+version, Lemma 1′, needs the stronger hypothesis that the spectrum of H′ lies in an interval and the rest of the
+spectrum of A outside its δ′-neighbourhood, which holds in Proposition 1.)
+
+**Lemma 1′.** Let Y = (I − P)Q̂ and Z := (I − P)R′ = AY − YH′ (as in the proof of Lemma 1, from AP = PA). Put
+c = (α + β)/2 and r = (β − α)/2; the eigenvalues of the Hermitian H′ − cI lie in [−r, r], so ‖H′ − cI‖₂ ≤ r. Let B
+be the restriction of A − cI to range(I − P). Its eigenvalues λ − c satisfy |λ − c| ≥ r + δ′ > 0 (λ ∉ (α − δ′,
+β + δ′)), so B is invertible on range(I − P) with ‖B⁻¹‖₂ ≤ 1/(r + δ′). The columns of Y lie in range(I − P), hence
+‖Y‖₂ = ‖B⁻¹(A − cI)Y‖₂ ≤ ‖(A − cI)Y‖₂/(r + δ′). From Z = (A − cI)Y − Y(H′ − cI),
+‖Z‖₂ ≥ ‖(A − cI)Y‖₂ − r‖Y‖₂ ≥ (r + δ′)‖Y‖₂ − r‖Y‖₂ = δ′‖Y‖₂. Finally ‖(I − P)R′‖₂ ≤ ‖R′‖₂ because ‖I − P‖₂ ≤ 1. ∎
+Equality holds for A = diag(0, d), P = e₀e₀ᵀ, Q̂ = (cos t, sin t)ᵀ (section 5, item 5).
 
 **Lemma 2.** From AX = R + XΛ and X = Q̂M (M nonsingular): AQ̂ = RM⁻¹ + Q̂MΛM⁻¹, so (I − Q̂Q̂ᴴ)AQ̂ = (I − Q̂Q̂ᴴ)RM⁻¹
 because (I − Q̂Q̂ᴴ)Q̂ = 0. Also AQ̂ − Q̂H′ = (I − Q̂Q̂ᴴ)AQ̂ (definition of H′). Hence ‖AQ̂ − Q̂H′‖_F ≤ ‖I − Q̂Q̂ᴴ‖₂‖R‖_F‖M⁻¹‖₂ ≤
@@ -75,13 +98,24 @@ in [√(1−η), √(1+η)], ‖M⁻¹‖₂ ≤ (1−η)^{−1/2}, ‖M − I�
 √). ∎
 
 **Proposition 1.** By Lemma 2 (ii) and Weyl's inequality, every eigenvalue of H′ lies within w′ of an eigenvalue of
-Λ, i.e. in [a − w′, b + w′]. Every eigenvalue of A outside range P lies at distance ≥ dist from [a, b], hence at
-distance ≥ dist − w′ =: δ′ > 0 from every eigenvalue of H′. Lemma 1 with this P and δ′, then Lemma 2 (i):
-‖(I − P)Q̂‖₂ ≤ ‖(I − P)Q̂‖_F ≤ ‖AQ̂ − Q̂H′‖_F/δ′ ≤ ‖R‖_F/(√(1−η)(dist − w′)). Finally ‖Q̂Q̂ᴴ − P‖₂ = ‖(I − P)Q̂‖₂ for
+Λ, i.e. in [α, β] := [a − w′, b + w′]. Every eigenvalue of A outside the set of P lies at distance ≥ dist from [a, b],
+i.e. outside (a − dist, b + dist) = (α − δ′, β + δ′) with δ′ := dist − w′ > 0. Lemma 1′ with this P, [α, β] and δ′,
+then Lemma 2 (i) in the spectral norm (‖(I − Q̂Q̂ᴴ)RM⁻¹‖₂ ≤ ‖R‖₂/√(1−η), the same three factors):
+‖(I − P)Q̂‖₂ ≤ ‖AQ̂ − Q̂H′‖₂/δ′ ≤ ‖R‖₂/(√(1−η)(dist − w′)) ≤ ‖R‖_F/(√(1−η)(dist − w′)). (Lemma 1, whose hypothesis is
+weaker, gives the same bound for ‖(I − P)Q̂‖_F ≥ ‖(I − P)Q̂‖₂; the first version of this proof used it.) Finally ‖Q̂Q̂ᴴ − P‖₂ = ‖(I − P)Q̂‖₂ for
 projectors of equal rank g (rank P = g because the cluster's g eigenvalues are distinct eigenvalues of A counted
 with multiplicity, S2/S3; e.g. Stewart & Sun 1990, Thm I.5.5). The min with s₆: both are upper bounds on the same
 quantity, so their minimum is. The code's inputs are upper bounds on ‖R‖_F, ‖XᴴR‖₂, δ, spread and a lower bound
-on dist, which can only increase s_DK. ∎
+on dist, which can only increase s_DK.
+
+*Model shift.* Apply the above to A = H_spec. Its residual is R = H_specX − XΛ = R_ref + ΔX with Δ = H_spec − H_ref,
+‖Δ‖₂ ≤ σ and ‖X‖₂ = ‖M‖₂ ≤ √(1+η), so ‖R‖₂ ≤ ‖R_ref‖₂ + σ√(1+η) ≤ ‖R_ref‖_F + √(1+η)σ, and
+‖XᴴR‖₂ ≤ ‖XᴴR_ref‖₂ + ‖X‖₂²σ ≤ ‖XᴴR_ref‖₂ + (1+η)σ; η, δ and spread do not depend on the operator. Hence the w′ of
+Lemma 2 (ii) for H_spec is at most w′_σ, its δ′ = dist − w′ is at least dist − w′_σ > 0, and the chain above, which
+bounds sin θ_max by ‖R‖₂ rather than ‖R‖_F, gives sin θ_max ≤ s_DK,σ. The spectral norm is what makes the increment
+√(1+η)σ enough: the Frobenius chain of Lemma 1 would need ‖R‖_F ≤ ‖R_ref‖_F + ‖ΔX‖_F, and ‖ΔX‖_F can reach
+σ‖X‖_F ≈ σ√g (the finding of the independent re-derivation, docs/proofs/VERDICTS.md); in section 4, part G, the
+Frobenius norm of (I − P)Q̂ exceeds s_DK,σ in 10 of 100 cases while its spectral norm never does. ∎
 
 **Lemma 3.** Let C = QᴴQ̂ (g × g) with polar factor U (unitary, since C is nonsingular: CᴴC = Q̂ᴴPQ̂ = I − Q̂ᴴ(I−P)Q̂
 has eigenvalues in [1 − s², 1] because ‖Q̂ᴴ(I−P)Q̂‖₂ = ‖(I−P)Q̂‖₂² ≤ s² < 1). Q̂ − QU = (I − QQᴴ)Q̂ + Q(C − U).
@@ -128,7 +162,8 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
   exports its upper bounds `R_fro` (= Rg_fro ≥ ‖R‖_F, a Frobenius sum of the per-column residual bounds), `XR`
   (≥ ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 60–61 add √(1+η)σ to ‖R‖_F
   and (1+η)σ to ‖XᴴR‖₂ (the replacement of the operator by the declared model changes R by at most σ‖X‖₂ ≤ σ√(1+η)
-  and XᴴR by at most σ‖X‖₂² ≤ σ(1+η)). w′ at line 64 (`up`), the gap dist − w′ at 65 (`sub_down`), s_DK at 68 (`up`).
+  in the spectral norm and XᴴR by at most σ‖X‖₂² ≤ σ(1+η); Proposition 1, model shift, through Lemma 1′; the
+  value passed is `eps_s3`, certify.py line 1670 at 8a60887). w′ at line 64 (`up`), the gap dist − w′ at 65 (`sub_down`), s_DK at 68 (`up`).
   The hook: `certify.py` S4 loop, `dist` (line 1663, the outward-rounded distance of [a, b] to the other claimed
   enclosures and the window edges — S3's certified window is what makes dist a bound for *every* other eigenvalue),
   `s_dk` (1669) and `certify_eigenspace(..., sin_theta_alt=s_dk)` (1671). `eigenspace.certify_eigenspace`
@@ -172,8 +207,12 @@ binary64 output is compared). Run of 2026-10-30:
 | D | Proposition 2 on random A, S with a planted commutator (S = commuting part + perturbation 10⁻⁶…10⁻¹): every eigenvalue of XᴴSX within D of an eigenvalue of S; Lemma 3 (alignment) on the same cases; the tight case A = diag(0, γ), S = c′σ_x, X = e₀ where the deviation equals c/γ exactly (equality, 20 cases); **negative control**: c halved in the tight case breaks the bound in 20/20 cases | 60 + 60 + 20 | 0 |
 | E | Proposition 3 with exact projectors of random subspaces, claimed vectors rotated by up to 0.5 rad and scaled | 79 | 0 |
 | F | Lemma 5 (a), (c): the code's commutator bound against the exact ‖[H,S]‖_∞ of random sparse real/complex H, S (scales 10⁻³…10³); the fidelity value against the exact trace, within the rounding term | 60 | 0 |
+| G (2026-12-03) | Lemma 1′ on random clusters with the interval hypothesis checked exactly, and its equality case A = diag(0, d), Q̂ = (cos t, sin t)ᵀ (20 cases, equal to 10⁻⁴⁰); Proposition 1 with a model shift: H_spec = H_ref + Δ, ‖Δ‖₂ = σ exactly (each cluster vector coupled to its own complement vector, or a random Hermitian Δ), R and XᴴR from H_ref, P and dist from H_spec, exact sin θ_max ≤ s_DK,σ; **negative controls**: the shift omitted, the shift halved, δ′ measured from the claimed value in the equality case | 100 | 0 |
 
-Total: 553 cases, 0 violations. Tests `tests/test_davis_kahan.py` (10; the three added in review round 14 check the
+Total: 553 cases, 0 violations. Run of 2026-12-03 after the completion (seed 20261203, `docs/proofs/runs/verify_E-07.txt`): A 60, B 116,
+C 105, D 80 + 60, E 79, F 60, G 100 cases, total 660, 0 violations; every negative control detected (C 20/20,
+D 20/20; G: shift omitted 35 cases, halved 22, δ′ from the claimed value 20/20). In part G the Frobenius norm of
+(I − P)Q̂ exceeds s_DK,σ in 10 cases. Tests `tests/test_davis_kahan.py` (10; the three added in review round 14 check the
 interval `certify` passes to the labels, the record for a cluster bound that is not finite, and the hand-over of
 `underflow_check`): on the 8-site Heisenberg ring both bounds are recorded and s_DK < s₆ for the singlet and the triplet
 (used: davis_kahan); the function bounds the exact sin θ on 40 planted matrices and the planted-gap negative control
@@ -203,9 +242,18 @@ rotations.
 4. *Fidelity of identical states.* X₁ = X₂ exact eigenvectors (s = η = 0): F̂ = g, tr(P₁P₂) = g, bound = rounding
    only; for orthogonal subspaces F̂ = 0. The planted-rotation test covers intermediate angles, where
    tr(P₁P₂) − F̂ is first order in the rotations and the bound g(s₁ + η₁) + g(1+η₁)(s₂ + η₂) is first order too.
+5. *Equality in Lemma 1′.* A = diag(0, d), Q̂ = (cos t, sin t)ᵀ: H′ = d sin²t, (I − P)R′ = (0, d sin t cos²t)ᵀ and
+   δ′ = d − d sin²t = d cos²t, so ‖(I − P)R′‖₂/δ′ = sin t = ‖(I − P)Q̂‖₂ and the constant cannot be improved (part G,
+   20 cases). Measuring δ′ from the claimed value 0 (δ′ = d) instead of from the Ritz value undercuts sin t by the
+   factor cos²t; this is why Proposition 1 subtracts w′ from dist.
+6. *Why the spectral norm.* With each of g cluster vectors coupled by σ to its own complement vector (‖Δ‖₂ = σ), every
+   column turns by about σ/dist, so ‖(I − P)Q̂‖₂ ≈ σ/dist and ‖(I − P)Q̂‖_F ≈ √g σ/dist, while s_DK,σ ≈ σ/dist when
+   R_ref = 0: the bound holds for the spectral norm and not for the Frobenius norm (part G).
 
 ## 6 Status
 
 Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative
 controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Completion on 2026-12-03: Lemma 1′ and the model shift in Proposition 1, the GAP of the independent re-derivation
+(sections 1, 2, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: pending.

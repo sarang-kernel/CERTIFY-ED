@@ -39,10 +39,15 @@ r̂ ≥ ‖Hψ − θ̂ψ‖/‖ψ‖),
 
 All of this is under the standard model with the no-underflow hypothesis for the entries of ψ and H (recorded;
 `fp.underflow_scan` makes the statements INCONCLUSIVE with UNDERFLOW_RISK when an entry below 2⁻⁹⁰⁰ is found) and is
-about the stored matrix. For a spec (model shift σ): λ₁(H_spec) ≤ θ_hi + σ; some eigenvalue of H_spec lies in
+about the stored matrix. For a spec (model shift σ) the stored H_ref need not be Hermitian (its floating-point build is
+Hermitian only up to rounding); θ above is then Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩, the quantity the code encloses, and (i)–(iv)
+hold unchanged. The statements are about the Hermitian H_spec: λ₁(H_spec) ≤ θ_hi + σ; some eigenvalue of H_spec lies in
 [θ_lo − r_stored − σ, θ_hi + r_stored + σ]; and if θ_hi < ρ − σ, with ρ ≤ λ₂(H_spec),
 
-    λ₁(H_spec) ≥ θ_lo − r² / (ρ − σ − θ_hi) − σ   for any r ≥ r_stored.
+    λ₁(H_spec) ≥ θ_lo − r² / (ρ − σ − θ_hi) − σ   for any r ≥ r_stored + σ.
+
+(Before 2026-12-03 the last line read "for any r ≥ r_stored", proved through eigenvalues of H_ref; section 2, (v). The
+code has always used r = r_stored + σ.)
 
 **Lemma 4 (MPS contraction; `variational.state_from_mps`).** Let A⁽¹⁾, …, A⁽ᴸ⁾ be the tensors of an open-boundary
 MPS (A⁽ʲ⁾ of shape D_{j−1} × d_j × D_j, D₀ = D_L = 1), ψ the exact vector ψ[s₁…s_L] = A⁽¹⁾[s₁]⋯A⁽ᴸ⁾[s_L] and ψ̂ the
@@ -93,20 +98,30 @@ nu/(1 − 2nu) ≤ 1 + γ_{n+2}). γ̇_w ≤ γ̇_{w+2}. Together |⟨ψ, Hψ⟩
 E_N before the guard; the guard (1 + 8u) of `fp.up` covers the four roundings of forming this expression (product,
 product, division, sum; each ≤ u relative, (1 + u)⁴ ≤ 1 + 8u). (ii) *Denominator.* |⟨ψ, ψ⟩ − D̂| ≤ e_D by the
 contract of `exact_dot`. (iii) *Quotient.* θ = ⟨ψ, Hψ⟩/⟨ψ, ψ⟩ with numerator in [N̂ − E_N, N̂ + E_N] and denominator
-in [D̂ − E_D, D̂ + E_D] ⊂ (0, ∞): the quotient is monotone in each argument on these intervals (the numerator interval
+in [D̂ − E_D, D̂ + E_D] ⊂ (0, ∞) (when H is not Hermitian the code takes N̂ as the real part of the value of
+`exact_dot`, and |Re a − Re b| ≤ |a − b|, so the same intervals enclose Re⟨ψ, Hψ⟩): the quotient is monotone in each argument on these intervals (the numerator interval
 may contain 0, which is why both signs are tried), so its range is between the smallest and the largest of the
 four corner quotients. Each corner is formed with two roundings (the sum or difference, the division) and the exact
 corner lies within a relative (1 + u)² − 1 < 4u of the computed one; the outward step by a relative 4u covers it
 (for θ_lo < 0 the step is away from zero, as required by the sign of the correction). (iv) *Residual.* For the exact θ,
 ‖Hψ − θψ‖ ≤ ‖Hψ − θ̂ψ‖ + |θ − θ̂|‖ψ‖, so r ≤ r̂ + |θ − θ̂| ≤ r̂ + max(θ_hi − θ̂, θ̂ − θ_lo) because θ ∈ [θ_lo, θ_hi] and
 θ̂ ∈ [θ_lo, θ_hi] as well (θ̂ = fl(N̂/D̂) lies within a relative u of N̂/D̂, which lies between the corners); one
-addition and the guard of `up` cover the roundings. (v) *Model shift.* By Weyl's inequality |λ_j(H_spec) −
-λ_j(H_ref)| ≤ ‖H_spec − H_ref‖ ≤ σ for every j. V1: λ₁(H_spec) ≤ λ₁(H_ref) + σ ≤ θ_hi + σ. V2: the eigenvalue of
-H_ref within r_stored of θ ∈ [θ_lo, θ_hi] (Lemma 2 for H_ref) has an eigenvalue of H_spec within σ of it. V3: the
-hypothesis ρ ≤ λ₂(H_spec) gives ρ − σ ≤ λ₂(H_ref); if θ_hi < ρ − σ then Proposition 1 for H_ref with ρ′ = ρ − σ and
-the exact θ, r of H_ref (θ ∈ [θ_lo, θ_hi], r ≤ r_stored ≤ r) gives λ₁(H_ref) ≥ θ − r²/(ρ′ − θ) ≥ θ_lo − r²/(ρ′ − θ_hi) (the
-function θ ↦ θ − r²/(ρ′ − θ) is concave on (−∞, ρ′), so its minimum over [θ_lo, θ_hi] is at an endpoint, and
-θ_lo − r²/(ρ′ − θ_hi) is below both endpoint values); then λ₁(H_spec) ≥ λ₁(H_ref) − σ. ∎
+addition and the guard of `up` cover the roundings. (v) *Model shift.* No eigenvalue
+statement is made about H_ref, which need not be Hermitian (the independent re-derivation found a boson chain with
+complex hopping whose build has an anti-Hermitian part of 1.1·10⁻¹⁶); the proof works with the Hermitian H_spec. Let
+Δ = H_spec − H_ref (‖Δ‖ ≤ σ), θ_r = Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩ ∈ [θ_lo, θ_hi] by (i)–(iii), and θ_s = ⟨ψ, H_specψ⟩/⟨ψ, ψ⟩,
+which is real. θ_s − θ_r = Re⟨ψ, Δψ⟩/⟨ψ, ψ⟩, so |θ_s − θ_r| ≤ σ and θ_s ∈ [θ_lo − σ, θ_hi + σ]. V1: Lemma 1 for H_spec,
+λ₁(H_spec) ≤ θ_s ≤ θ_hi + σ. Residual: θ̂ ∈ [θ_lo, θ_hi] by (iv), and
+‖H_specψ − θ̂ψ‖ ≤ ‖H_refψ − θ̂ψ‖ + ‖Δψ‖ ≤ (r̂ + σ)‖ψ‖. V2: Theorem 1 for H_spec at μ = θ̂ gives an eigenvalue of H_spec
+within r̂ + σ of θ̂, hence in [θ_lo − r_stored − σ, θ_hi + r_stored + σ] (r̂ ≤ r_stored). V3: for Hermitian H_spec and
+real μ, ‖H_specψ − μψ‖² = ‖H_specψ − θ_sψ‖² + (μ − θ_s)²‖ψ‖², so the residual r_s := ‖H_specψ − θ_sψ‖/‖ψ‖ is at most
+the value at μ = θ̂: r_s ≤ r̂ + σ ≤ r_stored + σ ≤ r. If θ_hi < ρ − σ then θ_s ≤ θ_hi + σ < ρ ≤ λ₂(H_spec), and
+Proposition 1 for H_spec gives λ₁(H_spec) ≥ θ_s − r_s²/(ρ − θ_s) ≥ θ_s − r²/(ρ − θ_s). The function
+θ ↦ θ − r²/(ρ − θ) is concave on (−∞, ρ), so its minimum over [θ_lo − σ, θ_hi + σ] is at an endpoint, and both endpoint
+values are at least (θ_lo − σ) − r²/(ρ − θ_hi − σ) (the smallest first term with the largest subtracted term), which is
+θ_lo − r²/(ρ − σ − θ_hi) − σ. ∎ The earlier proof applied Weyl's inequality, Lemma 2 and Proposition 1 to H_ref, which
+presupposes that H_ref is Hermitian; it is valid for a Hermitian build and gave the statement with r ≥ r_stored. The
+recorded bounds are the same under both proofs, because the code uses r = r_stored + σ for V2 and V3.
 
 **Lemma 4.** Induction on j with P_j := |A⁽¹⁾|⋯|A⁽ʲ⁾| (entrywise absolute values) and the claim |T̂_j − T_j| ≤ c_j P_j,
 c₁ = 0 (the first tensor is stored, not computed). Step: each entry of fl(T̂_{j−1}A⁽ʲ⁾) is an inner product of D_{j−1}
@@ -165,6 +180,11 @@ its spare count (γ_w ≤ γ_{w+1}).
 * Model shift σ: `certify._builder_shift` at line 267; the no-underflow scan at 325–332 (state entries, operator entries
   or norm bound and σ); its findings make V1–V3 INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (334–341).
 * V4: lines 385–396, status DECLARED with reason code DECLARED_ESTIMATE (`scope.REASON_CODES`).
+* At 8a60887 (branch `docs/d62-proofs`): `rayleigh_interval` at enclosure.py 815–862 (N̂ = the real part of
+  `exact_dot` at 833, D̂ at 835, E_N at 845); in variational.py r_stored at 387, r = r_stored + σ at 388, the V1 bound
+  at 389–390, the V2 interval at 440, `_temple` at 469–523 (ρ_eff at 499, the check θ_hi < ρ_eff at 502, the
+  correction at 508–509, − σ at 511–512, the 8u step at 513). The proof of (v) of 2026-12-03 uses exactly these
+  values; the docstring of `_temple` now names the H_spec route (no change in behaviour).
 
 Rounding directions: every upper bound is rounded up (`up`, `add_up`, `nextafter(·, inf)`), the lower bound of V3
 down (`sub_down`, the relative 8u step away from zero), the Temple denominator ρ_eff − θ_hi down (`sub_down`,
@@ -182,8 +202,13 @@ the eigenvalues). Run of 2026-10-30:
 | C | Temple with ρ = fl↓(λ₂) (hypothesis true): lower ≤ λ₁, or INCONCLUSIVE exactly when θ_hi ≥ ρ; adversarial: two-level mixtures (equality case: λ₁ − lower < 10⁻⁶(1 + |λ₁|)), trial states orthogonal to the ground state (INCONCLUSIVE with the θ < ρ message), **negative control** ρ = λ₃ > λ₂ declared on the two-level mixtures: the record stays CERTIFIED_UNDER_HYPOTHESIS, names `declared_gap`, and its bound exceeds λ₁ in 66/66 cases | 200 random + 198 adversarial | 0 |
 | D | MPS contraction: ‖ψ̂ − ψ_exact‖² (exact rational contraction of the binary64 tensors, L = 2…5, D = 1…4, real and complex, scales 10⁻²…10²) ≤ e²; Lemma 5: \|θ(ψ) − θ(ψ̂)\| ≤ the recorded bound | 66 + 66 | 0 |
 | E | tiny norms: entries ≈ 2⁻⁴⁵⁰ keep A–C valid; entries ≈ 2⁻⁶⁰⁰ (squares underflow) give NOT_CHECKED, never CERTIFIED; entries ≈ 2⁻⁹⁵⁰ are INCONCLUSIVE with UNDERFLOW_RISK | 30 adversarial | 0 |
+| F (2026-12-03) | Lemma 3 (v): stored H_ref = H_spec + E with E not Hermitian (‖E‖₂ = 2⁻⁵²‖H_spec‖₂ or 10⁻⁸…10⁻²‖H_spec‖₂), σ ≥ ‖H_ref − H_spec‖₂ exactly; `rayleigh_interval` on H_ref and `_temple` with the code's r = r_stored + σ; V1, V2 and V3 against the exact eigenvalues of H_spec (ρ = λ₂(H_spec) rounded down); adversarial H_ref = H_spec ∓ σ₀I + E with ψ the ground state of H_spec; **negative controls**: V1 without + σ, the V2 radius without σ, V3 without the final − σ | 200 random + 132 adversarial | 0 |
 
-Total: 666 random + 294 adversarial cases, 0 violations; negative control broken 66/66. Tests
+Total: 666 random + 294 adversarial cases, 0 violations; negative control broken 66/66. Run of 2026-12-03 after the completion of
+(v) (`--cases 200 --seed 20261203`, `docs/proofs/runs/verify_E-05_2026-12-03.txt`): A–E as before (200 + 0, 200 + 0,
+200 + 198, 66 + 66, 0 + 30), F 200 random + 132 adversarial; total 866 random + 426 adversarial cases, 0 violations;
+negative controls broken 66/66 (false gap), 66/66 (V1 without + σ), 66/66 (V2 radius without σ), 66/66 (V3 without
+− σ). Tests
 `tests/test_variational.py` cover the 8-site Heisenberg ring (V1 above λ₁, V3 under a declared gap and from a
 certificate, the negative controls: false gap hypothesis, orthogonal state, mismatched certificate, tiny norms,
 non-Hermitian operator, duplicate CI indices, MPS size limit), the adapters, the declared estimates, the record
@@ -204,9 +229,16 @@ schema and the CLI.
 4. *First-order perturbation.* For ψ = v₁ + εd (d ⊥ v₁, ‖d‖ = 1): θ − λ₁ = ε²(⟨d, Hd⟩ − λ₁)/(1 + ε²) = O(ε²) while
    r = O(ε), so the Rayleigh excess is second order and the Temple correction r²/(ρ − θ) is second order too: the
    upper and lower bounds close at the same rate, which is what part A/C show (perturbations 10⁻⁸ … 10⁻¹).
+5. *A model shift by a multiple of the identity.* H_ref = H_spec − σ₀I and ψ = v₁(H_spec): θ_r = λ₁ − σ₀, r_stored is
+   rounding only, and V1 without + σ, V2 with radius r_stored, and (for H_ref = H_spec + σ₀I) V3 without the final − σ
+   each exclude λ₁(H_spec) (part F, negative controls). Each of these σ terms is needed. The σ inside r is not needed
+   when H_ref is Hermitian (the earlier proof); the direct route uses it, and it enlarges the Temple correction by
+   (2r_stored σ + σ²)/(ρ − σ − θ_hi), which the recorded bounds have always contained.
 
 ## 6 Status
 
 Derived on 2026-10-30; machine-checked (666 random + 294 adversarial cases, 0 violations; negative
 control broken 66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 2; UNVERIFIED, D-12).
+Completion on 2026-12-03: Lemma 3 (v) proved for H_spec directly, statement r ≥ r_stored + σ, the GAP of the independent
+re-derivation (sections 1, 2, 3, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: pending.

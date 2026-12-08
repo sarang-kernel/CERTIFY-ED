@@ -470,10 +470,10 @@ def _temple(th_lo: float, th_hi: float, r: float, sigma: float, gap_hypothesis, 
             spec, n: int, assume: list, refers_to: str) -> dict:
     """V3: lambda_1 >= theta - r^2 / (rho - theta) with the hypothesis theta < rho <= lambda_2 (Temple 1928, Kato 1949).
 
-    With the operator built from a spec (model shift sigma): the hypothesis rho <= lambda_2(H_spec) gives
-    rho - sigma <= lambda_2(H_ref) (Weyl), Temple applies to H_ref with rho' = rho - sigma and the Rayleigh data of
-    H_ref (th_lo, th_hi, the stored radius), and lambda_1(H_spec) >= lambda_1(H_ref) - sigma. `r` here already contains
-    sigma (it is the radius of V2), which only enlarges r^2."""
+    With the operator built from a spec (model shift sigma) Temple applies to H_spec itself (the stored H_ref need not
+    be Hermitian): its Rayleigh quotient lies in [th_lo - sigma, th_hi + sigma], its residual is at most r = r_stored +
+    sigma (the radius of V2, passed here), and th_hi < rho - sigma gives theta < rho; concavity in theta gives
+    lambda_1(H_spec) >= th_lo - r^2 / (rho - sigma - th_hi) - sigma (docs/proofs/E-05_variational.md, Lemma 3 (v))."""
     hyps = []
     ev: Dict[str, Any] = {"refers_to": refers_to}
     rho = None
