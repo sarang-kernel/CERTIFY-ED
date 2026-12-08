@@ -52,3 +52,18 @@ stays UNVERIFIED (D-12), since INT-01 is checked in part. `tests/test_d62_record
 the status phrase of D-62 only in a Status line of the form the decision gives that passes the check, including its
 round in `docs/proofs/REVIEW_ROUNDS.md`; `tests/test_proofs_props.py` no longer removes the bare phrase before its word
 check.
+
+Round 17, item 1: `certify_ed/davis_kahan.py` (E-07): `sin_theta_davis_kahan` forms every product and the quotient of
+s_DK and w′ with one step outward (`mul_up`, `div_up`, `add_up`), so the bound stays at or above s_DK when a product or
+the quotient is subnormal or underflows; before, it returned 0.0 where s_DK is positive below the subnormal range, and
+a subnormal residual product could lose a relative 30 % (`tests/test_davis_kahan.py`, twelve tests). The docstring of
+`sweep.term_norm_bound` says that the letters' u and the product roundings are covered by the slack of
+`inf_norm_upper`; no change in behaviour. Documents: the changes after the last re-derivation of each document,
+including the helpers and constants added to every code mapping, are re-derived (`docs/proofs/independent/`, last
+sections; five scripts with records in `docs/proofs/runs/adversarial_round17_*.txt`); C-07b and E-05 state hypothesis
+H-cdot on the complex inner products of the kernels, E-04 the accounting of the letter roundings of Lemma 4, thm1 and
+int05 that the constants of fp.py count as named with the file. Status lines follow D-62 as amended at d4dcfcf: each
+names the commit of every re-derivation and the machine-check exceptions with their reasons, with records made at
+1e0fff0, 06d6731 or 92e94b3. `tools/run_record.py` compares the content up to status labels and dates, reads any number
+of further re-derivations and accepts a GAP or ERROR in the chain only when a later re-derivation agrees;
+`docs/proofs/REVIEW_ROUNDS.md` has the column of the documents each round covered.
