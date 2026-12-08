@@ -213,7 +213,7 @@ and lists a grid point in `defect_points` only when one of its two defects is po
 (521–541) writes a relation from a tube without certified ranks as one about the eigenvalue in that tube and names
 every withheld crossing. The basis text of the crossing record names both conditions. Bound (i): `h1_norm_bound`
 (88–102, builder shift at 100); sector scans: `certified_sweep` (178–301, `hermitian_part` at 224 and 239);
-`tube_at` (320–352, the rank test at 334). Tests: `tests/test_sweep_e04.py`, eleven tests (section 4).
+`tube_at` (320–352, the rank test at 334). Tests: `tests/test_sweep_e04.py`, eleven test functions (section 4).
 
 *Sector scans.* With `sector_fn` the scan concerns the stored block family F_k(c) = H_s(c_k) + (c − c_k) H1_s
 (H_s and H1_s the Hermitian parts of V₀ᴴHV₀ and V₀ᴴH1V₀ in floating point): the ranks are ranks within the block,
@@ -264,17 +264,17 @@ is not separated. Single-line mutants (the column sums dropped; `hermitian_part`
 the defect points dropped; the unranked tubes intersected; the unranked rule switched off) each fail exactly their
 test (six mutants, six detected).
 
-Run after review round 17 (seed 20261208, record named in section 6): A 87, B 261, C 400, D 108, E 300, G 220, H 60,
-I 54 cases, total 1 490, 0 violations; every negative control detected; in part G 28 crossings were withheld for want
-of ranks and 11 sign changes were explained by a recorded defect point. `tests/test_sweep_e04.py` has eleven tests
-since that round: the five above and the inputs of the review (no crossing interval and relations about the eigenvalue
-in the tube for diag(0, 0.3) without ranks; an exactly affine crossing at a grid point with no defect point; the defect
-of the second scan in the defect sum; ranks at some points only, x1 and x2, with either scan partly ranked; `tube_at`
-with one ranked and one unranked point; Lemma 4 for [[1, 0], [1, 0]]). Single-line mutants, each detected by these
-tests: the rule for unranked grid points at the grid point only, at the point before only, for the first scan only;
-the defect of the second scan dropped from the defect sum; tubes intersected when one point is ranked; the defect
-filter with ≥ in place of >; crossings given without the rank condition; relations from unranked tubes written for
-λ_a (eight mutants, eight detected).
+Run after review round 17 (seed 20261208, record named in section 6): A 87, B 261, C 400, D 108, E 300, G 220, H 60, I
+54 cases, total 1 490, 0 violations; every negative control detected; in part G 28 crossings were withheld for want of
+ranks and 11 sign changes were explained by a recorded defect point. `tests/test_sweep_e04.py` has eleven test
+functions (twelve cases, one function runs with two parameter values) since that round: the five above and the inputs
+of the review (no crossing interval and relations about the eigenvalue in the tube for diag(0, 0.3) without ranks; an
+exactly affine crossing at a grid point with no defect point; the defect of the second scan in the defect sum; ranks at
+some points only, x1 and x2, with either scan partly ranked; `tube_at` with one ranked and one unranked point; Lemma 4
+for [[1, 0], [1, 0]]). Single-line mutants, each detected by these tests: the rule for unranked grid points at the grid
+point only, at the point before only, for the first scan only; the defect of the second scan dropped from the defect
+sum; tubes intersected when one point is ranked; the defect filter with ≥ in place of >; crossings given without the
+rank condition; relations from unranked tubes written for λ_a (eight mutants, eight detected).
 
 ## 5 Analytic cross-check
 
