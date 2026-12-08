@@ -187,12 +187,16 @@ records or numpy's build dependency record), `certify_ed`, `source_hash` / `sour
 of the sdist or wheel the package was installed from when the installer recorded it (`direct_url.json`, written
 for an install from a file or a URL), and null otherwise (see `packaging/SIGNING.md`).
 
-Since 3.4.0 (field addition of schema 2.2, `docs/rfcs/0002-environment-capture.md`; roadmap H-06 and B-09) the
-block also holds three optional fields. `package_hash` (`kind`, `value`) names the code that ran: `archive_sha256`
-(the sdist or wheel), else `content_sha256` (the files of an installed distribution, see below), else
-`source_hash` (a checkout or an editable install); both are null when none is known. `capture` is the
+Since 3.4.0 the block also holds three optional fields of schema 2.1 (roadmap H-06 and B-09). New optional fields
+need no RFC and no version bump (first row of the table of `docs/SCHEMA_RFC_PROCESS.md`);
+`docs/rfcs/0002-environment-capture.md` is kept as their design record. `package_hash` (`kind`, `value`) names the
+code that ran: `archive_sha256` (the sdist or wheel) when the installed files match the archive's `RECORD`, else
+`content_sha256` (the files of an installed distribution as they are on disk, see below; also when files were
+changed after the install, while `distribution_sha256` and `capture.package.archive_sha256` still name the archive),
+else `source_hash` (a checkout or an editable install); both are null when none is known. `capture` is the
 deterministic environment record `certify-ed/environment/1.0` written by `envcapture.capture_environment`, or null
-when the capture failed, with `capture_error` saying why. The record holds no clock reading, no memory in use and
+when the capture failed, with `capture_error` giving the exception type (not its message, which can hold a path).
+The record holds no clock reading, no memory in use and
 no path, so the same environment gives the same record and the same `capture_sha256` (the SHA-256 of its canonical
 JSON without that key). Its keys:
 
@@ -217,11 +221,17 @@ on disk; byte code is not part of it. `content_mismatches` counts the files whos
 entry or are missing. `envcapture.content_sha256_of_wheel` gives the same number for a wheel file, so an installed
 package can be matched with a released wheel (`packaging/make_sbom.py` writes it into the release's hash file).
 `certify-ed env --check CERT.json` compares the record of a certificate (or of a run manifest, or a bare record)
-with the environment it runs in and lists every difference as one that may change results or one that does not;
-the command exits with 1 when a difference may change results. Two archives of the same package content (a wheel
-rebuilt from the sdist has another archive hash and the same `content_sha256`) count as the same code. A
-certificate written before 3.4.0 has no `capture`;
-the check then compares the fields of its `environment` block that it can map.
+with the environment it runs in and lists every difference as one that may change results (a bound, a status or a
+count) or one that does not (`envcapture.RULES`; a path no rule names may change results). Exit codes: 0 when the
+environments are the same or differ only harmlessly; 1 when a difference may change results; 2 when the file cannot
+be read, holds no environment record, or is a certificate whose body hash does not match (an argument error of the
+command also exits with 2). The installed files decide whether the code is the same: a change of `content_sha256`
+or `content_mismatches` may change results, and two archives of the same package content (a wheel rebuilt from the
+sdist has another archive hash and the same `content_sha256`) count as the same code. A change of the core count
+may change results unless both records carry the run-time thread counts of BLAS and OpenMP (`blas.runtime`, with
+threadpoolctl), because the default thread count follows the cores. A certificate written before 3.4.0 has no
+`capture`; the check then compares only the fields of its `environment` block that it can map, so exit 0 for such a
+certificate says that those fields agree, not that the environments are the same.
 
 ### `scope` (`certify-ed/scope/1.0`)
 

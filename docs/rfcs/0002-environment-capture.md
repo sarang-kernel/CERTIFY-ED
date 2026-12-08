@@ -1,9 +1,9 @@
 # RFC 0002: environment capture and package hash in the certificate
 
-Status: proposed (short form; for the lead maintainer's decision, `GOVERNANCE.md`). Schema version: shipped as a
-field addition of certificate schema 2.2, the version prepared for the non-finite claims; the change itself adds
-only optional fields and no enumeration value of the closed vocabularies, so on its own it needs no version bump
-(table of `docs/SCHEMA_RFC_PROCESS.md`, first row) and can be merged before or after the 2.2 change.
+Status: not required (optional fields; first row of `docs/SCHEMA_RFC_PROCESS.md`); kept as the design record.
+Schema version: certificate schema 2.1. The change adds only optional fields to the `environment` block and no
+enumeration value, required field or type to the closed vocabularies of 2.1, so it ships in 3.4.0 within schema 2.1
+without a version bump (decision of 8 December 2026: 3.4.0 ships schema 2.1).
 
 ## 1. Summary
 

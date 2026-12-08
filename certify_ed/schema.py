@@ -47,7 +47,7 @@ INPUT_WIDENING = {
                                "precision.source_sha256 of the input as given: array_sha256 of an array; format, shape "
                                "and array_sha256 of each stored array of a sparse matrix"))}}},
         "exact": {"const": True}, "note": {"type": "string"}}}
-# 3.4.0 (schema 2.2 field addition, roadmap H-06 and B-09): the deterministic environment record of every certificate
+# 3.4.0 (optional fields of schema 2.1, roadmap H-06 and B-09): the deterministic environment record of every certificate
 # (written by envcapture.capture_environment; tests/test_envcapture.py checks that these names are the writer's)
 ENV_SCHEMA_ID = "certify-ed/environment/1.0"
 PACKAGE_HASH_KINDS = ("archive_sha256", "content_sha256", "source_hash")
@@ -354,19 +354,19 @@ def _certificate_schema() -> dict:
                     "git_commit": {"type": ["string", "null"]},
                     "python_flint": {"type": "string"}, "flint_c_library": {"type": "string"},
                     "distribution_sha256": {"type": ["string", "null"],
-                                            "description": ("since 3.4.0 (schema 2.2 field addition, B-09): the SHA-256 "
+                                            "description": ("since 3.4.0 (optional field of schema 2.1, B-09): the SHA-256 "
                                                             "of the sdist or wheel the package was installed from, when "
                                                             "the installer recorded it (direct_url.json); null otherwise "
                                                             "(3.1 to 3.3 reserved the field and wrote null)")},
                     "package_hash": {"type": "object", "required": ["kind", "value"],
-                                     "description": ("since 3.4.0 (schema 2.2 field addition, B-09): the hash of the "
+                                     "description": ("since 3.4.0 (optional field of schema 2.1, B-09): the hash of the "
                                                      "code that ran, envcapture.package_hash: the archive SHA-256, "
                                                      "else the content hash of the installed files, else the "
                                                      "computational source hash of a checkout"),
                                      "properties": {"kind": {"enum": list(PACKAGE_HASH_KINDS) + [None]},
                                                     "value": {"type": ["string", "null"]}}},
                     "capture": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/environment_capture"}],
-                                "description": ("since 3.4.0 (schema 2.2 field addition, H-06): the deterministic "
+                                "description": ("since 3.4.0 (optional field of schema 2.1, H-06): the deterministic "
                                                 "environment record (envcapture.capture_environment); null when the "
                                                 "capture failed (capture_error says why)")},
                     "capture_error": {"type": "string"}}},

@@ -3,7 +3,10 @@
     certify-ed env [--record]                        floating-point environment and versions (--record: only the
                                                      deterministic capture written into certificates)
     certify-ed env --check FILE [--json]             compare this environment with the one a certificate (or a run
-                                                     manifest) records; exit 1 when a difference may change results
+                                                     manifest) records; exit 0 same or harmless differences, 1 a
+                                                     difference that may change results, 2 no record, unreadable
+                                                     file or body hash mismatch (a pre-3.4 certificate: the mapped
+                                                     fields only)
     certify-ed certify CLAIM.npz --spec SPEC.json [--kind lowest|window|all] [--window A B] [--exact] [-o CERT]
     certify-ed certify --from BUNDLE_DIR [--preset NAME] [--only S1,S2] [--skip S3]
                        [--budget-seconds S | --budget auto] [--budget-mb MB] [--reason TEXT]
@@ -862,7 +865,9 @@ def main(argv=None):
     ev = sub.add_parser("env", help="floating-point environment probe and versions; --check compares with a certificate")
     ev.add_argument("--record", action="store_true", help="print only the deterministic capture (environment.capture)")
     ev.add_argument("--check", metavar="FILE", help="certificate, run manifest or capture record to compare with this "
-                    "environment (exit 1 when a difference may change results)")
+                    "environment; exit 0: same or harmless differences, 1: a difference may change results, 2: no "
+                    "record, unreadable file or body hash mismatch (a pre-3.4 certificate is compared on the mapped "
+                    "fields only)")
     ev.add_argument("--json", action="store_true", help="with --check: the report as JSON")
     ev.set_defaults(fn=cmd_env)
     scope_flags = []

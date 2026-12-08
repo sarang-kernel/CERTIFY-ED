@@ -57,15 +57,37 @@ wrote it.
 Every certificate records the hash of the code that ran, `environment.package_hash` (`kind`, `value`), written by
 `certify_ed/envcapture.py` (roadmap B-09; `docs/schema.md`, section `environment`). Installed from a distribution,
 the kind is `archive_sha256`, the SHA-256 of the sdist or wheel, when the installer recorded it (`direct_url.json`,
-which pip writes for an install from a file or a URL; `environment.distribution_sha256` holds the same value), and
-otherwise `content_sha256`: the SHA-256 over the sorted lines `<path>,sha256=<digest>` of the package files the
+which pip writes for an install from a file or a URL; `environment.distribution_sha256` holds the same value) and the
+installed files match the archive's `RECORD`, and otherwise `content_sha256`: the SHA-256 over the sorted lines
+`<path>,sha256=<digest>` of the package files the
 installed `RECORD` lists, with each digest taken from the file as it is on disk. Byte code, the entry-point scripts
 and the platform's paths are not part of it, so an unmodified install of the released wheel on any platform gives
 the number in `PACKAGE_HASHES`, and an install of the sdist gives it too when the build writes the same package files.
-A changed installed file changes the content hash and is counted in `environment.capture.package.content_mismatches`.
+A changed installed file changes the content hash and is counted in `environment.capture.package.content_mismatches`;
+the kind is then `content_sha256` even when the archive hash is known, because the archive hash comes from
+`direct_url.json` and not from the files that ran (`distribution_sha256` and `capture.package.archive_sha256` still
+name the archive).
 Run from a checkout or an editable install, the kind is `source_hash`, the computational source fingerprint
 (`provenance.py`) that the certificates of 3.1 to 3.3 already carried.
 
 To tie a certificate to a release: check the signature of `PACKAGE_HASHES` (above), then compare the certificate's
 `environment.package_hash.value` with the archive hash or with the `content:` line. `certify-ed env --check CERT.json`
 compares the whole recorded environment (`environment.capture`) with the one it runs in.
+
+`PACKAGE_HASHES` is in the format of `sha256sum`, but its last line names `content:<wheel>`, which is not a file, so
+check the two parts separately. The archive lines, in the folder that holds the archives:
+
+```
+grep -v ' content:' PACKAGE_HASHES | sha256sum -c
+```
+
+The content line, against a wheel file or an installed package:
+
+```
+python -c "import sys; from certify_ed.envcapture import content_sha256_of_wheel as c; print(c(sys.argv[1])['content_sha256'])" certify_ed-X.Y.Z-py3-none-any.whl
+certify-ed env --record | python -c "import json, sys; print(json.load(sys.stdin)['package']['content_sha256'])"
+grep ' content:' PACKAGE_HASHES
+```
+
+The first prints the content hash of the wheel, the second that of the package installed in the running environment;
+both must equal the hash on the `content:` line.
