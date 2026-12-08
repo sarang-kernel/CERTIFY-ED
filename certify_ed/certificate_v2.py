@@ -135,7 +135,11 @@ def _jsonable(x):
     return x
 
 
-def environment_record() -> dict:
+def environment_record(probe: Optional[dict] = None) -> dict:
+    """The `environment` block of a certificate. Since 3.4.0 (schema 2.2 field addition, roadmap H-06 and B-09) it
+    also holds `capture`, the deterministic environment record of envcapture.capture_environment (`probe`: the
+    fp.probe_float_environment result of this certification, reused there), `package_hash` and
+    `distribution_sha256` (the sdist or wheel SHA-256 when the installer recorded it)."""
     env = {
         "python": sys.version.split()[0],
         "platform": platform.platform(),
@@ -161,6 +165,7 @@ def environment_record() -> dict:
         pass
     # IMP-26: records of different code states all said '3.0.0'; the computational source hash (and the
     # commit, when run from a checkout) distinguishes them. None outside a repository.
+    fp = None
     try:
         from .provenance import source_fingerprint
         fp = source_fingerprint()
@@ -175,6 +180,19 @@ def environment_record() -> dict:
         env["flint_c_library"] = str(getattr(flint, "__FLINT_VERSION__", "unknown"))
     except Exception:
         pass
+    # a capture that fails (an unusual platform) leaves the certificate valid: capture null and the error recorded
+    try:
+        from .envcapture import capture_environment, package_hash
+        cap = capture_environment(probe=probe, source=fp)
+        env["capture"] = cap
+        env["package_hash"] = package_hash(cap["package"])
+        env["distribution_sha256"] = cap["package"]["archive_sha256"]
+    except Exception as e:
+        env["capture"] = None
+        env["capture_error"] = f"{type(e).__name__}: {e}"
+        env["package_hash"] = {"kind": "source_hash" if env.get("source_hash") else None,
+                               "value": env.get("source_hash")}
+        env["distribution_sha256"] = None
     return env
 
 

@@ -81,6 +81,11 @@ class Run:
             env["float_environment"] = f"probe failed: {e}"
         env["threads_env"] = {k: os.environ.get(k) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                                             "MKL_NUM_THREADS")}
+        try:                                    # H-06: the record certificates carry (certify-ed env --check FILE)
+            from certify_ed.envcapture import capture_environment
+            env["capture"] = capture_environment()
+        except Exception as e:
+            env["capture"] = f"capture failed: {e}"
         with open(os.path.join(self.dir, "environment.json"), "w") as f:
             json.dump(env, f, indent=2)
         self.log(f"=== {self.name} started; output {self.dir}")

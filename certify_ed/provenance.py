@@ -19,6 +19,9 @@ NON_COMPUTATIONAL = ("certify_ed/cli.py", "certify_ed/testing.py", "certify_ed/p
                      "certify_ed/api.py", "certify_ed/report.py", "certify_ed/diagnostics.py",
                      # the offline HTML viewer renders a saved certificate (A-08)
                      "certify_ed/viewer.py",
+                     # environment capture and package hash (3.4, H-06 and B-09): versions, probe results and file
+                     # hashes written to the environment block; env --check compares two such records
+                     "certify_ed/envcapture.py",
                      # schema validation and conformance: they read certificates and bundles, never write a number
                      "certify_ed/schema.py", "certify_ed/conformance.py",
                      # external verifiers (N-04): run a configured program on a saved certificate and write its verdict

@@ -23,6 +23,10 @@ def test_dropped_fields_are_matched_by_exact_path():
     assert not d04._dropped(("scope", "options", "budget_seconds"))
     assert not d04._dropped(("claim", "timing"))
     assert not d04._dropped(("environment", "parallel"))
+    assert d04._dropped(("environment", "capture", "memory_cap"))          # each worker caps itself (3.4, H-06)
+    assert d04._dropped(("environment", "capture", "capture_sha256"))
+    assert not d04._dropped(("environment", "capture", "libraries"))
+    assert not d04._dropped(("environment", "capture", "memory_cap", "cap_mb"))
     dropped = set()
     kept = d04.strip({"timing": {"total_seconds": 1.0}, "statements": [{"id": "S2", "seconds": 0.5, "x": 0.25}]},
                      (), dropped)

@@ -1,6 +1,9 @@
 """certify-ed command line: one entry point for using the package and for reproducing the paper.
 
-    certify-ed env                                   floating-point environment and versions
+    certify-ed env [--record]                        floating-point environment and versions (--record: only the
+                                                     deterministic capture written into certificates)
+    certify-ed env --check FILE [--json]             compare this environment with the one a certificate (or a run
+                                                     manifest) records; exit 1 when a difference may change results
     certify-ed certify CLAIM.npz --spec SPEC.json [--kind lowest|window|all] [--window A B] [--exact] [-o CERT]
     certify-ed certify --from BUNDLE_DIR [--preset NAME] [--only S1,S2] [--skip S3]
                        [--budget-seconds S | --budget auto] [--budget-mb MB] [--reason TEXT]
@@ -82,7 +85,11 @@ def environment():
         env[mod] = getattr(__import__(mod), "__version__", "installed") if _have(mod) else "not installed"
     env["flint_c_library"] = flint_c_version()            # MS-N12: the FLINT C library, not python-flint
     env["float_environment"] = probe_float_environment()
-    env.update({k: v for k, v in source_fingerprint().items() if k in ("git_commit", "source_hash", "source_dirty")})
+    src = source_fingerprint()
+    env.update({k: v for k, v in src.items() if k in ("git_commit", "source_hash", "source_dirty")})
+    from .envcapture import capture_environment, package_hash   # H-06 and B-09: the record certificates carry
+    env["capture"] = capture_environment(probe=env["float_environment"], source=src)
+    env["package_hash"] = package_hash(env["capture"]["package"])
     return env
 
 
@@ -101,8 +108,49 @@ def flint_c_version():
 
 # ------------------------------------------------------------------------------------ commands
 def cmd_env(a):
-    print(json.dumps(environment(), indent=2, default=str))
+    if getattr(a, "check", None):
+        return _env_check(a.check, as_json=bool(getattr(a, "json", False)))
+    env = environment()
+    if getattr(a, "record", False):
+        print(json.dumps(env["capture"], indent=2, sort_keys=True))
+    else:
+        print(json.dumps(env, indent=2, default=str))
     return 0
+
+
+def _body_hash_ok(doc):
+    """True / False when doc is a certificate body with an integrity block (its body hash recomputed), else None."""
+    import hashlib
+    from .spec import canonical_json
+    if not (isinstance(doc, dict) and isinstance(doc.get("integrity"), dict) and "statements" in doc):
+        return None
+    body = {k: v for k, v in doc.items() if k != "integrity"}
+    return hashlib.sha256(canonical_json(body).encode()).hexdigest() == doc["integrity"].get("body_sha256")
+
+
+def _env_check(path, as_json=False):
+    """certify-ed env --check: exit 0 same or only differences that do not change results, 1 a difference that may
+    change results, 2 nothing to compare (unreadable file, no environment record, or a certificate whose body hash
+    does not match: its environment record cannot be trusted)."""
+    from .envcapture import check_environment, format_check_report
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError) as e:
+        print(f"env --check: cannot read {path}: {e}", file=sys.stderr)
+        return 2
+    rep = check_environment(doc)
+    ok = _body_hash_ok(doc)
+    rep["body_hash_ok"] = ok
+    if as_json:
+        print(json.dumps(rep, indent=2, sort_keys=True, default=str))
+    else:
+        print(format_check_report(rep, path))
+        if ok is not None:
+            print("certificate body hash: " + ("ok" if ok else "MISMATCH (the recorded environment cannot be trusted)"))
+    if rep["same"] is None or ok is False:
+        return 2
+    return 1 if rep["may_change"] else 0
 
 
 def _options_from_args(a):
@@ -811,7 +859,12 @@ def cmd_verify(a):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="certify-ed", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("env", help="floating-point environment probe and versions").set_defaults(fn=cmd_env)
+    ev = sub.add_parser("env", help="floating-point environment probe and versions; --check compares with a certificate")
+    ev.add_argument("--record", action="store_true", help="print only the deterministic capture (environment.capture)")
+    ev.add_argument("--check", metavar="FILE", help="certificate, run manifest or capture record to compare with this "
+                    "environment (exit 1 when a difference may change results)")
+    ev.add_argument("--json", action="store_true", help="with --check: the report as JSON")
+    ev.set_defaults(fn=cmd_env)
     scope_flags = []
 
     def add_scope_flags(cp):
