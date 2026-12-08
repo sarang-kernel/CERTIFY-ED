@@ -43,9 +43,10 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   comes after an install of the test extra. The conda recipe runs no test of the suite and is unchanged.
 - `tests/test_whole_spectrum.py`: the comparison of the recorded radii (dimension 252) uses a tolerance derived from
   the floating-point accounting of Theorem 1 (twice the norm of the entrywise error bound E of the residual, plus
-  1e-12 relative) instead of 1e-12 relative plus 1e-16 absolute. The differences come from the BLAS thread count
-  (the dense products of OpenBLAS change with it; there is no iterative solver in this test, and runs with one thread
-  count agree bit for bit); the old tolerance was three times the largest difference seen, which nothing bounded.
+  1e-12 relative) instead of 1e-12 relative plus 1e-16 absolute. Neither earlier margin was derived: differences of
+  up to 2e-19 between BLAS thread counts (there is no iterative solver in this test, and runs with one thread count
+  agree bit for bit) exceed the relative-only 1e-12 comparison that failed once, and the 1e-16 absolute term was
+  three times the 2.9e-17 seen across stacks; the old tolerance passes at every thread count tried.
 - `pytest --perf` takes the baseline file from the environment variable `CERTIFY_ED_PERF_BASELINE` when it is set.
   `docs/results/RESULT_perf_baseline_3.4.md` records where its limits come from (round margins set in 3.3.0 and a
   baseline copied from the 3.2.1 run) and a run on the loaded release machine in which three of four points took

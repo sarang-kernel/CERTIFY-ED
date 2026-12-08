@@ -163,9 +163,10 @@ def test_recorded_pre_change_radii_dim_252():
     binary64 inputs everywhere; eigenvalues dyadic). Two pins: on every stack the package equals the frozen pre-change
     module bit for bit (both run here, on the same BLAS); and both stay within the tolerance of _evaluation_tolerances
     of the recording, which another BLAS, thread count or sparse kernel rounds differently in the last bits of H x.
-    The tolerance follows from the floating-point accounting, not from the differences seen so far (up to 2.9e-17 on the
-    stacks tried; on this machine's OpenBLAS the dense products change with the thread count); until 3.3.1.dev0 it was
-    1e-12 relative plus 1e-16 absolute, three times the largest difference seen, which the accounting does not bound.
+    The tolerance follows from the floating-point accounting, not from the differences seen so far. Two earlier forms
+    were fitted to them: a relative-only 1e-12, which differences of up to 2e-19 between BLAS thread counts exceed
+    (the form that failed once), and until 3.3.1.dev0 1e-12 relative plus 1e-16 absolute, whose absolute term was set
+    at three times the 2.9e-17 seen across stacks and which the accounting does not bound either.
     Exact equality with the recording is reported as a warning."""
     spec, st, H, w, V = _block(10)
     z = np.load(os.path.join(FIXTURES, "whole_spectrum_252_claim.npz"))
@@ -187,8 +188,10 @@ def test_recorded_pre_change_radii_dim_252():
             if not np.array_equal(got, want):
                 warnings.warn(f"{storage} {key}: not bit-identical to the recorded radii (different BLAS kernels?)")
         # cluster radii: the recorded eps against the package's min(rho, eps*) (see _radius_bracket). Both rest on the
-        # members' residual bounds through ||R||_F and ||X^T R||_F; with eta <= 0.1 a change of the residual vectors
-        # within the slack moves rho, eps* and eps by at most 2.5 times the sum of the members' tolerances
+        # members' residual bounds through ||R||_F and ||X^T R||_F. A change of the residual vectors within the slack
+        # moves ||R||_F, hence rho, by at most the sum s of the members' tolerances, and eps* = ||R||/sqrt(1-eta) +
+        # ||X^T R||/(1-eta) + ... (_cluster_bound, ||X||_2 <= sqrt(1+eta)) by at most
+        # (1/sqrt(1-eta) + sqrt(1+eta)/(1-eta)) s, which is 2.22 s at eta = 0.1; 2.5 is that factor with a margin
         for gi, g in enumerate(e.groups):
             if g.size == 1:
                 continue

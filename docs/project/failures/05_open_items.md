@@ -168,10 +168,12 @@ again, which marks it as a test that can fail by chance.
 
 Branch `fix/records-3.4` (3.4.0) closes the item of that comparison and half of the item of the baseline. The
 comparison involves no iterative solver; the dense products of OpenBLAS change with the thread count (up to 2e-19
-from the recording with 1 to 6 threads on the Windows machine), and its tolerance is now derived from the bound of
-Theorem 1: twice the norm of the entrywise error bound of the residual plus 1e-12 relative, 68 to 5000 times the old
-one. Where the limits of `pytest --perf` come from is documented (`docs/results/RESULT_perf_baseline_3.4.md`: round
-margins set in 3.3.0, a baseline copied from the 3.2.1 run); on the loaded Windows machine on 8 December 2026 three
+from the recording with 1 to 8 threads), which a relative-only 1e-12 comparison does not cover and explains its one
+failure; the 1e-16 absolute term added later was fitted to the 2.9e-17 seen across stacks and passes at every thread
+count tried. Neither margin was derived. The tolerance is now derived from the bound of Theorem 1: twice the norm of
+the entrywise error bound of the residual plus 1e-12 relative, 68 to 5100 times the old one. Where the limits of
+`pytest --perf` come from is documented (`docs/results/RESULT_perf_baseline_3.4.md`: round margins set in 3.3.0, a
+baseline copied from the 3.2.1 run); on the loaded Windows machine on 8 December 2026 three
 of the four points took 2.6 to 3.6 times the baseline and failed the time limit. The baseline on dedicated cores of
 the Linux host is still open: the host refused submissions that day, and the job that records it is ready.
 
