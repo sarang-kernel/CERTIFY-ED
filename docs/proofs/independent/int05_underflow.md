@@ -190,3 +190,192 @@ this branch by a looser bound; plus a GAP in the proof of Lemma U4 for complex d
 - `adversarial_int05_underflow.py --seed 23` (after the correction): (M-U) 391, U1 300, U2 300, U3 300, U4 300,
   U5 300, U6 42, U7 100 adversarial cases; 0 violations. Before the correction the same run showed 11 violations
   of U5, all in the family "A subnormal, x ~ 2¹⁰⁰⁰" (‖x‖² overflowing): rel = 10⁻³²³.
+
+## Re-derivation of the completion (2026-12-08)
+
+Not a human check. Written from the current statement and the code of branch docs/d62-proofs only; the author's
+completed proof not read; the comparison follows below once written.
+
+### Proofs
+
+**Lemma U3, the two inequalities for s = `np.linalg.norm(v)`.** Let v have N real components v_1 … v_N. NumPy
+forms Σ v_j² and takes the square root (scaling only when it would overflow/underflow — on the overflow route
+it returns ∞, which is the case the lemma treats separately). Under (M-U) each square is
+fl(v_j²) = v_j²(1+δ_j) + η_j with |δ_j| ≤ u, |η_j| ≤ u_min, δ_jη_j = 0, and the N − 1 additions carry no η.
+Hence fl(Σ) ≥ (1 − γ_N)Σv_j² − N u_min(1 + γ_{N−1}) ≥ (1 − γ_N)‖v‖² − N u_min(1 + γ_N) and
+fl(Σ) ≤ (1 + γ_N)‖v‖² + N u_min(1 + γ_N). Taking √ (one more rounding, factor (1 ± u)) and using
+√(A − B) ≥ √A − √B for A ≥ B ≥ 0 gives exactly the two displayed bounds of the lemma. AGREES.
+
+**Lemma U3, `norm2_upper` ≥ ‖v‖.** fp.py 460–461: s(1 + γ_{n+2})·(1+8u) + T_N. From the upper bound above,
+‖v‖ ≤ (s/(1−u) + √(N u_min(1+γ_N)))/√(1−γ_N)·… — more directly: s ≥ (‖v‖√(1−γ_N) − √(N u_min(1+γ_N)))(1−u),
+so ‖v‖ ≤ (s/(1−u) + √(N u_min(1+γ_N)))/√(1−γ_N) ≤ s(1+γ_{n+2})(1+8u) + T_N once
+(1+γ_{n+2})(1+8u) ≥ 1/((1−u)√(1−γ_N)) and T_N ≥ √(N u_min)·√((1+γ_N)/(1−γ_N)) (fp.py 400–409, which is the
+definition of `norm_underflow_term` with two `_GUARD` factors covering its own five roundings). For N ≤ 2·2²⁶
+one has γ_N ≤ 2²⁷u, and (1+γ_{n+2})(1+8u) ≥ (1+ (n+2)u)(1+8u) ≥ 1/((1−u)(1−γ_N/2)) holds since
+N ≤ 2n. AGREES. The guard range n ≤ 2²⁶ is checked at line 459.
+
+**Lemma U3, `norm2_lower` ≤ ‖v‖, and the overflow route — the earlier ERROR.** fp.py 471–477. The earlier
+re-derivation's counterexample was A = diag(1,2), μ = 1 + 10⁻⁸, x = (10¹⁶⁰, 0): then Σx_j² overflows,
+`np.linalg.norm` returns ∞, and the old code returned ∞ as a *lower* bound on ‖x‖, so rel = upper/∞ = 0 and
+rel = 2·ULP_MIN ≈ 10⁻³²³ — a finite radius far below the true 10⁻⁸. The current code inserts lines 472–476:
+
+    if not math.isfinite(s): return 0.0
+
+Then `xl` = 0, line 516's `np.where(xl > 0, upper/xl, np.inf)` gives rel = ∞, and Theorem U5's "`rel_bound` is
++∞ when `xl` = 0 (in particular when the squared norm of x overflows)" is literally what the code does. I
+re-derive the claim: s is non-finite exactly when Σ fl(v_j²) overflows (NumPy's norm has no scaling on this
+path for binary64 — the overflow is in the accumulation) or when some v_j is ±∞ or nan; in **every** such case
+0 ≤ ‖v‖ holds trivially, so returning 0 is a valid lower bound, unconditionally and with no magnitude
+hypothesis. The earlier ERROR is **resolved**, and resolved in the only way that is safe for every input:
+0 is a lower bound for every v whatsoever. AGREES.
+
+For the finite branch, `norm2_lower` returns max(0, s(1 − γ_{n+2})/(1+8u) − T_N). From the lower bound on s,
+s ≤ (‖v‖√(1+γ_N) + √(N u_min(1+γ_N)))(1+u), so ‖v‖ ≥ (s/(1+u) − √(N u_min(1+γ_N)))/√(1+γ_N) ≥
+s(1−γ_{n+2})/(1+8u) − T_N, using (1−γ_{n+2})/(1+8u) ≤ 1/((1+u)√(1+γ_N)) for N ≤ 2n ≤ 2²⁷ and T_N ≥ the
+additive term. The max(0, ·) only increases the bound's validity. AGREES.
+
+**Theorem U5, the three overflow routes.** The statement claims `rel_bound` ≥ ‖Ax − μx‖/‖x‖ for every finite
+stored A, x ≠ 0, μ, with no magnitude hypothesis. Three places can overflow:
+
+*(1) Σ x_j² overflows.* `xl` = 0 (just proved) → rel = ∞ (enclosure 516). The inequality holds. **Resolved.**
+
+*(2) Σ Rc_j² overflows.* `norm2_upper(Rb[:, i])` (line 486) returns s(1+γ)(1+8u) + T_N with s = ∞, i.e. ∞. Then
+`upper` = ∞ (line 509), rel = ∞ (516). Holds. Note `norm2_upper` does **not** special-case non-finite s — it
+does not need to: ∞ is a valid upper bound. The asymmetry with `norm2_lower` is correct.
+
+*(3) Σ E_j² overflows.* Same: `E_up` = ∞, `upper` = ∞, rel = ∞. Holds. The nan route: if `R_up` = ∞ and
+`E_up` = −∞ were possible the sum would be nan, but both are non-negative (`norm2_upper` ≥ 0), so the only nan
+source is ∞·0 inside `_rounding_bound` (a nan modulus or an ∞ meeting a zero |μ|), and lines 520–521 map nan to
+∞. Holds.
+
+*The composite route.* If `upper` = ∞ and `xl` = 0 simultaneously, line 516's `np.where` takes the ∞ branch
+(xl > 0 is False) and rel = ∞ regardless; no ∞/∞ = nan arises there. If `upper` = ∞ and xl > 0, rel = ∞·(1+4u)
++ 2·ULP_MIN = ∞. Holds.
+
+**The finite chain of U5.** upper = fl(fl(R_up + E_up) + A_{n,w}); rel = fl(fl(upper/xl)(1+4u)) + 2·ULP_MIN
+(enclosure 509, 516). Four roundings: two sums, one division, one product. (1+4u) covers three of them
+relatively; the fourth is absorbed by the slack of `norm2_upper` (whose `_GUARD` = 1+8u exceeds what the lemma
+needs by ≥ 4u). The `+ 2·ULP_MIN` covers the absolute error of a division and of a product whose results are
+subnormal (each ≤ u_min = ULP_MIN/2, two of them ≤ ULP_MIN; the factor 2 is a further count). With
+A_{n,w} ≥ √n c_w u_min (fp.py 430–437: `ldexp(√n c_w (1+8u)², −1075) + ULP_MIN`, where the ldexp's own rounding
+to the subnormal grid is ≤ u_min < ULP_MIN) and Lemma U4's |Rc_i − r_i| ≤ E_i + c_w u_min, the exact residual
+satisfies ‖r‖ ≤ ‖Rc‖ + ‖E‖ + √n c_w u_min ≤ R_up + E_up + A_{n,w} ≤ upper, and ‖r‖/‖x‖ ≤ upper/xl ≤ rel.
+AGREES.
+
+### Code
+
+| step | code | check |
+|---|---|---|
+| T_N | fp.py 400–409 | √(0.5N)·2⁻⁵³⁷·(1+2γ_{N+2})·(1+8u)² ≥ √(N u_min)√((1+γ_N)/(1−γ_N)) |
+| `norm2_upper` | 451–461 | s(1+γ_{n+2})(1+8u) + T_N; ∞ in, ∞ out (valid upper bound) |
+| `norm2_lower`, non-finite | 471–476 | **returns 0.0** — the fix for the earlier ERROR |
+| `norm2_lower`, finite | 477 | max(0, s(1−γ_{n+2})/(1+8u) − T_N) |
+| guard range | 459, 470 | n ≤ 2²⁶, else GuardRangeError before any computation |
+| `xl` | enclosure.py 485 | `norm2_lower(Xb[:, i])` |
+| R_up, E_up | 486, 496 | `norm2_upper` of the residual and of the entrywise bound |
+| A_{n,w} | 509, fp.py 430–437 | `residual_additive_term(n, width, cplx)` ≥ √n c_w u_min |
+| rel | 516 | `np.where(xl > 0, upper/xl, inf)·(1+4u) + 2·ULP_MIN` |
+| nan → ∞ | 520–521 | never a finite small radius from a nan |
+
+### Comparison with section 2 (read after the above)
+
+Lemma U3. The author and I derive the same two inequalities from the same model: S = fl(Σ v_j²) ∈
+[‖v‖²(1 − γ_N) − N u_min(1 + γ_N), ‖v‖²(1 + γ_N) + N u_min(1 + γ_N)], then one rounding of the square root, then
+√(α − β) ≥ √α − √β and √(α + β) ≤ √α + √β. Identical. The author adds three case distinctions I did not make
+explicitly: **S = +∞** (the terms are non-negative, so a partial sum overflows only if S does — this is the
+observation that justifies treating overflow as a property of S, which I asserted); **S ≤ 0**, where s = 0 and
+the lower bound holds trivially because ‖v‖²(1 − γ_N) ≤ N u_min(1 + γ_N) there; and **√S ≥ 2⁻⁵³⁷ is normal**, so
+the square root's rounding is purely relative. The S ≤ 0 case is a real omission in my text: I wrote the max(0, ·)
+"only increases the bound's validity" without checking that the formula's value is then ≤ ‖v‖. The author's
+argument supplies it. I adopt all three.
+
+T_N. The author's derivation is more precise than mine. `norm_underflow_term(N)` = fl(√(N/2))·2⁻⁵³⁷·fl(1 + 2γ̂_{N+2})
+·(1 + 8u)²; √(N/2)·2⁻⁵³⁷ = √(N u_min) **exactly** (2⁻⁵³⁷ is normal, so that product is exact); (1 + 2γ_{N+2}) ≥
+√((1 + γ_N)/(1 − γ_N)) by squaring, for Nu ≤ 1/3; and the five roundings are covered by (1 + 8u)² ≥ (1 − u)⁻⁷. My
+text asserted T_N ≥ √(N u_min)√((1+γ_N)/(1−γ_N)) with "two `_GUARD` factors covering its own five roundings" and
+did not prove the squaring step or the exactness of the 2⁻⁵³⁷ product. Same constant, better proof.
+
+The overflow fix. The author and I agree exactly: `norm2_lower` returns 0 for a non-finite s (fp.py 472–476),
+0 is a lower bound for every v whatsoever, and the pre-2026-10-30 code returned +∞, which is not a lower bound —
+the ERROR of the independent re-derivation. The author cites the same date and the same mechanism. The author
+also confirms the asymmetry I noted: `norm2_upper` needs no non-finite branch because +∞ is a valid upper bound.
+
+Theorem U5. Same three overflow routes, same conclusion (rel = +∞), same nan handling through the two
+`np.where(np.isnan(…), inf, …)` lines. The author's finite chain adds Lemma U4's additive term explicitly:
+‖Rc − r‖ ≤ ‖E‖ + √n c_w u_min and A_{n,w} ≥ √n c_w u_min with the ldexp rounding bounded. My account had the same
+structure with less detail on `residual_entry_count`'s c_w.
+
+The author's **erratum of 10 Nov 2026** corrects a step I reproduced uncritically. The author's text claims
+t = fl(√n·c_w·(1 + 8u)²) ≥ √n c_w(1 − u)^k(1 + 8u)² ≥ √n c_w(1 + 10u) for k ≤ 12 roundings; that is **false** —
+(1 − u)¹²(1 + 8u)² ≈ 1 + 4u, not 1 + 10u. My paragraph wrote "(fp.py 430–437 …) ≥ √n c_w u_min" without checking
+the margin at all, so I neither reproduced nor caught the error. The erratum states the conclusion is unaffected
+because only A_{n,w} ≥ √n c_w(1 + u)u_min is needed, which holds. I have checked that weaker inequality against
+the same chain: (1 − u)¹²(1 + 8u)² ≥ 1 + 4u − O(u²) ≥ 1 + u, so the erratum's repair is correct and the slack is
+about 4u, not 10u. The theorem stands; the published constant 10u in the margin claim does not.
+
+### Runs
+
+int05 Lemma U3, `norm2_upper ≥ ‖v‖ ≥ norm2_lower` at every magnitude: checked 14637, observations 504,
+violations 0, exceptions 0. The 504 observations are all `norm2_upper` non-finite (+∞), where no finite bound is
+claimed — the author's S = +∞ branch. No case gave a finite `norm2_lower` above ‖v‖ or a finite `norm2_upper`
+below it.
+
+int05 Theorem U5, `rel ≥ ‖Ax − μx‖/‖x‖` including the three overflow routes: checked 2015, observations 841,
+violations 0, exceptions 0. The 841 observations are rel = +∞, i.e. the fail-safe firing; no finite rel fell
+below the exact ratio.
+
+Negative controls.
+
+- `u3_old_norm2_lower` (the pre-fix branch returning +∞ for non-finite s restored): detected 504 of 504. The
+  earlier ERROR is reproduced in full by the control whenever the overflow route is taken — every one of the 504
+  overflow cases is a violation of the lower bound under the old code. This is the sharpest evidence that the
+  fix at fp.py 472–476 is load-bearing.
+- `u5_old_norm2_lower` (same, through Theorem U5): detected 9 of 100. **Informational, well-posed, under-driven.**
+  Only 9 of the 100 U5 cases route through an overflowing ‖x‖²; in the other 91 the vector norm is finite and the
+  old branch is never reached, so there is nothing to detect. The control is correct but the case family puts
+  too few vectors in the ‖x‖ ∈ (≈1.34·10¹⁵⁴, Ω] band. Raising that fraction would take it to 100 of 100; the
+  "expectation not met" is a property of the generator, not of the bound or of the control.
+- `u3_no_T_N` (the additive term T_N removed): detected 0 of 9768, tightest true/bound = 1. **Informational;
+  the inequality has slack there on the inputs generated.** T_N is needed only when the N u_min additive part of
+  S is comparable to ‖v‖²γ_N, i.e. for vectors whose squares underflow — all-subnormal or near-subnormal
+  vectors. The ratio 1 reported is reached on normal vectors, where the multiplicative guard alone suffices and
+  T_N is pure slack. On all-subnormal vectors the computed norm is 0 or far below the threshold, so the control
+  still does not fire. A detecting input must have Σ v_j² just above 2⁻¹⁰²² with most terms underflowing; the
+  generator does not produce one. The control is well-posed (T_N is genuinely needed in that band) but
+  unexercised — this is the second "expectation not met" and it is a gap in the generator.
+- `u3_no_guard_upper` (the (1 + 8u) guard of `norm2_upper` removed): detected 0 of 0. **Informational.** The
+  author's Λ4 shows the guard contributes 3u of the margin while (1 + γ_{n+2}) contributes ≥ 1.5u; removing the
+  guard leaves (1 − γ_N)^{1/2}(1 − u)(1 + γ_{n+2}(1 − u)²)(1 − u)⁴, which is ≥ 1 for n ≤ 2²⁶ but with a margin of
+  order u only — so the variant is close to broken but not provably broken by Λ4 alone, and no case was
+  constructed. Ill-posed as stated: it should remove the guard **and** (1 + γ_{n+2}), or be driven at n near
+  2²⁶ where Λ4's margin is thinnest.
+
+### Findings
+
+1. **Theorem U5 with overflowing ‖x‖² — RESOLVED.** The earlier counterexample A = diag(1,2), μ = 1 + 10⁻⁸,
+   x = (10¹⁶⁰, 0) gives ‖x‖² = 10³²⁰ > Ω ≈ 1.798·10³⁰⁸, hence `norm2_lower` = 0, `xl` = 0, rel = +∞ ≥ 10⁻⁸. The
+   control `u3_old_norm2_lower` reproduces the old failure on 504 of 504 overflow cases. Counterexample to the
+   current code: none.
+2. **The fix is a strict weakening**: for ‖x‖ in (≈1.34·10¹⁵⁴, Ω] the certificate is INCONCLUSIVE rather than
+   wrong; scaling x is the remedy. Observation. none.
+3. **The author's erratum of 10 Nov 2026 is itself the exact counterexample to a published step.**
+   (1 − u)¹²(1 + 8u)² ≈ 1 + 4u, not ≥ 1 + 10u as the proof text claims. The theorem is unaffected: only
+   A_{n,w} ≥ √n c_w(1 + u)u_min is used, and 1 + 4u ≥ 1 + u. Exact counterexample to the *step*: u = 2⁻⁵³,
+   k = 12 — left side 1 + 4u − O(u²), right side 1 + 10u. To the *theorem*: none.
+4. **The S ≤ 0 branch of `norm2_lower` was missing from my derivation**, supplied by the author (the formula's
+   value is ≤ 0 there because ‖v‖²(1 − γ_N) ≤ N u_min(1 + γ_N)). Defect of my earlier text, not of the
+   statement. none.
+5. **The nan route** (∞·0 inside `_rounding_bound`, e.g. A = [[1]], x = (1.5·10³⁰⁸ + 1.5·10³⁰⁸ i), μ = 0) ends at
+   rel = +∞ via enclosure.py 520–521. Confirmed by the author's nan paragraph. none.
+6. **Two controls under-driven** (`u5_old_norm2_lower` 9 of 100, `u3_no_T_N` 0 of 9768) and one ill-posed
+   (`u3_no_guard_upper`), as analysed above. Defects of the generator, not of the bounds. none.
+
+### Verdict
+
+- **Lemma U3 (norms, both inequalities, overflow branch):** AGREES — the earlier ERROR is **RESOLVED** by
+  fp.py 472–476; the author's S ≤ 0 and normality-of-√S cases complete my derivation.
+- **Theorem U5 (all three overflow routes and the finite chain):** AGREES-WITH-REMARKS — the earlier ERROR is
+  **RESOLVED**; the published margin claim 1 + 10u for A_{n,w} is false (erratum), the needed 1 + u holds, so no
+  bound is affected.
+
+**Verdict: U3 AGREES and U5 AGREES-WITH-REMARKS; the earlier ERROR is RESOLVED.** UNVERIFIED (D-12)

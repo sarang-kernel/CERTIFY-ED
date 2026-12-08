@@ -194,8 +194,9 @@ failing under a single-line mutant of its change, section 4).
 
 *Sector scans.* With `sector_fn` the scan concerns the stored block family F_k(c) = H_s(c_k) + (c − c_k) H1_s
 (H_s and H1_s the Hermitian parts of V₀ᴴHV₀ and V₀ᴴH1V₀ in floating point): the ranks are ranks within the block,
-S1 audits V₀ at every grid point, and the lift to the full operator (sector lift shift) is certified at the grid points only and recorded per
-point; between grid points the tube is a statement about the block family. The caveat is in the record.
+S1 audits V₀ at every grid point, and the lift to the full operator (sector lift shift) is certified at the grid
+points only and recorded per point; between grid points the tube is a statement about the block family. The caveat
+is in the record.
 
 **Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Bound (ii) evaluates `inf_norm_upper(np.abs(M))` on the
 letters and |b_t| on the couplings, and the affinity defect uses |Hb| + |Ha| + |dc||H1| and |diff|, all with the moduli
@@ -275,4 +276,8 @@ Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12)
 Completion on 2026-12-08: Lemma 3 for branches, Lemma 3′ with the defects, the crossing statement, Proposition 1
 without ranks, Bound (i) without symmetry, Lemma 4's hypothesis and the sector family of Hermitian parts (the ERROR
 and the remarks of the independent re-derivation; sections 1 to 5; code in `certify_ed/sweep.py` with
-`tests/test_sweep_e04.py`; UNVERIFIED, D-12); re-derivation of the completion: pending.
+`tests/test_sweep_e04.py`; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written before the
+completed proof was read, not a human check; Proposition 1 without ranks, Lemma 3, the crossing statement and Bound (i)
+AGREES, Lemma 3′ AGREES-WITH-REMARKS, the ERROR resolved; observations on the input contract (letters outside Lemma 4,
+negative defects); docs/proofs/independent/E-04_parameter_intervals.md, last section; run
+docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).

@@ -370,9 +370,11 @@ def check_overflow(rng, counters, n_cases):
         counters["U5o"].add(tag != "random", ok_n, f"norms of an overflowing vector ({tag}): upper {up_} lower {lo_}")
         res = residuals(OperatorAdapter(A), np.array([mu]), x[:, None])
         rel = float(res.rel_bound[0])
-        r = [sum(F(complex(A[i, k]).real) * F(complex(x[k]).real) for k in range(x.size)) - F(mu) * F(complex(x[i]).real)
+        r = [sum(F(complex(A[i, k]).real) * F(complex(x[k]).real) for k in range(x.size))
+               - F(mu) * F(complex(x[i]).real)
              for i in range(x.size)]
-        ri = [sum(F(complex(A[i, k]).real) * F(complex(x[k]).imag) for k in range(x.size)) - F(mu) * F(complex(x[i]).imag)
+        ri = [sum(F(complex(A[i, k]).real) * F(complex(x[k]).imag) for k in range(x.size))
+                - F(mu) * F(complex(x[i]).imag)
               for i in range(x.size)]
         r2 = sum(t ** 2 for t in r) + sum(t ** 2 for t in ri)
         ok = (not math.isfinite(rel)) or F(rel) ** 2 * s2 >= r2

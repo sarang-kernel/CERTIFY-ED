@@ -229,7 +229,8 @@ P = w + 1 (real) or 4w + 2 (complex), using (1 + γ_{w−1})(1 + u) ≤ 1 + γ_w
 E_i, all operations on non-negative numbers): the moduli of complex components are upper moduli (`fp.modulus_up`,
 m ≥ |z| also for subnormal components, Lemma M (i) of `fp_modulus-up.md`), so they add no shortfall (the remark of
 the independent re-derivation on `hypot` moduli, settled since 2026-11-18); the w products of absHX_i leave an
-additive shortfall ≤ w(1 + γ_{w−1})u_min, propagated to E_i by the factors 1/(1 − gw) ≤ 1 + 2γ_{w+1}, (1 + 4u), g, (1 + 4u): ≤ 2gw(1 + γ_w)(1 + 4u)u_min
+additive shortfall ≤ w(1 + γ_{w−1})u_min, propagated to E_i by the factors 1/(1 − gw) ≤ 1 + 2γ_{w+1}, (1 + 4u), g, (1 +
+4u): ≤ 2gw(1 + γ_w)(1 + 4u)u_min
 (using (1 + 2γ_{w+1})(1 + 4u) ≤ 2); the division and the first product each add ≤ u_min, propagated by g(1 + 4u)²
 at most; the product |x_i||μ| adds ≤ u_min, propagated by g(1 + 4u); the product with g adds ≤ u_min, propagated by
 (1 + 4u); the last product adds ≤ u_min. Total shortfall of E_i against its exact-arithmetic value: ≤
@@ -409,10 +410,12 @@ eigenvalues lie inside the tiny intervals.
 
 Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
-Overflow case of Lemma U3 and Theorem U5 stated and proved on 2026-12-03 (`norm2_lower` = 0 and `rel_bound` = +∞
-when the squared norm of x overflows; the ERROR of the independent re-derivation, corrected in the code on 2026-10-30);
-machine-checked by U5o (`docs/proofs/runs/int05_underflow_2026-12-03.txt`, negative control detected);
-re-derivation of the completion: pending (UNVERIFIED, D-12).
+Overflow case of Lemma U3 and Theorem U5 stated and proved on 2026-12-03 (`norm2_lower` = 0 and `rel_bound` = +∞ when
+the squared norm of x overflows; the ERROR of the independent re-derivation, corrected in the code on 2026-10-30);
+machine-checked by U5o (`docs/proofs/runs/int05_underflow_2026-12-03.txt`, negative control detected); re-derivation of
+the completion: done 2026-12-08 (written before the completed proof was read, not a human check; Lemma U3 AGREES,
+Theorem U5 AGREES-WITH-REMARKS, the ERROR resolved; docs/proofs/independent/int05_underflow.md, last section; run
+docs/proofs/runs/adversarial_completions_upward.txt) (UNVERIFIED, D-12).
 Lemma U2b (the top of the range) and the narrowed statement of Lemma U2 added on 2026-11-21 (UNVERIFIED, D-12):
 machine-checked by U2b of the verify script (counts in section 4); no independent re-derivation yet; Sarang's check
 (D-12): pending.

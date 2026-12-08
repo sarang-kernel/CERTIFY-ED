@@ -196,7 +196,8 @@ moduli, Lemma M there). In Lemma M3, h_a = h_x = 0 for every family: the second 
   fail); a planted vector V₀ + 10⁻³V₁ has rel ≈ 7·10⁻⁴ > 10⁻⁴.
 - **Result:** 182 random + 18 adversarial cases, 0 skipped, **0 violations** (435 s; `--cases 150`, the default).
 - **Lemma M3 (2026-12-03):** (V6) checks the second pass as `_rounding_bound` forms it against the exact
-  (|H_spec|_abs|x|)_i with the exact moduli of x (60 digits), for every spec of the run, again for every real spec with a
+  (|H_spec|_abs|x|)_i with the exact moduli of x (60 digits), for every spec of the run, again for every real spec with
+  a
   complex-typed x (the case of the GAP), and for a real spec with the three arguments on which NumPy's complex
   absolute value is below |z|; and (Λ5⁰) exactly on 3 060 widths, with the negative control that (Λ5⁰) without the
   factor (1 + 4u) fails on all of them. Run of 2026-12-03 (`--cases 40 --seed 20261203`,
@@ -225,7 +226,9 @@ counts above what the lemma needs. For real x the index is width + 1 = 2 and the
 
 Derived on 2026-10-31; machine-checked (182 random + 18 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
-Proof of Lemma M3 completed on 2026-12-03 (upper moduli for complex amplitudes and entries, the counts m = W − 1
-and W − 3, (Λ5⁰) for real data and (Λ5′) for complex data; the GAP of the independent re-derivation);
-machine-checked by (V6) of `verify_D-02.py` (`docs/proofs/runs/verify_D-02.txt`); re-derivation of the completion:
-pending (UNVERIFIED, D-12).
+Proof of Lemma M3 completed on 2026-12-03 (upper moduli for complex amplitudes and entries, the counts m = W − 1 and W −
+3, (Λ5⁰) for real data and (Λ5′) for complex data; the GAP of the independent re-derivation); machine-checked by (V6) of
+`verify_D-02.py` (`docs/proofs/runs/verify_D-02.txt`); re-derivation of the completion: done 2026-12-08 (written before
+the completed proof was read, not a human check; Lemma M3 AGREES for the four type combinations, the GAP resolved;
+docs/proofs/independent/D-02_matrix-free.md, last section; run docs/proofs/runs/adversarial_completions_upward.txt)
+(UNVERIFIED, D-12).

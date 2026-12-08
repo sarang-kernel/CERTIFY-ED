@@ -102,7 +102,8 @@ in [√(1−η), √(1+η)], ‖M⁻¹‖₂ ≤ (1−η)^{−1/2}, ‖M − I�
 i.e. outside (a − dist, b + dist) = (α − δ′, β + δ′) with δ′ := dist − w′ > 0. Lemma 1′ with this P, [α, β] and δ′,
 then Lemma 2 (i) in the spectral norm (‖(I − Q̂Q̂ᴴ)RM⁻¹‖₂ ≤ ‖R‖₂/√(1−η), the same three factors):
 ‖(I − P)Q̂‖₂ ≤ ‖AQ̂ − Q̂H′‖₂/δ′ ≤ ‖R‖₂/(√(1−η)(dist − w′)) ≤ ‖R‖_F/(√(1−η)(dist − w′)). (Lemma 1, whose hypothesis is
-weaker, gives the same bound for ‖(I − P)Q̂‖_F ≥ ‖(I − P)Q̂‖₂; the first version of this proof used it.) Finally ‖Q̂Q̂ᴴ − P‖₂ = ‖(I − P)Q̂‖₂ for
+weaker, gives the same bound for ‖(I − P)Q̂‖_F ≥ ‖(I − P)Q̂‖₂; the first version of this proof used it.) Finally ‖Q̂Q̂ᴴ
+− P‖₂ = ‖(I − P)Q̂‖₂ for
 projectors of equal rank g (rank P = g because the cluster's g eigenvalues are distinct eigenvalues of A counted
 with multiplicity, S2/S3; e.g. Stewart & Sun 1990, Thm I.5.5). The min with s₆: both are upper bounds on the same
 quantity, so their minimum is. The code's inputs are upper bounds on ‖R‖_F, ‖XᴴR‖₂, δ, spread and a lower bound
@@ -163,7 +164,8 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
   (≥ ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 60–61 add √(1+η)σ to ‖R‖_F
   and (1+η)σ to ‖XᴴR‖₂ (the replacement of the operator by the declared model changes R by at most σ‖X‖₂ ≤ σ√(1+η)
   in the spectral norm and XᴴR by at most σ‖X‖₂² ≤ σ(1+η); Proposition 1, model shift, through Lemma 1′; the
-  value passed is `eps_s3`, certify.py line 1670 at 8a60887). w′ at line 64 (`up`), the gap dist − w′ at 65 (`sub_down`), s_DK at 68 (`up`).
+  value passed is `eps_s3`, certify.py line 1670 at 8a60887). w′ at line 64 (`up`), the gap dist − w′ at 65
+  (`sub_down`), s_DK at 68 (`up`).
   The hook: `certify.py` S4 loop, `dist` (line 1663, the outward-rounded distance of [a, b] to the other claimed
   enclosures and the window edges — S3's certified window is what makes dist a bound for *every* other eigenvalue),
   `s_dk` (1669) and `certify_eigenspace(..., sin_theta_alt=s_dk)` (1671). `eigenspace.certify_eigenspace`
@@ -209,10 +211,12 @@ binary64 output is compared). Run of 2026-10-30:
 | F | Lemma 5 (a), (c): the code's commutator bound against the exact ‖[H,S]‖_∞ of random sparse real/complex H, S (scales 10⁻³…10³); the fidelity value against the exact trace, within the rounding term | 60 | 0 |
 | G (2026-12-03) | Lemma 1′ on random clusters with the interval hypothesis checked exactly, and its equality case A = diag(0, d), Q̂ = (cos t, sin t)ᵀ (20 cases, equal to 10⁻⁴⁰); Proposition 1 with a model shift: H_spec = H_ref + Δ, ‖Δ‖₂ = σ exactly (each cluster vector coupled to its own complement vector, or a random Hermitian Δ), R and XᴴR from H_ref, P and dist from H_spec, exact sin θ_max ≤ s_DK,σ; **negative controls**: the shift omitted, the shift halved, δ′ measured from the claimed value in the equality case | 100 | 0 |
 
-Total: 553 cases, 0 violations. Run of 2026-12-03 after the completion (seed 20261203, `docs/proofs/runs/verify_E-07.txt`): A 60, B 116,
+Total: 553 cases, 0 violations. Run of 2026-12-03 after the completion (seed 20261203,
+`docs/proofs/runs/verify_E-07.txt`): A 60, B 116,
 C 105, D 80 + 60, E 79, F 60, G 100 cases, total 660, 0 violations; every negative control detected (C 20/20,
 D 20/20; G: shift omitted 35 cases, halved 22, δ′ from the claimed value 20/20). In part G the Frobenius norm of
-(I − P)Q̂ exceeds s_DK,σ in 10 cases. Tests `tests/test_davis_kahan.py` (10; the three added in review round 14 check the
+(I − P)Q̂ exceeds s_DK,σ in 10 cases. Tests `tests/test_davis_kahan.py` (10; the three added in review round 14 check
+the
 interval `certify` passes to the labels, the record for a cluster bound that is not finite, and the hand-over of
 `underflow_check`): on the 8-site Heisenberg ring both bounds are recorded and s_DK < s₆ for the singlet and the triplet
 (used: davis_kahan); the function bounds the exact sin θ on 40 planted matrices and the planted-gap negative control
@@ -256,4 +260,7 @@ Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 vio
 controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
 Completion on 2026-12-03: Lemma 1′ and the model shift in Proposition 1, the GAP of the independent re-derivation
-(sections 1, 2, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: pending.
+(sections 1, 2, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written before the completed
+proof was read, not a human check; Lemma 1′ AGREES, Proposition 1 with the model shift AGREES-WITH-REMARKS (observations
+at subnormal and overflow magnitudes), the GAP resolved; docs/proofs/independent/E-07_davis_kahan.md, last section; run
+docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).

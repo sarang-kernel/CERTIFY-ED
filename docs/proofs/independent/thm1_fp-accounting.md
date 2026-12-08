@@ -139,3 +139,158 @@ table of section 3 states; rounding directions outward.
   (S3) 50 + 500 (50 skipped), (S4) 100 + 1075, (S5) + Theorem 1 50 + 475 (includes the subnormal-x cases, where
   the INT-05 terms carry the bound), overflow controls 100 (inf/NaN, never a finite too-small bound);
   0 violations.
+
+## Re-derivation of the completion (2026-12-08)
+
+Not a human check. Written from the current statement and the code of branch docs/d62-proofs only; the author's
+completed proof not read; the comparison follows below once written.
+
+### Proofs
+
+**(S2) `absHX_up_i` ≥ a_i, real data.** a_i = (|A||x|)_i = Σ_j |a_ij||x_j| over the w_i ≤ w stored entries of
+row i. For real data `abs_up` and `modulus_up` are `np.abs`, which is exact (fp.py 268–273, 370–372): the
+stored moduli m_ij = |a_ij| and m_j = |x_j| exactly. The code forms `absA @ aX` (enclosure.py 230) =
+fl(Σ_j m_ij m_j) with w_i products and w_i − 1 additions, each rounded once. By the corollary of
+fp_modulus-up.md (with the no-underflow hypothesis of this document, whose η terms are carried by INT-05 and set
+to zero here),
+
+    fl(Σ_j m_ij m_j) ≥ (1 − γ_{w_i}) Σ_j |a_ij||x_j| ≥ (1 − γ_w) a_i.
+
+Line 422 then divides by (1 − gw) with gw = γ_{w+1} ≥ γ_w, so E after line 422 is ≥ a_i, and line 423 multiplies
+by (1 + 4u) > 1. Hence `absHX_up_i` ≥ a_i. **Hypotheses:** w ≤ 2²⁶ (checked at line 407), (w+1)u < 1/2, real
+stored data, no underflow of the products m_ij m_j (else the corollary's w·2⁻¹⁰⁷⁵, carried by INT-05 as the
+document states). AGREES.
+
+**(S2), complex data — the point of the earlier finding.** Previously the moduli came from `np.abs`, whose
+complex result is not exact: the earlier re-derivation measured up to 1.88u relative error on one host, so
+m_ij ≥ |a_ij| was **not** guaranteed and the two hypot roundings cost two further counts, turning (1 − γ_w)
+into (1 − γ_{w+2}) *and* losing the upper-modulus property. The current code takes the moduli from
+`fp.abs_up` / `fp.modulus_up` (enclosure.py 223–224, 232; fp.py 267–285, 370–379), for which Lemma M (i) gives
+m ≥ |z| unconditionally for finite components. That is the decisive change: with m_ij ≥ |a_ij| and m_j ≥ |x_j|
+*as upper bounds*, the corollary applies verbatim and counts **only** the w products and w − 1 additions — the
+roundings inside each modulus do not enter, because the corollary never needs m to be close to |z|, only
+m ≥ |z|. So
+
+    fl(Σ_j m_ij m_j) ≥ (1 − γ_w) Σ_j m_ij m_j ≥ (1 − γ_w) Σ_j |a_ij||x_j| = (1 − γ_w) a_i,
+
+for complex data as well, where the first inequality is the corollary applied to the non-negative stored moduli
+and the second is Lemma M (i) entrywise (both m_ij ≥ |a_ij| ≥ 0 and m_j ≥ |x_j| ≥ 0, so the product is
+monotone). The code divides by (1 − γ_{w+3}) ≤ (1 − γ_w) for complex data (line 414, `gamma(width + 3)`), two
+counts of slack beyond what the corollary needs. **The earlier finding is answered not by widening the count
+but by the moduli becoming upper bounds**: the route (1 − γ_{w+2}) that failed to reach ≥ 1 is replaced by
+(1 − γ_w) with the division by (1 − γ_{w+3}). **Hypotheses:** finite components (Lemma M), w ≤ 2²⁶,
+(w+3)u < 1/2, no underflow of m_ij m_j (else INT-05's η). AGREES.
+
+**The remaining case: `modulus_up` returns ∞.** Lemma M (iii): m = ∞ only if |z|(1 + 12u) > Ω. Then
+`absHX_up_i` = ∞ (or nan where an ∞ meets a 0 factor — the corollary's warning), and E_i = ∞ or nan. Line 496
+`norm2_upper` of an ∞ column is ∞; line 509 upper = ∞; line 516 rel = ∞ (or nan); lines 520–521 map nan to ∞.
+So a non-finite modulus never yields a finite too-small bound — it yields no bound, which is the fail-safe the
+statement needs. **(S2) as an inequality is vacuous there (∞ ≥ a_i) and does not need a hypothesis.**
+
+**The multiplicative chain of `_rounding_bound`.** Lines 422–427 compute
+E = g·((absHX/(1−gw))(1+4u) + |x||μ|)(1+4u) with g = γ̇_{w+2}. Each of the five operations is one rounding, each
+with the factor (1+4u) applied twice covering four of them; the `aX *= |μ|` (424) and `E += aX` (425) are two
+more. (1+4u)² ≥ (1+u)⁵ for u = 2⁻⁵³ (5u + 10u² ≤ 8u + 16u²), so the five roundings of the chain are covered.
+Each operand is non-negative, so no cancellation can make a rounded result smaller than the exact one by more
+than u relative. AGREES.
+
+### Code
+
+| step | code | check |
+|---|---|---|
+| guard range | enclosure.py 407 | n, w ≤ 2²⁶ (Λ4, Λ5), else GuardRangeError |
+| complex flag | 408 | adapter.complex **or** iscomplexobj(X): a real A with complex x takes the complex γ̇ |
+| g = γ̇_{w+2} | 409 | `gamma_dot(width + 2, cplx)` |
+| gw | 414 | γ_{w+3} complex, γ_{w+1} real — both ≥ γ_w of the corollary |
+| upper moduli of x | 415 | `modulus_up(X)` — Lemma M (i), m_j ≥ |x_j| |
+| upper moduli of A | 223 (`abs_up(self.A)`), 118 | Lemma M (i) entrywise, formed once in `__init__` |
+| the product | 230 (`absA @ aX`), 232 (spec) | the corollary's w products, w − 1 additions |
+| undo the shortfall | 422 (`E /= (1.0 - gw)`) | divides by ≤ (1 − γ_w): E ≥ a_i after this line |
+| the chain | 423–427 | (1+4u) twice, `*= g`, `+= |x||μ|` — all in the upward direction |
+| non-finite handling | 496, 509, 516, 520–521 | ∞/nan propagate to rel = ∞, never to a finite small radius |
+
+### Comparison with section 2 (read after the above)
+
+The author's Step 2 and my (S2) paragraphs agree line for line on the decisive point: the moduli come from
+`fp.modulus_up`/`fp.abs_up`, they are upper bounds by Lemma M (i), and **the corollary charges no rounding for
+them**, so the count is the w products and w − 1 additions only, giving absHX_i ≥ a_i(1 − γ_w) for real and
+complex data alike. The author states this in the same words ("no rounding is counted for them, by the corollary
+there") and records the same history: before 2026-12-03 the moduli came from `numpy.abs`, one rounding was
+charged per complex modulus, and that step was the GAP of the independent re-derivation. The author adds a
+measurement I gave as 1.88u on one host and the author gives as 2.47u on the reference host — both exceed u, so
+`numpy.abs` is not an upper modulus, which is the substance of the earlier finding. Resolution identical.
+
+Where the author is more complete. I treated the division and the multiplication as "two counts of slack" and
+stopped. The author closes the inequality explicitly through named scalar lemmas: (Λ3) `gamma(k)` = γ_k(1 + θ₂),
+so gw ≥ γ_k(1 − u)²; three roundings on the line (1 − gw, the division, the product with (1 + 4u)) each lose at
+most (1 − u); and then (Λ5) for real data with k = w + 1,
+
+    (1 − γ_w)(1 − u)³(1 + 4u) / (1 − γ_{w+1}(1 − u)²) ≥ 1 + u,
+
+and (Λ5′) for complex data with k = w + 3, by monotonicity of the left side in k. My account asserted the
+direction without checking that the *computed* `gamma` value is itself large enough; (Λ3) is the step I omitted
+and it is needed, because `gamma(k)` could in principle round below γ_k. I adopt (Λ3), (Λ5), (Λ5′). Note that
+(Λ5) delivers a *margin* 1 + u, not merely ≥ 1: that margin is what D-02's real case consumes.
+
+Steps 1, 3, 4, 5 are outside my (S2) scope. On Step 3 my "(1+4u)² ≥ (1+u)⁵ covers the five roundings" is the
+same accounting the author makes with (Λ6) and the slack E*_i ≥ e_i(1 + u/γ_{w+2}); the author's version carries
+the explicit closing condition and is the one to rely on. The author's **erratum of 10 Nov 2026** is a point I
+did not have: (Λ6)'s stated closing condition (w + 2)u ≤ 1/3 fails at exactly one integer, w + 2 = ⌊2⁵³/3⌋, and
+the correct condition is (w + 2)u ≤ (1 − 5u)/3; likewise (Λ4) with N = 2n fails from n = 84886744. Both are far
+outside w, n ≤ 2²⁶, which the code checks at line 407 — so the guard that my Finding 2 called "not stated" is
+precisely what makes the lemmas hold, and the author names the same gap in the opposite direction (the author
+writes that `enclosure.py`/`fp.py` do *not* check the range; the code at 8a60887+ does check it at line 407, and
+that check is what Λ4/Λ6 need).
+
+Non-finite moduli. The author's Theorem U5 text (int05) handles the ∞/nan routes; my (S2) paragraph on
+`modulus_up` returning ∞ is consistent with it and the author does not contradict it. Nothing to reconcile.
+
+### Runs
+
+thm1 (S2), `absHX_up_i ≥ (|A||x|)_i` through `abs_matvec`/`_rounding_bound`: checked 26684, observations 1231,
+violations 0, exceptions 0. All 1231 observations are cases with a product or a row sum below 2⁻¹⁰²², i.e.
+**outside the stated no-underflow hypothesis**; the printed shortfalls are all 0.0 against a tolerance of order
+10⁻⁴⁵⁰ (e.g. case 5 row 3: shortfall 0.0 < 1.18979803951e-452), so in every one of them the computed bound still
+held — the observation records only that the case left the hypotheses, not that a bound failed. This matches my
+Finding 4: no single-entry instance inside the no-underflow hypothesis produces a shortfall, and the underflow
+additive term is carried by INT-05.
+
+Negative controls.
+
+- `s2_no_division` (the `E /= (1 − gw)` at line 422 removed): detected 3464 of 3464, tightest true/bound = 1.
+  The division is load-bearing exactly as the proof says: without it the bound is attained and then violated.
+- `s2_gw_minus_one` (γ_{w+1} lowered to γ_w, real data): detected 0 of 0. **Ill-posed as a detector at this
+  resolution, informational as a record.** With the divisor at γ_w the inequality to close becomes (Λ5⁰) of the
+  author's D-02 text, (1 − γ_w)(1 − u)³(1 + 4u)/(1 − γ_w(1 − u)²) ≥ 1, which the author proves — so the lowered
+  variant is **still a valid bound**, with margin 1 instead of 1 + u. A control that produces a true bound cannot
+  be detected by any input; "0 of 0" (no case constructed) understates this: the right description is that the
+  control is not a broken variant at all. The author's (Λ5) vs (Λ5⁰) distinction makes this explicit and I take
+  it as the resolution of the "expectation not met" for this control.
+- There is no control that removes (Λ3)'s (1 − u)² margin; that step is unexercised by the run.
+
+### Findings
+
+1. **(S2) for complex data — RESOLVED.** Upper-bound moduli (Lemma M (i)) plus the corollary charge nothing for
+   the modulus roundings; the code's γ_{w+3} is two counts looser than needed. Author and re-derivation agree.
+   Counterexample: none.
+2. **(Λ3) is needed and I omitted it.** `gamma(k)` is itself computed in binary64; the proof must use
+   gw ≥ γ_k(1 − u)² before dividing. The author supplies it. Not a defect of the statement or the code; a defect
+   of my earlier paragraph, now corrected. none.
+3. **The author's erratum (10 Nov 2026) on (Λ6) and (Λ4).** (Λ6)'s closing condition (w + 2)u ≤ 1/3 fails at the
+   single integer w + 2 = 3002399751580330; (Λ4) with N = 2n fails from n = 84886744. Exact counterexamples, both
+   outside the guard w, n ≤ 2²⁶ enforced at enclosure.py 407. Inside the hypotheses: none.
+4. **Underflow.** 1231 run observations, all below 2⁻¹⁰²² and all with shortfall 0.0; no instance inside the
+   no-underflow hypothesis. Observation. none.
+5. **`s2_gw_minus_one` detected nothing because the lowered variant is still true** ((Λ5⁰)), not because the
+   check is weak. The control should be retired or replaced by one that removes the `(1 + 4u)` of line 423,
+   which (Λ5⁰) does need. none.
+
+### Verdict
+
+- **(S2) `absHX_up_i` ≥ a_i, real data:** AGREES — with (Λ3) and (Λ5) added to my account.
+- **(S2) `absHX_up_i` ≥ a_i, complex data:** AGREES — the earlier GAP is **RESOLVED** (upper-bound moduli; the
+  code's γ_{w+3} keeps two counts of slack, as the author also states).
+- **(S2) with a non-finite modulus:** AGREES-WITH-REMARKS — vacuous as an inequality; the fail-safe to rel = ∞
+  is in the code (520–521) and not in the statement.
+
+**Verdict: (S2) AGREES for real and complex data; the earlier finding is RESOLVED.** UNVERIFIED (D-12)

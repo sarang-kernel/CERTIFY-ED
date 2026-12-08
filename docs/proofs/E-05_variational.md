@@ -99,7 +99,8 @@ E_N before the guard; the guard (1 + 8u) of `fp.up` covers the four roundings of
 product, division, sum; each ≤ u relative, (1 + u)⁴ ≤ 1 + 8u). (ii) *Denominator.* |⟨ψ, ψ⟩ − D̂| ≤ e_D by the
 contract of `exact_dot`. (iii) *Quotient.* θ = ⟨ψ, Hψ⟩/⟨ψ, ψ⟩ with numerator in [N̂ − E_N, N̂ + E_N] and denominator
 in [D̂ − E_D, D̂ + E_D] ⊂ (0, ∞) (when H is not Hermitian the code takes N̂ as the real part of the value of
-`exact_dot`, and |Re a − Re b| ≤ |a − b|, so the same intervals enclose Re⟨ψ, Hψ⟩): the quotient is monotone in each argument on these intervals (the numerator interval
+`exact_dot`, and |Re a − Re b| ≤ |a − b|, so the same intervals enclose Re⟨ψ, Hψ⟩): the quotient is monotone in each
+argument on these intervals (the numerator interval
 may contain 0, which is why both signs are tried), so its range is between the smallest and the largest of the
 four corner quotients. Each corner is formed with two roundings (the sum or difference, the division) and the exact
 corner lies within a relative (1 + u)² − 1 < 4u of the computed one; the outward step by a relative 4u covers it
@@ -204,7 +205,8 @@ the eigenvalues). Run of 2026-10-30:
 | E | tiny norms: entries ≈ 2⁻⁴⁵⁰ keep A–C valid; entries ≈ 2⁻⁶⁰⁰ (squares underflow) give NOT_CHECKED, never CERTIFIED; entries ≈ 2⁻⁹⁵⁰ are INCONCLUSIVE with UNDERFLOW_RISK | 30 adversarial | 0 |
 | F (2026-12-03) | Lemma 3 (v): stored H_ref = H_spec + E with E not Hermitian (‖E‖₂ = 2⁻⁵²‖H_spec‖₂ or 10⁻⁸…10⁻²‖H_spec‖₂), σ ≥ ‖H_ref − H_spec‖₂ exactly; `rayleigh_interval` on H_ref and `_temple` with the code's r = r_stored + σ; V1, V2 and V3 against the exact eigenvalues of H_spec (ρ = λ₂(H_spec) rounded down); adversarial H_ref = H_spec ∓ σ₀I + E with ψ the ground state of H_spec; **negative controls**: V1 without + σ, the V2 radius without σ, V3 without the final − σ | 200 random + 132 adversarial | 0 |
 
-Total: 666 random + 294 adversarial cases, 0 violations; negative control broken 66/66. Run of 2026-12-03 after the completion of
+Total: 666 random + 294 adversarial cases, 0 violations; negative control broken 66/66. Run of 2026-12-03 after the
+completion of
 (v) (`--cases 200 --seed 20261203`, `docs/proofs/runs/verify_E-05_2026-12-03.txt`): A–E as before (200 + 0, 200 + 0,
 200 + 198, 66 + 66, 0 + 30), F 200 random + 132 adversarial; total 866 random + 426 adversarial cases, 0 violations;
 negative controls broken 66/66 (false gap), 66/66 (V1 without + σ), 66/66 (V2 radius without σ), 66/66 (V3 without
@@ -241,4 +243,7 @@ Derived on 2026-10-30; machine-checked (666 random + 294 adversarial cases, 0 vi
 control broken 66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 2; UNVERIFIED, D-12).
 Completion on 2026-12-03: Lemma 3 (v) proved for H_spec directly, statement r ≥ r_stored + σ, the GAP of the independent
-re-derivation (sections 1, 2, 3, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: pending.
+re-derivation (sections 1, 2, 3, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written
+before the completed proof was read, not a human check; Lemma 3 (v) AGREES for V1, V2 and V3, the GAP resolved;
+docs/proofs/independent/E-05_variational.md, last section; run
+docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).

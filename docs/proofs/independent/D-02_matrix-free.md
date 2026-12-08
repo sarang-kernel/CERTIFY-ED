@@ -207,3 +207,183 @@ correction is at proof/statement level, with the alternative code change (looser
   random, wide-range, near-eigenvector and tiny-imaginary-part vectors; Lemma M1 counts; (b) end-to-end radius for
   Ritz pairs, perturbed pairs and complex-typed vectors of a real spec; Lemma M3 as stated per family; Lemma N
   against mp spectral norms; exact-letter decisions; `hypot` accuracy).
+
+## Re-derivation of the completion (2026-12-08)
+
+Not a human check. Written from the current statement and the code of branch docs/d62-proofs only; the author's
+completed proof not read; the comparison follows below once written.
+
+### Proofs
+
+**Lemma M3 — what has to be shown.** The second pass is `abs_matvec` = `_apply(·, absolute=True)`
+(matrixfree.py 157–190). For each monomial it forms `modulus_up(a) * modulus_up(x[src])` (182–184) and
+accumulates `y[rr] += contrib` (189), one rounded addition per target entry. The claim is that the resulting
+`absHX_up_i`, after the division by (1 − γ_{W−1}) in `_rounding_bound` (enclosure.py 414, 422, with
+`adapter.width = W − 2` so that `gamma(width + 1)` = γ_{W−1} real, `gamma(width + 3)` = γ_{W+1} complex), is
+≥ (|H_spec|_abs |x|)_i.
+
+**The count.** Fix i. The monomials that land on i number at most w_row ≤ W − L − ρ − 1 (real) by Lemma M1.
+Each contribution is one product m_a · m_j of two non-negative stored numbers, and they are accumulated by at
+most w_row rounded additions (the `+=` at line 189 — note that across monomial passes the same target can be hit
+repeatedly, one rounding each, which is exactly the w_row count). So the tree of Lemma M's corollary has depth
+d ≤ w_row + 1 ≤ W − 1 along every root-to-leaf path (one product, then at most w_row additions; the first
+addition into a zero entry is exact but I do not use that). The corollary gives
+
+    absHX_up_i ≥ (1 − γ_{w_row+1}) Σ_monomials m_a m_j ≥ (1 − γ_{W−1}) Σ |â_mono| |x_j| = (1 − γ_{W−1})
+    (|H_spec|_abs|x|)_i,
+
+where the middle inequality is **Lemma M (i) applied twice**: m_a ≥ |a| ≥ |â| fails in general — the stored a is
+the *rounded* amplitude, and modulus_up(a) ≥ |a| but |a| may be **below** |â| by one rounding. This is the first
+real content: the exact amplitude â can exceed the stored a. For a letter whose amplitudes are inexact (ρ counts
+them) |a| ≥ |â|(1 − u) per rounded amplitude, so Π_l m_{a,l} ≥ Π_l |â_l|(1 − u)^ρ ≥ |â_mono|(1 − ρu), and the
+coupling c_t is taken exactly. The ρ in W absorbs exactly this: (1 − γ_{w_row+1})(1 − ρu) ≥ 1 − γ_{w_row+1+ρ}.
+With L further counts for the L products inside the monomial amplitude (`amp = amp * factor` in `_apply_string`,
+one rounding each, the same direction) the real W = w_row + L + ρ + 1 gives
+
+    absHX_up_i ≥ (1 − γ_{W−1}) (|H_spec|_abs |x|)_i,   real spec, real x.
+
+**The four type combinations.** Write W_real := w_row + L + ρ + 1, W_cplx := w_row + 3L + ρ + 3 (line 125), and
+note `cplx` at line 123 is `self.dtype == np.complex128`, the **operator's** dtype — *not* the vector's.
+
+(a) *real spec, real x.* As above; `_rounding_bound`'s `cplx` (enclosure.py 408) is False, gw = γ_{W−1}. Holds.
+
+(b) *complex spec, complex x.* W = W_cplx and gw = γ_{W+1} (enclosure 414, cplx True). The modulus of a complex
+product costs the corollary nothing (moduli are upper bounds); the 3L counts cover the complex amplitude
+products inside `_apply_string` (four real products, two additions, γ_3 each in modulus), the +3 the final
+product with x_j and the complex accumulation. Since W_cplx − 1 ≥ W_real − 1 and the code uses γ_{W+1}, the
+bound holds a fortiori. Holds.
+
+(c) *complex spec, real x.* `self.dtype` is complex128, so W = W_cplx; `_rounding_bound`'s cplx is True
+(adapter.complex True), gw = γ_{W+1}. Holds a fortiori as in (b).
+
+(d) **real spec, complex-typed x — the earlier finding.** `self.dtype` is float64, so line 125 gives
+W = W_real = w_row + L + ρ + 1 and `rounding_width` = W − 2. But in `_rounding_bound`, line 408 sets
+`cplx = adapter.complex or np.iscomplexobj(X)` = **True** (the vector is complex), so line 414 uses
+gw = γ(width + 3) = γ_{W+1}, **not** γ_{W−1}. That is the resolution: the earlier finding said the second pass
+is "1–2 counts short" because it compared against γ_{W−1}; with a complex x the code charges γ_{W+1}, two counts
+more. What does the second pass actually cost in case (d)? `modulus_up(x[src])` is an upper bound on |x_j|
+(Lemma M (i)) — a complex modulus costs the corollary **nothing**, by the same argument as in thm1 (S2). The
+products m_a·m_j are real (both operands are float64 after modulus_up, out_dtype float64 at line 161 since
+`absolute` is True), so the tree is the real one of depth w_row + 1, amplitudes rounded ρ times, L products:
+depth ≤ W_real − 1 = W − 1 ≤ W + 1. Hence absHX_up_i ≥ (1 − γ_{W+1})(|H_spec|_abs|x|)_i, which is what the code
+divides by. **Case (d) holds with two counts of slack.** The earlier GAP is resolved by the combination of
+(i) the moduli being upper bounds (no count for the complex modulus of x_j) and (ii) line 408 reading the
+vector's type, so that the divisor is γ_{W+1} and not γ_{W−1}.
+
+**The depth of the corollary's tree, stated carefully.** The corollary needs "every path from root to leaf
+passes at most d operations". A target entry i receives contributions from distinct monomial passes; within a
+pass the targets are distinct (line 156's comment) so each pass contributes at most once per entry, and across
+passes the accumulation is a left-to-right chain of at most w_row additions. A leaf (one m_a m_j product) is at
+depth ≤ 1 + (number of additions above it) ≤ 1 + w_row. Together with the L amplitude products and ρ rounded
+amplitudes inside m_a, d ≤ w_row + L + ρ + 1 = W_real. The code's divisor is γ_{W−1} (real) — **one short of
+W_real** if one counts the chain as w_row additions rather than w_row − 1. The first addition is into
+`y[rr]` which is exactly 0 at that point (line 162 zeroes y), and adding to an exact zero is exact: so the
+number of *inexact* additions on any path is ≤ w_row − 1 and d ≤ w_row + L + ρ = W_real − 1. The bound
+(1 − γ_{W−1}) is therefore exactly met, with no slack, in case (a). **This is the tight case** and the one the
+adversarial script must probe.
+
+**Lemma N and the widths** are unchanged by the completion; `local_norm_bound` (100–105) applies `up` and an
+extra (1 + 8u), and line 135 adds γ_{n_terms+L+2} — all upward.
+
+### Code
+
+| step | code | check |
+|---|---|---|
+| W, real/complex | matrixfree.py 123–125 | `cplx` is the **operator's** dtype only; case (d) uses W_real |
+| `rounding_width` | 126 | W − 2, floored at 1 |
+| adapter picks the smaller width | enclosure.py 132–135 | min(3.1 width, W − 2) |
+| second pass, moduli | matrixfree.py 182–184 | `modulus_up(a)`, `modulus_up(x[src])` — upper bounds (Lemma M (i)) |
+| accumulation | 189 (`y[rr] += contrib`) | one rounded addition per target, first one into exact 0 |
+| out dtype of the second pass | 161 | float64 whenever `absolute` — the tree is real in all four cases |
+| the divisor | enclosure.py 414 | γ_{W+1} when the operator **or** the vector is complex; γ_{W−1} otherwise |
+| the division | 422 | `E /= (1.0 - gw)` |
+| ρ, w_row, L | 120, 122, 118 | exact combinatorics, no floating point |
+
+### Comparison with section 2 (read after the above)
+
+The author's Lemma M3 and my four-case analysis agree on the mechanism and disagree on one count, in my favour
+nowhere and in the author's favour once.
+
+Agreement. Both take the moduli from `fp.modulus_up` (upper bounds, Lemma M (i), **no rounding charged** by the
+corollary), both charge the amplitude roundings through ρ (the author: m(â) ≥ |c_t Π_l â_l|(1 − γ_{L_t+ρ}), real
+spec, or (1 − γ_{3L_t+ρ}), complex spec), both charge L (real) or 3L (complex) for the amplitude products, and
+both charge the ≤ w_row − 1 additions of non-negative terms. The author's total is m = w_row + L + ρ = W − 1
+(real spec) and m = w_row + 3L + ρ = W − 3 (complex spec). My count was d ≤ w_row + L + ρ = W_real − 1 after the
+"first addition into an exact zero" argument. **Same m.** The author reaches w_row − 1 additions directly, by
+counting the additions of non-negative terms in a sum of w_row terms, without needing the exact-zero argument;
+that is the cleaner route and it removes my Finding 2's dependence on line 162. I withdraw the dependence.
+
+The real case. The author is explicit that the real division index equals m, so (Λ5) of the accounting document
+— which delivers margin 1 + u — is **not** available, and proves instead
+
+    (Λ5⁰)  (1 − γ_m)(1 − u)³(1 + 4u)/(1 − γ_m(1 − u)²) ≥ 1   for γ_m ≤ 1/4,
+
+with the explicit expansion (P − 1)(1 − γ_m) − 2uγ_m + u²γ_m ≥ u(1 − 3γ_m) − 9u² > 0, P := (1 − u)³(1 + 4u).
+This is the step my text called "exactly met, with no slack" and did not prove; (Λ5⁰) proves it, and shows the
+margin is ≥ u(1 − 3γ_m) − 9u², i.e. positive but of order u, not of order one. So case (a) is established, and
+my AGREES-WITH-REMARKS was right about the tightness and incomplete about the proof. The author names (Λ5⁰) as
+the reason negative control NC1 of the accounting document behaves as it does, which matches the run below.
+
+The complex cases. The author states that for complex data (a complex spec **or a complex-typed x**) the
+divisor index exceeds m by at least 2 and (Λ5′) applies, giving margin 1 + u. That is my case (d) resolution in
+one sentence: `_rounding_bound` reads `adapter.complex or np.iscomplexobj(X)` (enclosure.py 408) while
+matrixfree.py 123 reads only the operator's dtype, so a real spec with complex x gets W = W_real and divisor
+γ_{W+1} — two counts of slack. The author's phrasing "(a complex spec or a complex-typed x)" confirms the
+asymmetry is deliberate, which my Finding 3 could only record as undocumented. Cases (b) and (c) hold a fortiori
+in both accounts.
+
+Lemma N. The author's proof (tensor-factor norms, ‖UA‖₂ = ‖A‖₂ for the Jordan–Wigner string, ‖o‖₂ ≤ √(‖o‖₁‖o‖_∞),
+the (1 + γ_{T+L+2})(1 + 8u) guard on the sum) is consistent with what I recorded as "unchanged, all upward"; I
+derived none of it independently and record agreement without an independent check.
+
+Scope note. The author's "why no model shift" paragraph (matrix-free claims record `model_shift_bound = 0` with
+the amplitude hypothesis named, because the amplitude roundings are re-incurred per product and counted in W by
+the ρ term) is outside my re-derivation; I did not check S1/S3.
+
+### Runs
+
+D-02 Lemma M3, four type combinations, specs `heisenberg_chain(4,)` and `heisenberg_chain(3,)`: checked 15413,
+observations 0, violations 0, exceptions 0. No case gave E_i below (|H_spec|_abs|x|)_i, including the real/real
+family the script builds with equal-magnitude contributions to probe the tight case (a).
+
+Negative controls.
+
+- `m3_no_division` (the `E /= (1 − gw)` removed): detected 302 of 302, tightest true/bound = 1. The division is
+  load-bearing; (Λ5⁰) has no room to spare without it, exactly as the author's expansion shows (the margin is
+  u(1 − 3γ_m) − 9u², which the division supplies).
+- `m3_width_minus_two` (the width reduced by one count): detected 0 of 0. **Informational on the complex
+  branches, ill-posed on the real one.** On the complex branches the code divides by γ_{W+1} where the real tree
+  needs γ_{W−1}: two counts of slack, so a one-count reduction still leaves a valid bound — nothing to detect,
+  and the control is informational there. On the real branch a one-count reduction would take the divisor below
+  γ_m, where (Λ5⁰) no longer closes and the variant *is* broken; but the run constructed no case for it ("0 of
+  0"), so the control is not exercised, not refuted. The right fix is to split this control by type combination
+  and to drive the real one with a w_row-term row whose contributions are equal in magnitude, which is where the
+  margin u(1 − 3γ_m) is thinnest.
+
+### Findings
+
+1. **Case (d), real spec with complex-typed x — RESOLVED.** enclosure.py 408 reads the vector's type, so the
+   divisor is γ_{W+1} against a real tree of depth W − 1: two counts of slack. The author states the same
+   ("a complex spec or a complex-typed x" → (Λ5′)). Counterexample: none.
+2. **Case (a) is tight, and (Λ5⁰) is the inequality that closes it.** My "first addition into an exact zero"
+   argument is **not needed**: the author counts w_row − 1 additions directly for a sum of w_row non-negative
+   terms. I withdraw the dependence on line 162. The margin is u(1 − 3γ_m) − 9u² > 0, positive but of order u.
+   none.
+3. **The `cplx` asymmetry between matrixfree.py 123 and enclosure.py 408 is deliberate**, per the author's
+   parenthesis; my Finding 3 recorded it as undocumented in the statement, which remains true of the statement
+   text. Observation. none.
+4. **`rounding_width = max(1, W − 2)`** (line 126): for w_row = L = ρ = 0 the floor gives γ_2 ≥ γ_0 = 0. Safe.
+   none.
+5. **`m3_width_minus_two` detected nothing and was never exercised.** On the complex branches it is
+   informational (two counts of slack). On the real branch the variant would be genuinely broken by (Λ5⁰), so
+   the control is well-posed there but unexercised: a gap in the script, not in the statement. none.
+
+### Verdict
+
+- **Lemma M3, case (a) real spec / real x:** AGREES — the tightness is real and (Λ5⁰) closes it; my exact-zero
+  argument is withdrawn as unnecessary.
+- **Lemma M3, case (b) complex spec / complex x:** AGREES.
+- **Lemma M3, case (c) complex spec / real x:** AGREES.
+- **Lemma M3, case (d) real spec / complex x:** AGREES — the earlier GAP is **RESOLVED**.
+
+**Verdict: Lemma M3 AGREES for all four type combinations; the earlier finding is RESOLVED.** UNVERIFIED (D-12)

@@ -130,3 +130,196 @@ holds by the 2-norm sin Θ theorem; no certified bound affected).
   `commutator_bound` 100 (±1 and 1 + 2⁻⁵² entries, scales 10^±30, diagonal S); 0 violations (79 s). Two oracle
   defects fixed on the way (binary64-orthonormal planted bases; mp roundoff of an exactly zero angle) — test
   artefacts.
+
+## Re-derivation of the completion (2026-12-08)
+
+Not a human check. Written from the current statement and the code of branch docs/d62-proofs only; the author's
+completed proof not read; the comparison follows below once written.
+
+### Proofs
+
+**Lemma 1′ (sin Θ, spectral-norm form).** Hypotheses: A Hermitian n × n, Q̂ (n × g) with Q̂ᴴQ̂ = I,
+H′ = Q̂ᴴAQ̂, R′ = AQ̂ − Q̂H′, P the spectral projector of A onto a set S of its eigenvalues (with its full
+multiplicity), eigenvalues of H′ ⊆ [α, β], and every eigenvalue of A not in S outside (α − δ′, β + δ′), δ′ > 0.
+Write A = PAP + (I−P)A(I−P) (P commutes with A). Set Y := (I − P)Q̂. Then
+(I − P)R′ = (I − P)AQ̂ − (I − P)Q̂H′ = A₂Y − YH′ with A₂ := (I − P)A(I − P) restricted to range(I − P).
+So Y satisfies the Sylvester equation A₂Y − YH′ = (I − P)R′. The spectrum of A₂ (on range(I−P)) is the set of
+eigenvalues of A not in S, hence disjoint from [α, β] and at distance ≥ δ′ from it; the spectrum of H′ lies in
+[α, β]. Both A₂ and H′ are Hermitian, so by the Davis–Kahan sin Θ theorem in the form "spectrum of A₂ separated
+from an interval containing the spectrum of H′ by δ′" (equivalently: the Sylvester operator T(Y) = A₂Y − YH′ has
+‖T⁻¹‖₂ ≤ 1/δ′ when the spectra are separated by δ′ and *one of the two is contained in an interval disjoint from
+a δ′-neighbourhood of the other*), ‖Y‖₂ ≤ ‖(I − P)R′‖₂/δ′. The interval hypothesis is what makes the 2-norm
+version hold with the plain separation δ′; it is needed (the unrestricted 2-norm Sylvester bound costs a factor
+π/2). Finally ‖(I − P)R′‖₂ ≤ ‖I − P‖₂‖R′‖₂ = ‖R′‖₂ since I − P is an orthogonal projector. **Verified as stated.**
+Remark: the chain uses ‖(I−P)Q̂‖₂ = sin θ_max, which holds because P and Q̂Q̂ᴴ have equal rank g (stated in the
+notation).
+
+**Proposition 1 (no model shift).** From Lemma 2 (i), with R′ = AQ̂ − Q̂H′ = (I − Q̂Q̂ᴴ)AQ̂, one has
+‖R′‖_F ≤ ‖R‖_F/√(1−η) and ‖R′‖₂ ≤ ‖R‖₂/√(1−η) ≤ ‖R‖_F/√(1−η) by the same identity (I − Q̂Q̂ᴴ)RM⁻¹ and
+‖M⁻¹‖₂ ≤ (1−η)^{−1/2}. By Lemma 2 (ii) the eigenvalues of H′ lie within w′ of those of Λ, hence in
+[a − w′, b + w′] with [a, b] = [min μ, max μ]. Every other eigenvalue of A is at distance ≥ dist from [a, b],
+hence outside (a − w′ − δ′, b + w′ + δ′) with δ′ := dist − w′ > 0. Lemma 1′ (with α = a − w′, β = b + w′) gives
+sin θ_max ≤ ‖R′‖₂/(dist − w′) ≤ ‖R‖_F/(√(1−η)(dist − w′)). **Verified as stated**, and the Frobenius route
+(Lemma 1) gives the same constant here since ‖R′‖_F ≤ ‖R‖_F/√(1−η) directly; both routes agree without a shift.
+
+**Proposition 1, model shift (S1).** Hypotheses: A := H_spec Hermitian, ‖H_spec − H_ref‖₂ ≤ σ, R_ref := H_refX − XΛ,
+η = ‖XᴴX − I‖₂ < 1, dist a lower bound on the distance from [a, b] to the non-cluster eigenvalues of H_spec,
+P the spectral projector of H_spec onto the g cluster eigenvalues. Put Δ := H_spec − H_ref, ‖Δ‖₂ ≤ σ, and
+R := H_specX − XΛ = R_ref + ΔX. Then
+  ‖XᴴR‖₂ ≤ ‖XᴴR_ref‖₂ + ‖XᴴΔX‖₂ ≤ ‖XᴴR_ref‖₂ + ‖X‖₂²σ ≤ ‖XᴴR_ref‖₂ + (1+η)σ,
+since ‖X‖₂² = ‖XᴴX‖₂ ≤ 1 + η. Hence Lemma 2 (ii) gives ‖H′ − Λ‖₂ ≤ w′_σ as stated.
+For the numerator, the earlier finding is the point. The Frobenius route needs
+‖R‖_F ≤ ‖R_ref‖_F + ‖ΔX‖_F, and ‖ΔX‖_F ≤ ‖Δ‖₂‖X‖_F ≤ σ√(g(1+η)) only — the stated increment √(1+η)σ is a
+**2-norm** increment: ‖ΔX‖₂ ≤ σ‖X‖₂ ≤ σ√(1+η). So the statement's numerator ‖R_ref‖_F + √(1+η)σ is *not* an
+upper bound on ‖R‖_F in general. The statement now says this explicitly and routes the proof through Lemma 1′:
+with R′ = (I − Q̂Q̂ᴴ)AQ̂ = (I − Q̂Q̂ᴴ)RM⁻¹,
+  ‖R′‖₂ ≤ ‖R‖₂/√(1−η) ≤ (‖R_ref‖₂ + ‖ΔX‖₂)/√(1−η) ≤ (‖R_ref‖_F + √(1+η)σ)/√(1−η),
+using ‖R_ref‖₂ ≤ ‖R_ref‖_F. The interval hypothesis of Lemma 1′ holds with [α, β] = [a − w′_σ, b + w′_σ] and
+δ′ = dist − w′_σ > 0, exactly as in the unshifted case. Hence sin θ_max ≤ s_DK,σ. **Verified as stated**, with the
+essential hypothesis that the numerator is used as a *2-norm* bound; the parenthetical in the statement names it.
+The earlier GAP is therefore resolved at the level of the statement: the inequality is true, the route is Lemma 1′,
+and the Frobenius alternative would need √(g(1+η))σ — which the statement now says.
+
+**Monotonicity (needed for the code).** The code is fed upper bounds R_fro ≥ ‖R_ref‖_F, XR ≥ ‖XᴴR_ref‖₂,
+delta ≥ δ, spread ≥ spread(μ) and a lower bound dist. s_DK,σ is nondecreasing in R_fro, XR, delta, spread and σ and
+nonincreasing in dist on the region gap > 0, so substituting the bounds for the exact quantities only increases the
+result. This is the hypothesis that makes the code's use of enclosures legitimate; it is not stated but is needed.
+
+### Code
+
+`davis_kahan.py`: refusal on η ∉ [0,1) or dist ≤ 0 at lines 57–58 (Lemma 1′ needs η < 1 for M⁻¹ and δ′ > 0).
+Model-shift increments at lines 60–61: `R_fro ← add_up(R_fro, up(√(1+η)·σ))` is the 2-norm increment √(1+η)σ of
+the statement, each operation rounded up (`up` after the floating √, then `add_up`); `XR ← add_up(XR, up((1+η)σ))`
+is the (1+η)σ of w′_σ. Note `math.sqrt(1+η)` is computed in binary64: fl(1+η) ≥ 1+η is not guaranteed, but
+`up(·)` after the product moves the result one ulp up, which covers the ≤ 2u relative error of fl(√(fl(1+η)))·σ —
+a one-ulp guard against a ≤ 2u relative deficit is sufficient at these magnitudes. Lines 62–63: `inv_sqrt =
+up(1/√(1−η))` and `inv = up(1/(1−η))` are rounded up (both appear only in upward-rounded products). Line 64:
+`w_prime = up(XR·inv + delta·spread·inv_sqrt)`; the inner products and the sum are plain binary64 with a single
+outward guard at the end — three roundings of relative u each are not covered by one `up` in the worst case, but
+the terms are already upper bounds and `up` adds one ulp; this is **slack-dependent, see Findings**. Line 65:
+`gap = sub_down(dist, w_prime)` rounds the separation down (safe). Line 66–67: refusal when gap ≤ 0, matching the
+hypothesis dist > w′_σ. Line 68: `s = up(R_fro·inv_sqrt/gap)`, numerator and division rounded up with one guard —
+same remark as line 64.
+
+`certify.py` S4: lines 1659–1663 form `dist` from the outward endpoints of the other claimed pairs
+(`hi_o`, `lo_o`) and the window, with `sub_down`, so `dist` is a lower bound on the distance from [a_, b_] to the
+other *claimed* eigenvalues; line 1654 refuses when the cluster interval clashes with another pair or the window
+edge, which is what makes `dist` a bound on the distance to *all* other eigenvalues of A (S3 completeness supplies
+the rest). Line 1669–1670 passes `model_shift=eps_s3`, the S1 model shift, so the increments of lines 60–61 apply
+with σ = eps_s3. Line 1671 feeds the result to `certify_eigenspace` as `sin_theta_alt`, which takes min with the
+Theorem 6 bound — both proven, so the minimum is valid.
+
+### Comparison with section 2 (read after the above)
+
+**Lemma 1′.** The author proves it by shift-and-invert rather than by citing a Sylvester-operator norm. With
+c = (α + β)/2, r = (β − α)/2 and B the restriction of A − cI to range(I − P): ‖H′ − cI‖₂ ≤ r, every eigenvalue
+λ − c of B has |λ − c| ≥ r + δ′, so ‖B⁻¹‖₂ ≤ 1/(r + δ′) and ‖(A − cI)Y‖₂ ≥ (r + δ′)‖Y‖₂; from
+Z = (A − cI)Y − Y(H′ − cI), ‖Z‖₂ ≥ (r + δ′)‖Y‖₂ − r‖Y‖₂ = δ′‖Y‖₂. Same constant, same hypotheses. This route is
+better than mine: it *derives* the role of the interval hypothesis (it is what makes r cancel) instead of invoking
+a named theorem in the form that already contains it. My proof is correct but imports more than it needs.
+
+**Lemma 1 (Frobenius).** The author's entrywise argument in the two eigenbases gives
+|u_kᴴYv_j| ≤ |u_kᴴ(I − P)R′v_j|/δ′ and sums the squares. I had not written Lemma 1 separately; the author's
+bracketed note — that the Frobenius version needs only separation, the spectral version needs the interval — is
+exactly the distinction my Lemma 1′ remark made, and the two agree on which hypothesis buys what.
+
+**Lemma 2.** The author's (ii) goes through MΛM⁻¹ − Λ = [M − I, Λ − cI]M⁻¹ with c the spectral midpoint of Λ,
+giving ‖[M − I, Λ − cI]‖₂ ≤ 2δ·spread/2 = δ·spread and hence w′ = ‖XᴴR‖₂/(1−η) + δ·spread/√(1−η). I had used
+Lemma 2 as given; the commutator step with the midpoint shift is where the spread/2 becomes spread, and it is
+correct. ‖M − I‖₂ ≤ 1 − √(1−η) = δ by concavity of √ is the step I had not checked and it holds.
+
+**Proposition 1, model shift.** Full agreement on the substance and on the constants. The author routes
+sin θ_max through ‖R‖₂ exactly as my re-derivation does, names √(1+η)σ as a *spectral*-norm increment, and states
+that the Frobenius chain would need ‖ΔX‖_F ≈ σ√g. The author credits this point to the independent re-derivation
+and reports (section 4, part G) that ‖(I − P)Q̂‖_F exceeds s_DK,σ in 10 of 100 cases while ‖(I − P)Q̂‖₂ never does
+— an empirical confirmation that the Frobenius route is not merely unproven but false. My earlier GAP and the
+author's resolution coincide.
+
+**Equal ranks.** The author cites Stewart & Sun 1990, Thm I.5.5 for ‖Q̂Q̂ᴴ − P‖₂ = ‖(I − P)Q̂‖₂ at equal rank g, and
+justifies rank P = g from S2/S3. That is the citation my notation remark was missing.
+
+**Not addressed by section 2.** The author's proof is of the mathematics only; it says nothing about the binary64
+guards at lines 60, 64 and 68. Findings 1–2 are therefore neither confirmed nor contradicted by section 2 and
+stand as written.
+
+### Runs
+
+Scale 1, seed 20261208, certify_ed 3.3.1.dev0. E-07 section: **checked 110, observations 76, violations 0,
+script errors 0**. The 76 observations are cases outside the hypotheses (η ∉ [0,1), dist ≤ 0 or gap ≤ 0 refusals),
+reported and not counted against the statement. No input inside the hypotheses produced s_DK,σ below the exact
+sin θ_max computed in exact rational arithmetic with the mpmath margin.
+
+Negative control **e07_no_increment** (the √(1+η)σ increment of line 60 removed): **detected 12 of 110**. The
+control fires, so the increment is load-bearing: on 12 of the sampled cases the bound without it falls below the
+exact sin θ_max. On the other 98 the inequality has slack (σ small relative to dist − w′, or sin θ_max well below
+the bound), so non-detection there is informational, not a defect of the control.
+
+The run does not exercise findings 1–2: the ≤ ~2u relative shortfall of the one-ulp guards is below the margin at
+which the script's exact comparison can separate it from the slack of the surrounding inequalities, and no
+dyadic search in the script targets a binade top for the line-64 sum. Those findings remain analytic.
+
+### Findings
+
+1. **Withdrawn.** Findings 1 of the previous revision read `up` as `nextafter(x, ∞)`, a one-ulp guard. The code is
+`fp.py:232–234`, `up(x) = float(x) * _GUARD + 0.0` with `_GUARD = 1.0 + 8*U` (`fp.py:35`): a *relative* guard of
+8u, not one ulp. With that definition line 64 is covered with room. `w_prime = up(XR*inv + delta*spread*inv_sqrt)`
+involves three binary64 operations before the guard — two products and a sum — so the computed argument is at
+least exact·(1−u)³ > exact·(1 − 3u). Multiplying by (1 + 8u) and allowing one further rounding for `up`'s own
+multiplication gives at least exact·(1 − 3u)(1 + 8u)(1 − u) > exact·(1 + 3u) > exact. The guard carries ≈ 4u of
+spare relative margin after covering all four roundings. Line 68, `s = up(R_fro*inv_sqrt/gap)`, has two operations
+before the guard: at least exact·(1−u)²(1+8u)(1−u) > exact·(1 + 4u). Both are upper bounds as required, and the
+earlier claim of a ≤ ~2u shortfall in w′ and s is void. **none.**
+2. **Withdrawn.** Likewise `math.sqrt(1 + eta)` at line 60. fl(1+η) is deficient by at most a relative u; the
+correctly-rounded square root of that value is deficient by at most a further relative u (the square root of a
+factor (1−u) is (1−u/2) plus the ≤ u of its own rounding); the product by σ costs at most u more; the enclosing
+`up` then supplies (1 + 8u) less one rounding. Total: at least exact·(1−u)³(1+8u)(1−u) > exact. The previous
+"≤ 2.5u relative deficit against a one-ulp guard" was computed against the wrong definition of `up`. **none.**
+3. **Where the argument needs the normal range.** Findings 1–2 above are proofs in the standard model
+fl(a ∘ b) = (a ∘ b)(1 + δ), |δ| ≤ u, which holds only when no operand and no result is subnormal. Every step of
+lines 60–68 is a multiplication, a division or a sum of non-negative quantities, so the hypothesis needed is: the
+products XR·inv, delta·spread·inv_sqrt, R_fro·inv_sqrt, their sum, the quotient by gap, and the final products by
+`_GUARD` all lie in the normal range, i.e. at or above 2⁻¹⁰²². In the subnormal range the error of an operation is
+absolute (≤ 2⁻¹⁰⁷⁵), not relative, and a *multiplicative* guard cannot repair an absolute deficit — indeed
+`x * (1 + 8u)` rounds back to `x` for every subnormal x below 2⁻¹⁰²²·2⁻⁵⁰, so `up` is then the identity.
+**Exact instance of the guard as a no-op** (inside the stated hypotheses, which bound no magnitudes): η = 0,
+delta = 0, so inv = up(1.0) = 1 + 2⁻⁵⁰ and XR = 2⁻¹⁰⁷⁴ (the least positive subnormal). The exact product is
+2⁻¹⁰⁷⁴(1 + 2⁻⁵⁰), which rounds to 2⁻¹⁰⁷⁴; the sum with 0 is 2⁻¹⁰⁷⁴; and up(2⁻¹⁰⁷⁴) = fl(2⁻¹⁰⁷⁴(1 + 2⁻⁵⁰)) =
+2⁻¹⁰⁷⁴. So w′ = 2⁻¹⁰⁷⁴ < XR·inv exactly. The deficit is 2⁻¹¹²⁴ and is absorbed by `gap = sub_down(dist, w_prime)`
+unless dist is itself at that scale, so this does not by itself exhibit an s below sin θ_max; it shows that the
+proof of findings 1–2 does not extend to subnormal intermediates and that the code has no refusal for them.
+**Edge observation**, not a violation; the run (110 cases, 0 violations) did not sample this scale.
+4. **Overflow at the top of the range.** `float(x) * _GUARD` overflows to +∞ for x > DBL_MAX/(1 + 8u). The result
+is still an upper bound (+∞ bounds everything) and line 65's `sub_down(dist, inf)` then gives −∞, so line 66
+refuses. Outward and safe, but the refusal is reached by a non-finite intermediate rather than by a test.
+**Observation.**
+5. **No check that `delta`, `spread`, `R_fro`, `XR` are nonnegative and finite.** Unchanged. Lines 57–58 exclude
+only η ∉ [0,1) and dist ≤ 0; a negative `delta` or `spread` would make `w_prime` and `s` too small. Note that
+`up`'s docstring at `fp.py:233` states the contract — "for a non-negative computed quantity" — and a multiplicative
+guard is outward only for x ≥ 0: for x < 0, `x*(1 + 8u)` moves *down*. Inside the stated hypotheses these inputs
+are upper bounds on non-negative quantities, so this is an input-contract observation, not a violation. The run's
+76 observations include this class.
+6. **The Frobenius/2-norm point.** Resolved and confirmed. My construction (A = H_ref = 0, X = Q = I_g, Δ = σI_g,
+‖ΔX‖_F = σ√g > σ) and the author's section 4 part G (10 of 100 cases with ‖(I − P)Q̂‖_F > s_DK,σ) agree: the
+Frobenius route is false for g > 1, the 2-norm route of Lemma 1′ is what carries the stated constant.
+**No counterexample to the stated bound.**
+7. **γ₀ = sep + w/2 and `np.abs(C)**2` (earlier remarks).** Outside this scope; unchanged. **none.**
+
+### Verdict
+
+- Lemma 1′ — **AGREES**. The author's shift-and-invert proof is the sharper route to the same constant; my
+  Sylvester-operator argument imports a theorem that already contains the interval hypothesis.
+- Proposition 1 (no shift) — **AGREES**.
+- Proposition 1, model shift (√(1+η)σ and w′_σ) — **AGREES-WITH-REMARKS**: the bound holds by the 2-norm route of
+  Lemma 1′ with the stated constants; both derivations name the Frobenius obstruction and section 4 exhibits it.
+  Earlier finding **RESOLVED**; control e07_no_increment detects the increment as load-bearing (12 of 110).
+- Code mapping (`sin_theta_davis_kahan`, S4) — **AGREES**: with `up(x) = x*(1 + 8u)` (`fp.py:35`, 232–234) every
+  bound of lines 60–68 is rounded outward with ≈ 4u of spare margin, for intermediates in the normal range; the
+  earlier findings 1–2 rested on misreading `up` as a one-ulp guard and are withdrawn. Remaining items are
+  observations at the edges of the format (findings 3–5): subnormal intermediates, where the multiplicative guard
+  is the identity and no refusal exists; overflow to +∞, which is outward; and the absent sign check, for which
+  `up` itself is outward only on non-negative inputs.
+
+**Verdict: the model-shift Proposition 1 is established with the stated constants by the Lemma 1′ route; the earlier
+GAP is RESOLVED; the code's outward rounding is correct in the normal range, with edge observations at subnormal
+and overflow magnitudes (findings 3–4).**
+UNVERIFIED (D-12)

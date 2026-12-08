@@ -326,7 +326,8 @@ def part_G(n_cases=150):
     the grid points; tubes of points without certified ranks. Negative controls: the criterion without the defects,
     without the rule for unranked grid points, and tubes intersected without certified ranks."""
     no_defect = _variant(sweep.certified_crossing_interval,
-                         "slack = float(add_up(slack, add_up(_end_defect(rec_a, cs[i + 1]), _end_defect(rec_b, cs[i + 1]))))",
+                         "slack = float(add_up(slack, add_up(_end_defect(rec_a, cs[i + 1]), "
+                         "_end_defect(rec_b, cs[i + 1]))))",
                          "slack = slack")
     no_rule = _variant(sweep.certified_crossing_interval,
                        "if _end_unranked(rec_a, cs[i + 1]) or _end_unranked(rec_b, cs[i + 1]):", "if False:")
@@ -387,7 +388,8 @@ def part_G(n_cases=150):
                 v += int(not (Fraction(t["interval"][0]) <= val <= Fraction(t["interval"][1])))
                 try:
                     t2 = any_tube(rec, lev, float(c))
-                    nc["unranked tubes intersected"] += int(not (Fraction(t2["interval"][0]) <= val <= Fraction(t2["interval"][1])))
+                    inside = Fraction(t2["interval"][0]) <= val <= Fraction(t2["interval"][1])
+                    nc["unranked tubes intersected"] += int(not inside)
                 except ValueError:
                     nc["unranked tubes intersected"] += 1
         # crossings (ranked scans): a change of sign inside one segment family's piece or at a recorded defect point
@@ -416,7 +418,8 @@ def part_G(n_cases=150):
                     print('   crossing not explained', cr, 'grids', ca, cb)
         viol += int(v > 0)
         if v:
-            print("  VIOLATION G", case, v, "runs:", v_runs, "ranked:", ranked_a, ranked_b, "jump:", jump, "levels:", la, lb)
+            print("  VIOLATION G", case, v, "runs:", v_runs, "ranked:", ranked_a, ranked_b, "jump:", jump,
+                  "levels:", la, lb)
         # negative controls
         try:
             nc["defect slack omitted"] += int(check_runs(no_defect(ra[0], la, rb[0], lb, samples_per_segment=12),
@@ -450,8 +453,8 @@ def part_G(n_cases=150):
                 print("  VIOLATION G (adversarial)", kind, t, v)
             key = "defect slack omitted" if kind == "defect" else "unranked rule omitted"
             nc[key] += int(check_runs(variant(ra[0], 0, rb[0], 0, samples_per_segment=1), ra, 0, rb, 0) > 0)
-        # (3) the order changes only through the jump at the grid point t (defect 0.35 t >= the jump 0.3 t): the crossing
-        # interval must name that grid point
+        # (3) the order changes only through the jump at the grid point t (defect 0.35 t >= the jump 0.3 t): the
+        # crossing interval must name that grid point
         ra = _scan_from([0.0, t, 2 * t], [0.0], [[0.0], [0.0]], [[0.3 * t], [0.0]], [0, 0, 0], True)
         ra[0]["affinity_defects"][0] = 0.35 * t
         rb = _scan_from([0.0, 2 * t], [0.15 * t], [[0.0]], [[0.0]], [0, 0], True)
@@ -493,8 +496,8 @@ def part_H(n_cases=60):
             viol += 1
             print("  VIOLATION H", case, mp.nstr(exact, 12), Bv)
         det += int(exact > inf_norm_upper(A) + MARGIN)
-    print(f"H  Bound (i) for a build that is not Hermitian: {cases} cases, {viol} violations; negative control (row sums "
-          f"alone) below ||A||_2 in {det} cases (expected > 0)")
+    print(f"H  Bound (i) for a build that is not Hermitian: {cases} cases, {viol} violations; negative control "
+          f"(row sums alone) below ||A||_2 in {det} cases (expected > 0)")
     if not det:
         viol += 1
     return cases, viol
@@ -503,8 +506,9 @@ def part_H(n_cases=60):
 def part_I():
     """Lemma 4's hypothesis: every letter of the local spaces is Hermitian or has at most one nonzero per row and per
     column; the letter [[1, 0], [1, 0]] (outside it) has ||o||_2 = sqrt(2) > ||o||_inf = 1."""
-    spaces = [LocalSpace.spin_space("1/2", "spin"), LocalSpace.spin_space("1/2", "pauli"), LocalSpace.spin_space("1", "spin"),
-              LocalSpace.spin_space("3/2", "spin"), LocalSpace.fermion_space(), LocalSpace.boson_space(3)]
+    spaces = [LocalSpace.spin_space("1/2", "spin"), LocalSpace.spin_space("1/2", "pauli"),
+              LocalSpace.spin_space("1", "spin"), LocalSpace.spin_space("3/2", "spin"), LocalSpace.fermion_space(),
+              LocalSpace.boson_space(3)]
     cases = viol = 0
     for loc in spaces:
         for letter in loc.letters:

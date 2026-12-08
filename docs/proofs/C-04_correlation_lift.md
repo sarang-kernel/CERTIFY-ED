@@ -67,7 +67,8 @@ Adding (i) multiplied by |V|ᵀ: |Õ_fl − Õ| ≤ ((1 + c_{w_O})(1 + c_{w_V}) 
 ≤ γ_{w_O+w_V} = γ̇_{w_O+w_V} by Lemma 3.3; for complex data it is ≤ (1 + γ_{w_O+2})(1 + γ_{w_V+2}) − 1 ≤ γ_{w_O+w_V+4}
 ≤ 2γ_{w_O+w_V+4} = γ̇_{w_O+w_V}, with a factor 2 to spare. The composition is made with Higham's constants: the
 shortcut (1 + γ̇_a)(1 + γ̇_b) ≤ 1 + γ̇_{a+b} is false for the complex γ̇_m = 2γ_{m+4} (a = b = 1: (1 + 2γ₅)² − 1 ≈ 20u
-against 2γ₆ ≈ 12u), as the independent re-derivation found (corrected on 2026-12-03). (iii) The Hermitian part Õ_h^exact := (Õ_fl + Õ_flᴴ)/2 satisfies
+against 2γ₆ ≈ 12u), as the independent re-derivation found (corrected on 2026-12-03). (iii) The Hermitian part Õ_h^exact
+:= (Õ_fl + Õ_flᴴ)/2 satisfies
 Õ_h^exact − Õ = ((Õ_fl − Õ) + (Õ_fl − Õ)ᴴ)/2 because Õ is Hermitian, so ‖Õ_h^exact − Õ‖_F ≤ ‖Õ_fl − Õ‖_F
 (triangle inequality; ‖Aᴴ‖_F = ‖A‖_F). (iv) Forming the Hermitian part in binary64: the addition rounds once
 (error ≤ u |Õ_fl + Õ_flᴴ|_{ij} ≤ u(|Õ_fl| + |Õ_flᴴ|)_{ij}) and the halving is exact, so
@@ -187,6 +188,9 @@ E 2 929 cases, 0 violations; the negative control of part E is detected in every
 Derived on 2026-10-30; machine-checked (240 random + 14 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
-Proof of Lemma 1 (ii) completed on 2026-12-03 for complex data (the composition with Higham's constants, the GAP of
-the independent re-derivation); machine-checked by part E of `verify_C-04.py` (2 929 exact cases, 0 violations,
-`docs/proofs/runs/verify_C-04.txt`); re-derivation of the completion: pending (UNVERIFIED, D-12).
+Proof of Lemma 1 (ii) completed on 2026-12-03 for complex data (the composition with Higham's constants, the GAP of the
+independent re-derivation); machine-checked by part E of `verify_C-04.py` (2 929 exact cases, 0 violations,
+`docs/proofs/runs/verify_C-04.txt`); re-derivation of the completion: done 2026-12-08 (written before the completed
+proof was read, not a human check; Lemma 1 and Proposition 1 AGREES, the GAP resolved;
+docs/proofs/independent/C-04_correlation_lift.md, last section; run docs/proofs/runs/adversarial_completions_upward.txt)
+(UNVERIFIED, D-12).
