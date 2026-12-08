@@ -154,7 +154,8 @@ def test_the_structural_check_sees_each_kind_of_change():
         "property named description removed": lambda s: s["$defs"]["subject"]["properties"].pop("description"),
         "property claim.description removed": lambda s: s["$defs"]["claim"]["properties"].pop("description"),
         "minimum added": lambda s: s["$defs"]["claim"]["properties"]["eigenvalues"]["items"].__setitem__("minimum", 0),
-        "minimum raised to 5": lambda s: _at(s, "/properties/timing/properties/total_seconds").__setitem__("minimum", 5),
+        "minimum raised to 5": lambda s: _at(s, "/properties/timing/properties/total_seconds").__setitem__(
+            "minimum", 5),
         "maxItems added": lambda s: s["$defs"]["claim"]["properties"]["eigenvalues"].__setitem__("maxItems", 10),
         "maxItems lowered": lambda s: s["$defs"]["interval"].__setitem__("maxItems", 1),
         "boolean constant made a number": lambda s: _at(
@@ -236,6 +237,23 @@ def test_eigenvalue_only_narrowed_and_finite_claims(heis6):
     st = _st(ce.certify(ce.Claim(w[:4], V[:, :4], operator=H, kind="lowest"), spec, ce.Options()))
     assert "NOT_APPLICABLE" not in {c for _, c in st.values()}
     assert st["S2.eigenpairs"][0] == "CERTIFIED"
+
+
+def test_narrowed_s4_of_a_finite_claim_outside_the_guard_range(heis6, monkeypatch):
+    """The second case of the S4 change: a finite claim with eigenvectors whose S2 forms no enclosure, here because
+    the dimension (64) is above the floating-point guard range (lowered to 63, as a dimension above 2^26 would be).
+    With S4 narrowed by the user the reason is NARROWED_BY_USER (3.3.1.dev0: NEEDS_EIGENVECTORS); without the
+    narrowing S4 stays INCONCLUSIVE with FP_GUARD_RANGE, as before."""
+    from certify_ed import fp
+    spec, H, w, V = heis6
+    monkeypatch.setattr(fp, "GUARD_RANGE_MAX", 63)
+    claim = ce.Claim(w[:4], V[:, :4], operator=H, kind="lowest")
+    st = _st(ce.certify(claim, spec, ce.Options(eigenspaces="none")))
+    assert st["S2.eigenpairs"] == ("INCONCLUSIVE", "FP_GUARD_RANGE")
+    assert st["S4.eigenspaces"] == ("NOT_CHECKED", "NARROWED_BY_USER")
+    st = _st(ce.certify(claim, spec, ce.Options()))
+    assert st["S2.eigenpairs"] == ("INCONCLUSIVE", "FP_GUARD_RANGE")
+    assert st["S4.eigenspaces"] == ("INCONCLUSIVE", "FP_GUARD_RANGE")
 
 
 def test_next_action_of_not_applicable_follows_the_summary():
