@@ -1,4 +1,4 @@
-python docs/proofs/independent/adversarial_D-03_ozaki_draft.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 05fa75e; the script was corrected 1 time(s) for errors of its own checking code before this run)
+python docs/proofs/independent/adversarial_D-03_ozaki_draft.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 737cf8e; the script was corrected 2 time(s) for errors of its own checking code before this run; the second correction makes the remainder check apply Lemma S3 at the last formed slice, also in columns whose later slices fall below MIN_UNIT, and adds its negative control)
 adversarial_D-03_ozaki_draft.py -- one leg of the independent re-derivation, UNVERIFIED (D-12), not a human check
 certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; SciPy 1.17.1; mpmath 1.4.1
 seed 20261118; scale 1.0
@@ -65,6 +65,7 @@ negative controls
   control A/sum2_coefficient halved: detected 9 of 9
   control A/Sum2 bound without its u|v| term: detected 4 of 4
   control S/|m| bound lowered to 2^(beta-1): detected 4 of 4
+  control S/remainder bound of Lemma S3 lowered to 2^(s_q-2): detected 4 of 4
   control S/MIN_UNIT floor attained (flipped direction): detected 0 of 6 (informational: the floor is attained only for data whose exponent sits a multiple of beta above -537; the mask at line 114 clamps with np.maximum, so a unit exactly equal to MIN_UNIT occurs, but a unit below it is unreachable by construction -- there is no tight case for the flipped direction, only confirmation that the clamp fires; not counted)
 
-violations: 0; expectations not met: 0; wall time 23.4 s
+violations: 0; expectations not met: 0; wall time 55.9 s

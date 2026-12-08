@@ -407,7 +407,7 @@ author's σ + τ + 53 < 1024 covers the entrywise products only. **One hypothesi
 ## Runs
 
 `docs/proofs/independent/adversarial_D-03_ozaki_draft.py` at scale 1, seed 20261118, certify_ed 3.3.1.dev0,
-Python 3.11.17, NumPy 2.4.4, SciPy 1.17.1, mpmath 1.4.1; wall time 40.1 s.
+Python 3.11.17, NumPy 2.4.4, SciPy 1.17.1, mpmath 1.4.1; code at 737cf8e; wall time 55.9 s.
 
 | section | checked | observations | violations |
 |---|---|---|---|
@@ -442,9 +442,10 @@ Negative controls (tight cases constructed: gram 14, residual 14, norms 14, `E_n
 | A/`sum2_coefficient` halved | 9 of 9 |
 | A/Sum2 bound without its u\|v\| term | 4 of 4 |
 | S/\|m\| bound lowered to 2^(β−1) | 4 of 4 |
+| S/remainder bound of Lemma S3 lowered to 2^(s_q−2) | 4 of 4 |
 | S/MIN_UNIT floor attained (flipped direction) | 0 of 6 (informational, not counted) |
 
-Last line of the run: `violations: 0; expectations not met: 0; wall time 40.1 s`; exit status 0.
+Last line of the run: `violations: 0; expectations not met: 0; wall time 55.9 s`; exit status 0.
 
 Reading of the two non-detections that bear on the findings. The `upper` control at −2u is the quantitative form of
 F1: `norm2_upper`'s slack (1 + γ_{n+2})(1 + 8u) exceeds 2u for every n ≥ 1, so no input inside the hypotheses makes
@@ -486,9 +487,14 @@ the (1 + 4u) of line 555 does cover its three roundings, since each costs (1 −
 stands (F1: the stored `upper` at line 553 is rounded to nearest and the author's accounting absorbs that rounding
 only downstream in `rel_bound`), repaired by a single `up` on line 553. The error-free split, Lemma P — with the
 author's high-end hypothesis σ + τ + 53 < 1024, which the statement omits — Lemma A, Theorem G and the entrywise
-bound of Theorem R are sound with the stated constants; the run at scale 1 found 0 violations in 8008 checked cases
+bound of Theorem R are sound with the stated constants; the run at scale 1 found 0 violations in 9008 checked cases
 with every tight negative control detected. UNVERIFIED (D-12).**
 Note of the author of the branch (2026-12-08): the GAP on the stored `upper` of Theorem R was corrected on the same day
 (`fp.add_up` at `certify_ed/ozaki.py` line 553, test `tests/test_ozaki_upper.py`, whose single-line mutant restoring the
 plain sum fails); the run recorded in `docs/proofs/runs/adversarial_D-03_ozaki_draft.txt` is of the corrected code (0
-violations, every counted control detected).
+violations, every counted control detected). Second correction of the script (same day): its remainder check
+skipped every column whose last unit equals `MIN_UNIT`, so the bound |r_K| ≤ 2^{s_q−1} of Lemma S3 at the last
+formed slice q was not checked where later slices fall below the floor; the check now takes q from t and β (and
+|r_K| < 2^t where no slice is formed), with a negative control that lowers the bound to 2^{s_q−2} (detected 4 of 4).
+The rerun at 737cf8e has the same 9008 checks and 0 violations; the count in the verdict paragraph above, first
+written as 8008, is the sum of the table.

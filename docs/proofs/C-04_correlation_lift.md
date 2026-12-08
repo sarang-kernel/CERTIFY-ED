@@ -150,13 +150,13 @@ polar factors, spectral norms and traces of parts B and D; comparison margin 10�
 | D | end to end: planted block decomposition V = Q_f[:, :d] M (ι ∈ [10⁻¹⁰, 10⁻²]), H_s random Hermitian, X its binary64 eigenvector, s and η the exact sin θ and normalisation defect (50 digits); the record's `bound` contains the exact tr(Π_Q O) | 40 | 0 |
 | E | Lemma 1's constants (2026-12-03): √2γ₂ ≤ γ₃, c_m ≤ γ_{m+2} for 144 widths m ≤ 2²⁶, the composition (1 + c_a)(1 + c_b) − 1 ≤ γ_{a+b+4} ≤ γ̇_{a+b} (complex) and (1 + γ_a)(1 + γ_b) − 1 ≤ γ_{a+b} (real) for 1 392 pairs, in exact rationals; negative control: the shortcut with γ̇ fails in 1 392 of 1 392 pairs | 2 929 | 0 |
 
-Total: 254 cases, 0 violations. Tests `tests/test_correlation_lift.py` (7): on the 8-site Heisenberg ring the
-lifted ⟨S^z_iS^z_j⟩ (36 pairs), S(0), S(π) and ⟨S⁺_iS⁻_j⟩ in the k = 0 and even-parity sectors agree with the
-full-space ground-state values within the bounds (bounds < 10⁻¹¹); a full-space matrix observable is lifted; a
-planted 0.1 % stretch of one basis vector fails S1 and makes the records INCONCLUSIVE (S2–S4 in the block stay
-CERTIFIED: the lift is what fails); with S1 skipped the records are NOT_CHECKED; a planted ι = 0.05 at function
-level shows |v − tr(Π_Q O)| > b_V but ≤ b (the isometry term is needed and sufficient); the compression
-rounding bound is checked in exact rationals.
+Total: 3 183 cases (254 in parts A to D, 2 929 in part E), 0 violations. Tests `tests/test_correlation_lift.py` (7):
+on the 8-site Heisenberg ring the lifted ⟨S^z_iS^z_j⟩ (36 pairs), S(0), S(π) and ⟨S⁺_iS⁻_j⟩ in the k = 0 and
+even-parity sectors agree with the full-space ground-state values within the bounds (bounds < 10⁻¹¹); a full-space
+matrix observable is lifted; a planted 0.1 % stretch of one basis vector fails S1 and makes the records INCONCLUSIVE
+(S2–S4 in the block stay CERTIFIED: the lift is what fails); with S1 skipped the records are NOT_CHECKED; a planted
+ι = 0.05 at function level shows |v − tr(Π_Q O)| > b_V but ≤ b (the isometry term is needed and sufficient); the
+compression rounding bound is checked in exact rationals.
 
 Run of 2026-12-03 with part E (seed 20261203; `docs/proofs/runs/verify_C-04.txt`): A 60, B 110, C 44, D 40 and
 E 2 929 cases, 0 violations; the negative control of part E is detected in every pair.

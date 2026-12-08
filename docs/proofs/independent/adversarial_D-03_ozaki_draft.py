@@ -45,7 +45,6 @@ import math
 import random
 import sys
 import time
-import traceback
 from fractions import Fraction
 from typing import Callable, List, Optional, Sequence, Tuple
 
@@ -489,15 +488,24 @@ def check_split(cnt: Counter, A: np.ndarray, beta: int, max_slices: int, tag: st
                 cnt.violation(f"{tag}: split identity fails at ({i},{j}): "
                               f"A={float(A[i, j])!r} slices+rem={float(acc_i)!r}")
                 return
-    # remainder shrink: |r_K| <= 2^(t - K beta - 1) where a slice was formed at every step
+    # remainder shrink (Lemma S3): |r_K| <= 2^(s_q - 1) with q the last formed slice, s_q = t - q beta >= MIN_UNIT;
+    # where no slice is formed (t - beta < MIN_UNIT), r_K = a and |r_K| < 2^t
     for j in range(g):
         if not bool(S.nonzero[j]) or not S.units:
             continue
         with guard(cnt, f"{tag} shrink col {j}"):
-            last = int(S.units[-1][j])
+            tj = int(np.ravel(S.t)[j])
+            formed = [p for p in range(1, len(S.slices) + 1) if tj - p * beta >= ozaki.MIN_UNIT]
+            if formed and int(S.units[formed[-1] - 1][j]) != tj - formed[-1] * beta:
+                cnt.violation(f"{tag}: unit of slice {formed[-1]} at column {j} is not t - q beta")
             rmax = max((abs(F(S.remainder[i, j])) for i in range(n)), default=Fraction(0))
-            if last > ozaki.MIN_UNIT and rmax > Fraction(2) ** last / 2:
-                cnt.violation(f"{tag}: remainder {float(rmax)!r} at column {j} exceeds 2^{last}/2")
+            if formed:
+                s_q = tj - formed[-1] * beta
+                if rmax > Fraction(2) ** s_q / 2:
+                    cnt.violation(f"{tag}: remainder {float(rmax)!r} at column {j} exceeds 2^{s_q}/2 "
+                                  f"(slice {formed[-1]})")
+            elif rmax >= Fraction(2) ** tj:
+                cnt.violation(f"{tag}: remainder {float(rmax)!r} at column {j} not below 2^{tj} (no slice formed)")
 
 
 def section_split(rng: random.Random, scale: float) -> Counter:
@@ -1094,7 +1102,7 @@ def run_controls(rng: random.Random, scale: float) -> Tuple[int, int, List[str]]
     def floor_ctl(case) -> bool:
         A, beta = case
         S = ozaki.split_columns(A, beta, 8)
-        for p, (sl, un) in enumerate(zip(S.slices, S.units)):
+        for sl, un in zip(S.slices, S.units):
             for i in range(sl.shape[0]):
                 for j in range(sl.shape[1]):
                     s = int(un[j])
@@ -1107,6 +1115,25 @@ def run_controls(rng: random.Random, scale: float) -> Tuple[int, int, List[str]]
     floor_cases = [(np.array([[1.0 - 2.0 ** -53]]), 26), (np.array([[1.0, 0.75], [0.5, 0.875]]), 26),
                    (np.array([[2.0 - 2.0 ** -52]]), 26), (np.array([[1.9999999]]), 26)]
     run("S/|m| bound lowered to 2^(beta-1)", floor_cases, floor_ctl)
+
+    # --- split: remainder bound of Lemma S3 lowered by a factor 2 ---------------------------------------------------
+    def shrink_ctl(case) -> bool:
+        A, beta, ms = case
+        S = ozaki.split_columns(A, beta, ms)
+        for j in range(A.shape[1]):
+            tj = int(np.ravel(S.t)[j])
+            formed = [p for p in range(1, len(S.slices) + 1) if tj - p * beta >= ozaki.MIN_UNIT]
+            rmax = max(abs(F(S.remainder[i, j])) for i in range(A.shape[0]))
+            lowered = Fraction(2) ** (tj - formed[-1] * beta) / 4 if formed else Fraction(2) ** tj / 2
+            if rmax > lowered if formed else rmax >= lowered:
+                return True
+        return False
+
+    shrink_cases = [(np.array([[1.0 + 2.0 ** -26 - 2.0 ** -40]]), 26, 1),
+                    (np.array([[2.0 ** -491 + 2.0 ** -516 - 2.0 ** -530]]), 25, 2),
+                    (np.array([[1.5 * 2.0 ** -514]]), 25, 1),
+                    (np.array([[1.0 + 2.0 ** -26 - 2.0 ** -40, 0.5], [0.25, 1.0]]), 26, 1)]
+    run("S/remainder bound of Lemma S3 lowered to 2^(s_q-2)", shrink_cases, shrink_ctl)
 
     # --- split: MIN_UNIT floor direction flipped ----------------------------------------------------------------
     def minunit_ctl(case) -> bool:

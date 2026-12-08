@@ -254,8 +254,8 @@ the same accuracy as `fp.exact_dot` (2u|s|).
 ## 6 Status
 
 Derived 11 November 2026 (draft); machine-checked (1000 random + 14 adversarial cases, 4 negative controls detected,
-0 violations); independent re-derivation: not done; Sarang's check (D-12): pending. UNVERIFIED: not used by
-`certify()`; no default changes.
+0 violations); independent re-derivation: done 2026-12-08 (paragraph below); Sarang's check (D-12): pending.
+UNVERIFIED: not used by `certify()`; no default changes.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
 Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
 `docs/proofs/independent/D-03_ozaki_draft.md`, adversarial script
