@@ -1,27 +1,59 @@
-# Decision D-62: the status "Verified under D-62" of a derivation document
+# Decision D-62: the status `Verified under D-62` of a derivation document
 
-Adopted on 3 December 2026 by Sarang Vehale. It replaces the requirement of rule D-12 that new mathematics counts as
-established only after his own re-derivation, and it supersedes the proposal of 18 November 2026
+Adopted on 3 December 2026 by Sarang Vehale and entered in the decision log on 8 December 2026. For the derivation
+documents in `docs/proofs/` it replaces the requirement of rule D-12 that new mathematics counts as established only
+after his own re-derivation. It supersedes the proposal of 18 November 2026
 ([05_proposed_d62_lean.md](05_proposed_d62_lean.md)), which concerned Lean theorems only.
 
 ## The rule
 
-A derivation document in `docs/proofs/` is verified under D-62 when three kinds of evidence exist for the commit that
-cites it. First, a machine check: an exact-arithmetic verify script with negative controls, each of which is detected,
-and a run record in `docs/proofs/runs/` at a commit where the checked functions are those of the cited version.
-Second, an independent re-derivation: a derivation written in a fresh context from the statement and the code before
-the original proof was read, with an adversarial script, whose verdict in `docs/proofs/VERDICTS.md` is AGREES or
-AGREES-WITH-REMARKS, or whose verdict GAP or ERROR was resolved in the document and the code and the resolution
-checked again by a further independent re-derivation. Third, a review round of the code and the document by three
-reviewers that ended with three APPROVE verdicts, recorded in the review ledger. A Lean theorem at level K2 or K+ is
-reported next to this evidence and does not replace any part of it.
+A derivation document in `docs/proofs/` has the status `Verified under D-62` at a commit when three kinds of evidence
+exist for that commit.
+
+First, a machine check. An exact-arithmetic verify script with negative controls, each of which is detected, has a run
+record in `docs/proofs/runs/`. The record names the commit at which it was made, and the source of every function that
+the script checks is the same at that commit as at the commit that carries the status.
+
+Second, an independent re-derivation. A derivation was written from the statement and the code before the original
+proof was read, in a context that did not contain that proof, together with an adversarial script. Independent means
+only this order and this separation of context; it does not mean that a different person wrote it. Its verdict in
+`docs/proofs/VERDICTS.md` is AGREES or AGREES-WITH-REMARKS. A verdict GAP or ERROR counts only after the gap or error
+was resolved in the document and the code and the resolution was checked by a further independent re-derivation whose
+own verdict is AGREES or AGREES-WITH-REMARKS.
+
+Third, a review. A review round of the code and the document by three reviewers ended with three APPROVE verdicts for
+the head that carries the status, or for an earlier head at which the document and the checked functions are the same.
+The round is recorded in the review ledger of the private record (see `docs/project/README.md`). Each round
+that a Status line cites is also listed, with its head and its three verdicts, in `docs/proofs/REVIEW_ROUNDS.md`, so
+that a reader can check the citation without the ledger.
+
+A remark or a condition that the re-derivation or the review records as open, in particular a hypothesis that the code
+does not enforce or checks only in part, is either resolved or named in the Status line. A document with an open GAP or
+ERROR does not have the status. The status belongs to the document as a whole. A later change of a statement, a proof
+or a checked function ends the status until the evidence is renewed for the new commit. A Lean theorem at level K2 or
+K+ is reported next to this evidence and does not replace any part of it.
+
+No person has checked any of the three kinds of evidence. None of them is a check by Sarang Vehale, and level H of
+`docs/project/README.md` (checked by a named person) is not claimed.
 
 ## What changes
 
-The status line of a document that meets the rule says "Verified under D-62 on <date>" and names the run record, the
-verdicts and the review round. A document that does not meet it keeps the wording "UNVERIFIED (D-12)" and the
-CHANGELOG of every release names it. None of the three kinds of evidence is a re-derivation by an author, and the
-documents say so.
+The Status section of a document that meets the rule opens with one line of this form:
+
+```
+Status: Verified under D-62 on <date> at <commit> (machine check: docs/proofs/runs/<file>; independent re-derivation:
+VERDICTS.md row <document>, <verdict>; review: round <n>; open conditions: <none, or each one named>). Not a human check.
+```
+
+A document that does not meet the rule keeps the wording `UNVERIFIED (D-12)`, names the missing kind of
+evidence in one sentence, and the CHANGELOG of every release lists it.
+
+Until a document is relabelled, the wording of D-12 stays wherever it describes that document: in CONTRIBUTING.md,
+`docs/theory.md`, `docs/what_certified_means.md`, comments of the code and the assumption strings of certificates.
+Relabelling an assumption string changes the text of a certificate, not its status or its numbers; such a change is
+made in a release whose CHANGELOG names the statements whose text changes. The decision concerns the derivation
+documents of `docs/proofs/`; the rule of `GOVERNANCE.md` that a contribution by others needs a second reader is not
+changed by it.
 
 ## Alternatives considered
 
@@ -29,10 +61,10 @@ Keeping D-12 unchanged would have released 3.4.0 and the paper with about 25 doc
 although each has a machine check and an independent re-derivation. Option B of the proposal of 18 November (a review
 of the Lean statement) covers only the statements that have a Lean theorem. Counting a machine check alone was
 rejected, because the independent re-derivations found statements that were false as written while their verify
-scripts passed (the underflow gaps of Lemma 5 (b) of E-07 and of the C-12 corollary).
+scripts passed: the corollary of C-12 without an underflow hypothesis, Theorem U5 of `int05_underflow.md`, and the
+crossing interval of `E-04_parameter_intervals.md`.
 
 ## When it is reopened
 
-The decision is reopened if a document verified under D-62 is found to be false for a reason that its verify script, its
-independent re-derivation and its review all missed, or if an author's own check finds an error in such a
-document.
+The decision is reopened if a document with the status is found to be false for a reason that its verify script, its
+independent re-derivation and its review all missed, or if an author's own check finds an error in such a document.

@@ -19,10 +19,11 @@ undergraduate linear algebra and some programming must be able to follow.
 Rule 4. Say exactly how strongly something has been checked. A statement is "kernel-checked in Lean" (a Lean theorem
 with no sorry, accepted by the Lean kernel), "re-accepted by a second checker" (the independent kernel nanoda, level K2; or a replay by leanchecker, level K+), "recomputed
 in Lean" (a compiled Lean program reproduced the number), "machine-checked" (a script tested it on random and
-adversarial cases), or "checked by" a named person. The words `verified` and `proven` are not used, because under the
-project's decision D-12 new mathematics counts as established only after a person has re-derived it, and that check
-by Sarang Vehale is still pending for the derivation documents. Never write that a check was made by a person when it
-was not.
+adversarial cases), or "checked by" a named person. The words `verified` and `proven` are not used in prose. The one
+exception is the name of the status that decision D-62 defines for a derivation document, written in backticks as
+`Verified under D-62`; that status rests on a machine check, an independent re-derivation and a review, and it is not a
+check by a person (rule 5). A derivation document without that status keeps the wording of D-12 (new mathematics counts
+as established only after a person has re-derived it). Never write that a check was made by a person when it was not.
 
 Rule 5. The documents describe the work, not the writing process. They name no tool and describe no session, prompt or
 conversation through which a text was produced; the record of that process is kept apart, in a separate private
