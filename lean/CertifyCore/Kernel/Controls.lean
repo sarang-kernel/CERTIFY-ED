@@ -28,7 +28,7 @@ def checkLowest33 (c : Cert) : Bool :=
   (negAtSigma c == some k)
 
 /-- The upper triangular matrix [[0, 1], [0, 4]] (not symmetric) with the claimed pair (0, e_1), whose residual is 0:
-one eigenvalue below sigma = 2 by the sign changes of the minors -2, -8 of A - 2 I. -/
+one eigenvalue below sigma = 2 by the sign changes of the minors -2, -4 of A - 2 I. -/
 def asymmetric : Cert :=
   { A := [[(0, 0), (1, 1)], [(1, 4)]], pairs := [⟨0, [1, 0], 0, 0, 0, 0, 0, 0⟩], groups := [[0]], shift := 0,
     target := 1, sigma := 2, bound := 1, gap := 1 / 2, scale := 0 }
