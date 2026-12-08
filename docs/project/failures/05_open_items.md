@@ -198,14 +198,15 @@ ComplexWarning, as in 3.x. `write_bundle` (a bundle holds the real parts only) s
 a bundle manifest field would close that, which is a schema decision (`docs/SCHEMA_RFC_PROCESS.md`).
 `tests/test_dropped_parts_records.py` keeps this list complete.
 
-Branch `fix/records-3.4` (3.4.0) closes the three items through `docs/rfcs/0001-schema-2.2.md` (status proposed; its
-comment period and the decision are the lead maintainer's). S2, S3 and S6 of such a claim are INCONCLUSIVE with the
-new reason code `NONFINITE_CLAIM`, and S4, S8 and, for a `lowest` or `all` claim, S7 are NOT_CHECKED with it; S3 had
-in fact no reason code (INCONCLUSIVE), S4 and S8 had `NEEDS_EIGENVECTORS`, and S7 `NEEDS_WHOLE_SPECTRUM`. The
-certificate is written as schema 2.2, which accepts the non-finite strings in `claim.eigenvalues`, the methods
-`existence-only` and `estimate`, an `"inf"` accuracy target and a null norm bound of a black-box operator (the last
-three were found to fail 2.1 too), and `Certificate.load` reads 2.1 files under 2.2, so such 2.1 files load. The
-producer bundle gains the field `dropped_imaginary_parts`, which `write_bundle` writes and `read_bundle` passes on.
+Branch `fix/records-3.4` (3.4.0) closes the first item and the bundle part of the last, and leaves the schema items
+to `docs/rfcs/0001-schema-2.2.md` (status proposed; by the decision of 8 December 2026 it is announced with 3.4.0 and
+decided for 3.5.0, with its reference implementation on branch `feat/schema-2.2`). S4, S8 and, for a `lowest` or
+`all` claim, S7 of such a claim are NOT_CHECKED with the existing code `NOT_APPLICABLE`, which is true of it; S2, S3
+and S6 stay INCONCLUSIVE without a code (S3 had in fact no code before either). The certificate stays 2.1, so a
+certificate with a non-finite claimed value or an `existence-only` enclosure still does not load under the default
+validation, nor one with an `estimate` enclosure, an `"inf"` accuracy target or a null norm bound (found to fail 2.1
+too): a known issue of 3.4.0 (`docs/limitations.md`), read with `validate_schema=False`. The producer bundle gains
+the field `dropped_imaginary_parts`, which `write_bundle` writes and `read_bundle` passes on.
 
 ## Packaging
 

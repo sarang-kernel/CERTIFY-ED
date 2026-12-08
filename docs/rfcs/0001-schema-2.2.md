@@ -2,15 +2,19 @@
 
 | field | value |
 |---|---|
-| status | proposed (opened 3 December 2026 with its reference implementation on branch `fix/records-3.4`) |
+| status | proposed (opened 3 December 2026; reference implementation on branch `feat/schema-2.2`) |
 | form | short (new enumeration values and newly accepted values of existing fields; nothing is removed or renamed) |
 | version effect | certificate 2.1 to 2.2; producer bundle 1.0 unchanged (a new optional field); scope 1.0 unchanged |
-| decision | the lead maintainer's (`GOVERNANCE.md`), after the comment period of `docs/SCHEMA_RFC_PROCESS.md` |
+| decision | announced in the 3.4.0 release notes; comment period of two weeks from the release date; decision for 3.5.0 (the lead maintainer, `GOVERNANCE.md`, 8 December 2026) |
 
-The process asks for at least two weeks of comments after the RFC is announced in the repository's discussions. The
-announcement has not been made. A comment period that starts on 3 December 2026 ends on 17 December 2026, after the
-planned release date of 3.4.0 (15 December 2026); whether 3.4.0 ships the change or waits for the decision is the lead
-maintainer's choice and is recorded here when it is made.
+The process asks for at least two weeks of comments after the RFC is announced. On 8 December 2026 the lead
+maintainer decided that 3.4.0 ships on certificate schema 2.1: this RFC is announced in the release notes of 3.4.0,
+its comment period of two weeks runs from the release date, and it is decided for 3.5.0. Until then the five values
+below are a known issue of 3.4.0 (`docs/limitations.md`: such a certificate is read with
+`Certificate.load(path, validate_schema=False)`), the false reasons of S4, S7 and S8 for a claim with eigenvectors
+and a non-finite value are corrected in 3.4.0 with the existing code `NOT_APPLICABLE`, and the producer-bundle field
+of this RFC ships with 3.4.0, since a new optional bundle field needs no RFC. This document is on `fix/records-3.4`
+as a document only; the code it describes is on `feat/schema-2.2`.
 
 ## Summary
 
@@ -135,7 +139,9 @@ reasons in the previous section.
 
 ## Reference implementation
 
-Branch `fix/records-3.4` (from 8a60887): `certify_ed/scope.py` (`NONFINITE_CLAIM`), `certify_ed/certify.py` (the
+Branch `feat/schema-2.2` (from 8a60887; head 7803a25, the state of `fix/records-3.4` before the decision of
+8 December 2026; its version marks say 3.4.0 and become 3.5.0 when it is merged): `certify_ed/scope.py`
+(`NONFINITE_CLAIM`), `certify_ed/certify.py` (the
 statements, `Claim.dropped_imaginary_parts`, the claim record), `certify_ed/corroborate.py`, `certify_ed/diagnostics.py`
 (next action), `certify_ed/certificate_v2.py` (`CERT_SCHEMA` 2.2, `READABLE_CERT_SCHEMAS`), `certify_ed/schema.py`
 (both certificate schemas from one definition, the bundle field), `certify_ed/io/bundle.py`; the rendered files

@@ -84,3 +84,14 @@ From the CHANGELOG (ids INT-xx; D-57):
   or a small ‖H‖ with a large k); see C-07 Lemma 3 and the open items.
 - Certificates made with 3.2.0.dev0 are not comparable by `source_hash` with the 3.1.0 evidence run (the
   computational source changed); a version the paper cites needs its own full run (D-44).
+- **Certificates that the 2.1 schema rejects (3.4.0; `docs/rfcs/0001-schema-2.2.md`).** In five cases the writer of
+  3.4.0 writes a value that `schema/certificate-2.1.schema.json` does not accept, so `Certificate.load(path)` with the
+  default validation (when jsonschema is installed) raises `SchemaValidationError`: a non-finite claimed value (written
+  `"nan"`, `"inf"` or `"-inf"` in `claim.eigenvalues`); an enclosure of method `existence-only` (overlapping Theorem 1
+  intervals without a cluster bound, for example with claimed vectors scaled by about 1e-170); an enclosure of method
+  `estimate` (a black-box operator, residuals without a rounding bound); `claim.accuracy_target` `"inf"` (no
+  target); a null `subject.operator.norm_upper_bound` (a black-box operator). The statements and the hashes of such a
+  certificate are those of any other; only the schema check fails. Workaround:
+  `Certificate.load(path, validate_schema=False)`, which still checks the hashes. RFC 0001 proposes schema 2.2, which
+  admits these values; it is announced with 3.4.0 and decided for 3.5.0. Examples are stored in
+  `tests/fixtures/certificates_2_1/` (`nonfinite_nan`, `nonfinite_inf`, `existence_only`, `blackbox_estimate`).

@@ -4,24 +4,26 @@ Entries for the section of the next version in `CHANGELOG.md`, in its bullet sty
 the house-style check of `docs/project` (no list lines) passes; the bullets are copied as they stand.
 
 ```markdown
-- New reason code `NONFINITE_CLAIM` (`certify_ed/scope.py`, `docs/SCOPE_MATRIX.md`). A claim with eigenvectors that
-  holds a non-finite value (NaN or an infinity in a value, its imaginary part or an eigenvector entry) gets S2, S3 and
-  S6 INCONCLUSIVE and S4, S8 and, for a `lowest` or `all` claim, S7 NOT_CHECKED with this code. Until 3.3.1.dev0 S4
-  and S8 said `NEEDS_EIGENVECTORS` ("the claim has eigenvalues only"), which was false for such a claim, S7
-  `NEEDS_WHOLE_SPECTRUM`, and S2, S3 and S6 had no code. An eigenvalue-only claim keeps `NEEDS_EIGENVECTORS`, and S4
-  narrowed by the user keeps `NARROWED_BY_USER`. `corroborate` puts the code into its non-finite result, and
-  `diagnostics.next_action` routes it to the fix of the producer's output (`tests/test_records_3_4.py`).
-- Certificate schema 2.2 (`schema/certificate-2.2.schema.json`; `docs/rfcs/0001-schema-2.2.md`, a minor version by
-  `docs/SCHEMA_RFC_PROCESS.md`, status proposed). Certificates are written as `certify-ed/certificate/2.2`. 2.2 only
-  adds values to 2.1: the strings "nan", "inf" and "-inf" in `claim.eigenvalues` (the form the writer already used),
-  the enclosure methods `existence-only` and `estimate`, `claim.accuracy_target` "inf" (no target) and a null
-  `subject.operator.norm_upper_bound` (a black-box operator), and the reason code `NONFINITE_CLAIM`. The writer of
-  3.3.1.dev0 already wrote all of these, and default validation rejected them: of ten certificates written at
-  8a60887 and stored in `tests/fixtures/certificates_2_1/`, four did not load (non-finite values, an existence-only
-  enclosure, a black-box estimate). `Certificate.load` reads 2.1 and 2.2 bodies under the 2.2 rules, so all ten load;
-  `schema/certificate-2.1.schema.json` is unchanged byte for byte (its SHA-256 is pinned by a test), and
-  `python -m certify_ed.schema --check schema` checks both files. The statement-record schema 1.0 is re-rendered
-  with the new reason code; the scope and producer-bundle schemas keep their versions.
+- The reasons of S4, S7 and S8 for a claim with eigenvectors that holds a non-finite value (NaN or an infinity in a
+  value, its imaginary part or an eigenvector entry) are true now: S4, S8 and, for a `lowest` or `all` claim, S7 are
+  NOT_CHECKED with the existing code `NOT_APPLICABLE` ("the statement does not apply to this input"), where 3.3.1.dev0
+  gave S4 and S8 `NEEDS_EIGENVECTORS` ("the claim has eigenvalues only", false for such a claim) and S7
+  `NEEDS_WHOLE_SPECTRUM`. `NOT_APPLICABLE` is the code the variational records already give a trial state with
+  non-finite entries; S2, S3 and S6 stay INCONCLUSIVE without a code, an eigenvalue-only claim keeps
+  `NEEDS_EIGENVECTORS`, and S4 narrowed by the user keeps `NARROWED_BY_USER`. `diagnostics.next_action` gives these
+  statements the action that fixes the producer's output. No reason code is added; a code of its own is proposed in
+  `docs/rfcs/0001-schema-2.2.md` (`tests/test_records_3_4.py`).
+- Known issue of 3.4.0: certificates that the 2.1 schema rejects. The certificate schema stays 2.1
+  (`schema/certificate-2.1.schema.json` unchanged byte for byte, its SHA-256 pinned by a test), and in five cases the
+  writer writes a value that it does not accept: a non-finite claimed value (`"nan"`, `"inf"`, `"-inf"` in
+  `claim.eigenvalues`), the enclosure methods `existence-only` and `estimate`, `claim.accuracy_target` `"inf"`, and a
+  null `subject.operator.norm_upper_bound`. `Certificate.load` with the default validation refuses such a
+  certificate; `Certificate.load(path, validate_schema=False)` reads it and still checks the hashes
+  (`docs/limitations.md`). RFC 0001 (schema 2.2, status proposed) admits these values; it is announced with this
+  release, its comment period of two weeks runs from the release date, and it is decided for 3.5.0. Ten certificates
+  written at 8a60887 are stored in `tests/fixtures/certificates_2_1/`: six load under the default validation, and
+  the four of the known issue load with the workaround. `docs/schema.md` now lists the seven reason codes that 3.2 and
+  3.3 added within 2.1.
 - Producer bundles record dropped imaginary parts. `write_bundle` writes complex eigenvalues with finite nonzero
   imaginary parts as their real parts, as before, and now records what it dropped in the new `meta.json` field
   `dropped_imaginary_parts` (`count`, `max_abs`; `schema/producer-bundle-1.0.schema.json`, an optional field).
