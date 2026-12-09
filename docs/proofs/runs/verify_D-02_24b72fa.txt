@@ -1,0 +1,56 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_D-02.py --cases 40 --seed 20261203
+document: docs/proofs/D-02_matrix-free.md
+date: 2026-12-09
+commit: 24b72fa1db2806c6e91f7eb41c90a8ed63707de2
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 155 s
+environment: Windows; Python 3.11.17; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction); mpmath at 60 digits for irrational values
+fingerprint script docs/proofs/verify_D-02.py: 9c3b8037f50a514acf41f7cce225f426139a0ee1462e6c5d0382fbbd0d55e7b8
+fingerprint content docs/proofs/D-02_matrix-free.md: 86ee98c3ecae7e465a97b409dd9babbd029ccfef37e203f515249c0626cc25f2
+fingerprint function certify_ed/certify.py::Options.from_preset: 17ea5a29aa8a32984bad1eaf9de2cc7e0a06e8bc289feca32deaa6b7cc7df93d
+fingerprint function certify_ed/certify.py::_NORMAL_MIN: 0147c95424d1308459e5612104f688c5ca4a43662a5db206373a5b930620e4c1
+fingerprint function certify_ed/certify.py::_NOT_HERMITIAN_ACTION: 6a4fef631aa4a069f9c8b9c74270474e2218c90d0430c5d101c8740e4b821751
+fingerprint function certify_ed/certify.py::_builder_shift: 13f47961401db8af8dd95b05d32dedf359f942978bf4f59aa9c78eb37fb90733
+fingerprint function certify_ed/certify.py::_check_model_fidelity: c60ec20d24988be59b5e74aebbe5f0c9e6a8f5b2b89efe50c7bd0bdf199b0d9b
+fingerprint function certify_ed/certify.py::check_model_fidelity: f4fc8590f5737028671a4179fe2821a6c45a63b25b3125bdf7a65a73206959a4
+fingerprint function certify_ed/construct.py::SpecOperator._apply: 494e475a47a8522c14ddd4c76a10227e2bd0c5f9798fb03fb39abf0ee984e3fc
+fingerprint function certify_ed/construct.py::_apply_string: be66525dce6d35c5b22403a4930e481c04b5ba569333d04f45b899ee635590f1
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.__getstate__: 88526dc5d8ef2515d4fa70a45e1b4d4506301366b575ebd973afec5677f0c7f6
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.__init__: c51887bf05dfc8be7d83866e3d74bc0f8b49c32114c257692877e614f9f7a20c
+fingerprint function certify_ed/enclosure.py::OperatorAdapter._gpu_fallback: 5ac9064036865815e6463c5a76cf456568edf55c5ba51971cba50484380eef11
+fingerprint function certify_ed/enclosure.py::OperatorAdapter._init_device: 1a6c9460cc4951e9a75661d4c201cd7652e0577cab36d17dbff28742ffe53d54
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.abs_matvec: 0d38e4ee4817cab2eb4e582688fed028c77196754e75d781d139d0f3548110c1
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.both_products: eff7a79e2ffceef5cfb234b1a2e7fd6633ce4127f1baccf5c12b7b64a6416213
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.column_block_invariant: f3c4d176733bc9c5d6094ca5267e4901d162b616281912cff4a757885e0fc8fa
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.dense: 89e631262b566b268825f44dd43a93cbc2b32a248c8d129f48a2076d3d0530fb
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.matvec: 50d953b985f147b2c0e6d61837c7ee8ffaa56c81d428d4296ac1af4a90698930
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.norm_upper: d47faec1c7be4406664b4dd30ec06842aaaecf4568f6f2cb06af7fdb31f8f828
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.rigorous: 0661381d49afe1008c1e580febf3b85f129a2158712a87646244a3bfd13b979e
+fingerprint function certify_ed/enclosure.py::_rounding_bound: b30fb9adec7547d04e529fe57690ae320b512a4485245791a8ec9dda81d7a646
+fingerprint function certify_ed/fp.py::U: db6e1584256de2e7cd808257f82c85e89a288f930b806f3ab7bfdd2d2f3f02d7
+fingerprint function certify_ed/fp.py::_GUARD: 540cb42965d8a8740f4f071029e42fbd8a9c6e029fdf5aefca5eaff53c2c2e63
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::gamma: e5b7b60bc070d808f2c9085b4738be3215ae96aba9e9d5b7a0a6367251a3b4f1
+fingerprint function certify_ed/fp.py::gamma_dot: e3502d418170c9140d698a0aa67e049ac380e10e07c68dbfa34b80ea2b9eaaa3
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/localops.py::LocalSpace.matrix: bb68ff383c855845ee768fe86fd41d45e0e2d1576fd1ac0ca212962cdb174a37
+fingerprint function certify_ed/localops.py::LocalSpace.shift_components: 03e7204978727f3d05fa0637cee540f469bcece24fa0913af33abf29f7544113
+fingerprint function certify_ed/matrixfree.py::MatrixFreeOperator.__init__: 15b0afe0bf9bc91fdbf765b4d66ee4591905897a5d9afd4239c34d10e26b5cd5
+fingerprint function certify_ed/matrixfree.py::MatrixFreeOperator._apply: d3b73fca708b28a401af9a78695da76e8475bed8336eb1224f11edf2917a05c0
+fingerprint function certify_ed/matrixfree.py::MatrixFreeOperator.amplitude_hypothesis: 9ccc10f84ca6687ea0a470d2e699a9ee30992f615ef3d6f8666095ad7e8cdb94
+fingerprint function certify_ed/matrixfree.py::MatrixFreeOperator.norm_bound: 038db0d9d4bdf8d5382b53edaa0427b77c78084c59c4d1a2304d8bbbd895c31d
+fingerprint function certify_ed/matrixfree.py::__all__: ff115b3e7ec7fd61892be95f358bef211c873b9588f4a921ad47daa06e8abe4f
+fingerprint function certify_ed/matrixfree.py::_exact_components: 2117071a770c14b3a401065ccb81e7cf593b1bd0145efee7abd4ec8bfc0ab341
+fingerprint function certify_ed/matrixfree.py::letter_counts: 93becf87fb334fb6026074f8707d4fa5ad10f197ced62a5a3837672e04cc37c3
+fingerprint function certify_ed/matrixfree.py::local_norm_bound: e8f5c7b4ff012cb9ce78df9afca78e0573b9f8323411d474ad1154f3d89bc39c
+fingerprint function certify_ed/matrixfree.py::matrix_free_operator: b8224fd526c20f3d6a6b984d7e23f67fc48e618554c8823d296912c95933ddf2
+output:
+(V6) scalar inequality (L5^0): holds in 3060 of 3060 widths; negative control fails in 3060 of 3060
+(V1), (V6) not claimed outside H-uf: 1 case(s): coupling 2^-1074
+D-02 matrix-free: 72 random + 27 adversarial cases, 0 skipped (hypothesis not met), 0 violations
