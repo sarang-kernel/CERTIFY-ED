@@ -352,15 +352,15 @@ def test_every_record_holds_the_hypothesis_the_enclosure_and_gamma_0():
     assert rec["status"] == "INCONCLUSIVE" and rec["reason"] == "the bound is not finite"
 
 
-def test_a_subnormal_cluster_vector_entry_is_inconclusive_in_both_label_functions():
-    """The scan covers the cluster vectors as well as S: an entry 1e-310 of a vector, S of ordinary size."""
+def test_a_subnormal_cluster_vector_entry_is_covered_by_the_rounding_term_in_both_label_functions():
+    """Since 3.4.0.dev0 the scan covers S only: with every nonzero component of S at least 2^-900, the rounding term
+    covers the formation of X^H S X for vectors of any magnitude (docs/proofs/labels_underflow.md, Lemma F). An entry
+    1e-310 of a vector, S of ordinary size: CERTIFIED with the right labels, no underflow finding."""
     from certify_ed.eigenspace import certify_quantum_numbers
     X = np.eye(2)
     X[1, 0] = 1e-310
     S = np.diag([0.5, -0.5])
     for rec in (approximate_symmetry_label(_ec(), X, S, "Z", 0.0, [0.0, 0.0], lattice=0.5),
                 certify_quantum_numbers(_ec(), X, sp.diags([0.5, -0.5]), "Z", lattice=0.5, commutation_certified=True)):
-        assert rec["status"] == "INCONCLUSIVE" and rec["reason_code"] == "UNDERFLOW_RISK", rec
-        assert rec["underflow"]["findings"][0]["where"] == "eigenvectors"
-    assert approximate_symmetry_label(_ec(), X, S, "Z", 0.0, [0.0, 0.0], lattice=0.5,
-                                      underflow_check=False).get("reason_code") != "UNDERFLOW_RISK"
+        assert rec["status"] == "CERTIFIED" and rec["certified_values"] == [-0.5, 0.5], rec
+        assert "reason_code" not in rec and "underflow" not in rec

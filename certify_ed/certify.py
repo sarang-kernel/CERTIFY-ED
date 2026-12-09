@@ -46,8 +46,8 @@ import scipy.sparse as sp
 from .certificate_v2 import Certificate, environment_record, matrix_sha256, array_sha256
 from .cost import resolve_budget_seconds
 from .diagnostics import annotate_next_actions
-from .construct import (StateSet, build_bitwise, cross_construct, full_state_set, hermitian_part, matrix_difference,
-                        product_tolerance, SpecOperator)
+from .construct import (StateSet, build_bitwise, contributions_cross, cross_construct, full_state_set, hermitian_part,
+                        matrix_difference, product_tolerance, SpecOperator)
 from .eigenspace import (certify_eigenspace, certify_quantum_numbers,
                          commutes_diagonal, rotation_spread)
 from .enclosure import (OperatorAdapter, StreamedColumns, enclose, kato_temple, _cluster_bound, cluster_groups,
@@ -414,37 +414,196 @@ def _diagnose_mismatch(spec: ModelSpec, states: StateSet, Hp: sp.spmatrix, Href:
     return out
 
 
+_NORMAL_MIN = 2.0 ** -1022
+
+
+def _builder_underflow_terms(spec: ModelSpec, m: int, max_len: int):
+    """(X, E): upper bounds on the additive parts of Lemma A1' of docs/proofs/appA_model-shift.md, which cover the
+    products of the build that underflow. A computed monomial is t (1 + theta_{2L}) + e with |e| <= e_hat :=
+    sqrt(2) u_min sum_{k < L_max} (F (1 + u))^k, where F bounds the modulus of every stored local amplitude of the
+    spec's letters: each of the at most L_max products adds at most u_min to each component, and the later factors
+    scale what was added (sums never underflow). A row or a column of H_ref receives at most m monomials. X >= m e_hat
+    bounds what a row or column sum of |H|_abs misses; E >= (1 + gamma_{m+1}) X + 2 m sqrt(2) u_min bounds the 2-norm
+    of the additive part of fl(H_hat) - H_spec, the second term for the halving in construct.hermitian_part (at most
+    u_min in each component of an entry, at most 2m entries in a row). Every operation is one step up (fp.mul_up,
+    add_up, div_up), and fp.umin_term(count) >= count u_min (labels_underflow.md, Lemma A)."""
+    from .fp import div_up, modulus_up, mul_up, umin_term
+    F = 0.0
+    for term in spec.terms:
+        for letter in sorted(set(term.op)):
+            for _delta, amp in spec.local.shift_components(letter):
+                a = np.asarray(amp)
+                if a.size:
+                    F = max(F, float(np.max(modulus_up(a))))
+    Fu = float(mul_up(F, 1.0 + 2.0 * U))                    # >= F (1 + u)
+    geo, p = 0.0, 1.0
+    for _ in range(max_len):                                 # sum over k < L_max of (F (1 + u))^k, upward
+        geo = float(add_up(geo, p))
+        p = float(mul_up(p, Fu))
+    sqrt2 = float(np.nextafter(math.sqrt(2.0), np.inf))
+    X = float(umin_term(float(mul_up(mul_up(float(m), sqrt2), geo))))
+    nu = (m + 1) * U                                         # exact, below 1/2; 1 - nu is exact
+    g1 = float(div_up(nu, 1.0 - nu))                         # >= gamma_{m+1}
+    E = float(add_up(mul_up(X, add_up(1.0, g1)), umin_term(float(mul_up(2.0 * m, sqrt2)))))
+    return X, E
+
+
 def _builder_shift(spec: ModelSpec, states: Optional[StateSet] = None) -> float:
-    """Upper bound on ||H_ref - H_spec||_2, where H_spec is the spec operator on `states` in exact
-    arithmetic (couplings taken as the given binary floating-point numbers) and H_ref is CERTIFY-ED's
-    floating-point build of it.
+    """Upper bound on ||H_ref - H_spec||_2 and on ||hermitian_part(H_ref) - H_spec||_2, where H_spec is the spec
+    operator on `states` in exact arithmetic (couplings taken as the given binary floating-point numbers) and H_ref is
+    CERTIFY-ED's floating-point build of it, for entries of any magnitude (docs/proofs/appA_model-shift.md, Lemmas
+    A1' and A3' of the correction of 2026-12-08).
 
     Every entry of H_ref is a sum of at most m = n_terms * 2^Lmax contributions, each a product of the
     coupling and at most Lmax local amplitudes; each local amplitude carries one rounding when it is not
     exactly representable (square roots for S >= 1 and bosons), each of the Lmax multiplications one more,
     and the sum m - 1: a relative perturbation theta with |theta| <= gamma_{m + 2 Lmax - 1} per contribution
-    (one more rounding when the matrix is symmetrised, construct.hermitian_part). Hence
-    |H_ref - H_spec| <= gamma_W |H|_abs entrywise with W = m + 2 Lmax + 2, where |H|_abs sums the absolute
-    values of the exact contributions, and ||H_ref - H_spec||_2 <= gamma_W sqrt(||H|_abs||_1 ||H|_abs||_inf).
+    (one more rounding when the matrix is symmetrised, construct.hermitian_part), plus an additive part for the
+    products that underflow (_builder_underflow_terms). Hence
+    |H_ref - H_spec| <= gamma_W |H|_abs + additive entrywise with W = m + 2 Lmax + 2, where |H|_abs sums the absolute
+    values of the exact contributions, and ||H_ref - H_spec||_2 <= gamma_W sqrt(||H|_abs||_1 ||H|_abs||_inf) + E.
     Both norms are evaluated with the matrix-free operator (row sums and column sums of the computed
-    nonnegative terms, which are at least the exact ones times (1 - gamma_{m + 2 Lmax - 1}); the division by
-    (1 - gamma_W) undoes that). No symmetry of |H|_abs is assumed (docs/proofs/appA_model-shift.md)."""
-    from .fp import gamma
+    nonnegative terms, which are at least the exact ones times (1 - gamma_{m + 2 Lmax - 1}) less X; the division by
+    (1 - gamma_W) undoes the factor). No symmetry of |H|_abs is assumed.
+
+    Two evaluations. Where the product r c of the row and column sums is a normal number and X <= u min(r, c),
+    E <= u^2 sqrt(r c), the additive parts lie within the slack of the guards and the value is the formula of 3.3.1,
+    bit for bit; otherwise (a spec whose scale lies near the underflow range, or whose monomials all underflow)
+    gamma_W / (1 - gamma_W) sqrt(r + X) sqrt(c + X) + E with every operation one step up. A product r c that is not
+    finite keeps the formula of 3.3.1, +inf, and a nan is returned as +inf (a nan is not a bound). A spec whose
+    couplings are all 0 has H_ref = H_spec = 0 and the shift 0."""
+    from .fp import div_up, gamma, mul_down, mul_up, sub_down
     op = SpecOperator(spec, states)
     n = op.shape[0]
-    if n == 0 or spec.n_terms == 0:
+    if n == 0 or spec.n_terms == 0 or all(c == 0 for t in spec.terms for c, _ in t.couplings):
         return 0.0
     max_len = max((len(t.op) for t in spec.terms), default=1)
-    width = spec.n_terms * (2 ** max_len) + 2 * max_len + 2
+    m = spec.n_terms * (2 ** max_len)
+    width = m + 2 * max_len + 2
     ones = np.ones(n)
     row = float(np.max(op.abs_matvec(ones)))
     col = float(np.max(op.abs_rmatvec(ones)))
     g = gamma(width)
-    # six roundings (product, sqrt, product, 1 - gamma, division, product) covered by (1 + 4u)(1 + 8u) of up()
-    return up(g * math.sqrt(row * col) / (1 - gamma(width)) * (1 + 4 * U))
+    X, E = _builder_underflow_terms(spec, m, max_len)
+    rc = row * col
+    if not math.isfinite(rc) or (rc >= _NORMAL_MIN and X <= float(mul_down(U, min(row, col)))
+                                 and E <= float(mul_down(U * U, np.nextafter(math.sqrt(float(mul_down(row, col))),
+                                                                             0.0)))):
+        # six roundings (product, sqrt, product, 1 - gamma, division, product) covered by (1 + 4u)(1 + 8u) of up();
+        # X and E lie within the remaining slack (Lemma A3')
+        val = up(g * math.sqrt(row * col) / (1 - gamma(width)) * (1 + 4 * U))
+        return math.inf if math.isnan(val) else val
+    nu = width * U                                           # exact, below 1/2; 1 - nu is exact
+    g_up = float(div_up(nu, 1.0 - nu))                       # >= gamma_W
+    G = float(div_up(g_up, sub_down(1.0, g_up)))             # >= gamma_W / (1 - gamma_W)
+    s_r = float(np.nextafter(math.sqrt(float(add_up(row, X))), np.inf))
+    s_c = float(np.nextafter(math.sqrt(float(add_up(col, X))), np.inf))
+    val = float(add_up(mul_up(G, mul_up(s_r, s_c)), E))
+    return math.inf if math.isnan(val) else val
+
+
+def _spec_not_hermitian(spec: ModelSpec, states: Optional[StateSet], Hb, shift: float, opts: Options):
+    """None when the declared model on `states` is Hermitian as far as S1 can tell, else the evidence that it is not
+    (docs/proofs/appA_model-shift.md, Hypothesis H of the correction of 2026-12-08). Up to Options.exact_max_dim states
+    the test is exact (checker.exact_matrix, is_hermitian_exact: the declared model in exact rational arithmetic);
+    above it a necessary condition is tested: for a Hermitian declared model ||H_ref - H_ref^H||_2 <= 2 Delta_builder
+    (Lemma A3'), and the largest real or imaginary part of an entry of the computed H_ref - H_ref^H, taken one step
+    down twice (the subtraction rounds once), is a lower bound on that norm."""
+    from .fp import mul_down
+    n = Hb.shape[0]
+    order = (states if states is not None else full_state_set(spec)).states_in_order()
+    if n <= opts.exact_max_dim:
+        from .checker import exact_matrix, first_non_hermitian_pair, is_hermitian_exact
+        ex = exact_matrix(spec, states)
+        if is_hermitian_exact(ex):
+            return None
+        out = {"test": "exact (checker.is_hermitian_exact)", "dimension": int(n)}
+        pair = first_non_hermitian_pair(ex)
+        if pair is not None:
+            out["first_pair"] = _pair_record(order, *pair,
+                                             "entries of the declared model (exact, rounded to binary64)")
+        return out
+    A = sp.csr_matrix(Hb)
+    D = (A - A.conj().T).tocsr()
+    if D.nnz == 0:
+        return None
+    parts = np.maximum(np.abs(D.data.real), np.abs(D.data.imag))      # the largest real or imaginary part per entry
+    comp = float(np.max(parts))
+    low = float(mul_down(mul_down(comp, 1.0 - U), 1.0 - U))         # <= the exact |H_ref - H_ref^H| entry part
+    two = float(add_up(shift, shift))
+    if not (math.isfinite(two) and low > two):
+        return None
+    Dc = D.tocoo()
+    k = int(np.argmax(parts))
+    i, j = int(Dc.row[k]), int(Dc.col[k])
+    return {"test": "necessary condition ||H_ref - H_ref^H||_2 <= 2 Delta_builder", "dimension": int(n),
+            "entry_lower_bound": low, "two_builder_shift": two,
+            "first_pair": _pair_record(order, i, j, complex(A[i, j]), complex(A[j, i]),
+                                       "entries of the reference built from the spec, where they differ most")}
+
+
+_NOT_HERMITIAN_ACTION = ("write every term that is not Hermitian on its own together with its conjugate term with the "
+                         "complex-conjugate coupling (for example '+-' with '-+' on the same sites); "
+                         "evidence.spec_not_hermitian.first_pair names two basis states whose entries are not "
+                         "conjugate")
+
+
+def _pair_record(order, i, j, hij, hji, values):
+    """The pair of basis states (spec encoding) whose two entries are not complex conjugates, for the S1 evidence."""
+    return {"row_state": int(order[i]), "column_state": int(order[j]), "entry": [hij.real, hij.imag],
+            "transposed_entry": [hji.real, hji.imag], "values": values}
+
+
+def _declared_model_crosses(spec: ModelSpec, states: Optional[StateSet], sdiag, opts: Options, cache: dict):
+    """(crosses, note): whether the declared model on `states` joins two states with different values of the diagonal
+    sdiag, i.e. fails to commute with diag(sdiag) (docs/proofs/labels_underflow.md, Corollary S4'), and the note
+    that certify records when it does. sdiag is indexed in the order of the state set, as for commutes_diagonal, and
+    certify calls this only without a sector audit (`declared`). Up to Options.exact_max_dim states this is decided
+    on the exact matrix of the spec (checker.exact_matrix: couplings and local amplitudes exact, contributions
+    summed exactly, zero entries dropped; H = D K D^-1 with D positive diagonal, so an entry of H is zero exactly
+    when that of K is), so that terms that cancel are seen to cancel (in S^x_i S^x_j + S^y_i S^y_j the parts that
+    change S^z by 2 cancel). Above it, construct.contributions_cross: a nonzero contribution of a single monomial,
+    which no rounding, cancellation or underflow hides, and which also refuses a model that conserves S only through
+    cancelling terms."""
+    n = states.size if states is not None else spec.dim
+    if n <= opts.exact_max_dim:
+        if "exact" not in cache:
+            from .checker import exact_matrix
+            cache["exact"] = exact_matrix(spec, states)
+        ex = cache["exact"]
+        s = np.asarray(sdiag)
+        if bool(np.any(s[ex.rows] != s[ex.cols])):
+            return True, ("the matrix tested (commutation_checked_on) commutes with S, but the declared model in "
+                          "exact arithmetic has a nonzero entry between two different values of S (lost in the "
+                          "build, by rounding or underflow), so [H, S] = 0 does not hold for the declared model")
+        return False, None
+    if contributions_cross(spec, states, sdiag):
+        return True, ("the matrix tested (commutation_checked_on) commutes with S, but a nonzero contribution of the "
+                      "spec's terms joins two different values of S (such contributions cancel, exactly or in the "
+                      "build, or underflow), so [H, S] = 0 is not established for the declared model; above "
+                      "Options.exact_max_dim states the test is on single contributions, so a model that conserves S "
+                      "only through cancelling terms keeps its labels NOT-CERTIFIED")
+    return False, None
 
 
 def check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_ref=None):
+    """S1. A model shift that is not finite bounds nothing (docs/proofs/appA_model-shift.md, section 3): where S1 would
+    be CERTIFIED it is then INCONCLUSIVE with reason code NONFINITE_BOUND, a summary that says so and the stored shift
+    +inf (a nan as well); a FAILED S1 keeps its status, and the statements then refer to the operator used. `certify`
+    takes the shift as +inf, so that no statement that rests on S1 is CERTIFIED and the exported radii are +inf."""
+    stmt, H_ref, audit = _check_model_fidelity(claim, spec, opts, H_full_ref)
+    shift = stmt["evidence"].get("model_shift_bound")
+    if stmt["status"] == "CERTIFIED" and shift is not None and not math.isfinite(float(shift)):
+        stmt["status"] = "INCONCLUSIVE"
+        stmt["evidence"]["model_shift_bound"] = math.inf
+        stmt["evidence"]["reason_code"] = "NONFINITE_BOUND"
+        stmt["summary"] = ("the model shift (the bound on the distance of the declared model from the operator used) "
+                           "is not finite: nothing is stated about the declared model; would otherwise be: "
+                           + stmt["summary"])
+    return stmt, H_ref, audit
+
+
+def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_ref=None):
     t0 = time.time()
     ev = {"spec_sha256": spec.sha256(), "spec_name": spec.name}
     op = claim.operator
@@ -458,6 +617,16 @@ def check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_re
         elif H_full_ref is None:
             H_full_ref = build_bitwise(spec)
             ev["audit_space"] = {"kind": "full Hilbert space", "dimension": int(spec.dim)}
+        bshift = None
+        if "audit_space" in ev:
+            # Hypothesis H of Appendix A: the declared model is Hermitian (tested on the space built here)
+            bshift = _builder_shift(spec, st_u1 if red is not None else None)
+            nh = _spec_not_hermitian(spec, st_u1 if red is not None else None, H_full_ref, bshift, opts)
+            if nh is not None:
+                ev["spec_not_hermitian"] = nh
+                ev["next_action"] = _NOT_HERMITIAN_ACTION
+                return _stmt("S1.model_fidelity", "FAILED", "the spec operator is not Hermitian (" + nh["test"] + ")",
+                             ev, [], time.time() - t0), None, None
         # Theorem 2 with X = V needs a Hermitian full operator; the builder shift covers the symmetrisation
         H_full_ref = hermitian_part(H_full_ref)
         Hs = sp.csr_matrix(op)
@@ -467,7 +636,8 @@ def check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_re
         Hs = ((Hs + Hs.conj().T) / 2).tocsr() if herm > 0 else Hs
         audit = audit_sector(H_full_ref, V_audit, Hs, label="producer sector")
         ev["sector_audit"] = audit.to_dict()
-        ev["model_shift_bound"] = _builder_shift(spec, st_u1 if red is not None else None)
+        ev["model_shift_bound"] = bshift if bshift is not None else _builder_shift(spec, st_u1 if red is not None
+                                                                                   else None)
         finite = all(math.isfinite(v) for v in (audit.isometry_defect, audit.invariance_defect,
                                                 audit.compression_defect))
         status = "CERTIFIED" if audit.passed else ("FAILED" if finite else "INCONCLUSIVE")
@@ -534,6 +704,13 @@ def check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_re
                      f"the spec does not conserve the quantity defining the producer's basis "
                      f"(amplitude leaving the state set: {leak:.3e})", ev, [], time.time() - t0), Href, None
     ev["model_shift_bound"] = _builder_shift(spec, states)   # replaced below when a producer matrix is compared
+    # Hypothesis H of Appendix A: the declared model is Hermitian (S2 to S4 and Lemma A2 rest on it)
+    nh = _spec_not_hermitian(spec, states, Href, ev["model_shift_bound"], opts)
+    if nh is not None:
+        ev["spec_not_hermitian"] = nh
+        ev["next_action"] = _NOT_HERMITIAN_ACTION
+        return _stmt("S1.model_fidelity", "FAILED", "the spec operator is not Hermitian (" + nh["test"] + ")", ev, [],
+                     time.time() - t0), Href, None
     if op is None:
         ev["operator_source"] = "built by CERTIFY-ED from the spec"
         return _stmt("S1.model_fidelity", "CERTIFIED",
@@ -1242,11 +1419,18 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     model_shift = 0.0
     if spec is not None and statements and statements[0]["status"] == "CERTIFIED":
         model_shift = float(statements[0]["evidence"].get("model_shift_bound", 0.0))
+    elif (spec is not None and statements and statements[0]["status"] == "INCONCLUSIVE"
+          and not math.isfinite(float(statements[0]["evidence"].get("model_shift_bound", 0.0)))):
+        # a model shift that is not finite (check_model_fidelity): the statements refer to the declared model with
+        # the shift +inf, so none of them is CERTIFIED and the exported radii are +inf
+        model_shift = math.inf
     eps_shift = model_shift
     if audit is not None:
         e = _subspace_shift(audit.isometry_defect, audit.invariance_defect,
                             inf_norm_upper(H_full_ref), adapter.norm_upper())
         eps_shift = float("inf") if e is None else up(e + model_shift)
+        if not math.isfinite(eps_shift):
+            eps_shift = math.inf             # a nan lift shift bounds nothing either, and is recorded as +inf
 
     # ---------------- S2
     t0 = time.time()
@@ -1340,13 +1524,17 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         else:
             target, tsrc = float(claim.accuracy_target), "stated by producer"
         ev["accuracy_target"] = {"value": target, "source": tsrc}
-        if st == "CERTIFIED" and not (enc.radius.max() + eps_shift <= target):   # fail-safe for NaN (IMP-22)
+        # fail-safe for NaN (IMP-22); a shifted radius that is not finite is never CERTIFIED, even against a target +inf
+        if st == "CERTIFIED" and not (np.isfinite(enc.radius.max() + eps_shift)
+                                      and enc.radius.max() + eps_shift <= target):
             worst = int(np.argmax(enc.radius))
             g = enc.groups[enc.group_of[worst]]
             if not np.isfinite(enc.radius.max() + eps_shift):
-                # the radii are finite here (S2 was CERTIFIED): the sector lift shift is not, an audit bound overflowed
+                # the radii are finite here (S2 was CERTIFIED): the model shift or the sector lift shift is not (a
+                # bound of the build or of the audit overflowed), or their sum overflowed
                 st, code_nf = "INCONCLUSIVE", "NONFINITE_BOUND"
-                summ = (f"certified radius of pair {worst} plus the sector lift shift {eps_shift:.1e} is not finite (a "
+                which = "model shift" if audit is None else "sector lift shift (it contains the model shift)"
+                summ = (f"certified radius of pair {worst} plus the {which} {eps_shift:.1e} is not finite (a "
                         f"bound of the floating-point accounting overflowed): no accuracy statement")
             elif enc.existence_radius.max() + eps_shift <= target and g.eta is not None:
                 # IMP-13: the claim is accurate (every Theorem-1 interval meets the target) but the vectors
@@ -1406,6 +1594,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         statements.append(_stmt("S3.completeness", "INCONCLUSIVE",
                                 "claim contains non-finite values: counts cannot be matched to the claimed set",
                                 {"n_claimed": int(mu.size)}))
+    elif not math.isfinite(eps_s3) and claim.kind in ("lowest", "window", "all"):
+        statements.append(_stmt("S3.completeness", "INCONCLUSIVE",
+                                "the model shift of S1 is not finite: no count is stated for the declared model",
+                                {"n_claimed": int(mu.size), "model_shift": eps_s3}, reason_code="NONFINITE_BOUND"))
     elif underflow and enc is not None and claim.kind in ("lowest", "window", "all"):
         statements.append(_stmt("S3.completeness", "INCONCLUSIVE",
                                 "S2 inconclusive under UNDERFLOW_RISK: the enclosures and the factorization bounds "
@@ -1598,6 +1790,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     elif enc is None or opts.eigenspaces == "none":
         statements.append(_stmt("S4.eigenspaces", "NOT_CHECKED", "not requested or no eigenvectors",
                                 reason_code="NEEDS_EIGENVECTORS" if enc is None else "NARROWED_BY_USER"))
+    elif not math.isfinite(eps_s3):
+        statements.append(_stmt("S4.eigenspaces", "INCONCLUSIVE",
+                                "the model shift of S1 is not finite: no separation or projector bound is stated for "
+                                "the declared model", {"model_shift": eps_s3}, reason_code="NONFINITE_BOUND"))
     elif underflow:
         statements.append(_stmt("S4.eigenspaces", "INCONCLUSIVE",
                                 "S2 inconclusive under UNDERFLOW_RISK: no certified separations or projector bounds",
@@ -1611,6 +1807,18 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         groups = [c for c in clusters if (len(c) > 1 or opts.eigenspaces == "all")]
         n_ok = 0
         rad = enc.radius
+        # the matrix the label statements of S4 refer to (docs/proofs/labels_underflow.md, Corollaries S4' and C12'):
+        # the declared model when S1 certified the operator against the spec outside a sector (S3 and S4 then concern
+        # it, with the model shift eps_s3), through the reference built from the spec; that reference when there is
+        # no producer operator; else the operator used for the bounds. `declared` does not test eps_s3 > 0, so that a
+        # model shift that is 0 or not a number takes the same branch here as in labels_hook
+        declared = spec is not None and s1_status == "CERTIFIED" and audit is None
+        if declared or claim.operator is None:
+            s4_ref = Href if Href is not None else (op if is_matrix(op) else None)
+        else:
+            s4_ref = op if is_matrix(op) else None
+        crosses = {}          # exact symmetry name -> (the declared model joins two of its values, the note)
+        exact_cache = {}      # the exact matrix of the spec, formed once for all the exact symmetries
         for C in groups:
             rec = None
             try:
@@ -1693,23 +1901,34 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     if isinstance(sdiag, str) and sdiag == "su2":
                         _total_spin(ec, X, name, spec, claim, rec, underflow_check=opts.underflow_check)
                         continue
-                    # [A, S] = 0 is needed for the operator the statement refers to: the reference built
-                    # from the spec when there is one, else the operator used for the bounds
-                    comm_op = Href if Href is not None else (op if is_matrix(op) else None)
+                    # [A, S] = 0 is needed for the matrix the statement refers to (s4_ref above). For the declared
+                    # model it is decided without the build as well, which rounding or underflow can change: on the
+                    # exact matrix of the spec up to Options.exact_max_dim states, else on the contributions of the
+                    # spec's terms (_declared_model_crosses)
+                    comm_op = s4_ref
                     okc = commutes_diagonal(comm_op, sdiag) if comm_op is not None else False
+                    if okc and declared:
+                        if name not in crosses:
+                            crosses[name] = _declared_model_crosses(spec, claim.states, sdiag, opts, exact_cache)
+                        okc = not crosses[name][0]
                     certify_quantum_numbers(ec, X, sp.diags(sdiag), name, lattice=lattice,
                                             commutation_certified=okc, underflow_check=opts.underflow_check)
                     ec.quantum_numbers[name]["commutation_checked_on"] = (
-                        "reference matrix built from the spec" if Href is not None else
+                        "reference matrix built from the spec" if comm_op is not None and comm_op is Href else
                         "operator used for the bounds" if comm_op is not None else "not checked")
+                    if crosses.get(name, (False, None))[0]:
+                        ec.quantum_numbers[name]["commutation_note"] = crosses[name][1]
                 if opts.approximate_symmetries:
                     # C-12: labels of approximately conserved operators, hypothesis ||[H, S]|| <= c recorded (davis_kahan.py)
                     from .davis_kahan import labels_hook
                     # J = [a - eps, b + eps] with exact ends: it contains the cluster eigenvalues (Theorem 4) and sep is
                     # measured from it, as Proposition 2 of E-07 needs (the hull (JL, JU) may be wider, and ends rounded
                     # outward would make gamma_0 = sep + w/2 too large; docs/proofs/c12_labels.md)
-                    ref = Href if Href is not None else (op if is_matrix(op) else None)
-                    labels_hook(ec, X, opts.approximate_symmetries, ref, J_c, underflow_check=opts.underflow_check)
+                    # when `declared`, the clusters are those of the declared model, within eps_s3 of the Hermitian part
+                    # of s4_ref: labels_hook adds the term 2 eps_s3 ||S||_2 to the commutator bound (Corollary C12'; a
+                    # model shift that is not a non-negative number is taken there as +inf)
+                    labels_hook(ec, X, opts.approximate_symmetries, s4_ref, J_c, underflow_check=opts.underflow_check,
+                                model_shift=eps_s3)
                 r = ec.to_dict()
                 r["splitting"] = rec["splitting"]
                 r["eigenvalue_bound"], r["eigenvalue_enclosure"] = rec["eigenvalue_bound"], rec["eigenvalue_enclosure"]
@@ -1793,6 +2012,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                                     "S2 inconclusive under FP_GUARD_RANGE: no complete enclosure to sum over",
                                     {"guard_range": {"findings": gr_findings}},
                                     reason_code="FP_GUARD_RANGE"))
+        elif not math.isfinite(eps_s3) and claim.kind in ("all", "lowest") and enc is not None:
+            statements.append(_stmt("S7.thermodynamics", "INCONCLUSIVE",
+                                    "the model shift of S1 is not finite: no thermodynamic bound is stated for the "
+                                    "declared model", {"model_shift": eps_s3}, reason_code="NONFINITE_BOUND"))
         elif underflow and claim.kind in ("all", "lowest") and enc is not None:
             statements.append(_stmt("S7.thermodynamics", "INCONCLUSIVE",
                                     "S2 inconclusive under UNDERFLOW_RISK: no complete enclosure to sum over",
@@ -1862,6 +2085,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         elif enc is None:
             statements.append(_stmt("S8.degeneracy", "NOT_CHECKED", "eigenvalue-only claim: no clusters to count",
                                     reason_code="NEEDS_EIGENVECTORS"))
+        elif not math.isfinite(eps_s3):
+            statements.append(_stmt("S8.degeneracy", "INCONCLUSIVE",
+                                    "the model shift of S1 is not finite: no degeneracy count is stated for the "
+                                    "declared model", {"model_shift": eps_s3}, reason_code="NONFINITE_BOUND"))
         elif underflow:
             statements.append(_stmt("S8.degeneracy", "INCONCLUSIVE",
                                     "S2 inconclusive under UNDERFLOW_RISK: no level enclosures to count against",
@@ -2027,7 +2254,8 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     arrays = {"eigenvalues": mu}
     if enc is not None:
         # INT-03: the exported radii are rounded upward like the statements' (add_up), never to nearest
-        _shift = eps_shift if np.isfinite(eps_shift) else 0.0
+        # a shift that is not finite is exported as +inf: no consumer can read radii without it (crossings, sweep)
+        _shift = eps_shift if np.isfinite(eps_shift) else math.inf
         if _shift == 0.0:                         # adding zero is exact
             arrays["radius"] = np.array(enc.radius, dtype=float)
             arrays["existence_radius"] = np.array(enc.existence_radius, dtype=float)

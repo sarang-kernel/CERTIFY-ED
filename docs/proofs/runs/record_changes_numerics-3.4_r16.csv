@@ -1,0 +1,7 @@
+function,leaf,range,changed_leaves,records,lower,lower_ulps_min,lower_ulps_median,lower_ulps_max,higher,higher_ulps_min,higher_ulps_median,higher_ulps_max,non_finite_or_sign
+approximate_symmetry_label,/bound,normal,74,74,0,,,,74,5595,1743665455017166.0,1864319321218246,0
+approximate_symmetry_label,/bound,subnormal,2,2,0,,,,2,210492098739,247790036120.5,285087973502,0
+approximate_symmetry_label,/hypothesis/commutator_bound,normal,74,74,0,,,,74,5264,2.5754960369025136e+16,25754960369025134,0
+approximate_symmetry_label,/hypothesis/commutator_bound,subnormal,4,4,0,,,,4,110018819856,110018819856.0,110018819856,0
+approximate_symmetry_label,/terms/symmetry,normal,74,74,0,,,,74,5595,2574838893536473.0,2697253388022736,0
+approximate_symmetry_label,/terms/symmetry,subnormal,2,2,0,,,,2,210492098739,247790036120.5,285087973502,0

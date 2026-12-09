@@ -199,3 +199,11 @@ such products subnormal (‖O‖ near 1e-160 or 1e-170) are recorded in `tests/t
 3.3.1.dev0): every exact moment is inside its interval, near 1e-160 only because of the additive term of `exact_dot`
 (with it set to zero the intervals fail). Why this holds in general is not derived (UNVERIFIED, D-12); an upward step
 for every product, or a derivation from the additive terms of INT-05, is an open item.
+
+**Correction (2026-12-03), intermediate quantities of M5; UNVERIFIED (D-12).** The open item of the last paragraph is
+addressed by `docs/proofs/moments_underflow.md`: since 3.4.0.dev0 every bound of M5 is evaluated one step up per
+operation, each step of the recurrence carries an additive term for the products that underflow (Lemma W, which
+re-derives the relative part of Lemma 7 with its additive part; the denominator is 1 − γ_{w+1}), and the interval is
+proved for intermediate quantities of any magnitude (Lemma M5). Lemma 5 (a) holds in any range as well (the proof of
+Lemma M5 there), so the spectral interval does not need the scan either; the scan of the stored inputs remains as a
+gate of the code. The observations of `tests/test_underflow_observations.py` are now instances of Lemma M5.
