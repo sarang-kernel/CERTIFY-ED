@@ -15,7 +15,8 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   this is so for a claim with a non-finite value and for a finite claim with eigenvectors whose S2 formed no
   enclosure (S2 INCONCLUSIVE with FP_GUARD_RANGE: a dimension, row width or normed length above 2^26), and a test
   covers each case. `diagnostics.next_action` gives the NOT_APPLICABLE statements the action that fixes the
-  producer's output. No reason code is added; a code of its own is proposed in `docs/rfcs/0001-schema-2.2.md` (`tests/test_records_3_4.py`).
+  producer's output. No reason code is added; a code of its own is proposed in `docs/rfcs/0001-schema-2.2.md`
+  (`tests/test_records_3_4.py`).
 - Known issue of 3.4.0: certificates that the 2.1 schema rejects. The certificate schema stays 2.1: a test checks that
   `schema/certificate-2.1.schema.json` keeps every key and value of the file of the 3.3.0 release (a copy is in
   `tests/fixtures/`; only new optional fields and definitions and other description text are allowed), and in five
@@ -40,10 +41,11 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   complex values given to `certify` takes precedence. New reference bundle `conformance/reference/complex-values/`
   with the imaginary parts 2^-50 and -2^-48.
 - Packaging: `"mpmath>=1.2"` is in the `test` and `dev` extras (four test files use it for high-precision references
-  and skipped those tests without it). The container recipes install hypothesis too; the test job of CI and the
-  nightly mutation job install `.[all,test]` and the verifier job `.[test]`. `tests/test_packaging.py` checks the
-  container recipes against `pyproject.toml` and that every workflow step that runs pytest or the mutation harness
-  comes after an install of the test extra. The conda recipe runs no test of the suite and is unchanged.
+  and skipped those tests without it). The container recipes install hypothesis too; the test and quick-reproduce
+  jobs of CI and the nightly mutation job install `.[all,test]` and the verifier job `.[test]`.
+  `tests/test_packaging.py` checks the container recipes against `pyproject.toml`, that every workflow step that runs
+  pytest or the mutation harness comes after an install of the test extra, and that every editable install of a
+  workflow names it. The conda recipe runs no test of the suite and is unchanged.
 - `tests/test_whole_spectrum.py`: the comparison of the recorded radii (dimension 252) uses a tolerance derived from
   the floating-point accounting of Theorem 1 (twice the norm of the entrywise error bound E of the residual, plus
   1e-12 relative) instead of 1e-12 relative plus 1e-16 absolute. Neither earlier margin was derived: differences of

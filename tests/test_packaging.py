@@ -80,6 +80,22 @@ def test_every_workflow_step_that_runs_tests_installs_the_test_extra():
     assert {("ci.yml", "test"), ("nightly-mutation.yml", "mutation-sample"),
             ("verifier.yml", "build-and-check")} <= set(seen), seen
     assert not _installs_the_test_extra("pip install -e .[all]")
+
+
+def test_every_editable_install_of_a_workflow_has_the_test_extra():
+    """The jobs install the package with the same extras: every `pip install -e .[...]` of a workflow names the test
+    extra, also where no test runs (ci.yml quick-reproduce), so that no job keeps the bare 'all' of 3.3."""
+    yaml = pytest.importorskip("yaml")
+    names = sorted(f for f in os.listdir(os.path.join(ROOT, ".github", "workflows")) if f.endswith((".yml", ".yaml")))
+    found = []
+    for name in names:
+        wf = yaml.safe_load(_read(".github/workflows/" + name))
+        for job_name, job in wf["jobs"].items():
+            for step in job.get("steps", []):
+                for m in re.finditer(r"pip install[^\n]*?-e\s+\.(\[[^\]]*\])?", str(step.get("run", ""))):
+                    found.append((name, job_name))
+                    assert _installs_the_test_extra(m.group(0)), (name, job_name, m.group(0))
+    assert ("ci.yml", "quick-reproduce") in found and ("nightly-mutation.yml", "mutation-sample") in found, found
     assert _installs_the_test_extra("pip install -e .[all, test]")
 
 
