@@ -2018,7 +2018,8 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         # a declared record is the producer's statement, not something certify saw (3.4.0 wording)
         declared = str(dropped.get("source", "")).startswith("declared")
         not_verified.append(f"the imaginary parts of {dropped['count']} claimed value(s), largest in magnitude "
-                            f"{dropped['max_abs']:.6g}" + (", which the producer declares as dropped" if declared else "")
+                            f"{dropped['max_abs']:.6g}"
+                            + (", which the producer declares as dropped" if declared else "")
                             + ": the statements concern the real parts")
     s6_ok = any(s["id"] == "S6.exact_recheck" and s["status"] == "CERTIFIED" for s in statements)
     if enc is not None and enc.rigorous and not s6_ok:
