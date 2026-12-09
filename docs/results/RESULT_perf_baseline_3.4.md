@@ -46,10 +46,10 @@ idle machine, and a baseline is meaningful only for the machine and the load it 
 ## The baseline on dedicated cores of the Linux host
 
 The Linux host is the shared machine of `RESULT_evidence_run_3.3.0.md` (Intel Xeon Platinum 8481C, 208 logical CPUs,
-Ubuntu 24.04). Not recorded for 3.4.0 on this branch. The job that records it was prepared:
-`experiments/perf_points.py --record tests/fixtures/perf_baseline_linux.json --repeat 5` on the four most idle of 16 pinned cores (idle share over 10 s from
-/proc/stat), nice 10, one thread, with nothing else of the job running, then `pytest --perf` against that baseline
-three times on the idle cores, once with a busy loop on each of the four cores, and once against the committed Windows
-baseline. On 8 December 2026 the host refused every submission (it asked for an access sign-in), so the job did not
-run, and the limits stay what the section above says: round margins without a measured spread. The baseline on the
+Ubuntu 24.04). Not recorded for 3.4.0 on this branch. The job that records it was prepared: `experiments/perf_points.py
+--record tests/fixtures/perf_baseline_linux.json --repeat 5` on the four most idle of 16 pinned cores (idle share over
+10 s from /proc/stat), nice 10, one thread, with nothing else of the job running, then `pytest --perf` against that
+baseline three times on the idle cores, once with a busy loop on each of the four cores, and once against the committed
+Windows baseline. On 8 December 2026 the host refused every submission (it asked for an access sign-in), so the job did
+not run, and the limits stay what the section above says: round margins without a measured spread. The baseline on the
 Linux host is open (`docs/project/failures/05_open_items.md`).

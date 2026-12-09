@@ -60,7 +60,8 @@ def make(root=REFERENCE):
                  meta={"producer": PRODUCER, "preset": "lab-minimal",
                        "description": "Heisenberg chain, 6 sites: ground state, operator applied from spec.json"})
     out[d] = {"S1.model_fidelity": "CERTIFIED", "S2.eigenpairs": "CERTIFIED", "S3.completeness": "NOT_CHECKED"}
-    # 4. complex eigenvalues: the real parts and the record of the dropped imaginary parts (schema RFC 0001)
+    # 4. complex eigenvalues: the real parts and the record of the dropped imaginary parts (producer-bundle field
+    #    dropped_imaginary_parts, 3.4.0; docs/producer_bundle.md)
     d = os.path.join(root, "complex-values")
     shutil.rmtree(d, ignore_errors=True)
     lam = w[:4].astype(complex)
