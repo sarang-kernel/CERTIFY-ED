@@ -512,6 +512,24 @@ def test_runtime_pools_keep_the_blas_of_numpy_and_scipy_and_key_the_others():
     assert others["openmp:libomp"]["num_threads"] == 4
     blas, others = E._runtime_pools([other], dirs)          # a shared BLAS outside the packages counts as theirs
     assert [p["prefix"] for p in blas] == ["mkl_rt"] and others == {}
+    sibling = dict(own, prefix="libextra", filepath=os.path.join("site", "numpy_extra", "libextra.dll"))
+    blas, others = E._runtime_pools([sibling, own, other], dirs)        # numpy_extra is not numpy's folder
+    assert [p["prefix"] for p in blas] == ["libopenblas"] and sorted(others) == ["blas:libextra", "blas:mkl_rt"]
+
+
+def test_package_dirs_are_the_numpy_and_scipy_folders_and_their_bundled_libraries():
+    import numpy
+    import scipy
+    dirs = E._package_dirs()
+    for mod in (numpy, scipy):
+        d = os.path.normcase(os.path.dirname(os.path.abspath(mod.__file__)))
+        assert d in dirs and d + ".libs" in dirs              # the wheels bundle their BLAS in numpy.libs, scipy.libs
+    nd = os.path.dirname(os.path.abspath(numpy.__file__))
+    bundled = {"user_api": "blas", "internal_api": "openblas", "prefix": "libscipy_openblas", "version": "0.3",
+               "num_threads": 1, "filepath": os.path.join(nd + ".libs", "libscipy_openblas.so")}
+    foreign = dict(bundled, prefix="libopenblas", filepath=os.path.join(os.sep, "opt", "lib", "libopenblas.so"))
+    blas, others = E._runtime_pools([foreign, bundled], dirs)
+    assert [p["prefix"] for p in blas] == ["libscipy_openblas"] and list(others) == ["blas:libopenblas"]
 
 
 def test_pools_in_one_record_only_do_not_change_results_but_their_entries_do():
