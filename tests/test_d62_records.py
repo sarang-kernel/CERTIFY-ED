@@ -34,6 +34,7 @@ NOT_RELIED_ON = {
     "NONHERMITIAN_KINDS": "the names of the accepted claim kinds",
     "UNVERIFIED": "a status label written into records",
     "STANDARD_MODEL": "text of an assumption string",
+    "UNDERFLOW_MODEL": "text of an assumption string",
     "DERIVATION": "text of an assumption string",
     "CLUSTER_RECORD": "a record layout",
     "NONFINITE_NOTE": "text of a note",
@@ -105,19 +106,14 @@ def test_the_phrase_of_d62_stands_only_in_status_lines_that_pass_the_check():
 
 
 def test_each_document_of_the_track_states_its_d62_form():
-    """Eleven documents name legs (1) and (2) of D-62 or carry the full status line; c12_labels keeps UNVERIFIED (D-12),
-    names the missing leg (2) and cites a record of its machine check that passes."""
+    """Each of the twelve documents names legs (1) and (2) of D-62 or carries the full status line (c12_labels too
+    since stage 2 of 3.4.0: Lemma F of labels_underflow.md replaced the no-underflow hypothesis INT-01, which the code
+    checked in part, by a condition the code enforces)."""
     for doc in TRACK:
         document = f"docs/proofs/{doc}.md"
         form, problems = RR.check_document(document)
         assert problems == [], (doc, problems)
-        if doc == "c12_labels":
-            status = RR.status_paragraph(_read(document))
-            assert form == "none" and status.startswith("Status: UNVERIFIED (D-12). Leg (2) of D-62 is missing:")
-            run = re.search(r"machine check: docs/proofs/runs/(\S+?)\)", status).group(1)
-            assert RR.check_record(document, run)[0] == [], run
-        else:
-            assert form in ("final", "interim"), doc
+        assert form in ("final", "interim"), doc
 
 
 def test_each_document_of_the_track_has_mapped_functions_and_a_record_for_each():

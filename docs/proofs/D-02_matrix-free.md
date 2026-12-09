@@ -233,17 +233,18 @@ counts above what the lemma needs. For real x the index is width + 1 = 2 and the
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 218ff9c (machine
-check: docs/proofs/runs/verify_D-02_218ff9c.txt; independent re-derivation: VERDICTS.md row D-02_matrix-free, GAP at
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 78eb202 (machine
+check: docs/proofs/runs/verify_D-02_78eb202.txt; independent re-derivation: VERDICTS.md row D-02_matrix-free, GAP at
 45d05ab; further re-derivation: docs/proofs/independent/D-02_matrix-free.md, AGREES at 036e388; further re-derivation:
 docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
 docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
-docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 218ff9c; machine-check exceptions: Theorem D-02
-(a), Lemma N, Lemma M1 and the corrected Lemma M3 as the code implements it have no negative control, because V1 to V6
-check true instances and the control of V6 tests the scalar inequality only; the sharpness of Lemma M2 and the
-hypotheses recorded in the certificate are not exercised by the script). Leg (3) is missing: review round 17b, whose
-task names the twelve documents of this branch and their mapped functions, has not yet ended. None of these is a
-re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
+docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
+docs/proofs/independent/D-02_matrix-free.md, AGREES at 78eb202; machine-check exceptions: Theorem D-02 (a), Lemma N,
+Lemma M1 and the corrected Lemma M3 as the code implements it have no negative control, because V1 to V6 check true
+instances and the control of V6 tests the scalar inequality only; the sharpness of Lemma M2 and the hypotheses recorded
+in the certificate are not exercised by the script). Leg (3) is missing: review round 17b, whose task names the twelve
+documents of this branch and their mapped functions, has not yet ended. None of these is a re-derivation by an author.
+The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-31; machine-checked (182 random + 18 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).

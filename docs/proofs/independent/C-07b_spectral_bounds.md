@@ -1692,3 +1692,89 @@ records this only because the same name is used for two loops in one scope, whic
 added hypothesis is exactly what the complex constants need and is placed where the statements use it, and the
 corrected reason for Lemma 5 (a) is right, with the remarks F1 (lower_float reached indirectly) and F3 (the reason
 does not transfer to sums of products).**
+
+## Further re-derivation of the changes at 78eb202 (content and mapped functions at 78eb202)
+
+Not a human check. UNVERIFIED (D-12).
+
+The change to C-07b is one name appended to the list of functions and module-level constants of section 1:
+`fp.GUARD_RANGE_MAX`. Nothing else in the Code paragraph moves; the preceding names, the Assumption C paragraph,
+the correction paragraph and the section-3 mapping are unchanged by this commit.
+
+### Proofs
+
+**The named constant is the one the mapped function uses.** `spectral_bounds._chebyshev_moments` imports
+`guard_range_findings` from `fp` and calls it once, at
+`gr = guard_range_findings(n=n, w=max(max_nnz_per_row(H), max_nnz_per_row(O)), where="certified_chebyshev_moments")`.
+The body of `guard_range_findings` compares each of n and w against `GUARD_RANGE_MAX` directly
+(`if val is not None and int(val) > GUARD_RANGE_MAX`), reading the module-level name at call time, and builds a
+`GuardRangeError`, whose `__init__` sets `self.limit = int(GUARD_RANGE_MAX)` from the same name. So the constant
+that decides whether `_chebyshev_moments` refuses, and the constant that appears in the recorded finding's
+`limit` field, are both `fp.GUARD_RANGE_MAX`. No other module-level threshold enters that path:
+`check_guard_range` (the raising variant) is not called by `_chebyshev_moments`, and `fp.TINY_BOUND`, `fp._GUARD`,
+`fp.U`, `fp.UNDERFLOW_THRESHOLD`, `fp.ULP_MIN` are separate constants already named in the list. The naming is
+therefore the one D-62 requires: a module-level constant that a mapped function uses, named in the mapping.
+
+**Its value is what the statements need.** `fp.GUARD_RANGE_MAX = 2 ** 26`, exactly the bound 2²⁶ under which the
+statements of C-07b are proved. Three places in the document and the code require it:
+
+(i) The section-1 statement of the guard. The INCONCLUSIVE branch of `_chebyshev_moments` says "the dimension or a
+row width exceeds 2^26, the range of the constants of Lemmas V, W and M5 of docs/proofs/moments_underflow.md" with
+reason code FP_GUARD_RANGE; the numeral 2^26 in that message and the threshold actually tested agree exactly,
+since both come from `GUARD_RANGE_MAX = 2**26` (the message text is a literal, the test is the constant, and the
+two coincide at this commit).
+
+(ii) The range in which the γ-constants are defined. `gamma_dot_up(k, cplx)` forms `nu = m * U` with m = k or
+k + 4 and raises when `nu >= 0.5`, i.e. when m ≥ 2⁵². For n, w ≤ 2²⁶ every index used by `_chebyshev_moments`
+(w, w + 1, w + 2, g + 1 with g ≤ n) is at most 2²⁶ + 2 ≪ 2⁵², so mu < 1/2 holds with enormous margin and the
+quotient nu/(1 − nu) is a finite positive binary64 number; moreover `nu = m * U` is exact for m < 2⁵³, which the
+re-derivation of `gamma_dot_up` used. The guard at 2²⁶ is therefore sufficient for every constant of M5; it is not
+necessary for that purpose alone (2⁵² would do), but it is the stated range of Lemmas V, W and M5 and of the
+counts a and √n in `_apply_error_bounds`, where `nextafter(sqrt(n), +∞)` and the per-entry count κ w are formed in
+binary64 and the slack of the upward steps is established only inside the stated range. The constant's value is
+thus at or below the range every statement of C-07b needs, which is the safe direction: lowering a guard can only
+turn a certified statement INCONCLUSIVE, never produce an unsound bound.
+
+(iii) The placement of the gate. In `_chebyshev_moments` the call to `guard_range_findings` precedes every bound:
+if `gr` is non-empty the function records `rec["guard_range"] = {"findings": gr}`, appends the INCONCLUSIVE
+statement and returns through `_finish` before `_gram_defect_bounds`, before `_apply_error_bounds` and before the
+recurrence. So no quantity whose constant is proved only for n, w ≤ 2²⁶ is ever formed outside that range on the
+certified path. The guard uses `n = X.shape[0]` and w = max of the two row widths, which are exactly the two
+quantities the constants are indexed by (the index w + 2 of the shifted application and the count n inside
+`t_add`), so the two arguments match the two hypotheses.
+
+**Nothing else in the mapping changed.** The diff for C-07b is a single line replacing the terminal
+"`fp.guard_range_findings`." by "`fp.guard_range_findings`, `fp.GUARD_RANGE_MAX`.". The preceding list is
+character-for-character the list re-derived at 218ff9c (`fp.U`, `fp.UNDERFLOW_THRESHOLD`, `fp.abs_up`, `fp.add_up`,
+`fp.exact_dot`, `fp.gamma`, `fp.gamma_dot`, `fp.max_nnz_per_row`, `fp.modulus_up`, `fp.norm2_upper`, `fp.sub_down`,
+`fp.up`, `moments._sum_bounds`, `fp.TINY_BOUND`, `fp._GUARD`, then the nine added at the correction). No statement,
+no constant, no index and no code line of C-07b is touched, so every verdict of the previous leg stands unchanged.
+
+### Findings
+
+**F1 (the guard reads the constant at call time, so it is a module attribute, not a frozen literal).** Both
+`guard_range_findings` and `GuardRangeError.__init__` read `GUARD_RANGE_MAX` when called, as the docstring of the
+former says ("read at call time"). A caller that rebinds `fp.GUARD_RANGE_MAX` would move the gate without moving
+the proved range or the literal "2^26" in the INCONCLUSIVE message, which would then disagree with the test. This
+is a property of the code, not of the change; naming the constant in the mapping makes the dependency visible,
+which is the point of the requirement. Exact instance: with `fp.GUARD_RANGE_MAX` rebound to 2²⁷, a call with
+n = 2²⁶ + 1 returns no finding, while the statements of Lemmas V, W and M5 are quoted only for n ≤ 2²⁶.
+Counterexample: none (no bound of C-07b is below an exact quantity; the instance is a configuration hazard).
+
+**F2 (the message's numeral is a literal).** The INCONCLUSIVE text in `_chebyshev_moments` and the text of
+`GuardRangeError` both spell "2^26" literally while the test uses the constant. At 78eb202 the two agree. This is
+a remark on maintenance, not on a bound. Counterexample: none.
+
+**F3 (the guard is on n and w, while `gamma_dot_up` would tolerate far more).** The constant 2²⁶ is stricter than
+the arithmetic needs (mu < 1/2 fails only at m ≈ 2⁵²). The stricter value is the safe direction, and it is the
+range in which the counts and the √n step of `_apply_error_bounds` are established. Counterexample: none.
+
+### Verdict
+
+* Added name `fp.GUARD_RANGE_MAX` in the Code paragraph: AGREES — it is the constant `guard_range_findings` (the
+  only guard `_chebyshev_moments` calls) tests against and the constant `GuardRangeError` records as `limit`; its
+  value 2²⁶ is exactly the range n, w ≤ 2²⁶ in which the constants of Lemmas V, W and M5 are established, the gate
+  is placed before any bound is formed, and nothing else in the mapping changed.
+
+**Verdict: AGREES — `fp.GUARD_RANGE_MAX = 2²⁶` is the constant the mapped guard uses and is exactly the range the
+statements of C-07b need, with the gate before every bound and no other change to the mapping.**

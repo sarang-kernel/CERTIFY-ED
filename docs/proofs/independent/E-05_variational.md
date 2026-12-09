@@ -1024,3 +1024,97 @@ decided: the hypothesis the section-1 statements require is Assumption C, exactl
 **Verdict: AGREES-WITH-REMARKS — the added hypothesis is exactly what E-05's complex γ̇ constants require and is
 placed in section 1 where the statements use it; the remarks concern slack in the safe direction and one pointer
 into a section not given to this leg.**
+
+## Further re-derivation of the changes at 78eb202 (content and mapped functions at 78eb202)
+
+Not a human check. UNVERIFIED (D-12).
+
+The change to E-05 is a parenthesis added to the model-shift bullet of the code mapping: `certify._builder_shift`
+at line 267 is now qualified "(with `certify._NORMAL_MIN`, the threshold of its branch test)", and the bullet is
+re-wrapped over three lines. The remaining clauses of that bullet — the no-underflow scan at 325–332 over state
+entries, operator entries or norm bound and σ, and the INCONCLUSIVE (UNDERFLOW_RISK) outcome at 334–341 before any
+bound is formed — are unchanged, as are the neighbouring bullets.
+
+### Proofs
+
+**The named constant is the one the mapped function uses.** The bullet maps the model shift σ to
+`certify._builder_shift`. That function reads exactly one module-level constant of `certify.py`, `_NORMAL_MIN =
+2.0 ** -1022`, in its single branch test `rc >= _NORMAL_MIN` with `rc = row * col`; every other name it uses is
+either imported from `fp` (`div_up`, `gamma`, `mul_down`, `mul_up`, `sub_down`, and `U`, `add_up`, `up` at module
+scope of `certify`) or a local helper (`_builder_underflow_terms`, `SpecOperator`). The parenthesis's description,
+"the threshold of its branch test", is therefore literally accurate: the constant appears in the branch test and
+nowhere else in that function. The naming satisfies D-62's requirement that a module-level constant used by a
+mapped function be named in the mapping.
+
+**Its value is what the statements need.** E-05's V1–V3 enclosures carry σ as an additive model shift (the bullet
+records σ in the no-underflow scan alongside the state and operator entries, and the previous leg's section
+recorded that σ enters r = r_stored + σ at variational.py 388). What the statements need of `_builder_shift` is
+that the number it returns is an upper bound on ‖H_ref − H_spec‖₂ for entries of any magnitude. The function has
+two evaluations, and `_NORMAL_MIN` decides which one is used:
+
+(a) When `rc = fl(row·col)` is at or above 2⁻¹⁰²² — and X, E lie inside the stated slack — the returned value is
+`up(g * sqrt(row*col) / (1 - gamma(width)) * (1 + 4*U))`, the formula of 3.3.1 bit for bit, whose six roundings
+(product, square root, product, 1 − γ, division, product) are absorbed by the factor (1 + 4u)(1 + 8u) that `up()`
+supplies. Each of those six roundings is a relative perturbation of at most u only when its result is normal: in
+the subnormal range the error of a product or a quotient is the absolute 2⁻¹⁰⁷⁵, for which no factor (1 + ku) is a
+bound, the relative error 2⁻¹⁰⁷⁵/|result| being unbounded as the result tends to 0. The test `rc >= _NORMAL_MIN`
+with `_NORMAL_MIN` the smallest positive normal binary64 number is exactly the condition that the first of the six
+results is normal; and from √(rc) ≥ 2⁻⁵¹¹ the later intermediates stay normal as well, since the subsequent
+factors are at least of order γ_W ≥ u and at most of order 1. So the value 2⁻¹⁰²² is the right threshold both in
+kind and in magnitude: 2⁻¹⁰⁷⁴ (the subnormal minimum) would admit subnormal products into a branch whose accounting
+is purely relative, and a value above 2⁻¹⁰²² would merely move cases to branch (b), which is safe.
+
+(b) Otherwise every operation is taken one step outward explicitly: `g_up = div_up(nu, 1 - nu)` ≥ γ_W (with
+`nu = width * U` exact and 1 − nu exact), `G = div_up(g_up, sub_down(1.0, g_up))` ≥ γ_W/(1 − γ_W), the two square
+roots are stepped up by `nextafter(..., +∞)` after an upward `add_up(row, X)` and `add_up(col, X)`, the product is
+`mul_up(G, mul_up(s_r, s_c))`, and the additive E is added with `add_up`. A nan becomes +∞. So the branch the
+constant routes the non-normal cases into is the one with no reliance on slack, which is the safe direction.
+
+Hence the parenthesis states a true and load-bearing fact: the hypothesis under which the bit-for-bit formula of
+3.3.1 is a bound is fl(r̂ĉ) normal, and `_NORMAL_MIN` is the constant that tests it. Naming it makes that
+hypothesis part of the mapping rather than a numeral inside the function.
+
+**Nothing else in the mapping changed.** The diff replaces two lines by three. Clause by clause, before and after:
+`certify._builder_shift` at line 267 (unchanged, with the parenthesis appended); "the no-underflow scan at 325–332
+(state entries, operator entries or norm bound and σ)" (unchanged); "its findings make V1–V3 INCONCLUSIVE
+(UNDERFLOW_RISK) before any bound is formed (334–341)" (unchanged). The adjacent bullets — Lemma 4 with
+`state_from_mps` (101–149) and SIZE_LIMIT at 130–132, Lemma 5 at 355–369, V4 at 385–396 with
+`scope.REASON_CODES`, and the 8a60887 bullet with `rayleigh_interval` at enclosure.py 815–862 — are untouched. No
+line number, statement, constant or bound of E-05 moves, so the previous leg's verdict on E-05 stands.
+
+### Findings
+
+**F1 (the line number of `_builder_shift` is not re-checked by this leg).** The bullet keeps "line 267"; the
+commit changes no line of `certify.py` that is shown here, but the body of `_builder_shift` given at 78eb202 is
+quoted without its line numbers, so whether the definition still begins at 267 cannot be decided from what is
+given. The constant's own position is likewise not given a line number in the bullet, which names it without one —
+consistent with how `fp.U` and `fp._GUARD` are named elsewhere. Counterexample: none (an unchecked line number,
+not a false statement).
+
+**F2 (the parenthesis describes one use, and that is the only use).** "the threshold of its branch test" would be
+incomplete if `_NORMAL_MIN` were also read elsewhere in `_builder_shift`; it is not — the function body contains
+the identifier exactly once. Counterexample: none.
+
+**F3 (the branch test compares the computed product, not the exact one).** `rc` is the rounded product of two
+computed maxima, so the test decides on fl(row·col) rather than on the exact row·col. This is what branch (a)
+needs, since the roundings it absorbs are roundings of computed quantities; a case whose exact product is just
+below the normal minimum but whose computed product rounds up to it has its first intermediate normal by
+construction. Exact instance at the boundary: row = col = 2⁻⁵¹¹ gives rc = 2⁻¹⁰²² = `_NORMAL_MIN` exactly, so the
+test holds with equality and branch (a) is taken with the smallest normal first operand; one ulp lower in either
+factor sends the case to the explicitly outward branch. Counterexample: none.
+
+**F4 (σ's path through the scan is unchanged).** The bullet's later clauses place the no-underflow scan over σ and
+the UNDERFLOW_RISK outcome before any bound is formed; the commit does not touch them, and the constant plays no
+part in them. Counterexample: none.
+
+### Verdict
+
+* Added qualification "(with `certify._NORMAL_MIN`, the threshold of its branch test)": AGREES — `_NORMAL_MIN` is
+  the only module-level constant `_builder_shift` reads, its single use is the branch test `rc >= _NORMAL_MIN`,
+  and its value 2⁻¹⁰²² is exactly the normality threshold that the bit-for-bit branch's purely relative accounting
+  requires, with the non-normal case routed to the branch whose every operation is taken one step outward; the
+  rest of the bullet and of E-05's mapping is unchanged.
+
+**Verdict: AGREES — `certify._NORMAL_MIN = 2⁻¹⁰²²` is the constant `_builder_shift` uses in its branch test and is
+exactly the condition fl(r̂ĉ) normal that branch (a) of the shift bound needs, with no other change to E-05's
+mapping.**

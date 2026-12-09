@@ -67,3 +67,25 @@ names the commit of every re-derivation and the machine-check exceptions with th
 1e0fff0, 06d6731 or 92e94b3. `tools/run_record.py` compares the content up to status labels and dates, reads any number
 of further re-derivations and accepts a GAP or ERROR in the chain only when a later re-derivation agrees;
 `docs/proofs/REVIEW_ROUNDS.md` has the column of the documents each round covered.
+
+Stage 2 of 3.4.0 (9 December): the branch merges integ/final (3cd2d34) and then main at 81835ab and c2af9f1 (77e89d0,
+c64f183); the merges of main change `checker.first_non_hermitian_pair`, which no derivation document maps, and no file
+under docs/proofs. C-04, C-07b, D-02, E-05, E-07 and thm1 state Assumption C of `labels_underflow.md` for complex data
+(218ff9c); the Code paragraph of C-07b names the helpers that the merged `_chebyshev_moments` calls, and Lemma 5 (a) of
+E-07 states the bound that `commutator_bound` returns, with its refusal for n > 2²⁶. The changes merged from
+integ/final and those of 218ff9c are re-derived (`docs/proofs/independent/`, last sections;
+`adversarial_r18_certify.py`, `adversarial_r18_labels.py`, `adversarial_r18_changes.py` and `adversarial_k6.py`, with
+records in `docs/proofs/runs/` that state the corrections each script needed), and the verify scripts were run again
+for every document whose content or mapped functions changed (records at 3cd2d34, 218ff9c and 78eb202).
+`verify_C-07b.py` reports its halved graded control for information, since that control measures the margin of the
+rounding term; the counted controls are unchanged. At 78eb202 the code mappings of C-07b, D-02 and E-05 also name
+`fp.GUARD_RANGE_MAX` and `certify._NORMAL_MIN`, constants that their mapped functions use (re-derived, AGREES), and
+`tests/test_d62_records.py` lists `moments.UNDERFLOW_MODEL` with the other assumption strings on which no bound relies.
+With Lemma F of `labels_underflow.md` the no-underflow hypothesis INT-01 of s4, c12, E-07 and C-07b is enforced by the
+code, so all twelve documents of the branch state that legs (1) and (2) hold; their final Status lines, with the fields
+for the statements they rest on and for open conditions, are on the branch `docs/d62-proofs-final` and wait for round
+17b. `tools/run_record.py` reads these fields and an earlier round for a part, and checks that each derivation document
+named in the content of a document with the status has the status in the same tree or is named under "rests on" at the
+evidence commit, with its content unchanged since; `tests/test_d62_records.py` tests this with three negative controls.
+The eighteen derivation documents without a status name in one sentence the evidence they lack under D-62. The
+assumption strings of the code are left for the relabelling after round 17b.

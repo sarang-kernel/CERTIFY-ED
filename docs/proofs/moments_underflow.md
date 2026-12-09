@@ -329,11 +329,6 @@ verdicts of M2 and M3 rest on INT-01, which their records state and the scan che
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a further independent re-derivation that agrees with the resolution of
-the GAP on Lemma M5, a run record of its machine check made from a clean checkout by `tools/run_record.py`, the commit
-of the content that each of its independent re-derivations covered, and a review round with three APPROVE verdicts
-whose task named the document and its mapped functions.
-
 Derived on 2026-12-03, amended on 2026-12-08; machine-checked (sampled, exact rational checks: 100 000 + 1 000 + 1 000 +
 500 + 250 cases, 0 violations; four negative controls detected, section 4); independent re-derivation: done 2026-12-08
 (written before the original proof was read, not a human check; verdict GAP on Lemma M5, AGREES-WITH-REMARKS on Lemmas
@@ -374,3 +369,8 @@ h_k scan) stated in section 1; R-2 (an example where up() alone fails) in sectio
 the proof; R-4 (the shortfall needs no factor) in the code comment; R-1, R-9, R-10, R-13 and R-14 agree with the
 proofs as written (E2 gives z ≤ (1 + u)fl(z) at or above λ; the γ̄_{g+1} part of R_k is spare; the Gershgorin and
 propagation arguments are in section 2). R-6 (an assertion of `_GUARD` in the script) is left to the script.
+
+Status: UNVERIFIED (D-12). Missing under D-62: a further independent re-derivation that agrees with the resolution of
+the GAP on Lemma M5, a run record of its machine check made from a clean checkout by `tools/run_record.py`, the commit
+of the content that each of its independent re-derivations covered, and a review round with three APPROVE verdicts
+whose task named the document and its mapped functions.

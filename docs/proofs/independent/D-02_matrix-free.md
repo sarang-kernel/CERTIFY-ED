@@ -875,3 +875,93 @@ statement of the constant required; the comparison is in `labels_underflow.md`. 
 correctly placed; the only remarks are that the wording names a narrower set of kernels than D-02's matrix-free
 path uses (the package's own complex accumulation satisfies the same constant) and that the threshold m ≥ 10 is
 not recorded.**
+
+## Further re-derivation of the changes at 78eb202 (content and mapped functions at 78eb202)
+
+Not a human check. UNVERIFIED (D-12).
+
+The change to D-02 is one name inserted into the list of functions and module-level constants of section 3:
+`certify._NORMAL_MIN`, placed after `certify._builder_shift` and before `construct._apply_string`, with the list
+re-wrapped over two lines. Nothing else in the mapping, in the statements or in the Assumption C paragraph moves.
+
+### Proofs
+
+**The named constant is the one the mapped function uses.** `certify._builder_shift` is already named in D-02's
+list; the constant it reads at module level is `_NORMAL_MIN = 2.0 ** -1022`, used once, in the branch test
+
+    if not math.isfinite(rc) or (rc >= _NORMAL_MIN and X <= float(mul_down(U, min(row, col)))
+                                 and E <= float(mul_down(U * U, ...))):
+
+where `rc = row * col` is the computed product of the row-sum and column-sum maxima. No other module-level
+constant of `certify.py` enters `_builder_shift`: the remaining names it uses are `U` (already named as `fp.U` in
+D-02's list), the imported `div_up`, `gamma`, `mul_down`, `mul_up`, `sub_down`, `add_up`, `up`, and the helper
+`_builder_underflow_terms`. So the constant named is exactly the one the mapped function uses, and it is the only
+unnamed module-level constant that path had, which is what D-62 requires.
+
+**Its value is what the statements need.** `_NORMAL_MIN = 2.0 ** -1022` is the smallest positive *normal*
+binary64 number. The branch it guards is branch (a), the "formula of 3.3.1, bit for bit", whose validity the
+docstring ties to the slack of `up()`: six roundings (product, sqrt, product, 1 − γ, division, product) are
+covered by the factor (1 + 4u)(1 + 8u) that `up()` supplies, and the additive parts X and E must lie inside the
+remaining slack. Every one of those six roundings is a *relative* perturbation of at most u only when the result
+is a normal number; in the subnormal range the rounding of a product or a quotient is an absolute 2⁻¹⁰⁷⁵, which
+no factor of the form (1 + ku) bounds, since a relative bound on a subnormal result would have to be a bound on
+2⁻¹⁰⁷⁵/|result|, which is unbounded as the result approaches 0. Requiring the computed `rc` to be at or above
+2⁻¹⁰²² is exactly the condition that `rc` is normal (or, at `rc = _NORMAL_MIN`, the smallest normal), hence that
+the first of the six operations lands in the normal range; and since √(rc) ≥ √(2⁻¹⁰²²) = 2⁻⁵¹¹ and the subsequent
+operations only multiply by factors of order γ_W/(1 − γ_W) ≥ u, the remaining results stay far above 2⁻¹⁰²²·2⁻⁵³
+for the widths W the guards admit. So the threshold is the right one in kind (normality of fl(r̂ĉ)) and the right
+one in value (2⁻¹⁰²² is the normal minimum, not 2⁻¹⁰⁷⁴, which would admit subnormal products and break the
+relative accounting). The direction is safe: the test is `rc >= _NORMAL_MIN`, so a product at or below the normal
+minimum falls to the else-branch, where every operation is taken one step outward explicitly (`div_up`,
+`sub_down`, `mul_up`, `add_up`, `nextafter(..., +∞)` on both square roots) and the additive terms X and E are
+added rather than absorbed into slack. Raising the threshold would move more cases to the explicit branch (safe);
+lowering it below 2⁻¹⁰²² would admit subnormal `rc` into the slack-based branch, which is precisely the failure
+the constant prevents. The two further conjuncts, X ≤ u·min(r, c) and E ≤ u²·√(rc) rounded down, are the two
+conditions under which the additive parts fit in the slack; they are already covered by the named
+`_builder_underflow_terms` and the named `fp.U`.
+
+**What D-02 needs it for.** D-02 is the matrix-free document; `_builder_shift` is the model-shift σ that D-02's
+statements carry alongside the matrix-free application, and its value enters the bounds D-02 states for the
+reference build against the spec. The hypothesis that branch (a)'s bit-for-bit formula is valid is exactly the
+hypothesis that fl(r̂ĉ) is normal, i.e. the test against `_NORMAL_MIN`; naming the constant makes that hypothesis
+visible in the mapping instead of hiding it inside a numeral. The value needed is the normal minimum of binary64,
+and 2.0 ** -1022 is that number exactly (a power of two, exactly representable, no rounding in its literal).
+
+**Nothing else in the mapping changed.** The diff replaces one line by two, inserting `certify._NORMAL_MIN` and
+re-wrapping; the other five names (`certify._builder_shift`, `construct._apply_string`, `fp.U`, `fp._GUARD`,
+`fp.abs_up`, `fp.inf_norm_upper`) are unchanged, in the same order, and the sentence that introduces them is
+unchanged. The paragraph above it (`_rounding_bound`'s `gamma(width + 3)` and the h_a = h_x = 0 remark) and
+section 4 are untouched. No statement, constant or bound of D-02 moves.
+
+### Findings
+
+**F1 (the constant is a threshold on the computed product, not on the exact one).** The test reads `rc = row *
+col`, a binary64 product that is itself rounded; the exact r·c may be just below 2⁻¹⁰²² while fl(r·c) rounds up to
+2⁻¹⁰²², admitting branch (a) on a case whose exact product is subnormal. The re-derivation finds no unsoundness
+there: what branch (a) needs is that the *computed* intermediates be normal, since the six roundings it absorbs
+are roundings of computed quantities, and fl(r·c) ≥ 2⁻¹⁰²² is exactly that. Exact instance of the gap between
+exact and computed: r = c = 2⁻⁵¹¹·(1 − 2⁻⁵³) gives exact r·c = 2⁻¹⁰²²(1 − 2⁻⁵²+2⁻¹⁰⁶) < 2⁻¹⁰²², while the computed
+product rounds to 2⁻¹⁰²²(1 − 2⁻⁵²), still below the threshold, so this instance falls to the explicit branch; the
+boundary is crossed only when the rounding carries the value up to the normal minimum itself, where branch (a)'s
+first operand is normal by construction. Counterexample: none.
+
+**F2 (`_NORMAL_MIN` is private, and D-02 names it as such).** The list names `certify._NORMAL_MIN` with the
+leading underscore, matching the module attribute; the same convention is used for `certify._builder_shift`,
+`construct._apply_string` and `fp._GUARD` already in the list. Counterexample: none.
+
+**F3 (the branch also fires on a non-finite product).** The test is `not math.isfinite(rc) or (rc >= _NORMAL_MIN
+and ...)`, so an overflowing or nan `rc` takes branch (a), which then returns `up(...)` and converts a nan to
++∞ (`math.inf if math.isnan(val) else val`). The constant plays no role there; the parenthesis it guards is only
+reached for finite `rc`. The description "whose bound needs fl(r̂ĉ) normal" is therefore about the finite case,
+which is the case the constant decides. Counterexample: none.
+
+### Verdict
+
+* Added name `certify._NORMAL_MIN` in the section-3 list: AGREES — it is the only module-level constant
+  `_builder_shift` reads, it is used exactly in the branch test that selects the bit-for-bit formula of 3.3.1, and
+  its value 2⁻¹⁰²² is the normal minimum of binary64, which is precisely the condition fl(r̂ĉ) normal that the
+  slack-based branch needs; the other names and the rest of D-02 are unchanged.
+
+**Verdict: AGREES — `certify._NORMAL_MIN = 2⁻¹⁰²²` is the constant `_builder_shift` tests `rc` against and is
+exactly the normality threshold branch (a) requires, with the non-normal case falling to the explicitly outward
+branch and nothing else in the mapping changed.**

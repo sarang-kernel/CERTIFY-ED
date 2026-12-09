@@ -471,3 +471,13 @@ round 17b: H-cdot is assumed and not checked by the package; C-07b counts the he
 its arguments are normal numbers; whether `invariants.spec_invariants` counts the roundings of the products formed in
 `_site_factors`; section 1 of int05 does not say that the two routes of `exact_sum` agree; and the machine-check
 exceptions named in the Status lines, for which negative controls can still be added.
+
+Stage 2 (9 December): after the merges of integ/final, of main 81835ab and of main c2af9f1, all twelve documents of the
+branch state that legs (1) and (2) of D-62 hold, c12 included, since Lemma F of `labels_underflow.md` replaces the
+no-underflow hypothesis INT-01 by a condition the code enforces; the final Status lines wait on `docs/d62-proofs-final`
+for round 17b. Open for round 17b: Assumption C (complex data) is assumed and not checked by the package; S1 does not
+test Hermiticity on the sector path with a caller-supplied H_full_ref nor on the matrix-free path, so Hypothesis H of
+`appA_model-shift.md` is an open condition there; a commutator bound given by the caller to the label checks is tested
+for sign and real type only; no test reaches g < 2²⁴ of S4 and Lemma D; the growth of the S4 cluster bounds with the
+model shift still has no derivation document and is named under "rests on"; and the open conditions and machine-check
+exceptions that the final Status lines name.

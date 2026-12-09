@@ -453,10 +453,6 @@ bound of Lemma F is finite. The code reports INCONCLUSIVE.
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
-`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
-round with three APPROVE verdicts whose task named the document and its mapped functions.
-
 Derived on 2026-12-03, amended on 2026-12-08; machine-checked (sampled, exact rational checks: 20 000 + 20 000 + 2 000 +
 424 + 200 cases, 0 violations; six negative controls detected, section 4); independent re-derivation: done 2026-12-08
 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS on Lemmas X, A, I, K and F
@@ -549,3 +545,7 @@ and C12′ rests on (reviewer A, round 15b); it is an open item. The fifteenth t
 A (`docs/proofs/independent/appA_model-shift_r16n.md` to `appA_model-shift_r16q.md`; not a human check) took the
 amended Corollary S4′ with the code: its proof AGREES-WITH-REMARKS, and the last two rounds AGREES-WITH-REMARKS
 overall; what was done with their remarks is in `docs/proofs/VERDICTS.md`.
+
+Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
+`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
+round with three APPROVE verdicts whose task named the document and its mapped functions.
