@@ -134,7 +134,8 @@ lift shift that is not finite, so that `crossings` and the sweep form no interva
 spec operator (`certify_variational(spec=...)`) takes the same shift: `operator.model_shift` is 3.37·10⁻²¹⁵ for the
 spin-1 pair with couplings of size 10⁻²⁰⁰, where 3.3.1 gave 0 (statuses unchanged). An S1 that is FAILED because the
 spec is not Hermitian names, in the new field `spec_not_hermitian.first_pair`, two basis states whose entries are not
-complex conjugates, with both values, and gives a `next_action`: write the conjugate term with the conjugate coupling.
+complex conjugates, with both values (±inf beyond the binary64 range), and gives a `next_action`: write the conjugate
+term with the conjugate coupling.
 
 Record changes of round 16, measured on 25 test files (the 21 above and four that call `_builder_shift` or
 `check_model_fidelity`; 1065 records matched, 320 of `_builder_shift` and 248 of `check_model_fidelity` among them):

@@ -354,3 +354,14 @@ def test_no_path_certifies_a_statement_on_a_model_shift_that_is_not_finite(path)
     for c in (cert, loaded):
         with pytest.raises(ValueError):
             crossings.level_interval(c, 0)
+
+
+def test_the_first_pair_of_a_spec_beyond_the_float_range_is_reported():
+    """A one-order hopping with a coupling near the top of the binary64 range: the exact entry of the declared model
+    exceeds the range, and the report writes +-inf for it instead of stopping certify (reviewer A, F31d-1)."""
+    spec = ce.ModelSpec.from_static(2, LS.spin_space("1", "spin"), [["+-", [[8e307, 0, 1]]], ["zz", [[0.7, 0, 1]]]],
+                                    name="one_order_big")
+    stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, Options())
+    assert stmt["status"] == "FAILED" and "not Hermitian" in stmt["summary"]
+    pair = stmt["evidence"]["spec_not_hermitian"]["first_pair"]
+    assert pair["row_state"] != pair["column_state"]

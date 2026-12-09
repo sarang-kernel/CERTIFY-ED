@@ -262,10 +262,16 @@ def first_non_hermitian_pair(ex: ExactMatrix):
     ent = {(int(r), int(c)): (a * w[r], b * w[r]) for r, c, a, b in zip(ex.rows, ex.cols, ex.re, ex.im)}
     for (r, c), (a, b) in ent.items():
         if ent.get((c, r), (0, 0)) != (a, -b):
+            def fl(q):                                 # for the report: +-inf beyond the binary64 range
+                try:
+                    return float(q)
+                except OverflowError:
+                    return math.inf if q > 0 else -math.inf
+
             def h(i, j):
                 ai, bi = ent.get((i, j), (0, 0))       # w_i K_ij, and H_ij = (w_i K_ij) / sqrt(w_i w_j)
-                s = math.sqrt(float(w[i]) * float(w[j]))
-                return complex(float(Fraction(int(ai), int(ex.den))) / s, float(Fraction(int(bi), int(ex.den))) / s)
+                s = math.sqrt(fl(w[i]) * fl(w[j]))
+                return complex(fl(Fraction(int(ai), int(ex.den))) / s, fl(Fraction(int(bi), int(ex.den))) / s)
             return r, c, h(r, c), h(c, r)
     return None
 
