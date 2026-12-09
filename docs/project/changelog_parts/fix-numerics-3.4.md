@@ -117,8 +117,8 @@ against 6df18b4, whose code is that of 238c4aa) no status, interval or bound of 
 largest moment half-width, which is lower in all 12 runs by a relative 1.3e-14 to 6.4e-14.
 
 Round 16, the model shift in any range (`docs/proofs/appA_model-shift.md`, the correction of 2026-12-08).
-`_builder_shift` returns the value of 3.3.1 bit for bit where the product of the row and column sums is a normal
-number and the additive terms for products that underflow lie within its slack; otherwise it returns γ_W/(1 −
+`_builder_shift` returns the value of 3.3.1 bit for bit where the product of the row and column sums is a normal number
+and the additive terms for products that underflow lie within its slack; otherwise it returns γ_W/(1 −
 γ_W)·√(r+X)·√(c+X) + E, every operation rounded upward. That value is positive where 3.3.1 gave 0 or too little
 (couplings near or below 10⁻¹⁵⁴: a spin-1 pair at 10⁻²⁰⁰ gives 3.37e-215, exact error 2.05e-216, where 3.3.1 gave 0),
 and a value below 2⁻⁹⁰⁰ makes S2 and the statements that rest on it INCONCLUSIVE (UNDERFLOW_RISK). A nan shift (3.3.1)
@@ -126,11 +126,15 @@ is now +∞; a spec whose couplings are all 0 keeps the shift 0. S1 is FAILED fo
 exactly up to `Options.exact_max_dim` = 4000 states, 0.1 s at 2048 states, and through a necessary condition above;
 3.3.1 certified the Hermitian part of the build under the name of the declared model), with the new evidence field
 `spec_not_hermitian`, and for a spec with a leaving contribution whose amplitude or its square underflows (the leak is
-at least 2⁻¹⁰⁷⁴; 3.3.1 reported 0). A model shift that is not finite (couplings of size about 10¹⁵⁴ and above, where
-the product of the row and column sums overflows) now makes S1 INCONCLUSIVE (NONFINITE_BOUND; its summary says that
-the model shift is not finite) where 3.3.1 certified it; no statement that rests on S1 is CERTIFIED (3.3.1 certified
-S2 against a producer accuracy target of +∞), and the exported radii are +∞ where they dropped the shift, also for a
-sector lift shift that is not finite, so that `crossings` and the sweep form no interval from them.
+at least 2⁻¹⁰⁷⁴; 3.3.1 reported 0). A model shift that is not finite (couplings of size about 10¹⁵⁴ and above, where the
+product of the row and column sums overflows) now makes S1 INCONCLUSIVE (NONFINITE_BOUND; its summary says that the
+model shift is not finite) where 3.3.1 certified it; no statement that rests on S1 is CERTIFIED (3.3.1 certified S2
+against a producer accuracy target of +∞), and the exported radii are +∞ where they dropped the shift, also for a sector
+lift shift that is not finite, so that `crossings` and the sweep form no interval from them. The variational record of a
+spec operator (`certify_variational(spec=...)`) takes the same shift: `operator.model_shift` is 3.37·10⁻²¹⁵ for the
+spin-1 pair with couplings of size 10⁻²⁰⁰, where 3.3.1 gave 0 (statuses unchanged). An S1 that is FAILED because the
+spec is not Hermitian names, in the new field `spec_not_hermitian.first_pair`, two basis states whose entries are not
+complex conjugates, with both values, and gives a `next_action`: write the conjugate term with the conjugate coupling.
 
 Record changes of round 16, measured on 25 test files (the 21 above and four that call `_builder_shift` or
 `check_model_fidelity`; 1065 records matched, 320 of `_builder_shift` and 248 of `check_model_fidelity` among them):
