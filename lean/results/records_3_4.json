@@ -65,28 +65,32 @@
   "run_record": "records_3_4/second_checks_run.txt",
   "leanchecker": [
    {
-    "command": "lake env leanchecker CertifyMathlib.Refine",
-    "prefix": "CertifyMathlib.Refine",
+    "command": "lake env leanchecker CertifyMathlib.Refine.Inertia CertifyMathlib.Refine.Residual CertifyMathlib.Refine.Small",
     "modules": [
+     "CertifyMathlib.Refine.Inertia",
      "CertifyMathlib.Refine.Residual",
-     "CertifyMathlib.Refine.Small",
-     "CertifyMathlib.Refine.Inertia"
-    ]
+     "CertifyMathlib.Refine.Small"
+    ],
+    "covers": "CertifyMathlib.Refine.",
+    "run_record": "records_3_4/replay_run.txt"
    },
    {
     "command": "lake env leanchecker CertifyCore.Kernel.Small CertifyCore.Kernel.Controls",
-    "prefix": "CertifyCore.Kernel.Small/Controls",
     "modules": [
      "CertifyCore.Kernel.Small",
      "CertifyCore.Kernel.Controls"
-    ]
+    ],
+    "covers": "CertifyCore.K.",
+    "run_record": "records_3_4/replay_run.txt"
    }
   ],
-  "leanchecker_note": "leanchecker given a module name checks every compiled module of that name or prefix and fails for a name with no compiled module (the toolchain's leanchecker on the Windows machine: a prefix that is no module exits 0, an unknown name exits 1 with 'Could not find any oleans for'); CertifyMathlib.Refine is a prefix",
+  "leanchecker_note": "leanchecker without --fresh replays the declarations of the modules it is given, against their compiled imports; that is the replay that defines level K+ (docs/project/README.md). CertifyMathlib.Refine is not a module (there is no CertifyMathlib/Refine.lean), so the levels rest on the run that names the three Refine modules. The bare prefix, as the job of the second checks ran it (second_checks_run.txt, 7 s), also exits 0 (11 s in replay_run.txt); its empty output does not show which declarations it replayed, so no level rests on it. A name without compiled modules exits 1.",
   "nanoda": "records_3_4/nanoda_3_4.jsonl",
   "nanoda_theorems": "records_3_4/nanoda_theorems_3_4.txt",
   "nanoda_settings": "Drafts/Counting/nanoda_counting.py, memory limit 16384 MiB, time limit 3600 s",
-  "final_audit": "records_3_4/axiom_audit_final.txt"
+  "final_audit": "records_3_4/axiom_audit_final.txt",
+  "replay_date": "9 December 2026, 09:47 to 09:50 UTC",
+  "replay_tree": "947047b (Lean files equal to those of b96a494 and a6cd4f0)"
  },
  "levels": {
   "K2": [
@@ -121,5 +125,5 @@
    "CertifyCore.K.Controls.shortVector_rejected"
   ]
  },
- "levels_note": "Levels of the changed and new terms of 3.4.0 from the second checks of 9 December 2026: K2 where nanoda accepted the term (the two pairOK theorems that were K2 before), K+ where leanchecker replayed the module of the term (the other Refine theorems, the three kernel evaluations of CertifyCore.Kernel.Small and the controls); a term without such a record stays at K."
+ "levels_note": "Levels of the changed and new terms of 3.4.0 from their own checks: K2 where nanoda accepted the term (the two pairOK theorems that were K2 before), K+ where leanchecker replayed the module of the term by name (the other Refine theorems, the three kernel evaluations of CertifyCore.Kernel.Small and the controls); a term without such a record stays at K."
 }

@@ -241,9 +241,9 @@ def main(check=False):
         sc = rec34["second_checks"]
         rows.append([f"second checks of 3.4.0 ({sc['date']})",
                      "after the build of `" + sc["commit"][:7] + "` and three mutants of `Defs.lean`: "
-                     + "; ".join(f"`{c['command']}`" for c in sc["leanchecker"]) + "; nanoda on "
+                     + "; ".join(f"`{c['command']}` ({sc['replay_date']})" for c in sc["leanchecker"]) + "; nanoda on "
                      + names([r["theorem"].split(".")[-1] for r in rec34["nanoda"]]) + "; `Audit/AxiomAudit.lean`",
-                     "; ".join(f"leanchecker {c['prefix']}: exit code {c['exit']}, {c['seconds']} s"
+                     "; ".join(f"leanchecker {c['label']}: exit code {c['exit']}, {c['seconds']} s"
                                for c in sc["leanchecker"])
                      + "; " + "; ".join(f"nanoda {r['theorem'].split('.')[-1]}: {r['result']}, {r['declarations']} "
                                         "declarations" for r in rec34["nanoda"])
@@ -688,9 +688,11 @@ def records_3_4():
     assert rec["build_exit"] == 0 and len(rec["audit"]) == 3, rec
     sc = rec["second_checks"]
     run2 = log(os.path.basename(sc["run_record"]))
-    for c in sc["leanchecker"]:
-        m = re.search(r"^leanchecker " + re.escape(c["prefix"]) + r" exit (\d+) after (\d+) s", run2, re.M)
+    for c in sc["leanchecker"]:             # replays that name each module (replay_run.txt); without --fresh
+        m = re.search(r"^leanchecker " + re.escape(" ".join(c["modules"])) + r" exit (\d+) after (\d+) s",
+                      log(os.path.basename(c["run_record"])), re.M)
         c["exit"], c["seconds"] = int(m.group(1)), int(m.group(2))
+        c["label"] = ", ".join(c["modules"])
     rec["mutants"] = {m.group(1): int(m.group(2)) for m in re.finditer(r"^lean mutant (\w+) exit (\d+)", run2, re.M)}
     assert len(rec["mutants"]) == 3 and all(rec["mutants"].values()), rec["mutants"]     # each mutant fails to build
     assert re.search(r"^restored build exit 0$", run2, re.M) and re.search(r"^final audit exit 0$", run2, re.M)
@@ -699,8 +701,7 @@ def records_3_4():
     rec["final_audit"] = audit(os.path.basename(sc["final_audit"]))
     assert len(rec["final_audit"]) == 3 and not any(r["nonstandard"] for r in rec["final_audit"]), rec["final_audit"]
     accepted = {r["theorem"] for r in rec["nanoda"] if r["result"] == "accepted"}
-    replayed = {"CertifyMathlib.Refine.": sc["leanchecker"][0]["exit"] == 0,
-                "CertifyCore.K.": sc["leanchecker"][1]["exit"] == 0}
+    replayed = {c["covers"]: c["exit"] == 0 for c in sc["leanchecker"]}
     terms = rec["refine_changed"] + rec["refine_new"] + rec["core_changed"] + rec["core_new"]
     given = {x: lvx for lvx, xs in rec["levels"].items() for x in xs}
     assert sorted(given) == sorted(terms), "each changed or new term has one level"
