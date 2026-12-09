@@ -40,7 +40,7 @@ H_spec other than its g cluster eigenvalues (P their spectral projector). With w
 This is the quantity the code computes with a model shift (section 3). The increment √(1+η)σ is a spectral-norm
 increment; the proof uses Lemma 1′ (the Frobenius route of Lemma 1 would need √(g(1+η))σ).
 
-**Lemma 3 (alignment).** With U the unitary polar factor of QᴴQ̂ and s ≥ sin θ_max: ‖Q̂ − QU‖₂ ≤ s + s².
+**Lemma 3 (alignment).** With U the unitary polar factor of QᴴQ̂ and s ≥ sin θ_max, s < 1: ‖Q̂ − QU‖₂ ≤ s + s².
 
 **Proposition 2 (C-12, approximate symmetry).** Let S be Hermitian with ‖[A, S]‖₂ ≤ c, J = [J_L, J_U] an interval
 containing the g cluster eigenvalues (width w = J_U − J_L), and γ₀ the distance from the midpoint of J to every
@@ -130,19 +130,21 @@ has eigenvalues in [1 − s², 1] because ‖Q̂ᴴ(I−P)Q̂‖₂ = ‖(I−P)
 ‖(I − QQᴴ)Q̂‖₂ = ‖(I − P)Q̂‖₂ ≤ s. C − U = U((CᴴC)^{1/2} − I), so ‖C − U‖₂ = ‖(CᴴC)^{1/2} − I‖₂ ≤ 1 − √(1 − s²) ≤ s²
 (for t ∈ [0, 1], 1 − √(1−t) ≤ t). Hence ‖Q̂ − QU‖₂ ≤ s + s². ∎
 
-**Proposition 2.** (a) Let y be a unit eigenvector of QᴴSQ with eigenvalue m and φ = Qy ∈ range P, ‖φ‖ = 1. Then
-PSφ = QQᴴSQy = mφ, so Sφ − mφ = (I − P)Sφ. Let λ₀ be the midpoint of J; (A − λ₀) restricted to range(I − P) has
-eigenvalues of modulus ≥ γ₀, so for any vector v, ‖(I − P)v‖ ≤ ‖(A − λ₀)(I − P)v‖/γ₀ = ‖(I − P)(A − λ₀)v‖/γ₀ ≤
-‖(A − λ₀)v‖/γ₀ (A commutes with P). With v = Sφ: (A − λ₀)Sφ = S(A − λ₀)φ + [A, S]φ, and ‖(A − λ₀)φ‖ ≤ w/2 since φ
-is a combination of eigenvectors with eigenvalues in J. Thus ‖Sφ − mφ‖ ≤ (‖S‖₂w/2 + c)/γ₀, and Theorem 1 (the
-residual theorem, `docs/theory.md` §2) applied to the Hermitian S and the unit vector φ gives an eigenvalue of S
-within that distance of m. (b) The eigenvalues of QᴴSQ equal those of UᴴQᴴSQU (unitary similarity). By Lemma 3,
-‖Q̂ᴴSQ̂ − UᴴQᴴSQU‖₂ ≤ ‖Q̂ᴴS(Q̂ − QU)‖₂ + ‖(Q̂ − QU)ᴴSQU‖₂ ≤ 2‖S‖₂(s + s²) (‖Q̂‖₂ = ‖QU‖₂ = 1), so by Weyl
-|λ_i(Q̂ᴴSQ̂) − m_i| ≤ 2‖S‖₂(s + s²). Further XᴴSX = M(Q̂ᴴSQ̂)M with M Hermitian positive definite, so by Ostrowski's
-theorem (Horn & Johnson Thm 4.5.9) λ_i(XᴴSX) = θ_iλ_i(Q̂ᴴSQ̂) with θ_i ∈ [1−η, 1+η], whence |λ_i(XᴴSX) − λ_i(Q̂ᴴSQ̂)| ≤
-η|λ_i(Q̂ᴴSQ̂)| ≤ η‖S‖₂. Adding: |m̂_i − m_i| ≤ (2s + 2s² + η)‖S‖₂. The computed m̂_i differ from the exact λ_i(XᴴSX) by
-the rounding of Lemma 5 (b) (Weyl again). Snapping: if every m̂_i is within D of an eigenvalue of S and D is less
-than half the minimal spacing of the declared eigenvalue set, the nearest declared value is that eigenvalue. ∎
+**Proposition 2.** (a) Let y be a unit eigenvector of QᴴSQ with eigenvalue m and φ = Qy ∈ range P, ‖φ‖ = 1. Then PSφ =
+QQᴴSQy = mφ, so Sφ − mφ = (I − P)Sφ. Let λ₀ be the midpoint of J; (A − λ₀) restricted to range(I − P) has eigenvalues
+of modulus ≥ γ₀, so for any vector v, ‖(I − P)v‖ ≤ ‖(A − λ₀)(I − P)v‖/γ₀ = ‖(I − P)(A − λ₀)v‖/γ₀ ≤ ‖(A − λ₀)v‖/γ₀ (A
+commutes with P). With v = Sφ: (A − λ₀)Sφ = S(A − λ₀)φ + [A, S]φ, and ‖(A − λ₀)φ‖ ≤ w/2 since φ is a combination of
+eigenvectors with eigenvalues in J. Thus ‖Sφ − mφ‖ ≤ (‖S‖₂w/2 + c)/γ₀, and Theorem 1 (the residual theorem,
+`docs/theory.md` §2) applied to the Hermitian S and the unit vector φ gives an eigenvalue of S within that distance of
+m. (b) The eigenvalues of QᴴSQ equal those of UᴴQᴴSQU (unitary similarity). By Lemma 3, ‖Q̂ᴴSQ̂ − UᴴQᴴSQU‖₂ ≤ ‖Q̂ᴴS(Q̂
+− QU)‖₂ + ‖(Q̂ − QU)ᴴSQU‖₂ ≤ 2‖S‖₂(s + s²) (‖Q̂‖₂ = ‖QU‖₂ = 1), so by Weyl |λ_i(Q̂ᴴSQ̂) − m_i| ≤ 2‖S‖₂(s + s²). Further
+XᴴSX = M(Q̂ᴴSQ̂)M with M Hermitian positive definite, so by Ostrowski's theorem (Horn & Johnson Thm 4.5.9) λ_i(XᴴSX) =
+θ_iλ_i(Q̂ᴴSQ̂) with θ_i ∈ [1−η, 1+η], whence |λ_i(XᴴSX) − λ_i(Q̂ᴴSQ̂)| ≤ η|λ_i(Q̂ᴴSQ̂)| ≤ η‖S‖₂. Adding: |m̂_i − m_i| ≤
+(2s + 2s² + η)‖S‖₂. Lemma 3 needs s < 1; for s ≥ 1 the bound holds without it, since |λ_i(XᴴSX)| ≤ ‖X‖₂²‖S‖₂ ≤ (1 +
+η)‖S‖₂ and |m_i| ≤ ‖S‖₂ give |m̂_i − m_i| ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂ (as in the proof of Corollary C12 of
+`c12_labels.md`). The computed m̂_i differ from the exact λ_i(XᴴSX) by the rounding of Lemma 5 (b) (Weyl again).
+Snapping: if every m̂_i is within D of an eigenvalue of S and D is less than half the minimal spacing of the declared
+eigenvalue set, the nearest declared value is that eigenvalue. ∎
 
 **Proposition 3.** tr(P₁P₂) − tr(X₁X₁ᴴX₂X₂ᴴ) = tr((P₁ − X₁X₁ᴴ)P₂) + tr(X₁X₁ᴴ(P₂ − X₂X₂ᴴ)). Hölder: |tr(AB)| ≤ ‖A‖₂‖B‖₁;
 ‖P₂‖₁ = g (orthogonal projector of rank g), ‖X₁X₁ᴴ‖₁ = tr(X₁ᴴX₁) ≤ g(1+η₁) (positive semidefinite; eigenvalues of
@@ -150,16 +152,23 @@ X₁ᴴX₁ in [1−η₁, 1+η₁]); the projector errors are ≤ s_i + η_i (T
 s + η). tr(X₁X₁ᴴX₂X₂ᴴ) = tr((X₁ᴴX₂)(X₁ᴴX₂)ᴴ) = ‖X₁ᴴX₂‖_F² by cyclicity. For g = 1 and unit ψ_i, tr(ψ₁ψ₁ᴴψ₂ψ₂ᴴ) =
 |⟨ψ₁|ψ₂⟩|². 0 ≤ tr(P₁P₂) = ‖P₁P₂‖_F² ≤ ‖P₁‖_F² = g gives the clipping. ∎
 
-**Lemma 5.** (a) Standard model: each entry of fl(HS) is an inner product of ≤ w_H nonzero terms (error ≤ γ̇_{w_H}(|H||S|)_{ij}),
-likewise fl(SH), and the subtraction adds one rounding ≤ u|fl(HS) − fl(SH)|_{ij} ≤ u((|H||S|)_{ij}(1+γ̇) + (|S||H|)_{ij}(1+γ̇)):
-together ≤ γ̇_{w_H+1}|H||S| + γ̇_{w_S+1}|S||H| entrywise (γ̇_a + u(1 + γ̇_a) ≤ γ̇_{a+1}). The computed absolute products
-underestimate the exact ones by at most a relative γ̇ (non-negative terms), covered by the factor 1/(1 − γ̇). For
-anti-Hermitian C, ‖C‖₂ ≤ (‖C‖₁‖C‖_∞)^{1/2} = ‖C‖_∞, and the ∞-norm of |C_exact| ≤ |C| + E is ≤ ‖|C| + E‖_∞. (b) fl(Xᴴ(SX)):
-two inner products of ≤ w_S and n terms, entrywise error ≤ γ̇_{w_S+n}(|X|ᵀ|S||X|)_{ij}; ‖|X|ᵀ|S||X|‖_F ≤ ‖|X|‖_F‖|S|‖₂‖|X|‖_F ≤
-‖X‖_F²‖S‖_∞ (‖|S|‖₂ ≤ ‖|S|‖_∞ = ‖S‖_∞ for Hermitian S); ‖X‖_F² = tr XᴴX ≤ g(1+η). The Hermitian part adds ≤ u‖M̂‖_F,
-inside the index shift +4 used by the code. (c) |‖Ĉ‖² − ‖C‖²| = (‖Ĉ‖ + ‖C‖)|‖Ĉ‖ − ‖C‖| ≤ (2‖Ĉ‖ + e)e with ‖C‖ ≤ ‖Ĉ‖ + e
-and |‖Ĉ‖ − ‖C‖| ≤ ‖Ĉ − C‖_F ≤ e (Higham 2002, eq. (3.5) for the inner products); the sum of g² squared moduli in
-floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+2}. ∎
+**Lemma 5.** (a) Standard model: each entry of fl(HS) is an inner product of ≤ w_H nonzero terms (error ≤
+γ̇_{w_H}(|H||S|)_{ij}), likewise fl(SH), and the subtraction adds one rounding ≤ u|fl(HS) − fl(SH)|_{ij} ≤
+u((|H||S|)_{ij}(1+γ̇) + (|S||H|)_{ij}(1+γ̇)): together ≤ γ̇_{w_H+1}|H||S| + γ̇_{w_S+1}|S||H| entrywise (γ̇_a + u(1 +
+γ̇_a) ≤ γ̇_{a+1}). The computed absolute products underestimate the exact ones by at most a relative γ̇ (non-negative
+terms), covered by the factor 1/(1 − γ̇). For anti-Hermitian C, ‖C‖₂ ≤ (‖C‖₁‖C‖_∞)^{1/2} = ‖C‖_∞, and the ∞-norm of
+|C_exact| ≤ |C| + E is ≤ ‖|C| + E‖_∞. (b) fl(Xᴴ(SX)): two inner products of ≤ w_S and n terms. For real data their
+errors γ_{w_S} and γ_n compose to at most γ_{w_S+n} ((1 + γ_a)(1 + γ_b) ≤ 1 + γ_{a+b}), so the entrywise error is ≤
+γ_{w_S+n}(|X|ᵀ|S||X|)_{ij}. For complex data the constant 2γ_{m+4} of `gamma_dot` is an upper bound of √2γ_{m+1} under
+Assumption C, and composing the two constants of `gamma_dot` directly would need the index w_S + n + 9 of γ; the count
+is therefore made with the constant of Assumption C: √2γ_{w_S+1} and √2γ_{n+1} compose to at most √2γ_{w_S+n+3} ≤
+γ̇_{w_S+n}, so the entrywise error is ≤ γ̇_{w_S+n}(|X|ᵀ|S||X|)_{ij} (review round 17b, reviewer C); ‖|X|ᵀ|S||X|‖_F ≤
+‖|X|‖_F‖|S|‖₂‖|X|‖_F ≤ ‖X‖_F²‖S‖_∞ (‖|S|‖₂ ≤ ‖|S|‖_∞ = ‖S‖_∞ for Hermitian S); ‖X‖_F² = tr XᴴX ≤ g(1+η). The Hermitian
+part adds ≤ u‖M̂‖_F, inside the index shift +4 used by the code: γ_{w_S+n} + u(1 + γ_{w_S+n}) ≤ γ_{w_S+n+4} for real
+data, and √2γ_{w_S+n+3} + u(1 + γ_{w_S+n+3}) ≤ 2γ_{w_S+n+8} = γ̇_{w_S+n+4} for complex data. (c) |‖Ĉ‖² − ‖C‖²| = (‖Ĉ‖ +
+‖C‖)|‖Ĉ‖ − ‖C‖| ≤ (2‖Ĉ‖ + e)e with ‖C‖ ≤ ‖Ĉ‖ + e and |‖Ĉ‖ − ‖C‖| ≤ ‖Ĉ − C‖_F ≤ e (Higham 2002, eq. (3.5) for the inner
+products); the sum of g² squared moduli in floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+2}.
+∎
 
 ## 3 Where the code implements it
 
@@ -187,13 +196,13 @@ moves with every change):
   alone); every downstream quantity uses s.
 * Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (since 3.4.0.dev0 every step upward, with the additive term
   `umin_term(2 w_H w_S (κ + 2))` for the products that underflow and +∞ for H or S not exactly Hermitian, a product
-  that is not finite or n > 2²⁶: Lemma K of `docs/proofs/labels_underflow.md`); `approximate_symmetry_label` (191–301)
-  with the bound D of `symmetry_label_bound` (129–172): since 3.3.1.dev0 the arguments are converted outward, w is
+  that is not finite or n > 2²⁶: Lemma K of `docs/proofs/labels_underflow.md`); `approximate_symmetry_label` (199–309)
+  with the bound D of `symmetry_label_bound` (137–180): since 3.3.1.dev0 the arguments are converted outward, w is
   bounded above in the numerator and below in γ₀ = sep + w/2, and every operation takes one step outward
   (`docs/proofs/c12_labels.md`, Lemma D); the function also tests S = S^H exactly, refuses a given norm below the
   largest entry component and a commutator bound that is not a non-negative real number, scans S for underflow (Lemma F
   of `docs/proofs/labels_underflow.md`; the cluster vectors are no longer scanned) and checks that the computed M̂ is
-  finite, and forms the rounding term with `inf_norm_upper(S)` (Corollary C12 there). `labels_hook` (387–426) is called
+  finite, and forms the rounding term with `inf_norm_upper(S)` (Corollary C12 there). `labels_hook` (395–434) is called
   from the S4 loop of `certify.certify` with the matrix the statements refer to (`s4_ref`: the reference built from the
   spec when S1 certified the operator against the spec outside a sector (`declared`) or there is no producer operator,
   else the stored operator used for the bounds; since round 15 it bounds the commutator of `construct.hermitian_part`
@@ -202,8 +211,8 @@ moves with every change):
   in the cluster record), the interval from which sep is measured; without a stored matrix the record is NOT-CHECKED
   (NEEDS_MATRIX). Records live in `quantum_numbers[name]` with `approximate_symmetry: true` and
   `hypothesis.commutator_bound`.
-* Proposition 3 and Lemma 5 (c): `certified_fidelity` (306–340: e at 327, Ĉ's norm 328, rounding 329, projector term
-  330, bound 331 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (351–368) reads the stored
+* Proposition 3 and Lemma 5 (c): `certified_fidelity` (314–348: e at 335, Ĉ's norm 336, rounding 337, projector term
+  338, bound 339 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (359–376) reads the stored
   eigenvectors and the S4 cluster records (`sin_theta_bound`, `eta`) of two certificates.
 
 Rounding directions: every bound is rounded up (`up`, `add_up`, index shifts), gaps and γ₀ down (`sub_down`).
@@ -292,16 +301,18 @@ round 17b, whose task names the twelve documents of this branch and their mapped
 these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was
 written.
 
-Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative
-controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
-Completion on 2026-12-03: Lemma 1′ and the model shift in Proposition 1, the GAP of the independent re-derivation
-(sections 1, 2, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written before the completed
-proof was read, not a human check; Lemma 1′ AGREES, Proposition 1 with the model shift AGREES-WITH-REMARKS (observations
-at subnormal and overflow magnitudes), the GAP resolved; docs/proofs/independent/E-07_davis_kahan.md, last section; run
-docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
-Review round 17 (2026-12-08): the statement text of `sin_theta_davis_kahan` names the spectral-norm form of Lemma 1′
-when σ > 0 (section 3; `tests/test_davis_kahan.py`); the line numbers of section 3 follow the code.
+Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative controls
+detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human
+check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending. Correction for complex moduli on
+2026-11-18 (end of section 3; UNVERIFIED, D-12). Completion on 2026-12-03: Lemma 1′ and the model shift in Proposition
+1, the GAP of the independent re-derivation (sections 1, 2, 4, 5; UNVERIFIED, D-12); re-derivation of the completion:
+done 2026-12-08 (written before the completed proof was read, not a human check; Lemma 1′ AGREES, Proposition 1 with
+the model shift AGREES-WITH-REMARKS (observations at subnormal and overflow magnitudes), the GAP resolved;
+docs/proofs/independent/E-07_davis_kahan.md, last section; run
+docs/proofs/runs/adversarial_completions_e04_e05_e07.txt). Review round 17 (2026-12-08): the statement text of
+`sin_theta_davis_kahan` names the spectral-norm form of Lemma 1′ when σ > 0 (section 3; `tests/test_davis_kahan.py`);
+the line numbers of section 3 follow the code (five ranges of its second and third bullets kept the numbers of the
+other side of the merge 3cd2d34 until review round 17b).
 
 Review round 17, further re-derivation (2026-12-08): every product and the quotient of Proposition 1 take one step
 outward in the code (06d6731, with a test; section 3 at 92e94b3), after the script of the re-derivation at 83b6907
