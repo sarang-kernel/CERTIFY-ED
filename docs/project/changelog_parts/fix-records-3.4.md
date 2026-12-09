@@ -65,9 +65,11 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   unbuilt draft `lean/Drafts/LeanProduct/RefineResidual.lean` is marked as superseded, and
   `lean/CertifyCore/Kernel/Controls.lean` holds an asymmetric matrix, a zero vector and a vector of the wrong length
   that the checks of 3.3.1.dev0 accept and the new ones reject (each of the three tests, removed, fails its control).
-  The theorems that mention the changed checks are new terms: they have level K (build and axiom audit of
-  3 December 2026 at d0ff608, stored in `lean/results/records_3_4.json` and `lean/results/records_3_4/`) until the
-  replay of `CertifyMathlib.Refine` and nanoda run on them, which the prepared job for the Linux host does.
+  The theorems that mention the changed checks are new terms, so their levels rest on checks of the new terms
+  (`lean/results/records_3_4.json` and `lean/results/records_3_4/`: build and axiom audit of 3 December 2026 at
+  d0ff608; second checks of 9 December 2026 on the Linux host, where the three mutants of `Defs.lean` failed to build,
+  leanchecker replayed `CertifyMathlib.Refine`, `CertifyCore.Kernel.Small` and `.Controls` with exit code 0, and nanoda
+  accepted `pairOK_theorem1` and `pairOK_theorem1_shift_rad`): those two are K2 and the other changed or new terms K+.
   `docs/lean/VERIFICATION_REPORT.md` is generated from these records again (`tools/make_verification_report.py`,
   which gains `--check`; `tests/test_verification_report.py` fails when the committed report differs), and
   `docs/lean/LEAN_PRODUCT.md` gives the same levels.

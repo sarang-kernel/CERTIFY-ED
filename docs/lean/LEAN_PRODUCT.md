@@ -178,7 +178,7 @@ three tests, removed from `Defs.lean`, makes the build of `Controls.lean` fail a
 Lean 4.35.0 toolchain on the Windows machine on 9 December 2026). The Lean project was built on the Linux host on 3
 December 2026 at d0ff608 (`lake build CertifyCore CertifyMathlib CertifyApps cecheck`, exit 0, 2873 jobs; the base
 8a60887 built the same way before), and the axiom audit lists no axiom other than `propext`, `Classical.choice` and
-`Quot.sound` for any theorem. nanoda was not rerun on the changed theorems.
+`Quot.sound` for any theorem. The second checks of the changed theorems ran on 9 December 2026 (section 6).
 
 How the result was checked. The files contain no `sorry`, no `native_decide` and no axiom declaration, and their
 theorems depend on the axioms listed in section 6. The S2 form needs no symmetry of the stored matrix, only of the
@@ -248,22 +248,29 @@ axioms propext, Classical.choice and Quot.sound allowed) was run on five theorem
 accepted theorem also re-checks the lemmas below it.
 
 These runs checked the 3.3.1.dev0 terms. In 3.4.0 `pairOK` and `checkLowest` changed (section 3), so the theorems
-that mention them are new terms: the eleven theorems of the first four rows below, and the new `symmetricOK_eq_symOK`,
-`symOK_of_checkLowest` and `vecOK_of_checkLowest`. For them only the build and the axiom audit of 3 December 2026 at
-d0ff608 are recorded (`lean/results/records_3_4.json`), so they have level K until the replay of
-`CertifyMathlib.Refine` and nanoda on `pairOK_theorem1` and `pairOK_theorem1_shift_rad` have run on the new terms.
-Both runs wait for the Linux host and are part of the prepared job (`job_records_b.sh`); the levels K2 and K+ of the
-table are restored when they pass. `count_of_gaussQ` and the two negative controls of `Small.lean` did not change.
+that mention them are new terms: the eleven theorems of the first five rows below, and the new `symmetricOK_eq_symOK`,
+`symOK_of_checkLowest` and `vecOK_of_checkLowest`. Their levels come from the second checks of 9 December 2026 on the
+Linux host at d00921f, whose Lean files are those of b96a494 (`lean/results/records_3_4.json` and
+`lean/results/records_3_4/`): after the build and the three mutants of `Defs.lean` (each failed to build), `lake env
+leanchecker CertifyMathlib.Refine` replayed the three modules `Residual`, `Small` and `Inertia` with exit code 0 in
+7 s, and nanoda (memory limit 16384 MiB) accepted `pairOK_theorem1` (34729 declarations) and
+`pairOK_theorem1_shift_rad` (35119), the two theorems that were K2 before. So these two are K2 again and the other
+twelve changed or new theorems of the table are K+; nanoda was not run on them. The levels of the 3.3.1.dev0 terms
+are not carried over: each level below rests on a check of the 3.4.0 term. `count_of_gaussQ` and the two negative
+controls of `Small.lean` did not change. In CertifyCore, `lake env leanchecker CertifyCore.Kernel.Small
+CertifyCore.Kernel.Controls` replayed the three kernel evaluations `*_S2_S3` and the ten controls with exit code 0
+(84 s): K+. The axiom audit after these checks gave CertifyCore 174 named and 275 auxiliary theorems, CertifyMathlib
+919 and 551, with no axiom other than `propext`, `Classical.choice` and `Quot.sound`.
 
 | theorem | file | level | nanoda |
 |---|---|---|---|
-| `pairOK_theorem1` | `Refine/Residual.lean` | K since 3.4.0 (K2 before) | 3.3.1.dev0 term accepted, 34729 declarations; 3.4.0 term not yet run |
-| `pairOK_theorem1_shift_rad` | `Refine/Residual.lean` | K since 3.4.0 (K2 before) | 3.3.1.dev0 term accepted, 35119 declarations; 3.4.0 term not yet run |
-| `pairOK_theorem1_shift`, `checkLowest_theorem1`, `checkLowest_S2` | `Refine/Residual.lean` | K since 3.4.0 (K+ before) | not run |
-| `npz_S2`, `npz_theorem1` | `Refine/Small.lean` | K since 3.4.0 (K+ before) | 3.3.1.dev0 terms stopped at the memory limit while checking (peak 4223 and 4224 MiB) |
-| the other four theorems of `Refine/Small.lean` | `Refine/Small.lean` | K since 3.4.0 (K+ before) | not run |
+| `pairOK_theorem1` | `Refine/Residual.lean` | K2 | 3.4.0 term accepted, 34729 declarations (3.3.1.dev0 term: accepted, 34729) |
+| `pairOK_theorem1_shift_rad` | `Refine/Residual.lean` | K2 | 3.4.0 term accepted, 35119 declarations (3.3.1.dev0 term: accepted, 35119) |
+| `pairOK_theorem1_shift`, `checkLowest_theorem1`, `checkLowest_S2` | `Refine/Residual.lean` | K+ | not run |
+| `npz_S2`, `npz_theorem1` | `Refine/Small.lean` | K+ | not run on the 3.4.0 terms; the 3.3.1.dev0 terms stopped at the memory limit while checking (peak 4223 and 4224 MiB) |
+| the other four theorems of `Refine/Small.lean` | `Refine/Small.lean` | K+ | not run |
 | the two negative controls of `Refine/Small.lean` | `Refine/Small.lean` | K+ | not run |
-| `symmetricOK_eq_symOK`, `symOK_of_checkLowest`, `vecOK_of_checkLowest` (new in 3.4.0) | `Refine/Residual.lean` | K | not run |
+| `symmetricOK_eq_symOK`, `symOK_of_checkLowest`, `vecOK_of_checkLowest` (new in 3.4.0) | `Refine/Residual.lean` | K+ | not run |
 | `count_of_gaussQ` (with `ldl_of_pivots`, `cntLt_of_pivots`, `pivots_of_gaussQ`) | `Refine/Inertia.lean` | K2 | accepted, 35878 declarations |
 
 The two theorems of `Small.lean` that nanoda could not finish contain the kernel evaluations of `checkLowest`,
