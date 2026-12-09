@@ -15,7 +15,9 @@ the Claim's `producer` record, so that a certificate says which assumption it re
     without a `nud=` token, such as the k sub-block line `#a4 sym_k= 0 0  eigenvals=  -0.75000000  +1.25000000` of
     example_lc5, is read too, with the sector label None; its values can repeat values of a sector listed before.
     `claim_from_spinpack` therefore refuses a file of this layout that holds more than one sector label, or a line
-    without one, unless `sector=` picks one sector. A token nan or inf among the eigenvalues makes the file refused.
+    without one, unless `sector=` picks one sector; lines without `nud=` are never part of a claim, so a file of such
+    lines only is refused whatever `sector=` says (read it with `read_spinpack_energies`, or as a table). A token nan
+    or inf among the eigenvalues makes the file refused.
     Checked against those documentation examples (tests/fixtures/ed_codes_real/spinpack_doc), not against a run.
 
   * `layout="table"` (default): a whitespace-separated text table with optional `#` comment lines; one line per
@@ -166,10 +168,14 @@ def claim_from_spinpack(energies: str, layout: str = "table", energy_column: int
     r = read_spinpack_energies(energies, layout=layout, energy_column=energy_column)
     w, labels = r["energies"], r["labels"]
     sectors = r.get("sectors")
+    if sectors is not None and all(x is None for x in sectors):
+        raise FormatError(f"{energies}: no result line has a nud= sector label; claim_from_spinpack does not read "
+                          f"lines without nud= (sym_k= sub-block lines can repeat values of other blocks): read them "
+                          f"with read_spinpack_energies(layout='output'), or write a table (layout='table')")
     if sector is None and sectors is not None and (len(set(sectors)) > 1 or None in sectors):
         found = sorted({str(x) for x in sectors})
         raise FormatError(f"{energies}: result lines of more than one sector or lines without nud= ({found}); "
-                          f"pass sector='nud=a,b' to pick one sector")
+                          f"pass sector='nud=a,b' to pick one sector (lines without nud= are not read)")
     if sector is not None:
         if sectors is None:
             raise FormatError("sector= needs the output layout (nud= sector labels)")
