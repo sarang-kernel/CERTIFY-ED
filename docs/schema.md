@@ -223,25 +223,29 @@ optional libraries, so it prints the record a certificate made in the same envir
 | `capture_sha256` | SHA-256 of the canonical JSON of the record without this key |
 
 The content hash of an installed distribution is the SHA-256 over the sorted lines `<path>,sha256=<digest>` of the
-package files its `RECORD` lists, with the digest (urlsafe base64 of SHA-256, as in `RECORD`) of each file as it is
-on disk; byte code is not part of it. `content_mismatches` counts the files whose bytes differ from their `RECORD`
-entry or are missing. Only the files `RECORD` lists are read: a file added to the installed package folder (a
-module, or a package folder beside a module of the same name, which Python would import instead) is not seen, so
-the content hash says that the listed files are unchanged, not that nothing was added. `envcapture.content_sha256_of_wheel` gives the same number for a wheel file, so an installed
-package can be matched with a released wheel (`packaging/make_sbom.py` writes it into the release's hash file).
-`certify-ed env --check CERT.json` compares the record of a certificate (or of a run manifest, or a bare record)
-with the environment it runs in and lists every difference as one that may change results (a bound, a status or a
-count) or one that does not (`envcapture.RULES`; a path no rule names may change results). Exit codes: 0 when the
-environments are the same or differ only harmlessly; 1 when a difference may change results; 2 when the file cannot
-be read, holds no environment record, or is a certificate whose body hash does not match (an argument error of the
-command also exits with 2). The installed files that `RECORD` lists decide whether the code is the same: a change of `content_sha256`
-or `content_mismatches` may change results, and two archives of the same package content (a wheel rebuilt from the
-sdist has another archive hash and the same `content_sha256`) count as the same code. A change of the core count
-may change results unless both records carry the run-time thread counts of the BLAS pools (`blas.runtime`, with
-threadpoolctl), because the default thread count follows the cores. A pool of `blas.other_runtime` present in one
-record only does not change results; a changed entry of a pool present in both may. A checkout with uncommitted
-changes (`package.source_dirty` true in either record) may change results: its source hash is that of the git
-index, not of the files that ran. A certificate written before 3.4.0 has no
+package files its `RECORD` lists, with the digest (urlsafe base64 of SHA-256, as in `RECORD`) of each file as it is on
+disk; byte code is not part of it. `content_mismatches` counts the files whose bytes differ from their `RECORD` entry or
+are missing. Only the files `RECORD` lists are read: a file added to the installed package folder (a module, or a
+package folder beside a module of the same name, which Python would import instead) is not seen, so the content hash
+says that the listed files are unchanged, not that nothing was added. `envcapture.content_sha256_of_wheel` gives the
+same number for a wheel file, so an installed package can be matched with a released wheel (`packaging/make_sbom.py`
+writes it into the release's hash file).
+
+`certify-ed env --check CERT.json` compares the record of a certificate (or of a run manifest, or a bare record) with
+the environment it runs in and lists every difference as one that may change results (a bound, a status or a count) or
+one that does not (`envcapture.RULES`; a path no rule names may change results). Exit codes: 0 when the environments are
+the same or differ only harmlessly; 1 when a difference may change results; 2 when the file cannot be read, holds no
+environment record, or is a certificate whose body hash does not match (an argument error of the command also exits with
+2). The installed files that `RECORD` lists decide whether the code is the same: a change of `content_sha256` or
+`content_mismatches` may change results, and two archives of the same package content (a wheel rebuilt from the sdist
+has another archive hash and the same `content_sha256`) count as the same code. A change of the core count may change
+results unless both records carry the run-time thread counts of the BLAS pools (`blas.runtime`, with threadpoolctl),
+because the default thread count follows the cores. A pool of `blas.other_runtime` present in one record only does not
+change results; a changed entry of a pool present in both may. A record made without thread inspection (threadpoolctl)
+against one made with it exits with 1: the thread counts of the BLAS pools (`blas.runtime`) cannot be compared, while
+the other pools, unknown on one side, do not change results; installing threadpoolctl on both sides, as the test and dev
+extras do, avoids this. A checkout with uncommitted changes (`package.source_dirty` true in either record) may change
+results: its source hash is that of the git index, not of the files that ran. A certificate written before 3.4.0 has no
 `capture`; the check then compares only the fields of its `environment` block that it can map, so exit 0 for such a
 certificate says that those fields agree, not that the environments are the same.
 
