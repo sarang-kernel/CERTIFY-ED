@@ -4,8 +4,10 @@ The scripts run on import (they read a results directory), so the tests execute 
 prefix (everything above the first experiment section) in a namespace pointed at an empty directory.
 """
 import glob
+import json
 import os
 import re
+import subprocess
 import sys
 
 import pytest
@@ -259,3 +261,24 @@ def test_e6_pin_record_current_compares_with_the_tree(ma):
     assert not cur(dict(pin, provenance=dict(pin["provenance"], source_dirty=None)), tree)
     assert not cur(dict(pin, baseline={"returncode": 1}), tree)
     assert not cur({}, tree)
+
+
+@pytest.mark.parametrize("mode", ["quick", "full"])
+def test_the_steps_of_the_full_mode_are_skipped_in_a_quick_run_not_failed(tmp_path, mode):
+    """A quick run (`certify-ed reproduce` without --full) skips E2, E4 and E5 with the reason 'full mode only'; the
+    manifest checks of make_numbers_apps.py leave them out there, and fail on them in a full run (found in the dry run
+    of the 3.4.0 evidence job, where the quick mode reported FAILED for a correct run)."""
+    res = tmp_path / "results"
+    res.mkdir()
+    ran = {"status": "ok", "returncode": 0, "seconds": 1.0, "source_hash": "0123456789abcdef", "script": "e1.py"}
+    steps = {"tests": {"returncode": 0, "summary": "1 passed in 1.0s"}, "E1": ran,
+             "E2": {"status": "skipped", "reason": "full mode only"}}
+    (res / "manifest.json").write_text(json.dumps({"mode": mode, "steps": steps}))
+    env = dict(os.environ, CERTIFY_RESULTS=str(res))
+    p = subprocess.run([sys.executable, os.path.join(EXP, "make_numbers_apps.py"), str(tmp_path / "paper")], cwd=ROOT,
+                       env=env, capture_output=True, text=True)
+    failed = [line for line in (p.stdout + p.stderr).splitlines() if line.startswith("CHECK FAILED run manifest")]
+    if mode == "quick":
+        assert failed == [] and p.returncode == 0, p.stdout + p.stderr
+    else:
+        assert len(failed) == 2 and p.returncode != 0
