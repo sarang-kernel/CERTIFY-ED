@@ -77,11 +77,12 @@ the second term being the builder shift of `certify._builder_shift`; the build n
 stored block and ‖H1‖₂ ≤ ‖H1‖_∞. (ii) Triangle bound Σ_t |b_t| ‖O_t‖₂ with ‖O_t‖₂ ≤ Π_letters max(‖o‖₁, ‖o‖_∞)
 (Lemma 4). Both are upper bounds; the code uses the smaller.
 
-**Lemma 4 (term norm).** For an operator string O = o₁ ⊗ … ⊗ o_m on distinct sites (with Jordan–Wigner signs where
-the local space is fermionic), ‖O‖₂ ≤ Π_i ‖o_i‖₂ ≤ Π_i max(‖o_i‖₁, ‖o_i‖_∞), with no hypothesis on the letters. (Before
-2026-12-08 the bound was Π_i ‖o_i‖_∞, which can fail: o = [[1, 0], [1, 0]] has ‖o‖_∞ = 1 and ‖o‖₂ = √2; from 2026-12-08
-to review round 17 the lemma kept that bound under the hypothesis that each letter is Hermitian or has at most one
-nonzero entry in each row and column, which every letter of the spin, fermion and boson local spaces satisfies.)
+**Lemma 4 (term norm).** For an operator string O = o₁ ⊗ … ⊗ o_m on distinct sites (with Jordan–Wigner signs where the
+local space is fermionic), and for a string with repeated sites, the product of its site operators, ‖O‖₂ ≤ Π_i ‖o_i‖₂ ≤
+Π_i max(‖o_i‖₁, ‖o_i‖_∞), with no hypothesis on the letters. (Before 2026-12-08 the bound was Π_i ‖o_i‖_∞, which can
+fail: o = [[1, 0], [1, 0]] has ‖o‖_∞ = 1 and ‖o‖₂ = √2; from 2026-12-08 to review round 17 the lemma kept that bound
+under the hypothesis that each letter is Hermitian or has at most one nonzero entry in each row and column, which every
+letter of the spin, fermion and boson local spaces satisfies.)
 
 ## 2 Proof
 
@@ -141,53 +142,65 @@ example 7); the hypothesis of the statement excludes that case. ∎
 **Bound (i) for B.** For every matrix A, ‖A‖₂ ≤ (‖A‖₁‖A‖_∞)^{1/2} ≤ max(‖A‖₁, ‖A‖_∞) (Horn & Johnson, Corollary 5.6.35
 / the Schur test), and ‖A‖₁ = ‖Aᵀ‖_∞; `fp.inf_norm_upper` of A and of Aᵀ bounds the row and the column sums with their
 rounding. The built H1 need not be exactly Hermitian (the builder forms the (i, j) and (j, i) entries from different
-monomials, `construct.hermitian_part`), so the Hermitian identity ‖A‖₁ = ‖A‖_∞ is not used. ‖H1‖₂ ≤ ‖H1_built‖₂ +
-‖H1 − H1_built‖₂ is the triangle inequality; the second term is the bound `_builder_shift` already used by S1 for the
-model shift (it assumes no symmetry, `docs/proofs/appA_model-shift.md`). For a sector scan H1 is the Hermitian part of
-the stored block, so ‖H1‖₂ ≤ ‖H1‖_∞, and no builder shift enters: the family is defined by the stored blocks.
-**Bound (ii) and Lemma 4.** ‖Σ_t b_t O_t‖₂ ≤ Σ_t |b_t|‖O_t‖₂ (triangle inequality). ‖A ⊗ B‖₂ = ‖A‖₂‖B‖₂ (singular
-values of a Kronecker product are the products); Jordan–Wigner strings multiply by diagonal ±1 matrices, which are
-unitary and do not change the spectral norm; ‖o‖₂ ≤ max(‖o‖₁, ‖o‖_∞) for every letter (Bound (i)). The code evaluates
-`inf_norm_upper` of the upper moduli of the letter and of their transpose, the largest row and column sums, and takes
-the larger (since review round 17; before, the row sums alone, which needed the hypothesis named above). The float
-letter matrices differ from the exact ones by a relative u per entry (one rounding of a square root), so |o| ≤ |M|/(1 −
-u) entrywise for the stored letter M. For a letter of dimension d ≤ 2²⁶, `inf_norm_upper` returns at least (1 −
-γ_{d−1})(1 + γ_{d+1})(1 − u)³(1 + 8u) ≥ 1 + 6u times the exact largest row sum of its argument (d − 1 additions, the
-roundings of 1 + γ and of its two final products, and `_GUARD`), and 1 + 6u ≥ (1 − u)⁻³ covers the u of the stored
-letter and the rounding of its product into the running bound; the m − 1 products need no further factor, and the final
-(1 + 4u) and `up` are spare. ∎
+monomials, `construct.hermitian_part`), so the Hermitian identity ‖A‖₁ = ‖A‖_∞ is not used. ‖H1‖₂ ≤ ‖H1_built‖₂ + ‖H1 −
+H1_built‖₂ is the triangle inequality; the second term is the bound `_builder_shift` already used by S1 for the model
+shift (it assumes no symmetry, `docs/proofs/appA_model-shift.md`). For a sector scan H1 is the Hermitian part of the
+stored block, so ‖H1‖₂ ≤ ‖H1‖_∞, and no builder shift enters: the family is defined by the stored blocks. **Bound (ii)
+and Lemma 4.** ‖Σ_t b_t O_t‖₂ ≤ Σ_t |b_t|‖O_t‖₂ (triangle inequality). ‖A ⊗ B‖₂ = ‖A‖₂‖B‖₂ (singular values of a
+Kronecker product are the products); Jordan–Wigner strings multiply by diagonal ±1 matrices, which are unitary and do
+not change the spectral norm; a string with repeated sites is a product of site operators, each of the norm of its
+letter, and ‖AB‖₂ ≤ ‖A‖₂‖B‖₂ gives the same product (as in Lemma N of `D-02_matrix-free.md`); ‖o‖₂ ≤ max(‖o‖₁, ‖o‖_∞)
+for every letter (Bound (i)). The code evaluates `inf_norm_upper` of the upper moduli of the letter and of their
+transpose, the largest row and column sums, and takes the larger (since review round 17; before, the row sums alone,
+which needed the hypothesis named above). The float letter matrices differ from the exact ones by a relative u per
+entry (one rounding of a square root), so |o| ≤ |M|/(1 − u) entrywise for the stored letter M. For a letter of
+dimension d ≤ 2²⁶, `inf_norm_upper` returns at least (1 − γ_{d−1})(1 + γ_{d+1})(1 − u)³(1 + 8u) ≥ 1 + 6u times the
+exact largest row sum of its argument (d − 1 additions, the roundings of 1 + γ and of its two final products, and
+`_GUARD`), and 1 + 6u ≥ (1 − u)⁻³ covers the u of the stored letter and the rounding of its product into the running
+bound; the m − 1 products need no further factor, and the final (1 + 4u) and `up` are spare. ∎
 
 **Affinity defect.** For the spec family, H(c_{k+1}) − H(c_k) − Δc H1 = Σ_t e_t O_t with e_t = coef_t(c_{k+1}) −
 coef_t(c_k) − Δc b_t, so by the triangle inequality and Lemma 4 the norm is ≤ Σ_t |e_t| ‖O_t‖₂; e_t is computed
 *exactly* in rationals (binary64 coefficients and Δc are dyadic), so d_k = 0 whenever the coefficients are affine.
-For a sector block family (the Hermitian parts of the stored blocks) the defect is
+|e_t| is bounded from above without a square in binary64 (since review round 17b; before, e_t² was converted to
+binary64, which loses digits for |e_t| below 2⁻⁵¹¹ and is 0 below about 2⁻⁵³⁷, so d_k was not an upper bound there,
+reviewers A and C): |e_t| itself when e_t is real or imaginary, otherwise r = (⌊√(ab·4^t)⌋ + 1)/(b·2^t) ≥ √(ab)/b =
+|e_t| for |e_t|² = a/b in lowest terms (t ≥ 0 chosen so that the integer square root has at least 63 bits); r is
+converted upward (`fp.upper_float`), and the product with the term bound and the sum over the terms are each taken one
+step up (`fp.mul_up`, `fp.add_up`), which bounds the exact value in any range, subnormal results included (model (M-U)
+of `int05_underflow.md`). For a sector block family (the Hermitian parts of the stored blocks) the defect is
 ‖H_s(c_{k+1}) − H_s(c_k) − Δc H1_s‖₂ ≤ ‖·‖_∞ of the exact difference, a Hermitian matrix, which is at most the row sums
-of the computed difference plus the rounding of its three operations per entry (≤ γ₃(|H_b| + |H_a| + |Δc||H1|)
-entrywise, standard model). Before 2026-12-08 the stored blocks themselves were used, which are Hermitian only up to
-rounding; the certificates concern their Hermitian parts (`certify` symmetrises a stored operator that is not exactly
-Hermitian), so the family is now built from the same matrices. ∎
+of the computed difference plus the rounding of its three operations per entry, ≤ γ₃(|H_b| + |H_a| + |Δc||H1|) + 3u_min
+entrywise in model (M-U): the products Δc·H1 and |Δc|·|H1| and the scaling by γ₃ each lose at most u_min per real
+component where they underflow and the sums lose nothing, so an entry carries at most (√2(1 + u) + 1 + γ₃)u_min <
+3u_min beyond its relative term, and a row with at most w stored entries of H_a, H_b and H1 together at most 3w·u_min,
+which `fp.umin_term(3w)` bounds (since review round 17b; before, the standard model was assumed for these blocks too).
+Before 2026-12-08 the stored blocks themselves were used, which are Hermitian only up to rounding; the certificates
+concern their Hermitian parts (`certify` symmetrises a stored operator that is not exactly Hermitian), so the family is
+now built from the same matrices. ∎
 
 ## 3 Where the code implements it
 
 `certify_ed/sweep.py` (branch `track/new-statements`):
 
-* `derivative_spec` (56–72): H1 from the coefficients at c₀, c₁ (declaration; the defect checks it).
-* Lemma 4: `term_norm_bound` (75–83), product of `inf_norm_upper(|o|)` over the letters times (1 + 4u); since review
-  round 17 (76–85) the product of max(`inf_norm_upper(|o|)`, `inf_norm_upper(|o|ᵀ)`).
-* B: `h1_norm_bound` (86–98): triangle bound (line 90 ff., `add_up`/`up`), row-sum bound plus builder shift (97),
-  the smaller returned (98); in `certified_sweep` line 219 (full or U(1)-block family, with
-  `certify._builder_shift(h1, states)`), line 217 for a sector block family (row-sum bound of the stored H1_s).
-* Affinity defect: `affinity_defect` (112–135; exact rational e_t, |e_t| rounded up, Σ with `add_up`), used at
-  line 221; `matrix_affinity_defect` (101–109) for sector blocks, used at line 266.
-* Proposition 1: `tube_at` (308–336): line 322 widen = up(B·|c − c_k|); line 324 adds d_k for the right grid point;
-  lines 325–326 `sub_down`/`add_up` of the certificate's outward-rounded ends; the intersection is max/min of the
-  two sides. `rank_certified` is the conjunction of the grid points' flags (S3 CERTIFIED and kind 'lowest'/'all',
+* `derivative_spec` (58–74): H1 from the coefficients at c₀, c₁ (declaration; the defect checks it).
+* Lemma 4: `term_norm_bound` (77–86), the product over the letters of max(`inf_norm_upper(|o|)`,
+  `inf_norm_upper(|o|ᵀ)`) times (1 + 4u) (since review round 17; before, the row sums alone).
+* B: `h1_norm_bound` (89–103): triangle bound (94–98, `add_up`/`up`), row- and column-sum bound plus builder shift
+  (101), the smaller returned (102–103); in `certified_sweep` line 247 (full or U(1)-block family, with
+  `certify._builder_shift(h1, states)`), line 245 for a sector block family (row-sum bound of the stored H1_s).
+* Affinity defect: `affinity_defect` (127–159; exact rational e_t, |e_t| bounded upward without a square (150–156),
+  `upper_float` (157), `mul_up`/`add_up` (158)), used at line 249; `matrix_affinity_defect` (106–124; the additive
+  term `umin_term(3w)` at 121–124) for sector blocks, used at line 297.
+* Proposition 1: `tube_at` (340–372): line 358 widen = up(B·|c − c_k|); lines 359–360 add d_k for the right grid
+  point; lines 361–362 `sub_down`/`add_up` of the certificate's outward-rounded ends; the intersection is max/min of
+  the two sides. `rank_certified` is the conjunction of the grid points' flags (S3 CERTIFIED and kind 'lowest'/'all',
   for the operator scope recorded in `rank_scope`). Proposition 2's gap line: `next_level_lower_bound_at`
-  (339–354), same widening.
-* Lemma 3: `certified_crossing_interval` (357–418): m_< and m_> at the sample points rounded up (nextafter), the
-  sample width D rounded up (387), slack = up(B·D) (388), the criterion at 389 / 391; runs and crossing intervals
-  (405: a not-separated run flanked by '<' and '>').
-* `certified_sweep` (172–289) builds H(c_k) and H1 from the specs (zero-leak check for a U(1) block), runs
+  (375–388), same widening.
+* Lemma 3: `certified_crossing_interval` (421–538): m_< and m_> at the sample points rounded up (nextafter, 456–457),
+  the sample width D rounded up (472), slack = up(B·D) (473), the criterion at 477 / 479; runs and crossing intervals
+  (483–519: a not-separated run flanked by '<' and '>').
+* `certified_sweep` (198–321) builds H(c_k) and H1 from the specs (zero-leak check for a U(1) block), runs
   `certify()` at every grid point, reads the S2 enclosures (radii including the model shift, `crossings._radii`;
   for sector claims the block radii of `body["enclosures"]`), S3's status and `next_eigenvalue_lower_bound`, and
   records the family, B with its source, the defects, `exactly_affine`, the per-point hashes and `rank_scope`.
@@ -196,16 +209,16 @@ Hermitian), so the family is now built from the same matrices. ∎
 Rounding directions: every widening is rounded up, every tube end outward, every margin up; the sample width
 up. The certificate ends l_j, u_j are already outward (`fp.sub_down`/`add_up` in `certify.py`).
 
-*Since 2026-12-08 (branch `docs/d62-proofs`, line numbers at its head).* Bound (i): `h1_norm_bound` (87–101) takes
-max(`inf_norm_upper(H1)`, `inf_norm_upper(H1ᵀ)`) plus the builder shift (99). Sector scans: `certified_sweep`
-(177–300) forms H1_s and the blocks of the defects as `construct.hermitian_part` of the stored blocks (223, 238); the
-claim keeps the stored block, whose Hermitian part `certify` certifies. Proposition 1 with ranks: `tube_at` (319–351)
-intersects the two grid points' tubes only when both are rank-certified (334). Lemma 3′: `certified_crossing_interval`
-(372–469) adds the defects of the scans with a grid point at the right end of a sample interval to the slack (410–415,
-431) and labels an interval that ends at an interior grid point without certified ranks at both neighbouring points
-'not separated' (417–428). Crossings: every crossing interval carries `defect_points` (453–455), named in the
-statement by `_crossing_statement` (472–489). Tests: `tests/test_sweep_e04.py` (five tests, one per change, each
-failing under a single-line mutant of its change, section 4).
+*Since 2026-12-08 (branch `docs/d62-proofs`, line numbers at its head after review round 17b).* Bound (i):
+`h1_norm_bound` (89–103) takes max(`inf_norm_upper(H1)`, `inf_norm_upper(H1ᵀ)`) plus the builder shift (101). Sector
+scans: `certified_sweep` (198–321) forms H1_s and the blocks of the defects as `construct.hermitian_part` of the stored
+blocks (244, 259); the claim keeps the stored block, whose Hermitian part `certify` certifies. Proposition 1 with
+ranks: `tube_at` (340–372) intersects the two grid points' tubes only when both are rank-certified (354). Lemma 3′:
+`certified_crossing_interval` (421–538) adds the defects of the scans with a grid point at the right end of a sample
+interval to the slack (474–476) and labels an interval that ends at an interior grid point without certified ranks at
+both neighbouring points 'not separated' (469–471). Crossings: every crossing interval carries `defect_points`
+(513–519), named in the statement by `_crossing_statement` (541–561). Tests: `tests/test_sweep_e04.py` (five tests, one
+per change, each failing under a single-line mutant of its change, section 4).
 
 *Since review round 17 (line numbers at the commit of the run record, section 4).* The helpers of the crossing
 function are at module level: `_end_defect` (373–379), `_end_unranked` (382–388) and `_unranked_points` (391–398), the
@@ -233,7 +246,9 @@ written. For the letters of the three local spaces the complex entries are purel
 either way. No constant changes.
 
 The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
-`fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.gamma`, `fp.upper_float`, `sectors.restrict_to_u1`.
+`fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.gamma`, `fp.upper_float`, `fp.mul_up`, `fp.umin_term`,
+`fp.max_nnz_per_row`, `localops.LocalSpace.matrix` (the letter matrices of Lemma 4: exact products of half-integers,
+one square root per irrational entry, exact halving and doubling), `sectors.restrict_to_u1`.
 
 ## 4 Computational verification
 
