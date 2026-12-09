@@ -26,10 +26,11 @@ exact result z is finite and below the overflow threshold,
 this form (eq. (2.6) there, with the constant written as u times the underflow threshold); the statement above
 is proved below from the binary64 format and does not rely on that text.
 
-**Lemma U1 (dot products).** For a sum of k products Σ_j a_j b_j evaluated in any order, with or without FMA,
-|fl(Σ) − Σ| ≤ γ_k Σ_j |a_j b_j| + k(1 + γ_{k−1}) u_min. For complex data (each complex product four real
-products) the additive term is 4k(1 + γ_{k−1}) u_min in each component, hence ≤ 4√2 k(1 + γ_{k−1}) u_min ≤ 6k u_min in
-modulus; for non-negative real terms (|A||x|) the relative part has no cancellation.
+**Lemma U1 (dot products).** For a sum of k products Σ_j a_j b_j evaluated in any order, with or without FMA, |fl(Σ) −
+Σ| ≤ γ_k Σ_j |a_j b_j| + k(1 + γ_{k−1}) u_min. For complex data (each complex product four real products, two of which
+enter each component) the additive term is at most 2k(1 + γ_k) u_min in each component, hence at most 2√2 k(1 + γ_k)
+u_min ≤ 3k(1 + γ_k) u_min in modulus, the bound that `gram_additive_term` uses (factor 3); for non-negative real terms
+(|A||x|) the relative part has no cancellation.
 
 **Lemma U2 (a tiny product).** If |a||b| ≥ 2⁻⁹⁶⁸ and a, b are normal binary64 numbers, Dekker's TwoProduct
 (`fp._two_product`) returns p, e with p + e = ab exactly. If |fl(ab)| < 2⁻⁹⁶⁷ then |ab| < 2⁻⁹⁶⁶. If |fl(ab)| ≥ 2⁻⁹⁶⁷ and
@@ -95,10 +96,14 @@ rel_new ≥ rel_old, and rel_new − rel_old ≤ D with
 about 10⁻¹⁴⁵ the two values are bit-identical.
 
 **Corollary U7 (the other additive terms).** With `gram_additive_term`, the `+ k ULP_MIN` of `_cluster_bound`,
-`compose.certify_low_energy`, `sectors.decomposition_shift` and `certify._subspace_shift`, and `norm2_upper` in
-place of `up(sqrt(sum of squares))`, the quantities η, ρ, ε*, D of Theorems 2, 2′ and 8 are upper bounds for
-inputs of any magnitude; the UNDERFLOW_RISK scan is reduced to the stored inputs and the model shift, on which
-the standard-model bounds of the remaining statements (inertia, Rayleigh quotients, Kato–Temple) rest.
+`compose.certify_low_energy`, `sectors.decomposition_shift` and `certify._subspace_shift`, and `norm2_upper` in place
+of `up(sqrt(sum of squares))`, the quantities η, ρ and ε* of Theorems 2 and 2′ and the parts of D of Theorem 8 that the
+named lines form are upper bounds for inputs of any magnitude (the η of `compose.certify_low_energy` and the audit
+defects of `sectors.audit_sector` that enter D are formed without additive terms and keep the standard-model
+hypothesis; harmless where η < 1, not treated here, reviewer C, round 17b); the UNDERFLOW_RISK scan is reduced to the
+stored inputs and the model shift. The standard-model bounds of the remaining statements (inertia, Rayleigh quotients,
+Kato–Temple) keep the no-underflow hypothesis as `docs/theory.md` section 1 states it, for their operands; the scan
+checks it on the stored operands only, and makes no claim about their products.
 
 ## 2 Proof
 
@@ -114,19 +119,16 @@ one of the subnormal numbers or 0, hence in F, and fl(x ± y) = x ± y: η = 0 a
 relative case applies with η = 0. For an FMA the exact xy + z is rounded once, so the same case analysis
 applies to it. ∎
 
-**Lemma U1.** Write p̂_j = a_j b_j(1 + δ_j) + η_j for the computed products (or, with FMA, attach (δ_j, η_j) to
-the operation that consumes the product). The partial sums involve only additions, whose errors are relative
-(η = 0 by (M-U)); each p̂_j passes through at most k − 1 of them, acquiring a factor (1 + θ^{(j)}), |θ^{(j)}| ≤ γ_{k−1}
-(Higham Lemma 3.1). Hence fl(Σ) = Σ_j a_j b_j(1 + δ_j)(1 + θ^{(j)}) + Σ_j η_j(1 + θ^{(j)}), and |(1 + δ_j)(1 + θ^{(j)}) − 1| ≤ γ_k
-(Lemma 3.3), |Σ_j η_j(1 + θ^{(j)})| ≤ k u_min(1 + γ_{k−1}). For complex products each component is a sum of two real
-products with one addition: two η's per component and four per complex product; the k complex terms and their
-additions give per component ≤ 2k u_min(1 + γ_{k−1}) and in modulus ≤ 2√2 k(1 + γ_{k−1}) u_min; the stated 6k u_min is a
-cruder bound used by `gram_additive_term` (factor 3 per n, see section 3) — wait: `gram_additive_term` uses
-3·n·(1 + γ_n), i.e. 3k(1 + γ_{k−1})u_min ≥ 2√2 k(1 + γ_{k−1})u_min, which is the bound just derived; the "4√2 k" above
-is the conservative count that also allows four separately rounded real products per complex product (the
-complex product via (ac − bd, ad + bc) with four roundings before the two additions). Both are ≥ the true
-additive term; `gram_additive_term` uses the factor 3 with four real products per entry counted as 2 per
-component, which is the actual arrangement (two products enter each component). ∎
+**Lemma U1.** Write p̂_j = a_j b_j(1 + δ_j) + η_j for the computed products (or, with FMA, attach (δ_j, η_j) to the
+operation that consumes the product). The partial sums involve only additions, whose errors are relative (η = 0 by
+(M-U)); each p̂_j passes through at most k − 1 of them, acquiring a factor (1 + θ^{(j)}), |θ^{(j)}| ≤ γ_{k−1} (Higham
+Lemma 3.1). Hence fl(Σ) = Σ_j a_j b_j(1 + δ_j)(1 + θ^{(j)}) + Σ_j η_j(1 + θ^{(j)}), and |(1 + δ_j)(1 + θ^{(j)}) − 1| ≤
+γ_k (Lemma 3.3), |Σ_j η_j(1 + θ^{(j)})| ≤ k u_min(1 + γ_{k−1}). For complex products each component is a sum of two
+real products with one addition, so two η's enter each component per complex term, and each passes through at most k
+additions (the one inside the complex product and the k − 1 between the terms): per component the additive part is at
+most 2k(1 + γ_k)u_min, in modulus at most 2√2 k(1 + γ_k)u_min ≤ 3k(1 + γ_k)u_min, which `gram_additive_term` uses
+(factor 3, section 3; the statement before review round 17b gave the cruder 4k(1 + γ_{k−1})u_min per component, and
+this proof reconciled the two in an editorial remark). ∎
 
 **Lemma U2.** *Grid argument.* Let a, b be normal with ulp(a) = 2^{e_a−52}, ulp(b) = 2^{e_b−52} (2^{e_a} ≤ |a| < 2^{e_a+1}).
 Veltkamp's split of a normal a (c = fl(Sa), a_h = fl(c − fl(c − a)), a_l = fl(a − a_h), S = 2²⁷ + 1): c and c − a have
@@ -241,25 +243,25 @@ arithmetic on the stored inputs) ≥ e_i ≥ |Rc_i − r_i| − (additive part o
 
 which is the formula of `residual_entry_count`. ∎
 
-**Theorem U5.** The cases with an infinite radius first. If fl(Σ|x_j|²) overflows, `xl` = 0 by Lemma U3; if `xl`
-= 0 for another reason (x too small to resolve), likewise; then `rel_bound` = +∞ (`np.where(xl > 0, …, inf)`), which
-bounds every radius. If Rc or E has an infinite or nan entry (A x or the bound overflows; ∞ − ∞ or ∞·0 gives nan),
-or their sums of squares overflow, then R_up or E_up is +∞ or nan by Lemma U3, `upper` is +∞ or nan, and
-`residuals` stores +∞ for a nan `upper` or `rel` (the two `np.where(np.isnan(…), inf, …)` lines), so again
-`rel_bound` = +∞. Otherwise every quantity below is finite and nonnegative. By Lemma U4 and the triangle
-inequality, ‖Rc − r‖ ≤ ‖E‖ + ‖(c_w u_min)_{i=1..n}‖ = ‖E‖ + √n c_w u_min, so
-‖r‖ ≤ ‖Rc‖ + ‖E‖ + √n c_w u_min. By Lemma U3, R_up ≥ ‖Rc‖(1 + 3u) and E_up ≥ ‖E‖(1 + 3u) (the slack is the one of Λ4;
-T_N only adds). A_{n,w} = fl(ldexp(t, −1075)) + ULP_MIN with t = fl(√n · c_w · (1 + 8u)²) ≥ √n c_w(1 − u)^{k}(1 + 8u)² ≥
-√n c_w(1 + 10u) for the k ≤ 12 roundings of `residual_entry_count` and the product, and ldexp(t, −1075) is
-t·2⁻¹⁰⁷⁵ rounded to the grid (error ≤ u_min if subnormal, relative ≤ u if normal) so that
-ldexp(t, −1075) + ULP_MIN ≥ t·u_min ≥ √n c_w u_min(1 + 10u) (the addition of ULP_MIN is exact in the subnormal
-range and only rounds up otherwise). Step 5 of the accounting document with the extra non-negative summand:
-upper ≥ (R_up + E_up + A_{n,w})(1 − u)² and rel ≥ upper(1 − u)²(1 + 4u)/xl + 2ULP_MIN; the four relative roundings
-are covered as there ((1 + 4u) and the 3u slacks; A_{n,w} carries its own slack 10u), and the two absolute errors
-(if upper/xl or the product is subnormal, each ≤ u_min) by 2ULP_MIN = 4u_min. With xl ≤ ‖x‖ (Lemma U3):
-rel ≥ (‖Rc‖ + ‖E‖ + √n c_w u_min)/‖x‖ ≥ ‖r‖/‖x‖. ∎
+**Theorem U5.** The cases with an infinite radius first. If fl(Σ|x_j|²) overflows, `xl` = 0 by Lemma U3; if `xl` = 0
+for another reason (x too small to resolve), likewise; then `rel_bound` = +∞ (`np.where(xl > 0, …, inf)`), which bounds
+every radius. If Rc or E has an infinite or nan entry (A x or the bound overflows; ∞ − ∞ or ∞·0 gives nan), or their
+sums of squares overflow, then R_up or E_up is +∞ or nan by Lemma U3, `upper` is +∞ or nan, and `residuals` stores +∞
+for a nan `upper` or `rel` (the two `np.where(np.isnan(…), inf, …)` lines), so again `rel_bound` = +∞. Otherwise every
+quantity below is finite and nonnegative. By Lemma U4 and the triangle inequality, ‖Rc − r‖ ≤ ‖E‖ + ‖(c_w
+u_min)_{i=1..n}‖ = ‖E‖ + √n c_w u_min, so ‖r‖ ≤ ‖Rc‖ + ‖E‖ + √n c_w u_min. By Lemma U3, R_up ≥ ‖Rc‖(1 + 3u) and E_up ≥
+‖E‖(1 + 3u) (the slack is the one of Λ4; T_N only adds). A_{n,w} = fl(ldexp(t, −1075)) + ULP_MIN with t = fl(√n · c_w ·
+(1 + 8u)²) ≥ √n c_w(1 − u)^{k}(1 + 8u)² ≥ √n c_w(1 + 3u) for the k ≤ 12 roundings of `residual_entry_count` and the
+product ((1 − u)¹²(1 + 8u)² is about 1 + 4u; until review round 17b this line claimed 1 + 10u, see the erratum), and
+ldexp(t, −1075) is t·2⁻¹⁰⁷⁵ rounded to the grid (error ≤ u_min if subnormal, relative ≤ u if normal) so that ldexp(t,
+−1075) + ULP_MIN ≥ t·u_min ≥ √n c_w u_min(1 + 3u) (the addition of ULP_MIN is exact in the subnormal range and only
+rounds up otherwise). Step 5 of the accounting document with the extra non-negative summand: upper ≥ (R_up + E_up +
+A_{n,w})(1 − u)² and rel ≥ upper(1 − u)²(1 + 4u)/xl + 2ULP_MIN; the four relative roundings are covered as there: (1 −
+u)⁴(1 + 4u) ≥ 1 − 10u², which the slacks of the summands cover (3u for R_up and E_up, at least 3u for A_{n,w}), and the
+two absolute errors (if upper/xl or the product is subnormal, each ≤ u_min) by 2ULP_MIN = 4u_min. With xl ≤ ‖x‖ (Lemma
+U3): rel ≥ (‖Rc‖ + ‖E‖ + √n c_w u_min)/‖x‖ ≥ ‖r‖/‖x‖. ∎
 
-  *Erratum (10 Nov 2026, found by the Lean formalization `CertifyMathlib.Enclosure.FP.residual_enclosure_int05`, docs/lean/ENCLOSURE.md).* The inequality (1 − u)^k (1 + 8u)² ≥ 1 + 10u for k ≤ 12 used above is false: (1 − u)¹² (1 + 8u)² is about 1 + 4u. The conclusion is unaffected, because the proof needs only A_{n,w} ≥ √n c_w (1 + u) u_min, which holds (Lean `addTerm_ge`); the slack of A_{n,w} is about 4u, not 10u. Theorem U5 itself is kernel-checked for real data in that formalization; complex data are not formalized.
+  *Erratum (10 Nov 2026, found by the Lean formalization `CertifyMathlib.Enclosure.FP.residual_enclosure_int05`, docs/lean/ENCLOSURE.md; since review round 17b the proof above carries the corrected inequality).* The inequality (1 − u)^k (1 + 8u)² ≥ 1 + 10u for k ≤ 12 that the proof used until then is false: (1 − u)¹² (1 + 8u)² is about 1 + 4u. The conclusion is unaffected, because the proof needs only A_{n,w} ≥ √n c_w (1 + u) u_min, which holds (Lean `addTerm_ge`); the slack of A_{n,w} is about 4u, not 10u. Theorem U5 itself is kernel-checked for real data in that formalization; complex data are not formalized.
 
 **Theorem U6.** Monotonicity: fl is monotone (z ≤ z′ ⇒ fl(z) ≤ fl(z′)), T_N, A_{n,w}, ULP_MIN ≥ 0, and `norm2_lower`
 decreased or stayed (xl_new ≤ xl_old); so R_up_new ≥ R_up_old, E_up_new ≥ E_up_old, upper_new ≥ upper_old,
@@ -274,15 +276,16 @@ case). Bit identity for normal radii: when (R_up + E_up) ≥ 10⁻¹⁴⁵·xl, 
 are below half an ulp of the sums they are added to, so every fl(a + T) equals a, and the chains coincide
 bit for bit (the final + 2ULP_MIN likewise). ∎
 
-**Corollary U7.** Each named line replaces a `sqrt(sum of squares)` by `norm2_upper` (Lemma U3) or adds k·ULP_MIN
-after `up(...)` for a chain with k products whose results may be subnormal ((M-U): each such product has an
-absolute error ≤ u_min = ULP_MIN/2, and the additions of the chain are exact-or-relative with the relative part
-covered by `up`), or adds `gram_additive_term` for the additive part of a BLAS product (Lemma U1, g n (1 + γ_n)
-u_min per matrix, times 3 for complex data, as the Frobenius norm of the g × g matrix of entrywise bounds). The
-scan: the standard-model bounds that remain (inertia backward errors, `exact_dot`'s relative part — now
-underflow-safe by Lemma U2 — the Rayleigh-quotient and Kato–Temple arithmetic) take their operands from the
-stored inputs and the model shift, which the scan still covers; the Theorem 1 radius and the cluster bound no
-longer need the hypothesis. ∎
+**Corollary U7.** Each named line replaces a `sqrt(sum of squares)` by `norm2_upper` (Lemma U3) or adds k·ULP_MIN after
+`up(...)` for a chain with k products whose results may be subnormal ((M-U): each such product has an absolute error ≤
+u_min = ULP_MIN/2, and the additions of the chain are exact-or-relative with the relative part covered by `up`), or
+adds `gram_additive_term` for the additive part of a BLAS product (Lemma U1, g n (1 + γ_n) u_min per matrix, times 3
+for complex data, as the Frobenius norm of the g × g matrix of entrywise bounds). The scan: the standard-model bounds
+that remain (inertia backward errors, `exact_dot`'s relative part — now underflow-safe by Lemma U2 — the
+Rayleigh-quotient and Kato–Temple arithmetic) take their operands from the stored inputs and the model shift and keep
+the no-underflow hypothesis of `docs/theory.md` section 1, which the scan checks on those stored operands only (a
+product of two operands above 2⁻⁹⁰⁰ can be subnormal, reviewer A, round 17b); the Theorem 1 radius and the cluster
+bound no longer need the hypothesis. ∎
 
 ## 3 Where the code implements it
 
