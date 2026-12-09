@@ -42,14 +42,15 @@ polynomials and A a polynomial with integer coefficients, not the matrix (H − 
 
 ## 1 Statement
 
-**Lemma 5 (the spectral interval and the map onto [−1, 1]).** (a) With d_i = h_ii (real) and
-R_i = Σ_{k≠i} |h_ik|, every eigenvalue of H lies in [min_i(d_i − R_i), max_i(d_i + R_i)] (Gershgorin). The code takes
-the off-diagonal part H − diag(H) (exact), the row sums ρ_i = fl(Σ_k m_ik) of the upper moduli m_ik ≥ |h_ik|
-(`abs_up`) in any order, R̄_i = up(ρ_i/(1 − γ_w)) ≥ R_i, and the ends `sub_down`(d_i, R̄_i), `add_up`(d_i, R̄_i).
-(b) If λ_min(H) ≥ ℓ and λ_max(H) ≤ h are proved otherwise (for ℓ: a 'lowest' claim with S2 and S3 CERTIFIED, whose
-intervals hold the lowest eigenvalues, gives ℓ = `sub_down`(μ_i, r_i) minimised over the claim, r_i the larger stored
-radius), the interval [lo, hi] is the intersection. (c) For binary64 numbers c and s > 0 with (lo − c)s ≥ −1 and
-(hi − c)s ≤ 1 (checked in exact rational arithmetic), the exact matrix A := (H − cI)s is Hermitian with σ(A) ⊂ [−1, 1].
+**Lemma 5 (the spectral interval and the map onto [−1, 1]).** (a) With d_i = h_ii (real) and R_i = Σ_{k≠i} |h_ik|,
+every eigenvalue of H lies in [min_i(d_i − R_i), max_i(d_i + R_i)] (Gershgorin). The code takes the off-diagonal part H
+− diag(H) (exact), the row sums ρ_i = fl(Σ_k m_ik) of the upper moduli m_ik ≥ |h_ik| (`abs_up`) in any order, R̄_i =
+up(ρ_i/(1 − γ_w)) ≥ R_i, and the ends `sub_down`(d_i, R̄_i), `add_up`(d_i, R̄_i). (b) If λ_min(H) ≥ ℓ and λ_max(H) ≤ h
+are proved otherwise (for ℓ: a 'lowest' claim with S2 and S3 CERTIFIED, whose intervals hold the lowest eigenvalues by
+Corollary 5 of `docs/proofs/cor5_pairing.md`; otherwise bounds declared by the caller, which the code records as not
+checked, gives ℓ = `sub_down`(μ_i, r_i) minimised over the claim, r_i the larger stored radius), the interval [lo, hi]
+is the intersection. (c) For binary64 numbers c and s > 0 with (lo − c)s ≥ −1 and (hi − c)s ≤ 1 (checked in exact
+rational arithmetic), the exact matrix A := (H − cI)s is Hermitian with σ(A) ⊂ [−1, 1].
 
 **Lemma 6 (Chebyshev moments through the stored vectors).** Put τ_j := tr(P O T_j(A) O)/g. Then
 ‖T_j(A)‖₂ ≤ 1 and, with Lemma 1 of C-07 applied to the Hermitian M = O T_j(A) O (‖M‖₂ ≤ ‖O‖₂²),
@@ -76,9 +77,15 @@ E_j is computed as S_j = up(S_{j−1} + δ_j), E_j = up(E_{j−1} + S_j) (E_j �
     | τ̂_j − (1/g) Σ_i ⟨Ox_i, T_j(A) Ox_i⟩ | ≤ (1/g) Σ_i [ (2‖ŷ_i‖ + e_y,i) e_y,i + ‖ŷ_i‖ E_j,i + d_i ]
                                                + γ_{g+1} Σ_i |Re v_i| / g + u|τ̂_j|,
 
-with e_y,i the bound of Lemma 3 of C-07 on ‖ŷ_i − Ox_i‖. The certified interval of M5 is τ̂_j ± b_j with
-b_j = up((projector term + rounding terms)/g) + 2u|τ̂_j|, the last addition rounded upward and the ends rounded
-outward.
+with e_y,i the bound of Lemma 3 of C-07 on ‖ŷ_i − Ox_i‖. In the standard model without underflow, τ̂_j ± b_j with b_j =
+up((projector term + rounding terms)/g) + 2u|τ̂_j|, the last addition rounded upward and the ends rounded outward,
+holds τ_j. The code does not evaluate these expressions (since 3.4.0.dev0): `moments._apply_error_bounds` and
+`spectral_bounds._chebyshev_moments` take every operation one step up, divide by 1 − γ_{w+1}, add a term for the
+products that underflow at each step, and form b_j = `add_up`(`add_up`(`div_up`(…, g), `mul_up`(2u, |τ̂_j|)),
+`ULP_MIN`), which is Lemma W and Lemma M5 of `docs/proofs/moments_underflow.md` (they re-derive the relative part of
+this lemma with its additive part). The certified interval of M5 as computed is therefore Lemma M5 there, on which this
+document rests; this lemma contributes the structure that Lemma M5 uses (the recurrence of the errors, E_j = Σ_l (j − l
++ 1) δ_l, the step-1 term and the split of the inner product), not the bound as evaluated (review round 17b).
 
 **Proposition 3 (M6, bounds on the distribution function).** The set function μ(S) := tr(P O E_A(S) O)/g is a
 positive Borel measure, carried by σ(A) ⊂ [−1, 1], with ∫ T_j dμ = τ_j. For ξ ∈ [−1, 1) put F(ξ) := μ([−1, ξ]). If
@@ -135,15 +142,16 @@ left end. (c) σ(A) = {(λ − c)s : λ ∈ σ(H)} ⊂ [(lo − c)s, (hi − c)s
 |T_j(λ)| ≤ 1. M = O T_j(A) O is Hermitian (T_j has real coefficients) with ‖M‖₂ ≤ ‖O‖₂²‖T_j(A)‖₂ ≤ ‖O‖₂². Lemma 1 of
 C-07 gives |tr(PM) − tr(XXᴴM)| ≤ (2gs + gη)‖M‖₂, and tr(XXᴴM) = Σ_i ⟨Ox_i, T_j(A) Ox_i⟩. Divide by g. ∎
 
-**Lemma 7.** The product â(z): component i of fl(fl(Hz) − fl(cz)) is the inner product of the row (h_i1, …, h_in, −c)
-with (z_1, …, z_n, z_i), at most w + 1 nonzero terms, evaluated in a particular order with one rounding per product and
-per addition; its error is at most γ̇_{w+1} times the sum of the moduli of the terms (Higham 2002, eq. 3.5 and §3.6; γ̇
-= γ for real data, the conservative 2γ_{w+5} of `gamma_dot` for complex data). For complex data this rests on the model
-of Higham 2002 §3.6 (hypothesis H-cdot on the sparse and BLAS kernels): each complex product is formed and rounded
-before it is added, with relative error at most √2γ₂ (Lemma 3.5; 2u when fused), and each complex addition has relative
-error at most u; the error of m terms is then at most (1 + √2γ₂)(1 + γ_{m−1}) − 1 ≤ √2γ_{m+1} ≤ 2γ_{m+4} times the sum
-of their moduli (Lemma 3.3). A kernel that added the real products of different terms in one running sum would be
-outside H-cdot; its constant would be √2γ_{2m}. The multiplication by the real s adds one relative rounding u, and
+**Lemma 7.** (Of the expressions as stated in section 1; the code evaluates those of Lemma W of
+`moments_underflow.md`.) The product â(z): component i of fl(fl(Hz) − fl(cz)) is the inner product of the row (h_i1, …,
+h_in, −c) with (z_1, …, z_n, z_i), at most w + 1 nonzero terms, evaluated in a particular order with one rounding per
+product and per addition; its error is at most γ̇_{w+1} times the sum of the moduli of the terms (Higham 2002, eq. 3.5
+and §3.6; γ̇ = γ for real data, the conservative 2γ_{w+5} of `gamma_dot` for complex data). For complex data this rests
+on the model of Higham 2002 §3.6 (hypothesis H-cdot on the sparse and BLAS kernels): each complex product is formed and
+rounded before it is added, with relative error at most √2γ₂ (Lemma 3.5; 2u when fused), and each complex addition has
+relative error at most u; the error of m terms is then at most (1 + √2γ₂)(1 + γ_{m−1}) − 1 ≤ √2γ_{m+1} ≤ 2γ_{m+4} times
+the sum of their moduli (Lemma 3.3). A kernel that added the real products of different terms in one running sum would
+be outside H-cdot; its constant would be √2γ_{2m}. The multiplication by the real s adds one relative rounding u, and
 γ̇_{w+1} + u(1 + γ̇_{w+1}) ≤ γ̇_{w+2}; with |(H − cI)z|_i at most the same sum of moduli, |â(z)_i − (Az)_i| ≤ s
 γ̇_{w+2} (Σ_k |h_ik||z_k| + |c||z_i|). The bound vector is formed from nonnegative numbers with at most w + 4 roundings
 per component (the products and sums of fl(|H|m), the product |c|m_i, the addition, the products by s and by γ̇), so
@@ -227,18 +235,17 @@ to be the optimal ones of the Chebyshev–Markov–Stieltjes inequalities; the e
 distribution where it is known. Continued-fraction (Lanczos) bounds on the spectral function itself (statement M4)
 remain not implemented.
 
-The derivation is new and stays UNVERIFIED until Sarang's check (D-12). Lemma 7 rests on the same standard-model
-hypotheses as Lemma 3 of C-07 (no underflow of nonzero operands). The scan covers the stored vectors and the entries of
-H and O and makes M5 INCONCLUSIVE when one of them is below the threshold; for the products formed later (ŷ = fl(Ox),
-the iterates ẑ_j and the products of b_j, such as the step-1 term (2‖ŷ‖ + e_y) e_y) the hypothesis is assumed, not
-scanned, as for the other standard-model bounds (`docs/limitations.md`). Inputs that pass the scan and make such
-products subnormal (‖O‖ near 1e-160 or 1e-170) are recorded in `tests/test_underflow_observations.py` (since
-3.3.1.dev0): every exact moment is inside its interval, near 1e-160 only because of the additive term of `exact_dot`
-(with it set to zero the intervals fail). Why this holds in general is not derived (UNVERIFIED, D-12); an upward step
-for every product, or a derivation from the additive terms of INT-05, is an open item.
+Lemma 7 is the relative part of the error recurrence under the standard-model hypotheses of Lemma 3 of C-07 (no
+underflow of nonzero operands). The code does not rest on these hypotheses for M5: since 3.4.0.dev0 the interval is
+evaluated as Lemma M5 of `docs/proofs/moments_underflow.md` states, for intermediate quantities of any magnitude (the
+correction below), and the scan of the stored vectors and of the entries of H and O remains as a gate of the code.
+Inputs that pass the scan and make products subnormal (‖O‖ near 1e-160 or 1e-170) are recorded in
+`tests/test_underflow_observations.py`; they are instances of Lemma M5 (until review round 17b this paragraph recorded
+the open item that the correction below closes).
 
-**Correction (2026-12-03), intermediate quantities of M5; UNVERIFIED (D-12).** The open item of the last paragraph is
-addressed by `docs/proofs/moments_underflow.md`: since 3.4.0.dev0 every bound of M5 is evaluated one step up per
+**Correction (2026-12-03), intermediate quantities of M5; UNVERIFIED (D-12).** The open item that the last paragraph
+recorded until review round 17b (an upward step for every product, or a derivation from the additive terms of INT-05)
+is addressed by `docs/proofs/moments_underflow.md`: since 3.4.0.dev0 every bound of M5 is evaluated one step up per
 operation, each step of the recurrence carries an additive term for the products that underflow (Lemma W, which
 re-derives the relative part of Lemma 7 with its additive part; the denominator is 1 − γ_{w+1}), and the interval is
 proved for intermediate quantities of any magnitude (Lemma M5). Lemma 5 (a) holds in any range as well, since in model
