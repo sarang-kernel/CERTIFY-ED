@@ -168,7 +168,7 @@ named, and S2 adds nothing. S3 (inertia) needs a factorization and stays NOT_CHE
 | the passes (Step 1–2) | `MatrixFreeOperator._apply` (same arithmetic as `construct.SpecOperator._apply`; `y[rr] += contrib`, full-space index map) | what (a) bounds |
 | γ_W in the radius (b) | `enclosure.OperatorAdapter.__init__` (`width = rounding_width` = W − 2 for a matrix-free operator since review round 17b; before, `min(3.1 count, rounding_width)`, which fell below W − 2 for complex specs with spin-1 x and y strings, reviewer C), `_rounding_bound` (`gamma_dot(w + 2)`, `gamma(w + 1)`) | upward, as in `thm1_fp-accounting.md` |
 | Lemma N | `local_norm_bound`, `norm_bound()`; `OperatorAdapter` takes min with the Appendix-A row-sum bound (its γ index raised to `width + 2` ≥ W − 1 for this operator) | upward (`up`, (1 + γ)) |
-| amplitude hypothesis in the record | `amplitude_hypothesis`; `certify.check_model_fidelity`, `certify._check_model_fidelity` (matrix-free branch, `Options(matrix_free=True)`) | — |
+| amplitude hypothesis in the record | `amplitude_hypothesis`; `certify.check_model_fidelity`, `certify._check_model_fidelity` (matrix-free branch, `Options(matrix_free=True)`; the text of its next action for a non-Hermitian term, `certify._NOT_HERMITIAN_ACTION`) | — |
 | stored amplitudes (Step 1), letter matrices (Lemma N) | `localops.LocalSpace.shift_components` (one square root of an exactly representable argument per rounded amplitude; amplitudes real or purely imaginary), `localops.LocalSpace.matrix` | rounded once where irrational |
 
 
