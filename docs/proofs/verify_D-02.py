@@ -5,7 +5,11 @@ real and complex couplings, strings of length 1-3, repeated sites) and random st
 computes the EXACT spec operator H_spec (couplings as stored, exact local amplitudes: rationals for spin-1/2 and
 fermions, 60-digit mpmath for the square roots of spin-1 and bosons) and checks
 
-  (V1) |fl(H x)_i - (H_spec x)_i| <= gamma_W a_i   with a_i = (|H_spec|_abs |x|)_i exact and W = op.W,
+  (V1) |fl(H x)_i - (H_spec x)_i| <= gamma_W a_i   with a_i = (|H_spec|_abs |x|)_i exact and W = op.W, with no
+       additive allowance (since review round 17b; before, 2^-1060 W per entry), for every case inside the hypothesis
+       H-uf of the error model (no product of the passes below 2^-1022), decided conservatively from the smallest
+       nonzero components of the couplings, the amplitudes and x; outside H-uf (V1) and (V6) are not claimed and not
+       checked,
   (V2) the terms_per_row bound: the number of monomial contributions landing in any output entry (counted
        by instrumenting the monomial passes) is <= op.terms_per_row,
   (V3) ||H_spec||_2 <= op.norm_bound() (any spec) and <= OperatorAdapter(op).norm_upper() (Hermitian specs; the
@@ -22,7 +26,10 @@ fermions, 60-digit mpmath for the square roots of spin-1 and bosons) and checks
 
 Adversarial cases: exactly cancelling terms (+J and -J on one bond: H_spec = 0 on that bond), many terms per site
 (all-to-all couplings, 3-letter strings), couplings 1e150 and 1e-150 and vectors with entries 1e-160 (INT-05
-additive terms), spin-1 x/y (rounded amplitudes, rho > 0), a zero coupling, repeated sites in one string, n = 2.
+additive terms), spin-1 x/y (rounded amplitudes, rho > 0), a zero coupling, repeated sites in one string, n = 2,
+and since review round 17b the complex spin-1 strings xyx and xxy on four sites (adapter width W - 2 above the 3.1
+count, reviewer C) and a coupling 2^-1074 (outside H-uf: (V1) and (V6) not claimed, (V4) checked, reviewers A
+and B).
 Negative controls: a spec with one wrong coefficient makes (V4)'s residual of an exact eigenvector exceed the
 radius the correct spec gives (the wrong spec's own bound is still valid for the wrong operator); a planted wrong
 vector gives a residual above the gap.
@@ -227,6 +234,28 @@ def hermitian_specs():
             ce.spin1_heisenberg_chain(3, D=0.2), ce.spinless_fermion_chain(5, V=0.5), ce.bose_hubbard_chain(3, 2)]
 
 
+OUTSIDE_HUF = []
+
+
+def huf(spec, x) -> bool:
+    """H-uf of the error model of D-02, checked conservatively: the smallest nonzero component of the couplings times
+    the smallest nonzero amplitude component (taken at most 1) to the power L, times the smallest nonzero component of x
+    (taken at most 1), is at least 2^-1022. The stored amplitudes are real or purely imaginary, so every component of a
+    partial product of the passes is a single product of components, and none lies below that bound."""
+    comps = [abs(v) for t in spec.terms for c, _ in t.couplings for v in (complex(c).real, complex(c).imag) if v]
+    amps = []
+    for t in spec.terms:
+        for letter in set(t.op):
+            for _d, a in spec.local.shift_components(letter):
+                a = np.asarray(a, dtype=complex).ravel()
+                amps += [abs(float(v)) for v in np.concatenate([a.real, a.imag]) if v]
+    xv = np.asarray(x).ravel()
+    xc = [abs(float(v)) for v in np.concatenate([np.real(xv), np.imag(xv)]) if v]
+    L = max((len(t.op) for t in spec.terms), default=1)
+    low = mp.mpf(min(comps, default=1.0)) * mp.mpf(min(1.0, min(amps, default=1.0))) ** L
+    return low * mp.mpf(min(1.0, min(xc, default=1.0))) >= mp.mpf(2) ** -1022
+
+
 def check_core(spec, rng, ctr, adversarial, note, x=None):
     op = MatrixFreeOperator(spec)
     so = SpecOperator(spec)
@@ -240,8 +269,11 @@ def check_core(spec, rng, ctr, adversarial, note, x=None):
     Hx = Hm * to_mp(x)
     A1x = abs_H_exact(spec) * to_mp(np.abs(x))
     gW = gamma_mp(op.W)
-    ok1 = all(abs(mp.mpc(complex(y[i]).real, complex(y[i]).imag) - Hx[i]) <= gW * A1x[i] + mp.mpf(2) ** -1060 * op.W
-              for i in range(n))
+    inside = huf(spec, x)
+    ok1 = (all(abs(mp.mpc(complex(y[i]).real, complex(y[i]).imag) - Hx[i]) <= gW * A1x[i] for i in range(n))
+           if inside else True)
+    if not inside:
+        OUTSIDE_HUF.append(note)
     ok2 = count_terms_per_row(op) <= op.terms_per_row
     ad = OperatorAdapter(op)
     nrm = norm2(Hm)
@@ -249,11 +281,14 @@ def check_core(spec, rng, ctr, adversarial, note, x=None):
     # hypothesis of certify(): it is checked only when H_spec is Hermitian
     herm = all(Hm[i, j] == mp.conj(Hm[j, i]) for i in range(n) for j in range(n))
     ok3 = nrm <= mp.mpf(op.norm_bound()) and (not herm or nrm <= mp.mpf(ad.norm_upper()))
-    ok6 = second_pass_ok(spec, x)
-    if not cplx:                    # a real spec applied to a complex-typed vector (the case of the GAP)
-        ok6 = ok6 and second_pass_ok(spec, x + 1j * rng.standard_normal(n))
+    ok6 = second_pass_ok(spec, x) if inside else True          # Lemma M3 is stated under H-uf as well
+    if not cplx and inside:         # a real spec applied to a complex-typed vector (the case of the GAP)
+        xc = x + 1j * rng.standard_normal(n)
+        ok6 = ok6 and (second_pass_ok(spec, xc) if huf(spec, xc) else True)
     ctr.add(adversarial, ok1 and ok2 and ok3 and ok5 and ok6,
-            f"{note}: V1 {ok1} V2 {ok2} V3 {ok3} (norm {mp.nstr(nrm, 6)} <= {op.norm_bound():.6g}) V5 {ok5} V6 {ok6}")
+            f"{note}: V1 {ok1 if inside else 'not claimed (outside H-uf)'} V2 {ok2} V3 {ok3} "
+            f"(norm {mp.nstr(nrm, 6)} <= "
+            f"{op.norm_bound():.6g}) V5 {ok5} V6 {ok6 if inside else 'not claimed (outside H-uf)'}")
 
 
 def second_pass_ok(spec, x):
@@ -353,6 +388,19 @@ def main():
     check_core(ModelSpec(1, half, [Term("z", [(1.0, (0,))])], name="n2"), rng, ctr, True, "n = 2")
     ferm = ce.spinless_fermion_chain(4, V=0.3, boundary="periodic")
     check_core(ferm, rng, ctr, True, "fermions, periodic (JW string across the boundary)")
+    # review round 17b: the complex spin-1 strings of reviewer C (the adapter width W - 2 lies above the 3.1 count) and
+    # the coupling 2^-1074 of reviewer A (outside H-uf: (V1) not claimed; the radius (V4) is checked)
+    one = LocalSpace.spin_space("1", "spin")
+    for opstr, cps in (("xyx", [(1 + 0.5j, (0, 1, 2)), (1 - 0.5j, (2, 1, 0))]),
+                       ("xxy", [(1.0, (0, 1, 2)), (1.0, (2, 1, 0))])):
+        sp1 = ModelSpec(4, one, [Term(opstr, cps)], name=f"spin1-{opstr}")
+        mf1 = MatrixFreeOperator(sp1)
+        width = OperatorAdapter(mf1).width
+        check_core(sp1, rng, ctr, True, f"spin-1 {opstr} on 4 sites (adapter width {width}, W - 2 = {mf1.W - 2})")
+        check_radius(sp1, rng, ctr, True, f"spin-1 {opstr} on 4 sites (radius)")
+    tinyc = ModelSpec(2, half, [Term("z", [(2.0 ** -1074, (1,))]), Term("+-", [(1.0, (0, 0))])], name="coupling-tiny")
+    check_core(tinyc, rng, ctr, True, "coupling 2^-1074", x=np.ones(4))
+    check_radius(tinyc, rng, ctr, True, "coupling 2^-1074 (radius, x = e_2)", x=np.eye(4)[2].copy(), mu=0.0)
     # ---- negative controls (N = 6: the ground state is non-degenerate, gap 0.68)
     spec = ce.heisenberg_chain(6)
     H = ce.build_bitwise(spec).toarray()
@@ -378,6 +426,7 @@ def main():
     hb = ce.heisenberg_chain(4)
     xb = np.resize(zs, 16) * np.resize(np.array([1.0, 2.0 ** -30, 2.0 ** 40, 1.0]), 16)
     ctr.add(True, second_pass_ok(hb, xb), "V6: real spec, complex x with the arguments where np.abs is below |z|")
+    print(f"(V1), (V6) not claimed outside H-uf: {len(OUTSIDE_HUF)} case(s): {'; '.join(OUTSIDE_HUF) or 'none'}")
     ok = ctr.report("D-02 matrix-free")
     sys.exit(0 if ok else 1)
 
