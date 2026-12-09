@@ -56,7 +56,11 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
 - `pytest --perf` takes the baseline file from the environment variable `CERTIFY_ED_PERF_BASELINE` when it is set.
   `docs/results/RESULT_perf_baseline_3.4.md` records where its limits come from (round margins set in 3.3.0 and a
   baseline copied from the 3.2.1 run) and a run on the loaded release machine in which three of four points took
-  2.6 to 3.6 times the baseline and failed the time limit, while memory stayed within one percent of it.
+  2.6 to 3.6 times the baseline and failed the time limit, while memory stayed within one percent of it. A baseline
+  of the Linux host, recorded on four pinned cores with five repeats (the smallest run per point), is committed as
+  `tests/fixtures/perf_baseline_linux.json`; three idle checks, one with a busy loop on each core (at most 0.80 of a
+  time limit) and one against the Windows baseline passed (`docs/results/perf_linux_20261209/`). The limits were
+  checked against it, not re-derived from its spread.
 - Lean: `checkLowest` in `lean/CertifyCore/Kernel/Defs.lean` tests exact symmetry of the decoded matrix and `pairOK`
   the length and a nonzero squared norm of each vector, as `cecheck` does. `checkLowest_theorem1` and
   `checkLowest_S2` no longer take `symOK` and `vecOK` as hypotheses (`symOK_of_checkLowest`, `vecOK_of_checkLowest`).
@@ -68,8 +72,10 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   The theorems that mention the changed checks are new terms, so their levels rest on checks of the new terms
   (`lean/results/records_3_4.json` and `lean/results/records_3_4/`: build and axiom audit of 3 December 2026 at
   d0ff608; second checks of 9 December 2026 on the Linux host, where the three mutants of `Defs.lean` failed to build,
-  leanchecker replayed `CertifyMathlib.Refine`, `CertifyCore.Kernel.Small` and `.Controls` with exit code 0, and nanoda
-  accepted `pairOK_theorem1` and `pairOK_theorem1_shift_rad`): those two are K2 and the other changed or new terms K+.
+  `leanchecker --fresh` replayed each of the modules `CertifyMathlib.Refine.Inertia`, `.Residual`, `.Small`,
+  `CertifyCore.Kernel.Small` and `.Controls` with its imports, with exit code 0, and nanoda accepted `pairOK_theorem1`
+  and `pairOK_theorem1_shift_rad`): those two are K2 and the other changed or new terms K+, each on the fresh replay of
+  its own module, which the record names.
   `docs/lean/VERIFICATION_REPORT.md` is generated from these records again (`tools/make_verification_report.py`,
   which gains `--check`; `tests/test_verification_report.py` fails when the committed report differs), and
   `docs/lean/LEAN_PRODUCT.md` gives the same levels.

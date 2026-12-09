@@ -1,0 +1,6 @@
+chain N=12 u1 J2=0.0: 0.22 s (limit 5.17), 80 MB (limit 164); baseline machine 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz on 2026-11-05
+.chain N=14 u1 J2=0.0: 3.59 s (limit 30.10), 183 MB (limit 312); baseline machine 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz on 2026-11-05
+.chain N=16 k0 J2=0.0: 0.27 s (limit 5.96), 89 MB (limit 186); baseline machine 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz on 2026-11-05
+.chain N=18 k0 J2=0.0: 1.75 s (limit 11.93), 193 MB (limit 320); baseline machine 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz on 2026-11-05
+..
+5 passed in 12.41s

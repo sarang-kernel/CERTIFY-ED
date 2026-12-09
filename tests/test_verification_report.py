@@ -55,3 +55,16 @@ def test_the_levels_of_the_refine_row_count_each_theorem_once():
     counts = {lv: int(n) for lv, n in re.findall(r"(K2|K\+|K) for (\d+)", cells[3])}
     assert total == 20 and sum(counts.values()) == total, (total, counts)
     assert counts == {"K2": 6, "K+": 14}, counts
+
+
+def test_each_k_plus_term_rests_on_the_fresh_replay_of_its_own_module():
+    """The record names the module of each changed or new term (term_module); the term is declared in that module's
+    file, and a K+ term's module was replayed with `leanchecker --fresh` (imports included) with exit code 0."""
+    rec = _generator().records_3_4()
+    for name, module in rec["term_module"].items():
+        path = os.path.join(ROOT, "lean", *module.split(".")) + ".lean"
+        with open(path, encoding="utf-8") as f:
+            assert re.search(r"^theorem " + re.escape(name.split(".")[-1]) + r"\b", f.read(), re.M), (name, module)
+        if rec["term_level"][name] == "K+":
+            assert rec["fresh_ok"].get(module) is True, (name, module)
+    assert sum(1 for v in rec["term_level"].values() if v == "K+") == 25
