@@ -61,3 +61,46 @@ def test_one_and_two_workers_compare_equal_and_a_changed_bit_differs():
     st = next(s for s in body["statements"] if s["id"] == "S2.eigenpairs")
     st["summary"] = st["summary"] + " "
     assert d04.strip(body, ()) != d04.strip(one[0].body, ())
+
+
+_FAKE_THREADPOOLCTL = """
+import os
+import sys
+
+import numpy
+import scipy
+
+_N, _S = (os.path.dirname(os.path.abspath(m.__file__)) for m in (numpy, scipy))
+_POOLS = [{"user_api": "blas", "internal_api": "openblas", "prefix": "libscipy_openblas", "version": "0.3.31.dev",
+           "threading_layer": "pthreads", "architecture": "Haswell", "num_threads": 1,
+           "filepath": os.path.join(_N + ".libs", "libscipy_openblas64_-a.so")},
+          {"user_api": "blas", "internal_api": "openblas", "prefix": "libscipy_openblas", "version": "0.3.34.106.0",
+           "threading_layer": "pthreads", "architecture": "Haswell", "num_threads": 1,
+           "filepath": os.path.join(_S + ".libs", "libscipy_openblas-b.so")}]
+
+
+def threadpool_info():
+    worker = sys.argv[:1] == ["-c"]                  # the workers of parallel.run_tasks list the pools reversed
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "orders.txt"), "a") as f:
+        f.write("reversed\\n" if worker else "forward\\n")
+    pools = [dict(p) for p in _POOLS]
+    return pools[::-1] if worker else pools
+"""
+
+
+def test_two_openblas_pools_listed_in_another_order_by_the_workers_compare_equal(tmp_path, monkeypatch):
+    """L-W8-2: on Linux NumPy and SciPy load their own OpenBLAS, and threadpool_info lists the two in the order of
+    loading, which differs between this process and a worker; the record sorts them."""
+    (tmp_path / "threadpoolctl.py").write_text(_FAKE_THREADPOOLCTL)
+    monkeypatch.syspath_prepend(str(tmp_path))                    # the workers inherit sys.path (_worker_env)
+    monkeypatch.delitem(sys.modules, "threadpoolctl", raising=False)
+    spec = ce.heisenberg_chain(6)
+    jobs = [(d04.sector_claim(spec, nup, 2)[0], spec, ce.Options()) for nup in (2, 3)]
+    one, two = par.certify_many(jobs, workers=1), par.certify_many(jobs, workers=2)
+    orders = set((tmp_path / "orders.txt").read_text().split())
+    assert orders == {"forward", "reversed"}                      # both orders were seen
+    assert [p["version"] for p in one[0].body["environment"]["blas"]] == ["0.3.31.dev", "0.3.34.106.0"]
+
+    def key(certs):
+        return [(d04.strip(c.body, ()), d04.strip(dict(c.arrays), ("arrays",))) for c in certs]
+    assert key(one) == key(two)

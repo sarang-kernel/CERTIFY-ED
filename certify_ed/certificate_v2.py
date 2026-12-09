@@ -150,9 +150,10 @@ def environment_record(probe: Optional[dict] = None) -> dict:
     }
     try:
         from threadpoolctl import threadpool_info
-        from .envcapture import json_scalar          # only JSON scalars: SciPy's mmio controller reports a function
-        env["blas"] = [{k: json_scalar(d.get(k)) for k in ("internal_api", "version", "num_threads", "architecture")}
-                       for d in threadpool_info()]
+        from .envcapture import json_scalar, sort_pools
+        # JSON scalars only (SciPy's mmio controller reports a function), in a fixed order (the load order varies)
+        keys = ("internal_api", "version", "num_threads", "architecture")
+        env["blas"] = sort_pools([{k: json_scalar(d.get(k)) for k in keys} for d in threadpool_info()])
     except Exception:
         try:
             cfg = np.show_config(mode="dicts")

@@ -65,9 +65,9 @@ class Run:
         env["certify_ed"] = _v
         try:
             from threadpoolctl import threadpool_info
-            from certify_ed.envcapture import json_scalar     # SciPy's mmio controller reports a function (L-W8-1)
-            env["blas"] = [{k: json_scalar(d.get(k)) for k in ("internal_api", "version", "num_threads")}
-                           for d in threadpool_info()]
+            from certify_ed.envcapture import json_scalar, sort_pools   # JSON scalars, fixed order (L-W8-1, L-W8-2)
+            env["blas"] = sort_pools([{k: json_scalar(d.get(k)) for k in ("internal_api", "version", "num_threads")}
+                                      for d in threadpool_info()])
         except Exception:
             pass
         if os.path.dirname(os.path.abspath(__file__)) not in sys.path:

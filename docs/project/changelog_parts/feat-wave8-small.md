@@ -99,4 +99,8 @@ block because the documentation lint refuses list lines in docs/project; the blo
   `environment.blas` copied it into the certificate, where JSON has no value for it. `environment.blas`, the
   capture's thread pools and the experiment runner's `environment.json` now keep JSON scalars (text, numbers, true,
   false, null) and record null for any other value.
+- The threadpoolctl entries of `environment.blas` and of the runner's `environment.json` are sorted (3.3.0 and
+  earlier kept the order of `threadpool_info`, the order in which the libraries were loaded: with NumPy's and SciPy's
+  own OpenBLAS, as in the Linux wheels, a worker could list them the other way round, and the D-04 comparison of
+  worker and serial certificates failed).
 ```

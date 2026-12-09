@@ -180,6 +180,12 @@ def json_scalar(v: Any) -> Any:
     return None
 
 
+def sort_pools(pools: List[dict]) -> List[dict]:
+    """threadpoolctl entries in a fixed order (by their canonical JSON): threadpool_info lists the pools in the order
+    the libraries were loaded, which differs between processes (NumPy's and SciPy's own OpenBLAS on Linux)."""
+    return sorted(pools, key=lambda r: json.dumps(r, sort_keys=True))
+
+
 def _package_dirs() -> List[str]:
     """Folders of the numpy and scipy packages and of their bundled libraries (`numpy.libs`, `scipy.libs`)."""
     import numpy as np
@@ -209,14 +215,14 @@ def _runtime_pools(info: List[dict], dirs: List[str]) -> Tuple[List[dict], Dict[
     else:
         own = [r for _, r in blas]
     keyed: Dict[str, dict] = {}
-    for rec in sorted(other, key=lambda r: json.dumps(r, sort_keys=True)):
+    for rec in sort_pools(other):
         name = f"{rec.get('user_api')}:{rec.get('prefix') or rec.get('internal_api')}".replace(".", "_")
         key, i = name, 1
         while key in keyed:
             i += 1
             key = f"{name}_{i}"
         keyed[key] = rec
-    return sorted(own, key=lambda r: json.dumps(r, sort_keys=True)), keyed
+    return sort_pools(own), keyed
 
 
 def _blas_record() -> Dict[str, Any]:

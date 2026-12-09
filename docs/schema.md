@@ -181,7 +181,8 @@ When the probe fails, every CERTIFIED floating-point statement is downgraded to 
 ### `environment`
 
 `python`, `platform`, `machine`, `numpy`, `scipy`, `created_utc` (required); `blas` (threadpoolctl
-records or numpy's build dependency record), `certify_ed`, `source_hash` / `source_dirty` / `git_commit`
+records or numpy's build dependency record; since 3.4.0 the threadpoolctl records are sorted, so that the order in
+which a process loaded its libraries does not show), `certify_ed`, `source_hash` / `source_dirty` / `git_commit`
 (the computational source fingerprint, `provenance.py`; null outside a checkout), `python_flint`,
 `flint_c_library`. `distribution_sha256` was reserved and null from 3.1 to 3.3; since 3.4.0 it is the SHA-256
 of the sdist or wheel the package was installed from when the installer recorded it (`direct_url.json`, written

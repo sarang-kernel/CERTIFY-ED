@@ -621,6 +621,37 @@ def test_harness_writes_the_type_of_a_failed_capture_only(monkeypatch, tmp_path)
     assert env["capture"] is None and env["capture_error"] == "OSError" and "private" not in text
 
 
+def _two_openblas():
+    """NumPy's and SciPy's own OpenBLAS, as threadpoolctl lists them on Linux (versions of the integration host)."""
+    import numpy
+    import scipy
+    nd, sd = (os.path.dirname(os.path.abspath(m.__file__)) for m in (numpy, scipy))
+    return [{"user_api": "blas", "internal_api": "openblas", "prefix": "libscipy_openblas", "version": "0.3.31.dev",
+             "threading_layer": "pthreads", "architecture": "Haswell", "num_threads": 1,
+             "filepath": os.path.join(nd + ".libs", "libscipy_openblas64_-a.so")},
+            {"user_api": "blas", "internal_api": "openblas", "prefix": "libscipy_openblas", "version": "0.3.34.106.0",
+             "threading_layer": "pthreads", "architecture": "Haswell", "num_threads": 1,
+             "filepath": os.path.join(sd + ".libs", "libscipy_openblas-b.so")},
+            {"user_api": "openmp", "internal_api": "openmp", "prefix": "libgomp", "version": None, "num_threads": 1,
+             "filepath": "/usr/lib/libgomp.so.1"}]
+
+
+def test_the_order_of_threadpool_info_does_not_show_in_the_record(monkeypatch):
+    from certify_ed.certificate_v2 import environment_record
+    pools = _two_openblas()
+    records = []
+    for order in (pools, pools[::-1], [pools[1], pools[2], pools[0]]):
+        _fake_threadpoolctl(monkeypatch, order)
+        env = environment_record()
+        records.append((env["blas"], env["capture"]["blas"], env["capture"]["capture_sha256"]))
+    assert records[0] == records[1] == records[2]
+    blas, cap, _ = records[0]
+    assert [p["version"] for p in blas if p["internal_api"] == "openblas"] == ["0.3.31.dev", "0.3.34.106.0"]
+    assert [p["version"] for p in cap["runtime"]] == ["0.3.31.dev", "0.3.34.106.0"]
+    assert list(cap["other_runtime"]) == ["openmp:libgomp"]
+    assert E.sort_pools(pools[::-1]) == E.sort_pools(pools)
+
+
 def test_harness_writes_pool_values_that_are_not_json_scalars_as_null(monkeypatch, tmp_path):
     sys.path.insert(0, os.path.join(ROOT, "experiments"))
     import harness
