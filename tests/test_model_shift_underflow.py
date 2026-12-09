@@ -356,12 +356,30 @@ def test_no_path_certifies_a_statement_on_a_model_shift_that_is_not_finite(path)
             crossings.level_interval(c, 0)
 
 
-def test_the_first_pair_of_a_spec_beyond_the_float_range_is_reported():
-    """A one-order hopping with a coupling near the top of the binary64 range: the exact entry of the declared model
-    exceeds the range, and the report writes +-inf for it instead of stopping certify (reviewer A, F31d-1)."""
-    spec = ce.ModelSpec.from_static(2, LS.spin_space("1", "spin"), [["+-", [[8e307, 0, 1]]], ["zz", [[0.7, 0, 1]]]],
+def _one_order_spin1(coupling):
+    return ce.ModelSpec.from_static(2, LS.spin_space("1", "spin"), [["+-", [[coupling, 0, 1]]], ["zz", [[0.7, 0, 1]]]],
                                     name="one_order_big")
-    stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, Options())
+
+
+@pytest.mark.parametrize("coupling, reported", [(8e307, 1.6e308), (-6e307, -1.2e308)])
+def test_the_first_pair_of_a_spec_near_the_top_of_the_float_range_is_reported(coupling, reported):
+    """A one-order hopping of a spin-1 pair (amplitude 2) with a coupling near the top of the binary64 range: the entry
+    of the declared model is reported with its value and sign although w_r K_rc leaves the range, and certify does not
+    stop (reviewers A and B, F31d-1, F31e-1 and F31e-2)."""
+    claim = ce.Claim(np.array([0.0, 1.0]), np.eye(9)[:, :2], kind="lowest")
+    stmt, _, _ = check_model_fidelity(claim, _one_order_spin1(coupling), Options())
     assert stmt["status"] == "FAILED" and "not Hermitian" in stmt["summary"]
     pair = stmt["evidence"]["spec_not_hermitian"]["first_pair"]
     assert pair["row_state"] != pair["column_state"]
+    values = [pair["entry"][0], pair["transposed_entry"][0]]
+    assert reported in values and 0.0 in values, pair
+
+
+def test_an_entry_beyond_the_float_range_is_reported_as_infinite():
+    """An entry of the declared model beyond the binary64 range (coupling 1e308, entry 2e308) is reported as +inf by
+    checker.first_non_hermitian_pair (S1 of this spec is INCONCLUSIVE before the report is reached)."""
+    from certify_ed.checker import first_non_hermitian_pair
+    for coupling, sign in ((1e308, 1.0), (-1e308, -1.0)):
+        r, c, h_rc, h_cr = first_non_hermitian_pair(exact_matrix(_one_order_spin1(coupling)))
+        parts = sorted([h_rc.real, h_cr.real], key=abs)
+        assert parts == [0.0, sign * math.inf] and h_rc.imag == h_cr.imag == 0.0

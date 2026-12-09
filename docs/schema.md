@@ -131,13 +131,13 @@ The schema names the evidence fields each statement writes (as of 3.1.0) with th
 so that a reader knows what to expect; it does not forbid additional ones. The important ones:
 
 * S1: `comparison` (`max_abs_diff`, ...), `reference`, `internal_cross_construction`, `model_shift_bound`,
-  `hermiticity_max_abs`, `spec_sha256`, `audit_space` / `sector_audit` for sector blocks. Since 3.4.0, when S1 is
-  FAILED because the declared model is not Hermitian, `spec_not_hermitian` (`test`, the exact test up to
+  `hermiticity_max_abs`, `spec_sha256`, `audit_space` / `sector_audit` for sector blocks. Since 3.4.0, when S1 is FAILED
+  because the declared model is not Hermitian, `spec_not_hermitian` (`test`, the exact test up to
   `Options.exact_max_dim` states or the necessary condition above; `dimension`; `entry_lower_bound` and
-  `two_builder_shift` for the necessary condition; `first_pair`: `row_state` and `column_state` in the spec's
-  encoding, `entry` and `transposed_entry` as [real, imaginary], and `values`, what the two numbers are) and
-  `next_action`; when the model shift is not finite, S1 is INCONCLUSIVE with `reason_code` NONFINITE_BOUND and
-  `model_shift_bound` +∞.
+  `two_builder_shift` for the necessary condition; `first_pair`: `row_state` and `column_state` in the spec's encoding,
+  `entry` and `transposed_entry` as [real, imaginary], a part beyond the binary64 range written as "inf" or "-inf", and
+  `values`, what the two numbers are) and `next_action`; when the model shift is not finite, S1 is INCONCLUSIVE with
+  `reason_code` NONFINITE_BOUND and `model_shift_bound` +∞.
 * S2: `n_pairs`, `max_radius`, `median_radius`, `max_existence_radius`, `model_shift`, `sector_lift_shift`,
   `radius_refers_to`, `rigorous`, `accuracy_target`, `groups` (cluster records with `bound.eps`, `bound.eps_star`).
 * S3: `dimension`, `count_from_inertia`, `claimed_certified_inside`, `missing_at_least`, `gap_lower_bound`,
