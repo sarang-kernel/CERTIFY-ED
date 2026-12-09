@@ -22,10 +22,15 @@ u = 2⁻⁵³, γ_k = ku/(1 − ku); fl(·) a binary64 round-to-nearest operatio
 
 ## 1 Statement
 
-**Error model.** Standard model (Higham 2002, eq. 2.4) with the INT-05 additive terms entering only through the
-existing helpers of `enclosure.residuals` (`residual_additive_term`, `norm2_upper`), which are not changed here.
-NumPy evaluates `amp = amp * factor` and `a * x[src]` one rounding per real operation (complex products as four
-real products and two additions), and `y[rr] += contrib` as one rounded addition per target entry.
+**Error model.** Standard model (Higham 2002, eq. 2.4) for every operation of the passes, including its no-underflow
+part (hypothesis H-uf): every nonzero product formed in the passes (a coupling times local amplitudes, and that times
+an entry x_j) has magnitude at least 2⁻¹⁰²² (sums need no such hypothesis: a sum with a result below 2⁻¹⁰²² is exact).
+The code does not check H-uf: the scan of `certify` covers the norm bound and one probe matvec, not the couplings or
+the partial products, and a coupling of 2⁻¹⁰⁷⁴ makes an entry of (a) fail by 2⁻¹⁰⁷⁵ (reviewers A and B, round 17b).
+Theorem D-02 is stated under H-uf; `enclosure.residuals` adds the INT-05 additive terms (`residual_additive_term`,
+`norm2_upper`) as for a stored matrix, and no claim is made here that they cover a violation of H-uf. NumPy evaluates
+`amp = amp * factor` and `a * x[src]` one rounding per real operation (complex products as four real products and two
+additions), and `y[rr] += contrib` as one rounded addition per target entry.
 
 **Definitions (exact combinatorics on the spec, `matrixfree.py`).**
 
@@ -39,7 +44,8 @@ real products and two additions), and `y[rr] += contrib` as one rounded addition
   per amplitude).
 - W := w_row + L + ρ + 1 (real data), W := w_row + 3L + ρ + 3 (complex data)  (`W`); `rounding_width` := W − 2.
 
-**Theorem D-02 (entrywise rounding of the matrix-free product).** For every stored x and every output entry i,
+**Theorem D-02 (entrywise rounding of the matrix-free product).** Under H-uf, for every stored x and every output entry
+i,
 
     (a)  |fl(H x)_i − (H_spec x)_i| ≤ γ_W (|H_spec|_abs |x|)_i,
 
@@ -160,12 +166,13 @@ named, and S2 adds nothing. S3 (inertia) needs a factorization and stays NOT_CHE
 | exact letters, ρ | `_exact_components`, `rho` | rational comparison, no rounding |
 | W, `rounding_width` = W − 2 | `MatrixFreeOperator.__init__` | integers |
 | the passes (Step 1–2) | `MatrixFreeOperator._apply` (same arithmetic as `construct.SpecOperator._apply`; `y[rr] += contrib`, full-space index map) | what (a) bounds |
-| γ_W in the radius (b) | `enclosure.OperatorAdapter.__init__` (`width = min(3.1 count, rounding_width)`), `_rounding_bound` (`gamma_dot(w + 2)`, `gamma(w + 1)`) | upward, as in `thm1_fp-accounting.md` |
+| γ_W in the radius (b) | `enclosure.OperatorAdapter.__init__` (`width = rounding_width` = W − 2 for a matrix-free operator since review round 17b; before, `min(3.1 count, rounding_width)`, which fell below W − 2 for complex specs with spin-1 x and y strings, reviewer C), `_rounding_bound` (`gamma_dot(w + 2)`, `gamma(w + 1)`) | upward, as in `thm1_fp-accounting.md` |
 | Lemma N | `local_norm_bound`, `norm_bound()`; `OperatorAdapter` takes min with the Appendix-A row-sum bound (its γ index raised to `width + 2` ≥ W − 1 for this operator) | upward (`up`, (1 + γ)) |
-| amplitude hypothesis in the record | `amplitude_hypothesis`; `certify.check_model_fidelity` (matrix-free branch, `Options(matrix_free=True)`) | — |
+| amplitude hypothesis in the record | `amplitude_hypothesis`; `certify.check_model_fidelity`, `certify._check_model_fidelity` (matrix-free branch, `Options(matrix_free=True)`) | — |
+| stored amplitudes (Step 1), letter matrices (Lemma N) | `localops.LocalSpace.shift_components` (one square root of an exactly representable argument per rounded amplitude; amplitudes real or purely imaginary), `localops.LocalSpace.matrix` | rounded once where irrational |
 
 
-**Note after the independent re-derivation (2026-11-03, `docs/proofs/VERDICTS.md`).** Lemma M3's second-pass count omits the modulus roundings of a complex vector applied to a real spec (and the complex modulus costs up to 2u on this host, measured 1.88u). On dev/3.2 `enclosure._rounding_bound` uses γ_{width+3} in place of γ_{width+1} for complex data, which restores `absHX_up_i ≥ (|H_spec|_abs |x|)_i` for up to two extra roundings per entry; the counts in section 2 are to be read with the exponent w_row + L + ρ + h_a + h_x (h ≤ 2) as recorded in VERDICTS.md. Sarang's check (D-12) remains pending.
+**Note after the independent re-derivation (2026-11-03, `docs/proofs/VERDICTS.md`; superseded by the correction of 2026-11-18 below, kept as the record of that step).** Lemma M3's second-pass count omits the modulus roundings of a complex vector applied to a real spec (and the complex modulus costs up to 2u on this host, measured 1.88u). On dev/3.2 `enclosure._rounding_bound` uses γ_{width+3} in place of γ_{width+1} for complex data, which restores `absHX_up_i ≥ (|H_spec|_abs |x|)_i` for up to two extra roundings per entry; the counts in section 2 are to be read with the exponent w_row + L + ρ + h_a + h_x (h ≤ 2) as recorded in VERDICTS.md. Sarang's check (D-12) remains pending.
 
 **Correction (2026-11-18); UNVERIFIED (D-12).** The note above counts h ≤ 2 roundings per complex modulus. No such
 bound is established for NumPy's complex absolute value (2.47u measured on the reference host, `docs/proofs/fp_modulus-up.md`).
@@ -178,7 +185,7 @@ moduli, Lemma M there). In Lemma M3, h_a = h_x = 0 for every family: the second 
 
 The statements and the proof also rely on these functions and module-level constants of the package:
 `certify._builder_shift`, `certify._NORMAL_MIN`, `construct._apply_string`, `fp.U`, `fp._GUARD`, `fp.abs_up`,
-`fp.inf_norm_upper`.
+`fp.inf_norm_upper`, `localops.LocalSpace.shift_components`, `localops.LocalSpace.matrix`.
 
 ## 4 Computational verification
 
