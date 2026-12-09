@@ -241,10 +241,13 @@ def main(check=False):
         sc = rec34["second_checks"]
         rows.append([f"second checks of 3.4.0 ({sc['date']})",
                      "after the build of `" + sc["commit"][:7] + "` and three mutants of `Defs.lean`: "
-                     + "; ".join(f"`{c['command']}` ({sc['replay_date']})" for c in sc["leanchecker"]) + "; nanoda on "
+                     + "; ".join(f"`{c['command']}`" for c in sc["replays"] if c["kind"] == "named")
+                     + f" ({sc['replay_date']}); `leanchecker --fresh` on each of "
+                     + ", ".join(f"`{c['modules'][0]}`" for c in sc["replays"] if c["kind"] == "fresh")
+                     + f", imports included ({sc['fresh_date']}); nanoda on "
                      + names([r["theorem"].split(".")[-1] for r in rec34["nanoda"]]) + "; `Audit/AxiomAudit.lean`",
-                     "; ".join(f"leanchecker {c['label']}: exit code {c['exit']}, {c['seconds']} s"
-                               for c in sc["leanchecker"])
+                     "; ".join(f"leanchecker {'--fresh ' if c['kind'] == 'fresh' else ''}{c['label']}: exit code "
+                               f"{c['exit']}, {c['seconds']} s" for c in sc["replays"])
                      + "; " + "; ".join(f"nanoda {r['theorem'].split('.')[-1]}: {r['result']}, {r['declarations']} "
                                         "declarations" for r in rec34["nanoda"])
                      + "; mutants " + ", ".join(f"{m}: build exit code {x}" for m, x in rec34["mutants"].items())
@@ -338,9 +341,9 @@ def main(check=False):
         acc = [r for r in rec34["nanoda"] if r["theorem"].split(".")[-1] in names_ and r["result"] == "accepted"]
         if acc:
             decl = ", ".join(str(r["declarations"]) for r in acc)
-            return (f"3.4.0 terms: nanoda accepted them ({decl} declarations) and leanchecker replayed them "
-                    f"({sc['date']})")
-        return f"3.4.0 terms replayed by leanchecker ({sc['date']})"
+            return (f"3.4.0 terms: nanoda accepted them ({decl} declarations), and `leanchecker --fresh` replayed "
+                    f"their module with its imports ({sc['date']})")
+        return f"3.4.0 terms: `leanchecker --fresh` replayed their module with its imports ({sc['date']})"
     r1 = ["pairOK_theorem1", "pairOK_theorem1_shift_rad"]
     r2 = ["checkLowest_theorem1", "checkLowest_S2", "pairOK_theorem1_shift"]
     r3 = ["matrixFree_theorem1", "denseArrays_theorem1", "npz_theorem1", "matrixFree_S2", "denseArrays_S2", "npz_S2"]
@@ -490,15 +493,14 @@ def main(check=False):
          f"exit code {lp['leanchecker']['exit_code']}, {lp['leanchecker']['seconds']} s",
          f"{lp_acc} of {len(lp_nan)} theorems accepted, {lp_mem} stopped at {lp['nanoda']['mem_mib']} MiB",
          ", ".join(sorted({a for v in lp["axioms"]["theorems"].values() for a in v}))],
-        *([[f"CertifyMathlib.Refine (3.4.0 terms, {rec34['second_checks']['date']})",
-            f"exit code {rec34['second_checks']['leanchecker'][0]['exit']}, "
-            f"{rec34['second_checks']['leanchecker'][0]['seconds']} s",
-            f"{rec34['nanoda_accepted']} of {len(rec34['nanoda'])} theorems accepted",
-            ", ".join(rec34["final_audit"][1]["axioms"])],
-           [f"CertifyCore.Kernel.Small and .Controls (3.4.0 terms, {rec34['second_checks']['date']})",
-            f"exit code {rec34['second_checks']['leanchecker'][1]['exit']}, "
-            f"{rec34['second_checks']['leanchecker'][1]['seconds']} s", "not run",
-            ", ".join(rec34["final_audit"][0]["axioms"])]] if rec34 else []),
+        *([[f"{lib34} (3.4.0 terms, {rec34['second_checks']['date']})",
+            "; ".join(f"{'fresh, imports included' if c['kind'] == 'fresh' else 'named'} "
+                      f"{', '.join(x.split('.')[-1] for x in c['modules'])}: exit code {c['exit']}, {c['seconds']} s"
+                      for c in rec34["second_checks"]["replays"] if c["modules"][0].startswith(lib34 + ".")),
+            (f"{rec34['nanoda_accepted']} of {len(rec34['nanoda'])} theorems accepted"
+             if lib34 == "CertifyMathlib.Refine" else "not run"),
+            ", ".join(rec34["final_audit"][1 if lib34 == "CertifyMathlib.Refine" else 0]["axioms"])]
+           for lib34 in ("CertifyMathlib.Refine", "CertifyCore.Kernel")] if rec34 else []),
         ["all three libraries", f"exit code {lcf['exit_code']}, {lcf['seconds']} s, {lcf['modules']} modules ({lcf.get('date')})",
          f"{nrc['accepted']} of {nrc['theorems']} rechecked ({nrc['scope']})", "see the axiom audit"],
     ]
@@ -688,11 +690,14 @@ def records_3_4():
     assert rec["build_exit"] == 0 and len(rec["audit"]) == 3, rec
     sc = rec["second_checks"]
     run2 = log(os.path.basename(sc["run_record"]))
-    for c in sc["leanchecker"]:             # replays that name each module (replay_run.txt); without --fresh
-        m = re.search(r"^leanchecker " + re.escape(" ".join(c["modules"])) + r" exit (\d+) after (\d+) s",
+    for c in sc["replays"]:                 # named replays (replay_run.txt) and fresh ones (replay_fresh_run.txt)
+        flag = "--fresh " if c["kind"] == "fresh" else ""
+        m = re.search(r"^leanchecker " + re.escape(flag + " ".join(c["modules"])) + r" exit (\d+) after (\d+) s",
                       log(os.path.basename(c["run_record"])), re.M)
         c["exit"], c["seconds"] = int(m.group(1)), int(m.group(2))
         c["label"] = ", ".join(c["modules"])
+        assert c["kind"] in ("named", "fresh") and (c["kind"] == "named" or len(c["modules"]) == 1), c
+    rec["fresh_ok"] = {c["modules"][0]: c["exit"] == 0 for c in sc["replays"] if c["kind"] == "fresh"}
     rec["mutants"] = {m.group(1): int(m.group(2)) for m in re.finditer(r"^lean mutant (\w+) exit (\d+)", run2, re.M)}
     assert len(rec["mutants"]) == 3 and all(rec["mutants"].values()), rec["mutants"]     # each mutant fails to build
     assert re.search(r"^restored build exit 0$", run2, re.M) and re.search(r"^final audit exit 0$", run2, re.M)
@@ -701,13 +706,14 @@ def records_3_4():
     rec["final_audit"] = audit(os.path.basename(sc["final_audit"]))
     assert len(rec["final_audit"]) == 3 and not any(r["nonstandard"] for r in rec["final_audit"]), rec["final_audit"]
     accepted = {r["theorem"] for r in rec["nanoda"] if r["result"] == "accepted"}
-    replayed = {c["covers"]: c["exit"] == 0 for c in sc["leanchecker"]}
     terms = rec["refine_changed"] + rec["refine_new"] + rec["core_changed"] + rec["core_new"]
+    assert sorted(rec["term_module"]) == sorted(terms), "the record names the module of each changed or new term"
     given = {x: lvx for lvx, xs in rec["levels"].items() for x in xs}
     assert sorted(given) == sorted(terms), "each changed or new term has one level"
     rec["term_level"] = {}
     for x in terms:
-        ok = {"K2": x in accepted, "K+": any(x.startswith(p) and v for p, v in replayed.items())}
+        # K+ rests on the fresh replay (imports included) of the term's own module, read from the record
+        ok = {"K2": x in accepted, "K+": rec["fresh_ok"].get(rec["term_module"][x], False)}
         rec["term_level"][x] = given[x] if ok.get(given[x], False) else "K"
     return rec
 

@@ -253,20 +253,28 @@ that mention them are new terms: the eleven theorems of the first five rows belo
 9 December 2026 (`lean/results/records_3_4.json` and `lean/results/records_3_4/`). In the job at d00921f, whose Lean
 files are those of b96a494, the three mutants of `Defs.lean` failed to build, and nanoda (memory limit 16384 MiB)
 accepted `pairOK_theorem1` (34729 declarations) and `pairOK_theorem1_shift_rad` (35119), the two theorems that were K2
-before. `CertifyMathlib.Refine` is not a module (there is no `CertifyMathlib/Refine.lean`), so the replay was run again
-with the three modules named: `lake env leanchecker CertifyMathlib.Refine.Inertia CertifyMathlib.Refine.Residual
-CertifyMathlib.Refine.Small` ended with exit code 0 after 14 s and printed nothing (`replay_run.txt`, tree 947047b with
-the same Lean files). Without `--fresh`, leanchecker replays the declarations of the modules it is given against their
-compiled imports, which is the replay that defines level K+ (`docs/project/README.md`). The bare prefix
-`CertifyMathlib.Refine`, as the job ran it, also exits 0 (7 s and 11 s), but its empty output does not show what it
-replayed, so no level rests on it; a name without compiled modules exits 1. So the two nanoda theorems are K2 again
-and the other twelve changed or new theorems of the table are K+; nanoda was not run on them. The levels of the
-3.3.1.dev0 terms are not carried over: each level below rests on a check of the 3.4.0 term. `count_of_gaussQ` and
-the two negative controls of `Small.lean` did not change. In CertifyCore, `lake env leanchecker
-CertifyCore.Kernel.Small CertifyCore.Kernel.Controls` replayed the three kernel evaluations `*_S2_S3` and the ten
-controls with exit code 0 (115 s; 84 s in the job): K+. The axiom audit after these checks gave CertifyCore 174 named
-and 275 auxiliary theorems, CertifyMathlib 919 and 551, with no axiom other than `propext`, `Classical.choice` and
-`Quot.sound`.
+before. Both counts equal those of the 3.3.1.dev0 terms: changing `pairOK` added conjuncts to the bodies of
+declarations already in each theorem's closure (`pairOK`, `pairOK_spec` and the proofs that use them) and, by the equal
+counts, no declaration to it, while the exports grew (197102929 to 197151207 and 200155775 to 200209323 bytes). Each
+run also printed "1 pretty printer errors: Unable to print axioms", as every nanoda run of the project does; it
+concerns printing the axiom list, not type checking, and no typechecker error was reported.
+
+`CertifyMathlib.Refine` is not a module (there is no `CertifyMathlib/Refine.lean`). The bare prefix, as the job ran
+it, exits 0 (7 s, and 11 s in a second run), but its empty output does not show what it replayed, so no level rests on
+it; a name without compiled modules exits 1. The replays were therefore run again on tree 947047b, whose Lean files
+are those of a6cd4f0 (`replay_run.txt`, `replay_fresh_run.txt`). With the modules named, `lake env leanchecker
+CertifyMathlib.Refine.Inertia CertifyMathlib.Refine.Residual CertifyMathlib.Refine.Small` ended with exit code 0 after
+14 s and `lake env leanchecker CertifyCore.Kernel.Small CertifyCore.Kernel.Controls` after 115 s; without `--fresh`
+leanchecker replays the declarations of the named modules against their compiled imports. Then `lake env leanchecker
+--fresh`, which takes one module and replays it together with its imports, ended with exit code 0 and printed nothing
+for each of the five modules: `CertifyCore.Kernel.Controls` (87 s), `CertifyCore.Kernel.Small` (207 s),
+`CertifyMathlib.Refine.Residual` (680 s), `.Inertia` (736 s) and `.Small` (788 s). The record names the module of each
+changed or new term, and its level K+ rests on the fresh replay of that module. So the two nanoda theorems are K2
+again, and the other twelve changed or new theorems of the table, the three kernel evaluations `*_S2_S3` and the ten
+controls are K+; nanoda was not run on them. The levels of the 3.3.1.dev0 terms are not carried over: each level below
+rests on a check of the 3.4.0 term. `count_of_gaussQ` and the two negative controls of `Small.lean` did not change.
+The axiom audit after these checks gave CertifyCore 174 named and 275 auxiliary theorems, CertifyMathlib 919 and 551,
+with no axiom other than `propext`, `Classical.choice` and `Quot.sound`.
 
 | theorem | file | level | nanoda |
 |---|---|---|---|
