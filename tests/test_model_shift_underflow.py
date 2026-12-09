@@ -86,11 +86,12 @@ def test_a_sector_state_set_keeps_the_value_of_3_3_1_bit_for_bit():
     assert _builder_shift(spec, st) == _shift_331(spec, st)
 
 
-@pytest.mark.parametrize("scale", [1e-160, 1e-200, 1e-300])
+@pytest.mark.parametrize("scale", [1e-160, 1e-200, 1e-300, 1e-315])
 def test_the_shift_covers_the_build_error_where_the_product_underflows(scale):
-    """Below row sums of about 2^-511 the product r c is subnormal or 0: the 3.3.1 expression lost its relative accuracy
-    (1e-160) or was 0 (1e-200, 1e-300) while the build error is not 0; the shift covers the error of H_ref and of its
-    Hermitian part (Lemma A3')."""
+    """Below row sums of about 2^-511 the product r c is subnormal or 0: the 3.3.1 expression lost its relative
+    accuracy (1e-160) or was 0 (1e-200, 1e-300, 1e-315) while the build error is not 0; the shift covers the error of
+    H_ref and of its Hermitian part (Lemma A3'). At 1e-315 the couplings are subnormal and the additive term E is
+    needed: without it the second evaluation gives 5e-324 against an error of 1e-323 (reviewer C, F31c-C-1)."""
     spec = _spin1(scale)
     shift = _builder_shift(spec)
     for symmetrised in (False, True):
@@ -275,6 +276,17 @@ def test_a_model_shift_that_is_not_finite_leaves_nothing_certified_and_exports_i
             crossings.level_interval(cert, 0)
         with pytest.raises(ValueError):
             crossings.certified_crossing(cert, cert, 0)
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_s7_names_a_model_shift_that_is_not_finite():
+    """A whole-spectrum claim with temperatures and couplings 1e155: S7 is INCONCLUSIVE for the shift (NONFINITE_BOUND),
+    not NOT_CHECKED (reviewer C, F31c-C-1)."""
+    spec = _heisenberg(1e155)
+    w, X = la.eigh(hermitian_part(build_bitwise(spec)).toarray())
+    cert = ce.certify(ce.Claim(w, X, kind="all"), spec, Options(temperatures=[1e155]))
+    s7 = cert.statement("S7.thermodynamics")
+    assert s7["status"] == "INCONCLUSIVE" and _code(s7) == "NONFINITE_BOUND" and "model shift" in s7["summary"]
 
 
 @pytest.mark.filterwarnings("ignore::RuntimeWarning")
