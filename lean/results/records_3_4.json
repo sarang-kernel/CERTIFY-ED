@@ -1,0 +1,62 @@
+{
+ "part": "kernel checks of 3.4.0: symmetry and the vectors tested by checkLowest and pairOK",
+ "branch": "fix/records-3.4",
+ "commit": "d0ff6085496cffd12c84abe8a3e57dcfea4157db",
+ "date": "3 December 2026",
+ "host": "the shared Linux host (Intel Xeon Platinum 8481C, 16 pinned cores)",
+ "toolchain": "leanprover/lean4:v4.35.0 (lean/lean-toolchain), elan 4.5.0",
+ "build": {
+  "command": "lake build CertifyCore CertifyMathlib CertifyApps cecheck",
+  "log": "records_3_4/build_head.txt",
+  "run_record": "records_3_4/run.txt"
+ },
+ "axiom_audit": {
+  "command": "lake env lean Audit/AxiomAudit.lean",
+  "log": "records_3_4/axiom_audit.txt",
+  "changed_theorems": "records_3_4/axioms_changed.txt"
+ },
+ "refine_changed": [
+  "CertifyMathlib.Refine.pairOK_theorem1",
+  "CertifyMathlib.Refine.pairOK_theorem1_shift_rad",
+  "CertifyMathlib.Refine.pairOK_theorem1_shift",
+  "CertifyMathlib.Refine.checkLowest_theorem1",
+  "CertifyMathlib.Refine.checkLowest_S2",
+  "CertifyMathlib.Refine.matrixFree_theorem1",
+  "CertifyMathlib.Refine.denseArrays_theorem1",
+  "CertifyMathlib.Refine.npz_theorem1",
+  "CertifyMathlib.Refine.matrixFree_S2",
+  "CertifyMathlib.Refine.denseArrays_S2",
+  "CertifyMathlib.Refine.npz_S2"
+ ],
+ "refine_new": [
+  "CertifyMathlib.Refine.symmetricOK_eq_symOK",
+  "CertifyMathlib.Refine.symOK_of_checkLowest",
+  "CertifyMathlib.Refine.vecOK_of_checkLowest"
+ ],
+ "core_changed": [
+  "CertifyCore.K.matrixFree_S2_S3",
+  "CertifyCore.K.denseArrays_S2_S3",
+  "CertifyCore.K.npz_S2_S3"
+ ],
+ "core_new": [
+  "CertifyCore.K.Controls.asymmetric_accepted_by_33",
+  "CertifyCore.K.Controls.asymmetric_not_symmetric",
+  "CertifyCore.K.Controls.asymmetric_rejected",
+  "CertifyCore.K.Controls.zeroVector_accepted_by_33",
+  "CertifyCore.K.Controls.zeroVector_pair_rejected",
+  "CertifyCore.K.Controls.zeroVector_rejected",
+  "CertifyCore.K.Controls.unitVector_accepted",
+  "CertifyCore.K.Controls.shortVector_accepted_by_33",
+  "CertifyCore.K.Controls.shortVector_pair_rejected",
+  "CertifyCore.K.Controls.shortVector_rejected"
+ ],
+ "added_after_build": [
+  "CertifyCore.K.Controls.shortVector_accepted_by_33",
+  "CertifyCore.K.Controls.shortVector_pair_rejected",
+  "CertifyCore.K.Controls.shortVector_rejected"
+ ],
+ "core_check": "records_3_4/controls_core_check.txt",
+ "note": "changed in 3.4.0: built and audited at d0ff608, replay and nanoda not yet run",
+ "pending": "Their replay by `lake env leanchecker CertifyMathlib.Refine` and nanoda on `pairOK_theorem1` and `pairOK_theorem1_shift_rad` (the theorems at K2 before) wait for the Linux host; the prepared job `job_records_b.sh` runs both, and the levels K2 and K+ are restored when they pass.",
+ "after_build": "The three theorems of the control with a vector of the wrong length (`shortVector_*`) were added after that build; they were checked with the core Lean 4.35.0 toolchain on the Windows machine on 9 December 2026, together with the controls of the other two tests (`results/records_3_4/controls_core_check.txt`), and the job builds them on the Linux host."
+}

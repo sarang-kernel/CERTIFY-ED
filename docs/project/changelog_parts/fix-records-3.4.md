@@ -41,11 +41,12 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   complex values given to `certify` takes precedence. New reference bundle `conformance/reference/complex-values/`
   with the imaginary parts 2^-50 and -2^-48.
 - Packaging: `"mpmath>=1.2"` is in the `test` and `dev` extras (four test files use it for high-precision references
-  and skipped those tests without it). The container recipes install hypothesis and threadpoolctl too (the test
-  extra names threadpoolctl from wave 8 on); the test and quick-reproduce jobs of CI and the nightly mutation job
-  install `.[all,test]` and the verifier job `.[test]`. `tests/test_packaging.py` checks the container recipes against `pyproject.toml`, that every workflow step that runs
-  pytest or the mutation harness comes after an install of the test extra, and that every editable install of a
-  workflow names it. The conda recipe runs no test of the suite and is unchanged.
+  and skipped those tests without it). The container recipes install hypothesis and threadpoolctl too (the test extra
+  names threadpoolctl from wave 8 on); the test and quick-reproduce jobs of CI and the nightly mutation job install
+  `.[all,test]` and the verifier job `.[test]`. `tests/test_packaging.py` checks the container recipes against
+  `pyproject.toml`, that every workflow step that runs pytest or the mutation harness comes after an install of the
+  test extra, and that every editable install of a workflow names it. The conda recipe runs no test of the suite and
+  is unchanged.
 - `tests/test_whole_spectrum.py`: the comparison of the recorded radii (dimension 252) uses a tolerance derived from
   the floating-point accounting of Theorem 1 (twice the norm of the entrywise error bound E of the residual, plus
   1e-12 relative) instead of 1e-12 relative plus 1e-16 absolute. Neither earlier margin was derived: differences of
@@ -62,6 +63,12 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   The first is equivalent to before; the second, which did not assume symmetry, now assumes it through `checkLowest`,
   a stronger premise for an asymmetric decoded matrix (which the checker now rejects) with the same conclusion. The
   unbuilt draft `lean/Drafts/LeanProduct/RefineResidual.lean` is marked as superseded, and
-  `lean/CertifyCore/Kernel/Controls.lean` holds an asymmetric matrix and a zero vector that the checks of 3.3.1.dev0
-  accepted and the new ones reject (`docs/lean/LEAN_PRODUCT.md`, `docs/lean/VERIFICATION_REPORT.md`).
+  `lean/CertifyCore/Kernel/Controls.lean` holds an asymmetric matrix, a zero vector and a vector of the wrong length
+  that the checks of 3.3.1.dev0 accept and the new ones reject (each of the three tests, removed, fails its control).
+  The theorems that mention the changed checks are new terms: they have level K (build and axiom audit of
+  3 December 2026 at d0ff608, stored in `lean/results/records_3_4.json` and `lean/results/records_3_4/`) until the
+  replay of `CertifyMathlib.Refine` and nanoda run on them, which the prepared job for the Linux host does.
+  `docs/lean/VERIFICATION_REPORT.md` is generated from these records again (`tools/make_verification_report.py`,
+  which gains `--check`; `tests/test_verification_report.py` fails when the committed report differs), and
+  `docs/lean/LEAN_PRODUCT.md` gives the same levels.
 ```
