@@ -97,7 +97,11 @@ def _changes_against_release(old, new, path="", parent=None):
     subject have, is compared like any other); a key that the old file lacks may be added only directly under
     `properties` or `$defs` (a new optional field or definition, the first row of the table of
     docs/SCHEMA_RFC_PROCESS.md). So a removed or narrowed enumeration, a removed required entry, a changed or new
-    constraint (minimum, pattern, additionalProperties, ...) and a changed type are all reported."""
+    constraint (minimum, pattern, additionalProperties, ...) and a changed type are all reported. Limit: an added
+    property is assumed to name a key that no 3.3.0 writer emitted. A new property that constrains a key a 3.3.0 writer
+    already wrote under an object that lists no property for it (for example `operator_source` in the S1 evidence of
+    a certificate written from a spec without a producer matrix) is not reported here, and the ten stored certificates
+    do not carry every such key (open item for 3.5.0, docs/project/failures/05_open_items.md)."""
     if isinstance(old, dict):
         if not isinstance(new, dict):
             return [f"{path}: changed"]

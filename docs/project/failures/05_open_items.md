@@ -293,3 +293,7 @@ differential check differ in 220 of 1628 keys (132 scope blocks, 88 dependency s
 statement order (`ORDER`) where `implied` and the dependency list are built and to test the result under several
 seeds; it changes the recorded text of some bodies and is left for a later release. Until then a comparison of bodies
 across processes sets PYTHONHASHSEED.
+
+The structural check of the 2.1 schema file (`tests/test_records_3_4.py`) assumes that an added property names a key
+no 3.3.0 writer emitted; a stored certificate written from a spec without a producer matrix (S1 evidence with
+`operator_source`) is to be added for 3.5.0, so that such keys are exercised (reviewer C, round 19).
