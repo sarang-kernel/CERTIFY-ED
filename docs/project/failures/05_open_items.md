@@ -426,36 +426,37 @@ up in `certify_ed/ozaki.py`), so the two paragraphs above that say otherwise des
 
 Decision D-62 was adopted on 3 December and entered in the decision log on 8 December, on the branch docs/d62-adopt,
 which is to be merged before this branch. Review round 17 of this branch (head 65fed71) ended with one APPROVE and two
-REQUEST_CHANGES verdicts, so no document of the branch has the status of D-62 yet. Eleven of the twelve derivation
-documents that the branch changes state in their Status line, in the form of D-62 as amended on the branch
-docs/d62-adopt (d4dcfcf), that legs (1) and (2) hold: a run record of the verify script made by `tools/run_record.py`
-at 1e0fff0, 06d6731 or 92e94b3, commits whose content and mapped functions equal those of the head for that document
-(command, commit, exit status, the result with every counted negative control detected, and fingerprints of the script,
-of the content of the document and of its mapped functions), the chain of independent re-derivations with the commit of
-the content each covered, the last one at the content of the head, and the statements without a negative control named
-with their reasons as machine-check exceptions; leg (3) awaits round 17b. `tests/test_d62_records.py` checks each such
-line against its record, the fingerprints of the tree and the VERDICTS row, and accepts the status phrase of D-62 only
-in a Status line of the form the decision gives whose round is listed in `docs/proofs/REVIEW_ROUNDS.md` with three
-APPROVE verdicts. A further re-derivation of 8 December found the general sentence on trees of the corollary of
-`fp_modulus-up.md` false as closed in 074da9b (a count taken along one path fails for a product of two compound
-factors, with an exact instance); the count is now defined recursively, its re-derivation agrees, and since round 17
-`verify_modulus-up.py` checks it. Lemma U2b of `int05_underflow.md` (2026-11-21) now has its independent re-derivation
-(AGREES-WITH-REMARKS), and the corrected stored `upper` of D-03 has one (AGREES). In E-04 a crossing interval is now
-given only where the ranks of both eigenvalues are certified on the two runs and between them; otherwise the record
-lists the interval under `crossings_withheld` with the reason.
+REQUEST_CHANGES verdicts, so no document of the branch has the status of D-62 yet. As of 8 December, eleven of the
+twelve derivation documents that the branch changes state in their Status line, in the form of D-62 as amended on the
+branch docs/d62-adopt (d4dcfcf), that legs (1) and (2) hold: a run record of the verify script made by
+`tools/run_record.py` at 1e0fff0, 06d6731 or 92e94b3, commits whose content and mapped functions equal those of the
+head for that document (command, commit, exit status, the result with every counted negative control detected, and
+fingerprints of the script, of the content of the document and of its mapped functions), the chain of independent
+re-derivations with the commit of the content each covered, the last one at the content of the head, and the statements
+without a negative control named with their reasons as machine-check exceptions; leg (3) awaits round 17b.
+`tests/test_d62_records.py` checks each such line against its record, the fingerprints of the tree and the VERDICTS
+row, and accepts the status phrase of D-62 only in a Status line of the form the decision gives whose round is listed
+in `docs/proofs/REVIEW_ROUNDS.md` with three APPROVE verdicts. A further re-derivation of 8 December found the general
+sentence on trees of the corollary of `fp_modulus-up.md` false as closed in 074da9b (a count taken along one path fails
+for a product of two compound factors, with an exact instance); the count is now defined recursively, its re-derivation
+agrees, and since round 17 `verify_modulus-up.py` checks it. Lemma U2b of `int05_underflow.md` (2026-11-21) now has its
+independent re-derivation (AGREES-WITH-REMARKS), and the corrected stored `upper` of D-03 has one (AGREES). In E-04 a
+crossing interval is now given only where the ranks of both eigenvalues are certified on the two runs and between them;
+otherwise the record lists the interval under `crossings_withheld` with the reason.
 
-Still open after the branch: `c12_labels.md` stays UNVERIFIED (D-12), since the no-underflow hypothesis INT-01 for the
-products formed later (the label matrix of C-12, the iterates of M5) is checked by the 2⁻⁹⁰⁰ scan only in part; the
-markings UNVERIFIED (D-12) in the headers and dated corrections of the changed documents are left to the relabelling
-after the merge; the code of E-04 does not check negative or non-finite defects in a scan record built by hand;
-`C-07b_spectral_bounds.md` has sections 1 to 3 only. In the final runs of the re-derivations two counted negative
-controls detected nothing and one fell short: `u3_no_T_N` (0 of 9 768) cannot fire as written, since it removes T_N
-from the lower bound only where the computed norm is already below the exact one, and T_N is covered since round 17 by
-two controls of `verify_int05_underflow.py` (50 of 50 each); `NC-B2′` (0 of 4 000) is left open by the re-derivation of
-s4 (the sampler may not reach the tight corner; no counterexample); `u5_old_norm2_lower` was detected in 9 of 100
-cases. The two E-05 controls of the completions script without σ in r (0 of 160 each) are informational since round 17
-(each single edit keeps slack to first order), and `verify_E-05.py` now detects the edit that removes both σ terms
-(66 of 66). The run records say so.
+Still open after the branch as of 8 December (the Stage 2 paragraph below supersedes what this paragraph and the one
+above say on c12 and on the evidence commits): `c12_labels.md` stays UNVERIFIED (D-12), since the no-underflow
+hypothesis INT-01 for the products formed later (the label matrix of C-12, the iterates of M5) is checked by the 2⁻⁹⁰⁰
+scan only in part; the markings UNVERIFIED (D-12) in the headers and dated corrections of the changed documents are
+left to the relabelling after the merge; the code of E-04 does not check negative or non-finite defects in a scan
+record built by hand; `C-07b_spectral_bounds.md` has sections 1 to 3 only. In the final runs of the re-derivations two
+counted negative controls detected nothing and one fell short: `u3_no_T_N` (0 of 9 768) cannot fire as written, since
+it removes T_N from the lower bound only where the computed norm is already below the exact one, and T_N is covered
+since round 17 by two controls of `verify_int05_underflow.py` (50 of 50 each); `NC-B2′` (0 of 4 000) is left open by
+the re-derivation of s4 (the sampler may not reach the tight corner; no counterexample); `u5_old_norm2_lower` was
+detected in 9 of 100 cases. The two E-05 controls of the completions script without σ in r (0 of 160 each) are
+informational since round 17 (each single edit keeps slack to first order), and `verify_E-05.py` now detects the edit
+that removes both σ terms (66 of 66). The run records say so.
 
 Round 17, item 1 (8 December): the changes made after the last re-derivation of each document (the round-17 content of
 E-04, E-07, D-03, fp_modulus-up and s4, and the helpers and constants added to every code mapping at 83b6907 and
