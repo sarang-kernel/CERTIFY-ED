@@ -179,3 +179,72 @@ def test_term_norm_bound_needs_no_hypothesis_on_the_letters(monkeypatch):
     M = np.array([[1.0, 0.0], [1.0, 0.0]])
     monkeypatch.setattr(type(spec.local), "matrix", lambda self, letter: M)
     assert sweep.term_norm_bound(spec, "Z") >= np.linalg.norm(M, 2)
+
+
+# review round 17b (reviewers A F17b-A-5 and C F38-C-7): the affinity defect of a coefficient residue |e_t| below about
+# 2^-537 was 2^-1074, since e_t^2 was converted to binary64 before the square root; |e_t| is now bounded without a square
+
+def _one_term(c, op="x"):
+    base = ce.tfim_chain(3, J=1.0, h=1.0)
+    return ce.ModelSpec(1, base.local, [ce.spec.Term(op, [(c, (0,))])])
+
+
+def _exact_term_norm(op="x"):
+    M = np.asarray(ce.tfim_chain(3, J=1.0, h=1.0).local.matrix(op), dtype=complex)
+    return float(np.linalg.norm(M, 2))                 # 1 or 1/2 for the letters used here: exact in binary64
+
+
+@pytest.mark.parametrize("ca,bt,dc", [(1e-150, 2e-150, 1.0), (3e-150, 7e-150, 0.3), (1e-155, 2e-155, 1.0),
+                                      (0.0, 2.0 ** -600, 1.0), (0.1, 0.2, 1.0), (1e-140, 2e-140, 1.0)])
+def test_affinity_defect_bounds_tiny_residues(ca, bt, dc):
+    from fractions import Fraction
+    cb = ca + dc * bt
+    h1 = _one_term(0.0) if ca == 0.0 else _one_term(bt)            # the reading of C: declared H1 = 0
+    e = Fraction(cb) - Fraction(ca) - Fraction(dc) * (Fraction(0) if ca == 0.0 else Fraction(bt))
+    d = sweep.affinity_defect(_one_term(ca), _one_term(cb), dc, h1)
+    assert Fraction(d) >= abs(e) * Fraction(_exact_term_norm())
+    assert e == 0 or d > 0
+
+
+def test_affinity_defect_bounds_a_tiny_complex_residue():
+    from fractions import Fraction
+    z = complex(3e-200, 4e-200)
+    d = sweep.affinity_defect(_one_term(0j), _one_term(z), 1.0, _one_term(0j))
+    assert Fraction(d) ** 2 >= (Fraction(z.real) ** 2 + Fraction(z.imag) ** 2) * Fraction(_exact_term_norm()) ** 2
+
+
+def test_scaled_family_records_its_affinity_defects():
+    # the end-to-end instance of reviewer C: 2^-590 (0.3 + 0.7 c, 0.1 c) on the grid 0.3, 0.8, 1.3 (x and zz terms), and
+    # of reviewer A: a TFIM chain of three sites scaled by 1e-150 with a non-affine field
+    from fractions import Fraction
+    base = ce.tfim_chain(3, J=1.0, h=1.0)
+    s = 2.0 ** -590
+
+    def fam(c):
+        return ce.ModelSpec(3, base.local, [ce.spec.Term("zz", [(s * (0.3 + 0.7 * c), (i, i + 1)) for i in range(2)]),
+                                            ce.spec.Term("x", [(s * 0.1 * c, (i,)) for i in range(3)])])
+    grid = [0.3, 0.8, 1.3]
+    for k in range(len(grid) - 1):
+        dc = grid[k + 1] - grid[k]
+        h1 = ce.ModelSpec(3, base.local, [ce.spec.Term("zz", [(s * 0.7, (i, i + 1)) for i in range(2)]),
+                                          ce.spec.Term("x", [(s * 0.1, (i,)) for i in range(3)])])
+        d = sweep.affinity_defect(fam(grid[k]), fam(grid[k + 1]), dc, h1)
+        worst = Fraction(0)
+        for ta, tb, th in zip(fam(grid[k]).terms, fam(grid[k + 1]).terms, h1.terms):
+            for (ca, _), (cb, _), (bt, _) in zip(ta.couplings, tb.couplings, th.couplings):
+                e = (Fraction(complex(cb).real) - Fraction(complex(ca).real)
+                     - Fraction(dc) * Fraction(complex(bt).real))
+                worst = max(worst, abs(e))
+        assert Fraction(d) >= worst * Fraction(_exact_term_norm("x")) / 2     # one term at least, any letter norm
+        assert worst == 0 or d > 2.0 ** -1000
+
+
+def test_matrix_affinity_defect_covers_subnormal_blocks():
+    zero = sp.csr_matrix(np.zeros((2, 2)))
+    tiny = sp.csr_matrix(np.array([[0.0, 1e-320], [1e-320, 0.0]]))
+    assert sweep.matrix_affinity_defect(zero, tiny, 1.0, zero) >= 1e-320
+    # dc H1 underflows: H1 entries 2^-1074, dc = 0.25; the exact defect is 2^-1076, the computed difference 0
+    from fractions import Fraction
+    h1 = sp.csr_matrix(np.array([[0.0, 2.0 ** -1074], [2.0 ** -1074, 0.0]]))
+    assert Fraction(sweep.matrix_affinity_defect(zero, zero, 0.25, h1)) >= Fraction(1, 2 ** 1076)
+    assert sweep.matrix_affinity_defect(zero, zero, 1.0, zero) == 0.0

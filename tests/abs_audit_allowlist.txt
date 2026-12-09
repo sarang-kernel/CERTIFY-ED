@@ -181,6 +181,7 @@ certify_ed/spectral_bounds.py	_prove_and_bound	np.abs(d)	real data only (margin 
 certify_ed/spectral_bounds.py	_estimate	np.abs(d)	not part of a bound (ranking of candidates)
 certify_ed/spectral_bounds.py	_estimate	np.abs(d)	not part of a bound (ranking of candidates)
 certify_ed/spectrum.py	enclose_spectrum	abs(H - H.conj().T)	not part of a bound
+certify_ed/sweep.py	affinity_defect	abs(er + ei)	real data only (exact Fractions)
 certify_ed/sweep.py	matrix_affinity_defect	abs(dc)	real data only
 certify_ed/sweep.py	tube_at	abs(c - pt[rec['parameter']])	real data only
 certify_ed/sweep.py	next_level_lower_bound_at	abs(c - pt[rec['parameter']])	real data only

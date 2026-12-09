@@ -33,7 +33,8 @@ import scipy.sparse as sp
 
 from .certificate_v2 import Certificate, _jsonable, canonical_json
 from .construct import build_bitwise
-from .fp import U, abs_up, add_up, inf_norm_upper, modulus_up, sub_down, up
+from .fp import (U, abs_up, add_up, inf_norm_upper, max_nnz_per_row, modulus_up, mul_up, sub_down, umin_term, up,
+                 upper_float)
 from .precision import binary64, carries_imaginary_parts, check_values, claimed_reals, summed
 from .spec import ModelSpec, Term
 
@@ -105,20 +106,32 @@ def h1_norm_bound(h1: ModelSpec, H1_matrix=None, builder_shift: float = 0.0) -> 
 def matrix_affinity_defect(Ha, Hb, dc: float, H1) -> float:
     """Upper bound on ||H_b - H_a - dc H1||_2 for stored Hermitian matrices (a sector block family): the row-sum
     bound of the computed difference plus the rounding of its three operations per entry, gamma_3 (|H_b| + |H_a| +
-    |dc||H1|) entrywise. Data in a narrower format than binary64 are converted exactly first, before the conversion to
-    CSR (precision.py)."""
+    |dc||H1|) entrywise, plus 3 u_min per stored entry of a row for the products that underflow (model (M-U) of
+    docs/proofs/int05_underflow.md: the products dc H1 and |dc| |H1| and the scaling by gamma_3 each lose at most u_min
+    per real component, sums lose nothing; since review round 17b). Data in a narrower format than binary64 are
+    converted exactly first, before the conversion to CSR (precision.py)."""
     Ha, Hb, H1 = (sp.csr_matrix(summed(binary64(M if sp.issparse(M) else np.asarray(M), name), name))
                   for M, name in ((Ha, "Ha"), (Hb, "Hb"), (H1, "H1")))
     g3 = 3 * U / (1 - 3 * U)
     diff = (Hb - Ha - dc * H1).tocsr()
     rnd = (abs_up(Hb) + abs_up(Ha) + abs(dc) * abs_up(H1)).tocsr() * (g3 * (1 + 4 * U))   # upper moduli (fp.abs_up)
-    return float(up(inf_norm_upper((abs_up(diff) + rnd).tocsr())))
+    tot = (abs_up(diff) + rnd).tocsr()
+    # the stored entries of a row of H_a, H_b, H1 together (the products that underflow leave no entry in tot): at
+    # most w; each carries at most (sqrt 2 (1 + u) + 1 + g3) u_min < 3 u_min of underflow
+    pattern = (Ha.astype(bool) + Hb.astype(bool) + H1.astype(bool)).tocsr()
+    if pattern.nnz == 0:
+        return 0.0
+    return float(add_up(up(inf_norm_upper(tot)), umin_term(3 * max_nnz_per_row(pattern))))
 
 
 def affinity_defect(spec_a: ModelSpec, spec_b: ModelSpec, dc: float, h1: ModelSpec) -> float:
     """Upper bound on ||H(c_b) - H(c_a) - dc H1||_2 from the coefficients: sum_t |e_t| ||O_t||_2 with
     e_t = coef_t(c_b) - coef_t(c_a) - dc b_t computed exactly in rationals (binary64 coefficients and dc are dyadic),
-    |e_t| rounded up. Exactly zero when the coefficients are affine in binary64 (the usual case, e.g. a field or an
+    |e_t| bounded from above without a square in binary64 (since review round 17b; the square of an |e_t| below about
+    2^-537 underflowed and |e_t| came out as 0): |e_t| itself when e_t is real or imaginary, otherwise the rational
+    (isqrt(a b 4^t) + 1) / (b 2^t) >= sqrt(a / b) = |e_t| with a / b = |e_t|^2 exactly; that rational is converted
+    upward (fp.upper_float), and each product with the term bound and each sum is taken one step up (fp.mul_up,
+    fp.add_up). Exactly zero when the coefficients are affine in binary64 (the usual case, e.g. a field or an
     anisotropy that enters one coefficient linearly)."""
     from fractions import Fraction
     _check_same_structure(spec_a, spec_b)
@@ -134,8 +147,15 @@ def affinity_defect(spec_a: ModelSpec, spec_b: ModelSpec, dc: float, h1: ModelSp
             ei = Fraction(cb.imag) - Fraction(ca.imag) - dcf * Fraction(bt.imag)
             if er == 0 and ei == 0:
                 continue
-            e_up = up(math.sqrt(float(er * er + ei * ei)) * (1 + 4 * U))     # |e| rounded up (two roundings)
-            tot = float(add_up(tot, up(e_up * nb)))
+            if er == 0 or ei == 0:
+                e_mod = abs(er + ei)                              # |e_t| exactly
+            else:
+                q = er * er + ei * ei                             # |e_t|^2 exactly, a / b in lowest terms
+                a, b = q.numerator, q.denominator
+                t = max(0, 64 - (a * b).bit_length() // 2)        # at least 63 bits in the integer square root
+                e_mod = Fraction(math.isqrt(a * b * 4 ** t) + 1, b * 2 ** t)
+            e_up = upper_float(e_mod)[0]                          # a binary64 number >= |e_t| (inf above the range)
+            tot = float(add_up(tot, mul_up(e_up, nb)))
     return float(tot)
 
 
