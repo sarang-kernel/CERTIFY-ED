@@ -51,6 +51,14 @@ the computation behind it was right; only re-running `certify` does (see `certif
 * Adding an enumeration value (a new statement id, status or reason code) is a minor version bump of the
   schema (2.2), announced in the CHANGELOG and documented in `docs/SCOPE_MATRIX.md`; a 2.1 validator rejects
   such files, which is the intended signal to upgrade.
+* Known issue of 3.4.0: the writer still writes five values that the 2.1 file rejects (a non-finite claimed value,
+  the enclosure methods `existence-only` and `estimate`, `claim.accuracy_target` `"inf"`, a null
+  `subject.operator.norm_upper_bound`), so such a certificate does not pass the default validation at load;
+  `Certificate.load(path, validate_schema=False)` reads it. On the command line `certify-ed verify` then prints
+  `integrity: FAILED (certificate does not conform to ...)`, a schema refusal and not a hash failure, and
+  `statement`, `crossing`, `levelstats`, `extrapolate` and `variational --gap-certificate` stop with the same error;
+  3.4.0 has no switch that skips only the schema check. `docs/limitations.md` lists the cases, and
+  `docs/rfcs/0001-schema-2.2.md` proposes 2.2 for them (decided for 3.5.0).
 * Removing or re-typing a field, or changing the canonicalization behind `integrity.body_sha256`, is a
   major version (3.0) and goes through `docs/SCHEMA_RFC_PROCESS.md`.
 * The `arrays` sidecar hashing (SHA-256 over `dtype.str`, the JSON shape list and the little-endian C-order
@@ -114,7 +122,7 @@ no non-finite numbers; `_jsonable` writes them as strings). All SHA-256 values a
 | `accuracy_target` | number or null | the producer's claimed absolute accuracy (S2 FAILED when a radius exceeds it) |
 | `eigenvalues` | array of number | the claimed values, in the claim's order |
 | `eigenvectors_sha256` | sha256 or null | hash of the eigenvector array (whether or not it was stored) |
-| `dropped_imaginary_parts` | object, optional | `count` and `max_abs` of the finite nonzero imaginary parts of complex claimed values; the statements concern the real parts, as in 3.x (a non-finite imaginary part makes the value non-finite) |
+| `dropped_imaginary_parts` | object, optional | `count` and `max_abs` of the finite nonzero imaginary parts of complex claimed values; the statements concern the real parts, as in 3.x (a non-finite imaginary part makes the value non-finite); since 3.4.0 also `source` when the parts were dropped before the claim was formed (the field of the same name in a producer bundle's `meta.json`) |
 
 ### `statements[]`
 
@@ -284,7 +292,9 @@ Reason codes (closed list, `scope.REASON_CODES`; `docs/SCOPE_MATRIX.md` says whi
 `NEEDS_EIGENVECTORS`, `NEEDS_SPEC`, `NEEDS_MATRIX`, `NEEDS_WHOLE_SPECTRUM`, `NEEDS_TEMPERATURES`,
 `NEEDS_DEPENDENCY`, `NEEDS_OBSERVABLES`, `NO_COMPLETENESS_CLAIM`, `NO_CLUSTERS`, `SIZE_LIMIT`,
 `UNSUPPORTED_CLAIM`, `UNSUPPORTED_MODEL`, `NOT_IMPLEMENTED`, `OUT_OF_SCOPE_DYNAMICS`,
-`OUT_OF_SCOPE_EXTRAPOLATION`, `NOT_APPLICABLE`.
+`OUT_OF_SCOPE_EXTRAPOLATION`, `NOT_APPLICABLE`; added within 2.1 by 3.2 and 3.3 (the 2.1 file lists them):
+`MISSING_DEPENDENCY`, `UNDERFLOW_RISK`, `FP_GUARD_RANGE`, `ILL_CONDITIONED_EIGENVECTORS`, `NONFINITE_BOUND`,
+`UNRESOLVED_VECTOR_NORM`, `DECLARED_ESTIMATE`.
 
 ### `spectrum_enclosure`
 

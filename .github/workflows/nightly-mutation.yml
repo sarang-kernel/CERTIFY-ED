@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e .[all]
+      - run: pip install -e .[all,test]
       - run: |
           pip install quspin-extensions parallel-sparse-tools dill joblib numba numexpr six gmpy2
           pip install quspin==1.0.1 --no-deps

@@ -8,7 +8,8 @@
                                         n_full x n isometry (symmetry-adapted block)
       spec.json              optional   ModelSpec.to_dict() of the declared model
       meta.json              optional   kind, window, producer, accuracy_target, description, keys,
-                                        state_order, layout, temperatures, preset, options, ...
+                                        state_order, layout, temperatures, preset, options,
+                                        dropped_imaginary_parts (written by write_bundle since 3.4.0), ...
 
 `<ext>` is any of the formats of `certify_ed.io.formats` (.npy .npz .h5 .csv .tsv .txt .dat .json .mtx);
 the first match of each stem wins (the order of FORMAT_PREFERENCE). Full documentation:
@@ -24,9 +25,9 @@ from typing import Any, Dict, Optional
 import numpy as np
 import scipy.sparse as sp
 
-from ..certify import Claim
+from ..certify import Claim, _declared_drop
 from ..construct import StateSet
-from ..precision import claimed_reals, is_narrow_float
+from ..precision import claimed_reals, dropped_imaginary_parts, is_narrow_float
 from ..spec import ModelSpec
 from .formats import (ARRAY_EXT, FormatError, read_array, read_basis, read_operator, write_array,
                       write_basis, write_operator)
@@ -123,13 +124,19 @@ def read_bundle(path: str, allow_code: bool = False, kind: Optional[str] = None,
     if window is not None:
         from ..certify import parse_window
         window = parse_window(window)
+    dropped = meta.get("dropped_imaginary_parts")
+    if dropped is not None:
+        try:
+            dropped = _declared_drop(dropped)
+        except ValueError as e:
+            raise FormatError(f"meta.json: {e}") from None
     producer = dict(meta.get("producer", {}) or {})
     producer.setdefault("name", "producer bundle")
     producer["bundle"] = os.path.abspath(path)
     producer["files"] = {k: os.path.basename(v) for k, v in files.items()}
     claim = Claim(ev, X, operator=op, kind=kind, window=window, states=states, sector_isometry=iso,
                   producer=producer, accuracy_target=meta.get("accuracy_target"),
-                  description=meta.get("description", ""))
+                  description=meta.get("description", ""), dropped_imaginary_parts=dropped)
     return Bundle(claim, spec, meta, files, os.path.abspath(path))
 
 
@@ -139,13 +146,17 @@ def write_bundle(path: str, eigenvalues, eigenvectors=None, operator=None, spec:
     """Write a producer bundle (the `of=` side; also what the round-trip tests use).
 
     fmt: extension without the dot for the arrays (npz, npy, h5, csv, tsv, txt, dat, json, mtx);
-    operator_fmt defaults to fmt (sparse operators go to npz/mtx/h5/json/text COO)."""
+    operator_fmt defaults to fmt (sparse operators go to npz/mtx/h5/json/text COO). Complex eigenvalues with finite
+    nonzero imaginary parts are written as their real parts, and since 3.4.0 meta.json records what was dropped
+    (`dropped_imaginary_parts`: count and largest magnitude; it replaces such a record in `meta`), which read_bundle
+    passes to the claim and certify to the certificate."""
     os.makedirs(path, exist_ok=True)
     fmt = fmt.lstrip(".")
     ofmt = (operator_fmt or fmt).lstrip(".")
     if operator is not None and sp.issparse(operator) and operator_fmt is None and ofmt == "npy":
         ofmt = "npz"           # .npy has no sparse form
     ev = claimed_reals(eigenvalues)
+    dropped = dropped_imaginary_parts(eigenvalues)
     if not np.all(np.isfinite(ev)):            # the readers refuse such a file (formats.read_array): refused here
         raise ValueError("write_bundle: the claimed eigenvalues must be finite (found NaN, an infinity or a non-finite "
                          f"imaginary part at indices {np.flatnonzero(~np.isfinite(ev))[:8].tolist()})")
@@ -166,6 +177,8 @@ def write_bundle(path: str, eigenvalues, eigenvectors=None, operator=None, spec:
         m["window"] = [float(window[0]), float(window[1])]
     if meta:
         m.update(meta)
+    if dropped is not None:                    # the bundle holds the real parts: say what was dropped
+        m["dropped_imaginary_parts"] = dropped
     with open(os.path.join(path, "meta.json"), "w") as f:
         json.dump(m, f, indent=1, default=float)
     return path

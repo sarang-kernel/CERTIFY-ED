@@ -30,8 +30,12 @@ quspin = ["quspin>=1.0"]               # importers, label audits, QuSpin cross-c
 hdf5 = ["h5py>=3.0"]
 plots = ["matplotlib>=3.5"]
 schema = ["jsonschema>=4.18"]          # validate certificates against schema/certificate-2.1.schema.json (draft 2020-12)
-test = ["pytest>=7.0", "hypothesis>=6", "threadpoolctl>=3"]     # hypothesis: property tests; threadpoolctl: pools
-dev = ["pytest>=7.0", "hypothesis>=6", "threadpoolctl>=3", "pytest-cov", "ruff", "build", "jsonschema>=4.18"]
+# test: hypothesis for property tests, mpmath for high-precision references, threadpoolctl for the thread pools
+test = ["pytest>=7.0", "hypothesis>=6", "mpmath>=1.2", "threadpoolctl>=3"]
+dev = [
+    "pytest>=7.0", "hypothesis>=6", "mpmath>=1.2", "threadpoolctl>=3", "pytest-cov", "ruff", "build",
+    "jsonschema>=4.18",
+]
 all = ["python-flint>=0.6", "quspin>=1.0", "h5py>=3.0", "matplotlib>=3.5", "jsonschema>=4.18", "pytest>=7.0"]
 
 [project.scripts]
