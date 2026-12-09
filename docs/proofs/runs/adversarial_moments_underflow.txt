@@ -1,0 +1,36 @@
+adversarial_moments_underflow.py: independent re-derivation of docs/proofs/moments_underflow.md (D-12)
+commit: 238c4aaafb2c2fc9ed96b9a66f6a534e6e566b75
+python 3.11.17, numpy 2.4.4, scipy 1.17.1, certify_ed 3.3.1.dev0
+seed 20261208, cases 40
+check Lemma P: up(x*y) + ULP_MIN >= xy (+inf above the range): cases 6000, violations 0 (not finite or inconclusive: 0)
+check Lemma P: chain h_k >= Hbar^k, Hbar in [0, +inf]: cases 400, violations 0 (not finite or inconclusive: 0)
+check Lemma V [sub]: cases 93, violations 0 (not finite or inconclusive: 0)
+check Lemma V [o-scale]: cases 103, violations 0 (not finite or inconclusive: 0)
+check Lemma V [near-1e-300]: cases 88, violations 0 (not finite or inconclusive: 0)
+check Lemma V [mixed]: cases 96, violations 0 (not finite or inconclusive: 0)
+check Lemma V [big]: cases 22, violations 0 (not finite or inconclusive: 73)
+check Lemma W [small-h]: cases 123, violations 0 (not finite or inconclusive: 0)
+check Lemma W [big-s]: cases 124, violations 0 (not finite or inconclusive: 0)
+check Lemma W [sub-s]: cases 114, violations 0 (not finite or inconclusive: 0)
+check Lemma W [random]: cases 119, violations 0 (not finite or inconclusive: 0)
+check Lemma 5: chebyshev_interval holds every exact Gershgorin disc, any range: cases 120, violations 0 (not finite or inconclusive: 0)
+check Lemma M1: interval holds the exact moment [||O|| ~ 1e-170]: cases 43, violations 0 (not finite or inconclusive: 0)
+check Lemma M1: projector term >= exact (2gs + g eta) On^2 h_k: cases 375, violations 0 (not finite or inconclusive: 0)
+check Lemma M1: M_norm_upper >= On^2 Hn^k: cases 375, violations 0 (not finite or inconclusive: 0)
+check Lemma M1: interval holds the exact moment [||O|| ~ 5e-159 (M1) / 5e-160 (M5)]: cases 40, violations 0 (not finite or inconclusive: 0)
+check Lemma M1: interval holds the exact moment [||H|| ~ 1e-10, K = 27]: cases 224, violations 0 (not finite or inconclusive: 0)
+check Lemma M1: interval holds the exact moment [random scales]: cases 42, violations 0 (not finite or inconclusive: 0)
+check Lemma M1: interval holds the exact moment [s, eta > 0, tiny ||O||]: cases 26, violations 0 (not finite or inconclusive: 0)
+check Lemma M5: spectral interval holds the exact Gershgorin discs: cases 40, violations 0 (not finite or inconclusive: 0)
+check Lemma M5: interval holds the exact moment [||O|| ~ 1e-170]: cases 42, violations 0 (not finite or inconclusive: 0)
+check Lemma M5: projector term >= exact (2gs + g eta) On^2: cases 363, violations 0 (not finite or inconclusive: 0)
+check Lemma M5: interval holds the exact moment [||O|| ~ 5e-159 (M1) / 5e-160 (M5)]: cases 31, violations 0 (not finite or inconclusive: 0)
+check Lemma M5: interval holds the exact moment [||H|| ~ 1e-10, K = 27]: cases 224, violations 0 (not finite or inconclusive: 0)
+check Lemma M5: interval holds the exact moment [random scales]: cases 44, violations 0 (not finite or inconclusive: 0)
+check Lemma M5: interval holds the exact moment [s, eta > 0, tiny ||O||]: cases 22, violations 0 (not finite or inconclusive: 0)
+control C1 umin_term = 0: bound of Lemma V/W below the exact error: cases 108, fired 40
+control C1b umin_term = 0 and norm_underflow_term = 0: bound of Lemma V below the exact error: cases 48, fired 47
+control C2 3.3.1 projector term up(p*On*On*h_k) below its exact value: cases 260, fired 120
+control C3 TINY_BOUND = 0 and umin_term = 0: M1 interval misses an exact moment (||O|| ~ 5e-159): cases 8, fired 8
+info C1 split: Lemma V (no scale) fired 0 of 48; Lemma W (large s) fired 40 of 60
+violations: 0, controls not fired: 0

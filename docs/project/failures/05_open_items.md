@@ -231,10 +231,16 @@ container recipes install it. Adding `"mpmath>=1.2"` to both extras is open.
 ## Follow-ups of round 8 of the review (27 November 2026)
 
 Two items of round 8 are left for later. Part A of `docs/proofs/verify_C-07b.py` checks the M5 enclosure on tilted
-vectors; a control that isolates the rounding term (exact eigenvectors, s = eta = 0, the rounding term removed) needs a
-separate oracle for the floating-point products and is open. Since 3.3.1.dev0 `spectral_bounds.distribution_bounds`
-compares the `record_sha256` of a record whose M5 is CERTIFIED with its body and refuses a changed record;
-`check_record=False` is the entry for negative controls that change intervals on purpose.
+vectors; a control that isolates the rounding term (exact eigenvectors, s = eta = 0, the rounding term removed) needed a
+separate oracle for the floating-point products. Resolved on `fix/numerics-3.4` (2026-12-08): part R of the script takes
+H as a direct sum of 4 × 4 blocks diagonalised by the Hadamard or Fourier matrix, so that its eigenvectors (entries
+±1/2, ±i/2) are exact binary64 vectors, with s = eta = 0 and O scaled down to 2⁻⁵³⁰, and computes the exact moments in
+Fractions with no floating-point product; every exact moment lies in its interval, and with the rounding term removed
+the interval misses it in 717 of 755 moments (`docs/proofs/runs/verify_C-07b_r15.txt`; since round 15 also two graded
+controls: with the rounding term halved it misses in none of 755, and at O near 2⁻⁵³⁰ without the additive parts of the
+term in 186 of 186). Since 3.3.1.dev0
+`spectral_bounds.distribution_bounds` compares the `record_sha256` of a record whose M5 is CERTIFIED with its body and
+refuses a changed record; `check_record=False` is the entry for negative controls that change intervals on purpose.
 
 ## Follow-ups of round 9 of the review (28 November 2026)
 
@@ -255,33 +261,99 @@ carried the shortfall, with a thin margin in the smallest case (a shortfall up t
 kappa + kappa^2 is formed as eta/(1 - eta), which equals it, and every operation takes one step outward; in
 `variational.py` the denominator `(xl - e) ** 2` of the Lemma 5 term is formed from `sub_down` and a product bounded
 below. The account is `docs/proofs/s4_quantum-numbers.md` (new mathematics, UNVERIFIED until Sarang's check, D-12; its
-independent re-derivation is recorded in `docs/proofs/VERDICTS.md`). Round 13 of the review noted what remains outside
-that account (not changed by the branch): the label decision after the bound, `bound < half_gap` and
-`|snapped - est| <= bound`, uses differences and `est / lattice` rounded to nearest; this is exact for the lattices 1/2
-and 1 and the S(S+1) values the library passes (dyadic numbers; the differences are exact by Sterbenz where the test
-can pass), but not for a general lattice or general allowed values given by a caller, which are taken as exact binary64
-numbers. The eigensolver allowance 10 g^2 u ||S|| stays an assumption on LAPACK. The labels of approximately conserved
-operators (C-12, `davis_kahan.approximate_symmetry_label`, reached through `labels_hook`) have had the same treatment
-since 3.3.1.dev0 (`docs/proofs/c12_labels.md`: the bound evaluated upward, the arguments converted outward, the
-infinity norm in the rounding term, the exact Hermitian test, the record fields); their comparison with half the
-spacing and with |snapped - est| is the one described above and has the same limits. The commutator bound of
-`commutator_bound` (Lemma 5 (a) of E-07) keeps one guard over at most four rounded operations on non-negative
-quantities; in the subnormal range a product |H||S| loses its relative accuracy, which that guard does not cover. Both
-label corollaries assume the part of the no-underflow hypothesis that the scan of S and the cluster vectors does not
-see (entries of S above 2⁻⁹⁰⁰ whose products with the vector entries underflow). Round 14 of the review (reviewer C)
-suggests that for the formation of M this part can be derived instead: with every nonzero entry of S at least 2⁻⁹⁰⁰ in
-modulus, an underflowing product adds at most 2⁻¹⁰⁷⁵ per operation, far below the part of the rounding term that the
-index shift +4 leaves unused (in 598 exact cases the error of the computed M stayed below an eighth of the first part
-of the rounding term, γ S_r (1 + η) g (1 + 4u), which also covers the ordinary rounding errors). Neither document has
-such a lemma yet; the eigensolver allowance and the commutator bound would remain hypotheses.
+independent re-derivation is recorded in `docs/proofs/VERDICTS.md`). Round 13 of the review noted what remained outside
+that account: the label decision after the bound (`bound < half_gap`, `|snapped - est| <= bound`) used differences and
+`est / lattice` rounded to nearest, exact for the lattices 1/2 and 1 and the S(S+1) values the library passes but not
+for a general lattice or general allowed values; the commutator bound of `commutator_bound` (Lemma 5 (a) of E-07) kept
+one guard over relative errors, which does not cover a product |H||S| in the subnormal range; and both label corollaries
+(S4 and C-12) assumed the part of the no-underflow hypothesis that the scan of S and the cluster vectors does not see.
+Resolved on `fix/numerics-3.4` (2026-12-03, `docs/proofs/labels_underflow.md`, UNVERIFIED, D-12): the decision is made
+in exact rational arithmetic for any lattice or values (Lemma X; the records of the library's lattices and values are
+unchanged, except that a label 0 is written as 0.0 where 3.3.1 wrote -0.0),
+`commutator_bound` is evaluated upward with an additive term per product and is +∞ for inputs that are not
+exactly Hermitian or products that are not finite (Lemma K), and the formation lemma suggested by reviewer C in round
+14 is proved (Lemma F: with every nonzero component of S at least 2⁻⁹⁰⁰ in modulus and M̂ finite, the unused part of
+the rounding term covers the products that underflow, for vectors of any magnitude; the cluster vectors are no longer
+scanned). The eigensolver allowance 10 g^2 u ||S|| stays an assumption on LAPACK.
 
-The moments keep the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`). The scan of
-the bounds on ‖H‖ᵏ in M1 (3.3.0) is a partial proxy: in round 10 of the review, inputs that pass every scan (a small
-‖O‖, or a small ‖H‖ with a large k together with a small ‖O‖) made quantities of the M1 and M5 bounds subnormal, and
-every exact moment stayed in its interval. `tests/test_underflow_observations.py` (since 3.3.1.dev0) records three
-regimes: containment is trivial near ‖O‖ = 1e-170, carried by the additive term of `exact_dot` near 1e-160, and by
-that term or T_N of `norm2_upper` for a small ‖H‖ with K = 27 (controls with the terms set to zero fail). The
-products ‖O‖²h_k (M_norm_upper) and the projector term of M1 round to zero for a tiny ‖O‖ and come first. An upward
-step for every product of the two bounds (+ ULP_MIN, as for the norm power), or a derivation from the additive terms
-of INT-05 (errors of a few u_min per operation against T_N in every norm bound), would remove the hypothesis there;
-neither is done, and the observations are not a derivation (UNVERIFIED, D-12).
+Open (found by the independent re-derivation of `labels_underflow.md`): the complex constant 2γ_{k+4} of `gamma_dot`
+for an inner product of k terms holds when the BLAS forms each complex product and then sums (or accumulates the four
+real sums separately), with the constant √2γ_{k+1} (Assumption C of `labels_underflow.md`), but not when it evaluates
+each component as one chain of 2k real multiply-adds (√2γ_{2k}, above 2γ_{k+4} for k ≥ 10). The library does not
+check the order; every complex inner-product bound that uses `gamma_dot` rests on it (Lemma 5 of E-07, whose statement
+that the two products of (b) compose to γ̇_{w_S+n} needs it for complex data, Lemma E of `s4_quantum-numbers.md`,
+Lemma D of `c12_labels.md`, Lemma 3 of C-07, Lemma 7 of C-07b and the bounds of INT-05). It is now stated as an
+assumption where it is used; a probe of the BLAS at run time, or a constant valid for every order, would remove it.
+
+The moments kept the no-underflow hypothesis for their intermediate quantities (`docs/limitations.md`) until 3.3.1:
+the scan of the bounds on ‖H‖ᵏ in M1 (3.3.0) was a partial proxy, and `tests/test_underflow_observations.py` recorded
+three regimes in which inputs that pass every scan made quantities of the M1 and M5 bounds subnormal while every exact
+moment stayed in its interval. Resolved on `fix/numerics-3.4` for M1 and M5 (2026-12-03,
+`docs/proofs/moments_underflow.md`, UNVERIFIED, D-12): every bound is evaluated one step up per operation, each
+application of O, H and of the Chebyshev step carries an additive term for the products that underflow, the projector
+term and M_norm_upper are formed by `mul_up`, the scan of the h_k is removed, and the three regimes are instances of
+Lemmas M1 and M5. Open: M2 and M3 keep the hypothesis for their intermediate quantities, and the scan of the inputs
+checks it only in part (O = 2⁻⁶⁰⁰Ô passes the scan while the entries of the formed O² underflow, and the code applies
+relative widenings to quantities that can then be subnormal or zero); the scan also makes M1 and M5 INCONCLUSIVE where
+their proofs would not need it (conservative).
+
+Resolved in round 16 (2026-12-08, 18e18f7, 4af383a and 835f3e9; found in round 15b by the third independent
+re-derivation of `docs/proofs/labels_underflow.md`, remarks R-1, R-5 and R-7 of
+`docs/proofs/independent/labels_underflow_r15b.md`): Appendix A is corrected for entries of any magnitude (the
+correction of 2026-12-08 in `docs/proofs/appA_model-shift.md`, Lemmas A1′ to A3′; `_builder_shift` keeps the value of
+3.3.1 bit for bit where the product of the row and column sums is a normal number and the additive terms lie within
+its slack, and adds them otherwise), the leak of `build_bitwise` is at least 2⁻¹⁰⁷⁴ for a leaving contribution of any
+size, and S1 tests that the declared model is Hermitian (Hypothesis H). Open conditions of Hypothesis H, where S1 does
+not test it: above `Options.exact_max_dim` states a departure below 2Δ_builder, and every departure when Δ_builder is
++∞; the paths without a stored reference (D-02, and the matrix-free reference above `reference_max_dim`); the sector
+path when the caller supplies the full reference; `compose`, `variational` and `sweep`. The leak (leak = 0) is not
+tested on the same paths without a stored reference, nor in `compose`, `variational` and `sweep`, and on the sector
+path with a full reference supplied by the caller neither the leak nor that this matrix is CERTIFY-ED's build is
+tested (found by further re-derivations: remark R-4 of `docs/proofs/independent/appA_model-shift_r16g.md` for the
+paths without a stored reference, R-20 of `appA_model-shift_r16f.md` for `compose`, `variational` and `sweep`, R-2 of
+`appA_model-shift_r16i.md` for the reference supplied by the caller; they predate the branch; kept as an open item and
+as a limitation of 3.4.0 in `docs/limitations.md` by the ruling of 2026-12-08). In `compose` and `variational` the
+arithmetic model (gradual underflow, round to nearest) is not probed, and `compose` does not scan its build shift
+against 2⁻⁹⁰⁰.
+
+Open (found in round 16 by the second independent re-derivation of `docs/proofs/appA_model-shift.md`, remarks R-10 and
+R-11 of `docs/proofs/independent/appA_model-shift_r16.md`; they predate the branch): step (v) of E-05 (`variational`)
+applies Weyl's inequality to the build H_ref, which need not be Hermitian, so its eigenvalues are not controlled by
+the shift; the bounds of V1 and V2 can be taken for H_spec directly (‖(H_spec − θ)ψ‖/‖ψ‖ ≤ r + σ for real θ), V3
+(Temple) needs a new argument, and `variational` does not check the leak. `sweep.h1_norm_bound` uses ‖·‖₂ ≤ ‖·‖∞ for
+the stored H1, which holds when H1 is exactly Hermitian as stored; otherwise max(‖·‖₁, ‖·‖∞) is needed. Moved to the
+proofs track (`docs/d62-proofs`) by the ruling of 2026-12-08.
+
+Resolved in round 16 (ruling of 2026-12-08; found by the third independent re-derivation of
+`docs/proofs/appA_model-shift.md`, remarks R-11 and R-13 of `docs/proofs/independent/appA_model-shift_r16b.md`; it
+predated the branch): a model shift that is not finite makes S1 INCONCLUSIVE (NONFINITE_BOUND, the shift named),
+`certify` takes the shift as +∞, so that no statement that rests on S1 is CERTIFIED (S2 also not against an accuracy
+target of +∞), and the exported radii are +∞, also for a sector lift shift that is not finite;
+`crossings.level_interval` refuses them and the sweep forms no tube from them (tests in
+`tests/test_model_shift_underflow.py`).
+
+Open (found in round 16 by further independent re-derivations of section 1 of `docs/proofs/appA_model-shift.md`,
+remark R-4 of `docs/proofs/independent/appA_model-shift_r16d.md` and R-7 of `appA_model-shift_r16e.md`; it predates
+the branch): when a probe of the floating-point environment fails, `certify` makes the CERTIFIED statements
+INCONCLUSIVE at its end, after it has formed them, but the records formed with them (the enclosures, the Kato-Temple
+bounds, the gap, spectrum and truncation records, the exported arrays) stay in the certificate. A remedy is to
+withdraw them, or to mark them as resting on the failed probe.
+
+Open (found in round 16 by the thirteenth and fourteenth independent re-derivations of section 1 of
+`docs/proofs/appA_model-shift.md`, `docs/proofs/independent/appA_model-shift_r16l.md` and `appA_model-shift_r16m.md`;
+it predates the branch): S4 grows its cluster bounds with the model shift (ρ by 2.5 times it, ε by lip times it, after
+Theorems 2′ and 4 for the operator used), an argument that is only in a comment of `certify`, with the unstated
+hypothesis √(1 + η) + δ < 2.5; it has no derivation document. Its rounding is covered (at most seven relative
+roundings under `up` for normal operands). The declared-model case of Corollaries S4′ and C12′
+(`docs/proofs/labels_underflow.md`) and section 1 of `docs/proofs/appA_model-shift.md` rest on this statement
+(reviewer A, round 15b; ruling of 2026-12-08): until it is derived, it is to be named under "rests on" in their status
+lines (D-62), and the proofs track (`docs/d62-proofs`) carries it there.
+
+Open for 3.5.0 (reviewer A, round 15b, finding A F31b-2; ruling of 2026-12-08; it predates the branch):
+`certify._builder_shift` takes its branch (c), the expression of 3.3.1, whenever the product fl(r̂ ĉ) of the row and
+column sums is not finite, and so returns +∞ where r̂ and ĉ are finite but their product overflows (couplings of size
+about 10¹⁵⁴ and above; a Heisenberg chain of 6 sites with couplings scaled by 10¹⁵⁴ or 10¹⁵⁵), although the form of
+its branch (b), G·√(r̂ + X)·√(ĉ + X) + E, is finite there. This is a loss of use, not of soundness: with the shift +∞,
+S1 is INCONCLUSIVE (NONFINITE_BOUND, round 16b) and no statement that rests on it is CERTIFIED. A remedy is to take
+branch (b) whenever r̂ and ĉ are finite and fl(r̂ ĉ) is not, keeping 3.3.1 bit for bit wherever the product is finite
+and normal; only records whose shift is +∞ today would change.

@@ -32,9 +32,10 @@ import scipy.sparse as sp
 
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
 from .eigenspace import EigenspaceCertificate, certify_observable
-from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, abs_up, add_up, exact_dot, exact_gram, exact_sum, fro_upper, gamma,
-                 gamma_dot, gram_additive_term, inf_norm_upper, max_nnz_per_row, modulus_up, norm2_upper, sub_down, sub_up,
-                 underflow_scan, up)
+from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, abs_up, add_up, div_up, exact_dot, exact_gram, exact_sum, fro_upper,
+                 gamma, gamma_dot, gamma_dot_up, gram_additive_term, guard_range_findings, inf_norm_upper,
+                 max_nnz_per_row, modulus_up, mul_up, norm2_upper, sub_down, sub_up, umin_term, underflow_scan, up,
+                 upper_float)
 from .precision import _stored_values, binary64, summed, widening_record
 from .spec import canonical_json
 
@@ -42,6 +43,11 @@ MOMENTS_SCHEMA = "certify-ed/moments/1.0"
 MOMENTS_STATEMENT_IDS = ("M1.moments", "M2.sum_rule_zeroth", "M3.sum_rule_first", "M4.continued_fraction")
 STANDARD_MODEL = ("IEEE-754 binary64 round-to-nearest, standard model fl(a op b) = (a op b)(1 + delta), |delta| <= u, "
                   "no-underflow hypothesis (nonzero operands >= 2^-900); the S4 cluster record (s, eta) of the certificate")
+UNDERFLOW_MODEL = ("IEEE-754 binary64 round-to-nearest with gradual underflow, fl(a op b) = (a op b)(1 + delta) + eta, "
+                   "|delta| <= u, |eta| <= 2^-1075, eta = 0 for + and - (docs/proofs/int05_underflow.md), for "
+                   "intermediate quantities of any magnitude (docs/proofs/moments_underflow.md; UNVERIFIED until "
+                   "Sarang's check, D-12); no-underflow hypothesis for the stored inputs only (nonzero entries >= "
+                   "2^-900, scanned); the S4 cluster record (s, eta) of the certificate")
 CLUSTER_RECORD = ("s bounds sin theta between span(X) and the eigenspace of the cluster, and eta bounds ||X^H X - I||_2; "
                   "both are taken as given (the S4 record), and eta is only checked against a lower bound computed "
                   "from X")
@@ -179,6 +185,53 @@ def _gram_defect_bounds(X: np.ndarray):
     return lower, upper
 
 
+def _apply_error_bounds(absB, Z: np.ndarray, w: int, cplx: bool, scale: Optional[float] = None,
+                        shift_abs: float = 0.0) -> np.ndarray:
+    """Upper bounds, one per column z of Z, on ||fl(B z) - B z||_2 (scale None; Lemma V of
+    docs/proofs/moments_underflow.md) or on ||fl(s (fl(B z) - fl(c z))) - s (B - c I) z||_2 (scale s > 0, shift_abs |c|;
+    Lemma W), for entries of any magnitude (UNVERIFIED until Sarang's check, D-12). absB = abs_up(B), w the largest
+    number of stored entries in a row of B. The relative part, gamma_dot(w) |B||z| (Lemma 3 of C-07) or s gamma_dot(w +
+    2) (|B||z| + |c||z|) (Lemma 7 of C-07b), is formed from the computed t = fl(|B| m) (+ fl(|c| m)), m = modulus_up(z),
+    which falls short of the exact sum by at most a relative gamma_{w'} and w' u_min (w' = w, or w + 1 with the shift),
+    with one step up per operation; the products that underflow (an absolute error of at most u_min each, INT-05 Lemma
+    U1) add umin_term(sqrt(n) a) with a the count per entry. No guard up() is used. A bound is inf when it is not
+    finite; it bounds the error when fl(B z) (fl(s (fl(B z) - fl(c z)))) is finite."""
+    n = Z.shape[0]
+    kappa = 6.0 if cplx else 1.0
+    w1 = w + 1 if scale is not None else w
+    d = float(sub_down(1.0, gamma_dot_up(w1, False)))                  # <= 1 - gamma_{w'}
+    if scale is None:
+        rel = gamma_dot_up(w, cplx)                                      # >= gamma_dot(w)
+        a = float(mul_up(kappa * w, add_up(1.0, gamma_dot_up(w, False))))
+    else:
+        rel = float(mul_up(scale, gamma_dot_up(w + 2, cplx)))          # >= s gamma_dot(w + 2)
+        a = float(add_up(mul_up(mul_up(mul_up(scale, 1.0 + 4 * U), kappa * w1), add_up(1.0, gamma_dot_up(w, False))),
+                         kappa))                                        # s (1 + 4u) kappa (w + 1)(1 + gamma_w) + kappa
+    # + the shortfall rel w' u_min / (1 - gamma_{w'}) of the computed |B| m (Lemma V; any factor 1 + gamma_{w'-1} of the
+    # count is inside the margin of a)
+    a = float(add_up(div_up(mul_up(rel, float(w1)), d), a))
+    t_add = umin_term(float(mul_up(np.nextafter(math.sqrt(n), np.inf), a)))
+    out = np.empty(Z.shape[1])
+    for i in range(Z.shape[1]):
+        m = modulus_up(Z[:, i])
+        t = absB @ m
+        if scale is not None:
+            t = t + shift_abs * m
+        v = div_up(mul_up(t, rel), d)
+        b = float(add_up(float(norm2_upper(v)), t_add))
+        out[i] = b if math.isfinite(b) else math.inf              # nan (0 times an infinite modulus) is no bound
+    return out
+
+
+def _sum_up(terms) -> float:
+    """An upper bound on the exact sum of non-negative binary64 numbers: the first term, then one add_up per term."""
+    terms = [float(x) for x in terms]
+    acc = terms[0] if terms else 0.0
+    for x in terms[1:]:
+        acc = float(add_up(acc, x))
+    return acc
+
+
 # ------------------------------------------------------------------------------------------------ matrices with bounds
 
 def hermitian_matrix_with_bound(factors: Sequence[Any], widths: Sequence[int], coeff: float = 1.0):
@@ -233,6 +286,7 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
     if K < 0:
         raise ValueError("K must be >= 0")
     assume = [STANDARD_MODEL, CLUSTER_RECORD, DERIVATION]
+    assume_m1 = [UNDERFLOW_MODEL, CLUSTER_RECORD, DERIVATION]          # M1: intermediate quantities of any magnitude
     statements: List[dict] = []
     rec: Dict[str, Any] = {"schema": MOMENTS_SCHEMA, "description": description or f"moments k = 0..{K} on a certified cluster of dimension {g}",
                            "operator": {"kind": "matrix", "dimension": int(n), "H_sha256": matrix_sha256(H), "O_sha256": matrix_sha256(O),
@@ -247,20 +301,27 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
     cplx = np.iscomplexobj(X) or np.iscomplexobj(H.data if sp.issparse(H) else H) or np.iscomplexobj(O.data if sp.issparse(O) else O)
     wH, wO = max_nnz_per_row(H), max_nnz_per_row(O)
     Hn, On = rec["operator"]["H_norm_upper"], rec["operator"]["O_norm_upper"]
+    gr = guard_range_findings(n=n, w=max(wH, wO), where="certified_moments")    # Lemmas V and M1: n, w <= 2^26
+    if gr:
+        note = ("the dimension or a row width exceeds 2^26, the range of the constants of Lemmas V and M1 of "
+                "docs/proofs/moments_underflow.md")
+        rec["guard_range"] = {"findings": gr}
+        for sid in MOMENTS_STATEMENT_IDS[:3]:
+            statements.append(_vstmt(sid, "INCONCLUSIVE", note, {"guard_range": {"findings": gr}},
+                                     reason_code="FP_GUARD_RANGE",
+                                     assumptions=assume_m1 if sid == "M1.moments" else assume))
+        statements.append(_m4(assume))
+        rec["statements"] = statements
+        annotate_record(rec)
+        rec["record_sha256"] = _record_hash(rec)
+        return rec
     findings = []
     if underflow_check:
         findings = underflow_scan([("cluster.vectors", X, UNDERFLOW_THRESHOLD),
                                    ("H.entries", H.data if sp.issparse(H) else H, UNDERFLOW_THRESHOLD),
                                    ("O.entries", O.data if sp.issparse(O) else O, UNDERFLOW_THRESHOLD)])
-        # the inputs above the threshold do not keep the norm power of the bound out of the subnormal range (a small
-        # ||H|| and a large K), where its products in the bound lose their relative error bound
-        hk = 1.0
-        for k in range(1, K + 1 if Hn > 0 else 1):
-            hk = float(up(hk * Hn)) + ULP_MIN
-            if hk < UNDERFLOW_THRESHOLD:
-                findings.append({"where": f"the bound on ||H||^k from k = {k}", "count": 1, "first_indices": [k],
-                                 "min_magnitude": hk, "threshold": float(UNDERFLOW_THRESHOLD)})
-                break
+        # the norm powers and the other intermediate quantities of M1 are bounded in any range since 3.4.0.dev0
+        # (docs/proofs/moments_underflow.md): the guard on ||H||^k below 2^-900 of 3.3.0 is no longer needed
     rec["underflow_check"] = {"enabled": bool(underflow_check), "findings": findings}
     if findings:
         from .certify import _underflow_statement_note
@@ -288,27 +349,26 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
         eta = eta_upper
     rec["state"]["eta_used"] = float(eta)
 
-    # ---- M1: moments by repeated application
-    gO = gamma_dot(wO, cplx)
-    gH = gamma_dot(wH, cplx)
-    gwO = gamma(wO)
-    gwH = gamma(wH)
+    # ---- M1: moments by repeated application. Every bound is evaluated one step up per operation, for quantities of
+    # any magnitude (docs/proofs/moments_underflow.md, Lemma M1; UNVERIFIED until Sarang's check, D-12)
     absO, absH = _abs(O), _abs(H)
     Y = O @ X                                             # y_i = fl(O x_i)
-    # up() covers the roundings of the quotient: the product by gamma_dot, the two rounded gammas, 1 - gamma and the
-    # division (at most five relative errors u; up() is a factor of at least 1 + 6u)
-    e_y = np.array([float(up(norm2_upper(gO * (absO @ modulus_up(X[:, i])) / (1 - gwO)))) for i in range(g)])
+    e_y = _apply_error_bounds(absO, X, wO, cplx)          # >= ||y_hat_i - O x_i|| (Lemma V)
     ynorm_up = np.array([float(norm2_upper(Y[:, i])) for i in range(g)])
     Z = Y.copy()
     D = np.zeros(g)                                       # ||z_k - H^k y_hat||_2 bounds
     moments = []
-    proj_norm1 = up(2 * g * s + g * eta)                  # trace-norm bound on P - X X^H
+    s_up, eta_up = upper_float(s)[0], upper_float(eta)[0]
+    # trace-norm bound on P - X X^H; exactly 0 when s = eta = 0 (a product with an exact zero is exact, and mul_up would
+    # step it to ULP_MIN, which the factors ||O||^2 h_k can make large)
+    proj_norm1 = (0.0 if s_up == 0.0 and eta_up == 0.0
+                  else float(add_up(mul_up(2.0 * g, s_up), mul_up(float(g), eta_up))))
     Hk = 1.0                                              # upper bound on ||H||^k
     for k in range(K + 1):
         if k > 0:
-            eps_k = np.array([float(up(norm2_upper(gH * (absH @ modulus_up(Z[:, i])) / (1 - gwH)))) for i in range(g)])
+            eps_k = _apply_error_bounds(absH, Z, wH, cplx)                  # >= ||fl(H z) - H z|| (Lemma V)
             Z = H @ Z
-            D = np.array([float(up(Hn * D[i] + eps_k[i])) for i in range(g)])
+            D = np.array([float(add_up(mul_up(Hn, D[i]), eps_k[i])) for i in range(g)])
         vals, dots_err, abs_vals = [], [], []
         for i in range(g):
             v, e = exact_dot(Y[:, i], Z[:, i])
@@ -317,22 +377,24 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
             abs_vals.append(abs(float(np.real(v))))
         if k > 0:
             # ||H||^k bounded by repeated multiplication, each product rounded up (+ ULP_MIN for a product in the
-            # subnormal range): a library power is not covered by the standard model; an overflow gives inf
+            # subnormal range; Lemma P): a library power is not covered by the standard model; an overflow gives inf
             Hk = float(up(Hk * Hn)) + ULP_MIN
-        # Step 1 (O x rounding): ||M|| (2 ||y_hat|| + e_y) e_y with ||M|| = ||H||^k; step 2-3: ||y_hat|| D_k; step 4: exact_dot error
-        # the three terms of each member are added upward; the sum over the members is correctly rounded (math.fsum,
-        # covered by the up() of the bound)
-        fp_terms = _sum_bounds(float(add_up(add_up(up(Hk * (2 * ynorm_up[i] + e_y[i]) * e_y[i]), up(ynorm_up[i] * D[i])),
-                                            dots_err[i])) for i in range(g))
+        # Step 1 (O x rounding): ||H||^k (2 ||y_hat|| + e_y) e_y; steps 2-3: ||y_hat|| D_k; step 4: exact_dot error;
+        # each product and sum one step up, the sum over the members one add_up per member
+        fp_terms = _sum_up(add_up(add_up(mul_up(mul_up(Hk, add_up(2.0 * ynorm_up[i], e_y[i])), e_y[i]),
+                                         mul_up(ynorm_up[i], D[i])), dots_err[i]) for i in range(g))
         total = exact_sum(vals)                           # rounded exact sum; inf/nan for such terms, nan beyond range
-        sum_rnd = gamma(g + 1) * exact_sum(abs_vals) + U * abs(total)
+        sum_rnd = float(add_up(mul_up(gamma_dot_up(g + 1, False), _sum_up(abs_vals)), mul_up(U, abs(total))))
         m_hat = total / g
-        proj_term = up(proj_norm1 * On * On * Hk)
-        bound = float(add_up(up((proj_term + fp_terms + sum_rnd) / g), U * abs(m_hat) * 2))   # the last addition upward
+        proj_term = 0.0 if proj_norm1 == 0.0 else float(mul_up(mul_up(mul_up(proj_norm1, On), On), Hk))
+        # |m_hat - total/g| <= 2u |m_hat| + ULP_MIN (a quotient in the subnormal range has an absolute error u_min)
+        bound = float(add_up(add_up(div_up(add_up(add_up(proj_term, fp_terms), sum_rnd), float(g)),
+                                    mul_up(2 * U, abs(m_hat))), ULP_MIN))
         moments.append({"k": k, "value": float(m_hat), "bound": bound,
                         "interval": [float(sub_down(m_hat, bound)), float(add_up(m_hat, bound))],
-                        "terms": {"projector": float(proj_term / g), "rounding": float((fp_terms + sum_rnd) / g)},
-                        "M_norm_upper": float(up(On * On * Hk))})
+                        "terms": {"projector": 0.0 if proj_term == 0.0 else float(div_up(proj_term, float(g))),
+                                  "rounding": float(div_up(add_up(fp_terms, sum_rnd), float(g)))},
+                        "M_norm_upper": float(mul_up(mul_up(On, On), Hk))})
     def _finite(m):
         return all(math.isfinite(v) for v in (m["bound"], m["value"], *m["interval"]))
     finite = all(_finite(m) for m in moments)
@@ -351,14 +413,15 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
         # and no sum-rule verdict rests on it
         note = "the floating-point accounting of the moments is not finite (a bound of the accounting overflowed)"
         for sid in ("M1.moments", "M2.sum_rule_zeroth", "M3.sum_rule_first"):
-            statements.append(_vstmt(sid, "INCONCLUSIVE", note, {"moments": moments}, assumptions=assume,
+            statements.append(_vstmt(sid, "INCONCLUSIVE", note, {"moments": moments},
+                                     assumptions=assume_m1 if sid == "M1.moments" else assume,
                                      reason_code="NONFINITE_BOUND"))
     else:
         text = ", ".join(f"m_{m['k']} in [{m['interval'][0]:.12g}, {m['interval'][1]:.12g}]" for m in moments)
         basis = ("trace-norm bound (2 g s + g eta) ||O||^2 ||H||^k on the projector error, "
                  "Theorem 1 style rounding of O x and of each H application; docs/proofs/C-07_moments.md")
         statements.append(_vstmt("M1.moments", "CERTIFIED", f"m_k = tr(P O H^k O)/g for k = 0..{K}: " + text,
-                                 {"moments": moments, "basis": basis}, assumptions=assume))
+                                 {"moments": moments, "basis": basis}, assumptions=assume_m1))
 
     # ---- sum rules through Theorem 6 on explicitly formed matrices
     if not finite:

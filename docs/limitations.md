@@ -78,9 +78,21 @@ From the CHANGELOG (ids INT-xx; D-57):
   the norm bounds and the residual bound carry additive terms of order 10⁻¹⁶⁰, so these quantities no longer need the
   2⁻⁹⁰⁰ hypothesis and are no longer scanned. The other standard-model bounds keep it, and the inputs are scanned
   for it (INT-01).
-- **The moments (3.3.0).** M1 to M3, M5 and M6 keep the 2⁻⁹⁰⁰ hypothesis for their intermediate quantities. The
-  inputs X, H, O and, in M1, the bounds h_1, …, h_K on ‖H‖ᵏ are scanned; ŷ = fl(OX), the iterates and the products
-  of the bounds are assumed, not scanned. Inputs that pass the scan can make such a product subnormal (a small ‖O‖,
-  or a small ‖H‖ with a large k); see C-07 Lemma 3 and the open items.
+- **The moments (3.3.0; 3.4.0).** Since 3.4.0.dev0 the bounds of M1 and M5 are evaluated one step up per operation
+  with additive terms for the products that underflow, and hold for intermediate quantities of any magnitude
+  (`docs/proofs/moments_underflow.md`, UNVERIFIED until Sarang's check); the scan of the bounds h_k is removed. M2, M3
+  and M6 keep the 2⁻⁹⁰⁰ hypothesis for their intermediate quantities; the inputs X, H, O are scanned, which checks it
+  only in part (O = 2⁻⁶⁰⁰Ô passes the scan while the entries of O² underflow); see the open items.
+- **The state set and Hypothesis H in S1 (3.4.0).** S1 tests that the declared model does not leave the producer's
+  basis (the leak) and that it is Hermitian (Hypothesis H of Appendix A) only where it builds a stored reference for
+  that basis. On the paths without one (the matrix-free spec operator, D-02, and the matrix-free reference above
+  `reference_max_dim`) neither is tested: for a spec that does not conserve the basis the statements then concern the
+  spec operator compressed to it, not the declared model, and the statements rest on Hypothesis H, which is then
+  assumed (the model shift of the reference above `reference_max_dim` bounds the distance to the declared model only
+  under it). For a sector claim whose full reference the caller supplies (`check_model_fidelity(...,
+  H_full_ref=...)`), S1 tests neither the leak, nor Hypothesis H, nor that this matrix is CERTIFY-ED's build of the
+  spec; the model shift it reports bounds the distance of CERTIFY-ED's build of the full space from the declared
+  model, not that of the caller's matrix, and the lift to the full operator then concerns the caller's matrix. See
+  `docs/project/failures/05_open_items.md` and `docs/proofs/appA_model-shift.md`.
 - Certificates made with 3.2.0.dev0 are not comparable by `source_hash` with the 3.1.0 evidence run (the
   computational source changed); a version the paper cites needs its own full run (D-44).

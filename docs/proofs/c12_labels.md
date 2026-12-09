@@ -57,28 +57,29 @@ t['gamma_0'] ≤ γ₀, and t['bound'] is +∞ (when t['gamma_0'] ≤ 0 or the c
 
     t['bound'] ≥ D := (2s + 2s² + η)S + γ S_r(1 + η)g(1 + 4u) + 10g²u S_r(1 + η) + (c + S w/2)/γ₀.
 
-**Corollary C12.** If moreover S (the matrix) is Hermitian, ‖[A, S]‖₂ ≤ c, S ≥ ‖S‖₂ and S_r ≥ ‖S‖_∞, J contains
-the g cluster eigenvalues and sep is the distance from J itself to the rest of the spectrum (so the distance from the
-midpoint of J to every other eigenvalue of A is at least γ₀), s ≥ ‖Q̂Q̂^H − P‖₂ and η ≥ ‖X^H X − I‖₂, the computed
-eigenvalues of M̂ (the computed Hermitian part of fl(X^H S X)) lie within 10g²u(1 + η)S_r of its exact eigenvalues
-(the eigensolver allowance of Lemma 5 (b) of E-07, an assumption on LAPACK, here stated for the value the bound
-uses), and the formation of M̂ meets the no-underflow hypothesis INT-01 (no product of the formation has a result in
-the subnormal range, where the relative bound of Lemma 5 (b) does not hold), then every sorted eigenvalue of M̂ has an
-eigenvalue of S within t['bound']. `approximate_symmetry_label` checks that S equals S^H exactly (otherwise
-NOT-CERTIFIED, with a reason that names `construct.hermitian_part`), sets k from the vectors and S, passes
-S_r = `inf_norm_upper(S)` ≥ ‖S‖_∞ and S = S_r or a norm given by the caller, which it records and refuses
-(NOT-CERTIFIED) when it fails Lemma C, is negative, or lies below the largest component of an entry of S (a lower
-bound on ‖S‖₂), refuses (NOT-CERTIFIED) a commutator bound c that fails Lemma C or is negative, checks the
-no-underflow hypothesis in part by `fp.underflow_scan` of S and of the cluster vectors (a nonzero entry below 2⁻⁹⁰⁰
-makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK; `underflow_check=False`, and
-`Options(underflow_check=False)` in `certify`, assume the hypothesis), and records an invalid argument, t['gamma_0'] ≤ 0
-or a bound that is not finite as INCONCLUSIVE with its reason. `certify` passes J = [a − ε, b + ε] (the claimed values
-of the cluster widened by the bound of Theorem 4, which contains the cluster eigenvalues) with exact ends (Fractions)
-and the sep measured from that interval. That a given norm bounds ‖S‖₂, that c bounds the commutator (it comes from
-`commutator_bound`, Lemma 5 (a) of E-07, which is not changed here), the eigensolver allowance and the part of the
-no-underflow hypothesis that the scan does not see (entries above 2⁻⁹⁰⁰ whose products still underflow) remain
-hypotheses. Every record holds `S_norm_bound`, `S_norm_given`, `S_inf_norm_bound`, `S_hermitian`, the commutator bound
-used (None when it was refused), the converted level enclosure and t['gamma_0'].
+**Corollary C12.** If moreover S (the matrix) is Hermitian, ‖[A, S]‖₂ ≤ c, S ≥ ‖S‖₂ and S_r ≥ ‖S‖_∞, J contains the g
+cluster eigenvalues and sep is the distance from J itself to the rest of the spectrum (so the distance from the midpoint
+of J to every other eigenvalue of A is at least γ₀), s ≥ ‖Q̂Q̂^H − P‖₂ and η ≥ ‖X^H X − I‖₂, the computed eigenvalues of
+M̂ (the computed Hermitian part of fl(X^H S X)) lie within 10g²u(1 + η)S_r of its exact eigenvalues (the eigensolver
+allowance of Lemma 5 (b) of E-07, an assumption on LAPACK, here stated for the value the bound uses), and every nonzero
+entry of S has components 0 or at least 2⁻⁹⁰⁰ in modulus and M̂ is finite (Lemma F and Corollary C12′ of
+`docs/proofs/labels_underflow.md`, which replace the no-underflow hypothesis INT-01 of the formation of M̂ stated here
+until 2026-12-03; Assumption C there for complex data), then every sorted eigenvalue of M̂ has an eigenvalue of S within
+t['bound']. `approximate_symmetry_label` checks that S equals S^H exactly (otherwise NOT-CERTIFIED, with a reason that
+names `construct.hermitian_part`), sets k from the vectors and S, passes S_r = `inf_norm_upper(S)` ≥ ‖S‖_∞ and S = S_r
+or a norm given by the caller, which it records and refuses (NOT-CERTIFIED) when it fails Lemma C, is negative, or lies
+below the largest component of an entry of S (a lower bound on ‖S‖₂), refuses (NOT-CERTIFIED) a commutator bound c that
+fails Lemma C or is negative, checks the condition on S by `fp.underflow_scan` of S (a nonzero entry below 2⁻⁹⁰⁰ makes
+the record INCONCLUSIVE with reason code UNDERFLOW_RISK; `underflow_check=False`, and `Options(underflow_check=False)`
+in `certify`, assume it) and the finiteness of M̂ (INCONCLUSIVE otherwise), and records an invalid argument,
+t['gamma_0'] ≤ 0 or a bound that is not finite as INCONCLUSIVE with its reason. `certify` passes J = [a − ε, b + ε] (the
+claimed values of the cluster widened by the bound of Theorem 4, which contains the cluster eigenvalues) with exact ends
+(Fractions) and the sep measured from that interval. That a given norm bounds ‖S‖₂, that a commutator bound given by the
+caller bounds the commutator (from `labels_hook` it comes from `commutator_bound`, which Lemma K of
+`docs/proofs/labels_underflow.md` bounds in any range since 2026-12-03, plus the term 2σ‖S‖₂ when S1 adds a model
+shift σ > 0, Corollary C12′ there, since round 15b) and the eigensolver allowance remain hypotheses.
+Every record holds `S_norm_bound`, `S_norm_given`, `S_inf_norm_bound`, `S_hermitian`, the commutator bound used (None
+when it was refused), the converted level enclosure and t['gamma_0'].
 
 ## 2 Proof
 
@@ -116,10 +117,11 @@ bounds the computed quotient. The two sums are taken upward. If a term overflows
 
 **Corollary C12.** Under its hypotheses Proposition 2 of E-07 and Lemma 5 (b) give, for each sorted eigenvalue m̂_i
 of the computed matrix, an eigenvalue of S within (2s + 2s² + η)‖S‖₂ + (c + ‖S‖₂ w/2)/γ_true + γS_r(1 + η)g(1 + 4u) +
-10g²uS_r(1 + η) with γ_true ≥ γ₀ the distance of the midpoint of J to the rest of the spectrum: the no-underflow
-hypothesis is what lets the relative bound of Lemma 5 (b) cover the formation of M̂, and the eigensolver term is the
-assumption as stated. Part (b) of Proposition 2 is proved in E-07 for s < 1 (Lemma 3 there); for s ≥ 1 it holds
-because |m̂_i − m_i| ≤ ‖X^H S X‖₂ + ‖Q^H S Q‖₂ ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂. The expression is non-decreasing in
+10g²uS_r(1 + η) with γ_true ≥ γ₀ the distance of the midpoint of J to the rest of the spectrum: Lemma F of
+`labels_underflow.md` (the condition on S and a finite M̂; until 2026-12-03 the no-underflow hypothesis) is what lets
+the relative bound of Lemma 5 (b) cover the formation of M̂, and the eigensolver term is the assumption as stated. Part
+(b) of Proposition 2 is proved in E-07 for s < 1 (Lemma 3 there); for s ≥ 1 it holds because |m̂_i − m_i| ≤ ‖X^H S X‖₂ +
+‖Q^H S Q‖₂ ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂. The expression is non-decreasing in
 ‖S‖₂ and decreasing in γ_true, so it is at most D at S ≥ ‖S‖₂ and γ₀ ≤ γ_true, and D ≤ t['bound'] by Lemma D. For the
 interval that `certify` passes, J = [a − ε, b + ε] with exact ends contains the cluster eigenvalues by Theorem 4, and
 sep = sub_down(dist, ε) ≤ dist − ε is at most the distance from J to the claimed enclosures of the other eigenvalues and
@@ -128,12 +130,11 @@ the review and in 3.3.0, which passed the hull of the members' intervals, w woul
 γ₀ = sep + w/2 could exceed what the enclosures support by up to one rounding of an end; section 5.) The checks listed
 in the statement are the tests of the code (section 3). ∎
 
-**What is not claimed.** The comparison of the bound with half the spacing of the declared values and with
-|snapped − est| uses binary64 differences and np.round, as for S4 (`docs/project/failures/05_open_items.md`); it is
-exact for the lattices 1/2 and 1 and the values the library passes, not for a general lattice. The commutator bound c
-of `commutator_bound` keeps its accounting (an infinity norm bounded upward and one guard over at most four rounded
-operations on non-negative quantities); in the subnormal range a product |H||S| can lose its relative accuracy, and
-this document does not change or re-derive it.
+**What is not claimed.** Until 2026-12-03 the comparison of the bound with half the spacing of the declared values
+and with |snapped − est| used binary64 differences and np.round, exact for the lattices 1/2 and 1 and the values the
+library passes but not for a general lattice, and `commutator_bound` covered its roundings by one guard, which does not
+cover a product |H||S| in the subnormal range. Both are now in `docs/proofs/labels_underflow.md` (the exact decision,
+Lemma X; the commutator bound in any range, Lemma K), which this document does not re-derive.
 
 ## 3 Where the code implements it
 
@@ -141,7 +142,7 @@ this document does not change or re-derive it.
 |---|---|
 | Lemma L | `fp.lower_float` |
 | Lemma D | `davis_kahan.symmetry_label_bound` (the conversions, `w_hi`, `w_lo`, `gamma_0`, then `geom`, `rnd`, `sym` and the two sums with `add_up`) |
-| Corollary C12 | `davis_kahan.approximate_symmetry_label`: `_is_hermitian(S)` and `_entry_bound_below(S)` of `eigenspace.py`, the refusals, `fp.underflow_scan` of S and the cluster vectors (`underflow_check`), `S_round=inf_norm_upper(S)`, the complex flag from X and S, the record fields; called by `labels_hook` with the commutator bound of `commutator_bound`, from the S4 loop of `certify.py` with J = [a − ε, b + ε] (`J_c`, exact ends as Fractions; the cluster record holds ε and J rounded outward as `eigenvalue_bound` and `eigenvalue_enclosure`) and `underflow_check=opts.underflow_check` |
+| Corollary C12 | `davis_kahan.approximate_symmetry_label`: `_is_hermitian(S)` and `_entry_bound_below(S)` of `eigenspace.py`, the refusals, `fp.underflow_scan` of S (`underflow_check`; the cluster vectors are not scanned since 2026-12-03, Lemma F of `labels_underflow.md`), `S_round=inf_norm_upper(S)`, the complex flag from X and S, the record fields; called by `labels_hook` with the commutator bound of `commutator_bound` (plus the model-shift term when σ > 0), from the S4 loop of `certify.py` with J = [a − ε, b + ε] (`J_c`, exact ends as Fractions; the cluster record holds ε and J rounded outward as `eigenvalue_bound` and `eigenvalue_enclosure`) and `underflow_check=opts.underflow_check` |
 
 `tests/test_c12_labels_fp.py` checks Lemma D in exact rational arithmetic on 500 seeded argument sets in five regimes
 (the fifth with s = η = c = 0 and J of width 0, where the rounding term is most of the bound) and pins every term
@@ -157,8 +158,9 @@ constant for real vectors, a level enclosure that is not binary64, the fields of
 bound (INCONCLUSIVE), the subnormal operator of the independent re-derivation
 (`test_a_subnormal_operator_is_inconclusive_under_the_no_underflow_check`: INCONCLUSIVE with UNDERFLOW_RISK, here and in
 `certify_quantum_numbers`; with `underflow_check=False` the wrong CERTIFIED label shows what the hypothesis excludes),
-and a subnormal entry of a cluster vector in both functions. `tests/test_davis_kahan.py` checks the labels end to end on
-the ring of eight sites (exact and perturbed symmetry), that `certify` passes J with exact ends, records it with ε,
+and, since 2026-12-03, a subnormal entry of a cluster vector in both functions, which the rounding term covers (Lemma F
+of `labels_underflow.md`: CERTIFIED with no underflow finding). `tests/test_davis_kahan.py` checks the labels end to end
+on the ring of eight sites (exact and perturbed symmetry), that `certify` passes J with exact ends, records it with ε,
 gives γ₀ ≤ sep + w/2 for it and a sep no larger than the distance from it to the other pairs' S2 intervals
 (`test_the_labels_receive_the_cluster_eigenvalue_enclosure`, with ε made smaller than the S2 radii so that the hull
 differs), and that `Options.underflow_check` reaches the diagonal symmetries, the total spin and the approximate
@@ -256,6 +258,8 @@ the corollary and the scan of S and the cluster vectors (INCONCLUSIVE, UNDERFLOW
 `certify_quantum_numbers`), the eigensolver allowance stated for the value used, J = [a − ε, b + ε] at the call site of
 `certify`, an infinite bound reported as INCONCLUSIVE, J passed with exact ends (review round 14), the record fields in
 every record, and the corrections of section 1 (η tested after its conversion, ±∞ and other real types in Lemma L) and
-of the proofs (s ≥ 1 in Proposition 2 (b), an infinite conversion of J); Sarang's check (D-12): pending. UNVERIFIED
-(D-12) until that check. Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance are outside this document and
-keep their status.
+of the proofs (s ≥ 1 in Proposition 2 (b), an infinite conversion of J); since 2026-12-03 the no-underflow
+hypothesis of the formation of M̂ is replaced by Lemma F and Corollary C12′ of `docs/proofs/labels_underflow.md`, the
+decision is exact and the commutator bound holds in any range (Lemmas X and K there; UNVERIFIED, D-12); Sarang's check
+(D-12): pending. UNVERIFIED (D-12) until that check. Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance
+are outside this document and keep their status.
