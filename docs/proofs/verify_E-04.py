@@ -20,6 +20,9 @@ Parts:
   H  (2026-12-08) Bound (i) for a built H1 that is not exactly Hermitian; negative control: the row sums alone
   I  (2026-12-08; since review round 17 without the hypothesis on the letters) Lemma 4: the term bound against the
      exact norm of every letter of six local spaces, of [[1, 0], [1, 0]] and of random letters
+  J  (since review round 17b) the affinity defects of tiny coefficient residues and of subnormal stored blocks against
+     the exact norms; negative controls: the evaluation before round 17b, which squared e_t in binary64 and had no
+     additive term for the blocks
 
 Run:  python docs/proofs/verify_E-04.py [seed]
 """
@@ -631,10 +634,94 @@ def part_I():
     return cases, viol + int(not nc)
 
 
+def part_J(n_cases=200):
+    """(since review round 17b, reviewers A F17b-A-5 and C F38-C-7) the affinity defects for coefficient residues and
+    stored blocks of any magnitude. Spec route: one-site letters x and z of the spin-1/2 space, random coefficients
+    with exponents between -1070 and 0 (real and complex), d >= |e_t| ||O_t||_2 exactly (||O_t||_2 is exact for
+    these letters). Matrix route: random Hermitian 2 x 2 to 4 x 4 blocks with entries between 2^-1074 and 2^-1000,
+    d >= ||H_b - H_a - dc H1||_2 (the difference formed exactly, 50 digits). Negative controls: the evaluation before
+    round 17b (the square of e_t converted to binary64; the block bound without its additive term) falls below."""
+    from fractions import Fraction
+    import scipy.sparse as sp
+    from certify_ed.fp import U, abs_up, inf_norm_upper, up
+    base = ce.tfim_chain(3, J=1.0, h=1.0)
+    loc = base.local
+
+    def one(c, op):
+        return ce.ModelSpec(1, loc, [ce.spec.Term(op, [(c, (0,))])])
+
+    def rnd_coef(cplx):
+        mag = lambda: float(rng.uniform(0.5, 1.0)) * 2.0 ** int(rng.integers(-1070, 1))  # noqa: E731
+        re = mag() * (1 if rng.random() < 0.5 else -1)
+        return complex(re, mag()) if cplx else re
+
+    cases = viol = det = elig = 0
+    for case in range(n_cases):
+        op = "x" if case % 2 else "z"
+        M = np.asarray(loc.matrix(op), dtype=complex)
+        onorm = float(np.abs(M).max())                          # these letters are signed permutations times a scalar
+        assert abs(np.linalg.norm(M, 2) - onorm) == 0.0
+        cplx = case % 4 == 3
+        ca, cb, bt = rnd_coef(cplx), rnd_coef(cplx), rnd_coef(cplx)
+        dc = float(rng.choice([1.0, 0.5, 0.3, float(rng.uniform(0.1, 2.0))]))
+        d = sweep.affinity_defect(one(ca, op), one(cb, op), dc, one(bt, op))
+        ca, cb, bt = complex(ca), complex(cb), complex(bt)
+        er = Fraction(cb.real) - Fraction(ca.real) - Fraction(dc) * Fraction(bt.real)
+        ei = Fraction(cb.imag) - Fraction(ca.imag) - Fraction(dc) * Fraction(bt.imag)
+        need = (er * er + ei * ei) * Fraction(onorm) ** 2
+        cases += 1
+        if Fraction(d) ** 2 < need:
+            viol += 1
+            print("  VIOLATION J (spec)", case, op, ca, cb, bt, dc, d)
+        if need > 0 and need < Fraction(2) ** -1074:              # |e_t| ||O|| below about 2^-537
+            elig += 1
+            old = up(np.sqrt(float(er * er + ei * ei)) * (1 + 4 * U))
+            nb = sweep.term_norm_bound(one(1.0, op), op)
+            det += int(Fraction(float(up(old * nb))) ** 2 < need)
+    mcases = mviol = mdet = 0
+    for case in range(n_cases // 4):
+        n = int(rng.integers(2, 5))
+        blocks = []
+        for _ in range(3):
+            A = np.zeros((n, n))
+            for i in range(n):
+                for j in range(i, n):
+                    if rng.random() < 0.7:
+                        A[i, j] = A[j, i] = float(rng.uniform(-1, 1)) * 2.0 ** int(rng.integers(-1074, -1000))
+            blocks.append(A)
+        Ha, Hb, H1 = blocks
+        dc = float(rng.uniform(0.1, 2.0))
+        if case % 2 == 0:                     # adversarial: H_b = H_a and dc H1 below half the least subnormal
+            Hb = Ha.copy()
+            H1 = np.where(H1 != 0, np.sign(H1) * 2.0 ** -1074, 0.0)
+            dc = float(rng.choice([0.25, 0.3, 0.45]))
+        d = sweep.matrix_affinity_defect(sp.csr_matrix(Ha), sp.csr_matrix(Hb), dc, sp.csr_matrix(H1))
+        D = mp.matrix(n, n)
+        for i in range(n):
+            for j in range(n):
+                D[i, j] = mp.mpf(Fraction(Hb[i, j]) - Fraction(Ha[i, j]) - Fraction(dc) * Fraction(H1[i, j]))
+        exact = max(abs(x) for x in mp.eig(D)[0])
+        mcases += 1
+        if not mp.mpf(d) >= exact:
+            mviol += 1
+            print("  VIOLATION J (matrix)", case, d, mp.nstr(exact, 12))
+        diff = sp.csr_matrix(Hb) - sp.csr_matrix(Ha) - dc * sp.csr_matrix(H1)
+        g3 = 3 * U / (1 - 3 * U)
+        rnd_ = ((abs_up(sp.csr_matrix(Hb)) + abs_up(sp.csr_matrix(Ha)) + abs(dc) * abs_up(sp.csr_matrix(H1)))
+                * (g3 * (1 + 4 * U)))
+        old_m = float(up(inf_norm_upper((abs_up(diff.tocsr()) + rnd_).tocsr())))
+        mdet += int(mp.mpf(old_m) < exact)
+    print(f"J  affinity defects of any magnitude: {cases} spec cases, {viol} violations; {mcases} block cases, {mviol} "
+          f"violations; negative controls: the square converted to binary64 (before round 17b) below |e_t| ||O_t|| in "
+          f"{det} of {elig} cases with |e_t| ||O_t|| < 2^-537, the block bound without its additive term below the "
+          f"exact norm in {mdet} of {mcases} block cases (each expected > 0)")
+    return cases + mcases, viol + mviol + int(det == 0) + int(mdet == 0)
+
+
 if __name__ == "__main__":
     print(f"verify_E-04: seed {SEED}, mpmath dps {mp.mp.dps}")
     tot_c = tot_v = 0
-    for part in (part_AB, part_C, part_D, part_G, part_H, part_I):
+    for part in (part_AB, part_C, part_D, part_G, part_H, part_I, part_J):
         c, v = part()
         tot_c += c
         tot_v += v
