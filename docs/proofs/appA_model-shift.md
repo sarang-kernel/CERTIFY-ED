@@ -467,6 +467,10 @@ A spin-1 pair with couplings of size 10⁻²⁰⁰ shows the same in a milder fo
 
 ## 6 Status
 
+Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
+`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
+round with three APPROVE verdicts whose task named the document and its mapped functions.
+
 Derived on 2026-10-30; machine-checked (386 random + 681 adversarial cases, 0 violations; run of 2026-11-03, `docs/proofs/runs/appA_model-shift.txt`); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
 Correction of 2026-12-08 (the model shift in any range, Hypothesis H, the leak; section 1; UNVERIFIED, D-12):
