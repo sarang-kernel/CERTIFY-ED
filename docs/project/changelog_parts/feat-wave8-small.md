@@ -28,25 +28,26 @@ block because the documentation lint refuses list lines in docs/project; the blo
   is kept as their design record. The closed vocabularies of the record (memory-cap mechanism, byte order, how the
   package was installed, hash kinds, the record's id) are named in `docs/SCHEMA_RFC_PROCESS.md`: a new value of one
   of them falls under the row of new enumeration values.
-- `certify-ed env` prints the record (`--record` as JSON); `certify-ed env --check FILE [--json]` compares the record
-  of a certificate, a run manifest or a bare record with the running environment and sorts each difference into
-  "may change results" or "does not change results" (`envcapture.RULES`; a path no rule names may change results,
-  among them a library the rules do not list). Exit 0: same environment or harmless differences; 1: a difference
-  that may change results; 2: no record, unreadable file, or a certificate whose body hash does not match. The
-  installed files that `RECORD` lists decide whether the code is the same: a change of `content_sha256` or
-  `content_mismatches` may change results, and two archives of equal content count as the same code. A record of a
-  checkout with uncommitted changes (`package.source_dirty` true in either record) may change results, since the
-  source hash of a checkout is taken from the git index. A change of the core count may change results unless both
-  records carry the run-time thread counts of the BLAS pools (threadpoolctl), since the default thread count follows
-  the cores. A pool of `blas.other_runtime` present in one record only does not change results; a changed thread
-  count of a pool present in both may. A certificate written before 3.4.0, or one whose capture failed (the report
-  then names its `capture_error`), is compared on the fields of its `environment` block that map to the record only.
-  `certify-ed env --record` takes the record before it imports the optional libraries, so it prints the record a
-  certificate made in the same environment carries, and exits with 2 when the capture fails. The experiment runner
-  writes the record into each run's `environment.json` (the exception type only when the capture fails), and the
-  D-04 comparison of worker records leaves out `capture_sha256`, the memory cap, which the workers set themselves,
-  and the thread pools other than the BLAS (the capture's `blas.other_runtime` and the entries of the environment's
-  `blas` list that are not a BLAS), which depend on the libraries a process loaded.
+- `certify-ed env` prints the record (`--record` as JSON); `certify-ed env --check FILE [--json]` compares the record of
+  a certificate, a run manifest or a bare record with the running environment and sorts each difference into "may change
+  results" or "does not change results" (`envcapture.RULES`; a path no rule names may change results, among them a
+  library the rules do not list). Exit 0: same environment or harmless differences; 1: a difference that may change
+  results; 2: no record, unreadable file, or a certificate whose body hash does not match. The installed files that
+  `RECORD` lists decide whether the code is the same: a change of `content_sha256` or `content_mismatches` may change
+  results, and two archives of equal content count as the same code. A record of a checkout with uncommitted changes
+  (`package.source_dirty` true in either record) may change results, since the source hash of a checkout is taken from
+  the git index. A change of the core count may change results unless both records carry the run-time thread counts of
+  the BLAS pools (threadpoolctl), since the default thread count follows the cores. A pool of `blas.other_runtime`
+  present in one record only does not change results; a changed thread count of a pool present in both may. A record
+  made without thread inspection against one made with it exits with 1 (the BLAS thread counts cannot be compared; the
+  other pools, unknown on one side, do not change results). A certificate written before 3.4.0, or one whose capture
+  failed (the report then names its `capture_error`), is compared on the fields of its `environment` block that map to
+  the record only. `certify-ed env --record` takes the record before it imports the optional libraries, so it prints the
+  record a certificate made in the same environment carries, and exits with 2 when the capture fails. The experiment
+  runner writes the record into each run's `environment.json` (the exception type only when the capture fails), and the
+  D-04 comparison of worker records leaves out `capture_sha256`, the memory cap, which the workers set themselves, and
+  the thread pools other than the BLAS (the capture's `blas.other_runtime` and the entries of the environment's `blas`
+  list that are not a BLAS), which depend on the libraries a process loaded.
 - The package hash (B-09): `package.hash` is the SHA-256 of the archive pip installed from (its `direct_url.json`)
   when the installed files match the archive's `RECORD`, else `content_sha256`, the SHA-256 over the installed files
   listed in `RECORD` as they are on disk (byte code excluded; also when files were changed after the install, while

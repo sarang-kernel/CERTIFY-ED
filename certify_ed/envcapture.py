@@ -592,6 +592,8 @@ def compare_environments(recorded: dict, current: dict, only_recorded: bool = Fa
             effect, why = NO_CHANGE, "another archive of the same package content (content_sha256 equal)"
         if path.startswith("blas.other_runtime.") and _other_pool_in_one(path, recorded, current):
             effect, why = NO_CHANGE, "a pool loaded in one process only (by another library, such as QuSpin's OpenMP)"
+        if path == "blas.other_runtime" and (va is None or vb is None):
+            effect, why = NO_CHANGE, "no thread inspection (threadpoolctl) in one record: its other pools are not known"
         if path == "cpu.logical_cpus" and _thread_counts(recorded) and _thread_counts(current):
             effect, why = NO_CHANGE, "core count (both records carry the thread counts of the BLAS pools, compared " \
                                      "under blas.runtime)"

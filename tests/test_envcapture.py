@@ -684,3 +684,26 @@ def test_harness_writes_pool_values_that_are_not_json_scalars_as_null(monkeypatc
     env = json.loads(text)
     assert env["blas"] == [{"internal_api": "scipy_mmio", "version": None, "num_threads": 1}]
     assert "fmm_version" not in text and " at 0x" not in text
+
+
+def test_a_record_without_thread_inspection_against_one_with_it():
+    """A record made without threadpoolctl (runtime and other_runtime null) against one made with it, in both
+    directions: the other pools are not known on one side and do not change results; the BLAS thread counts cannot be
+    compared and may (reviewer C, F36-18)."""
+    cur = E.capture_environment()
+    cur = copy.deepcopy(cur)
+    cur["blas"]["runtime"] = [{"architecture": "SkylakeX", "internal_api": "openblas", "num_threads": 1,
+                               "prefix": "libscipy_openblas", "threading_layer": "pthreads", "user_api": "blas",
+                               "version": "0.3.31"}]
+    cur["blas"]["other_runtime"] = {"openmp:libgomp": {"internal_api": "openmp", "num_threads": 4,
+                                                       "prefix": "libgomp", "user_api": "openmp", "version": None}}
+    old = copy.deepcopy(cur)
+    old["blas"]["runtime"] = None
+    old["blas"]["other_runtime"] = None
+    old.setdefault("libraries", {})["threadpoolctl"] = None
+    for rec, now in ((old, cur), (cur, old)):
+        diffs = E.compare_environments(rec, now)
+        other = [d for d in diffs if d["path"].startswith("blas.other_runtime")]
+        runtime = [d for d in diffs if d["path"].startswith("blas.runtime")]
+        assert other and all(d["effect"] == E.NO_CHANGE for d in other), other
+        assert runtime and any(d["effect"] == E.MAY_CHANGE for d in runtime), runtime
