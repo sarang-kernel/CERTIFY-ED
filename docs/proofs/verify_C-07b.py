@@ -13,8 +13,15 @@ Parts:
   C  Lemma 8 alone: random integer polynomials and majorant candidates; whenever a proof succeeds, no sign violation at
      8193 exact rational points and at rational points next to the real critical points; polynomials with a dip of
      one unit below a touching point are never proved
+  R  the M5 rounding term in isolation: H a direct sum of 4 x 4 blocks diagonalised by the Hadamard or Fourier matrix,
+     so that its eigenvectors have the binary64 entries +-1/2 (+-i/2) and are exact, s = eta = 0 exact, O with
+     entries in (1/8)Z scaled down to 2^-530 (products in the subnormal range); the exact tau_j come from a separate
+     oracle in Fractions (no floating-point product) and must lie in every interval with no tolerance
   N  negative controls: s understated (0 claimed for tilted vectors) and a spectral lower bound above the lowest
-     eigenvalue break the M5 enclosure; moment intervals shifted beyond their widths move the M6 bounds off the exact F
+     eigenvalue break the M5 enclosure; moment intervals shifted beyond their widths move the M6 bounds off the exact F;
+     in part R, the interval with the rounding term removed (the projector term alone) misses the exact tau_j, and
+     two graded controls are counted: the rounding term halved, and at O near 2^-530 the rounding term without its
+     additive parts (umin_term, the term of exact_dot and T_N of norm2_upper set to 0), which must miss in some cases
 Run from the repository root: python docs/proofs/verify_C-07b.py [--cases N] [--seed S]
 """
 from __future__ import annotations
@@ -170,6 +177,136 @@ def part_a(rng, cases, cA, neg):
             neg["low_total"] += 1
 
 
+def _cf(x):
+    """A binary64 real or complex number as an exact pair of Fractions."""
+    z = complex(x)
+    return (Fraction(z.real), Fraction(z.imag))
+
+
+def _cmul(a, b):
+    return (a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0])
+
+
+def _matvec(M, v):
+    out = []
+    for row in M:
+        re = im = Fraction(0)
+        for a, b in zip(row, v):
+            p = _cmul(a, b)
+            re += p[0]
+            im += p[1]
+        out.append((re, im))
+    return out
+
+
+def exact_tau(H, O, X, c, s, K):
+    """The exact tau_j = (1/g) sum_i <O x_i, T_j(A) O x_i>, A = (H - c I) s, j = 0..K, from the binary64 inputs and the
+    binary64 c and s in exact rational arithmetic (complex numbers as pairs of Fractions): no floating-point product."""
+    Hf = [[_cf(v) for v in row] for row in np.asarray(H)]
+    Of = [[_cf(v) for v in row] for row in np.asarray(O)]
+    cF, sF = Fraction(c), Fraction(s)
+    g = X.shape[1]
+
+    def apply_a(v):
+        return [((w[0] - cF * x[0]) * sF, (w[1] - cF * x[1]) * sF) for w, x in zip(_matvec(Hf, v), v)]
+
+    taus = [Fraction(0)] * (K + 1)
+    for i in range(g):
+        y = _matvec(Of, [_cf(v) for v in X[:, i]])
+        zm, z = None, y
+        for j in range(K + 1):
+            if j == 1:
+                zm, z = z, apply_a(z)
+            elif j >= 2:
+                zm, z = z, [(2 * a[0] - b[0], 2 * a[1] - b[1]) for a, b in zip(apply_a(z), zm)]
+            taus[j] += sum(a[0] * b[0] + a[1] * b[1] for a, b in zip(y, z))      # Re <y, z>
+    return [t / g for t in taus]
+
+
+def exact_eigen_case(rng, m, cplx, hscale, oscale):
+    """H = direct sum of m blocks W diag(d) W^H / 4 (W the 4 x 4 Hadamard or Fourier matrix, d distinct integers), so
+    that the columns of W/2 (entries +-1/2, +-i/2) are exact eigenvectors and every entry of H is a binary64 number; O
+    Hermitian with entries in (1/8)Z (+ (i/8)Z); hscale and oscale powers of two."""
+    W = (np.array([[1, 1, 1, 1], [1, 1j, -1, -1j], [1, -1, 1, -1], [1, -1j, -1, 1j]]) if cplx else
+         np.array([[1, 1, 1, 1], [1, -1, 1, -1], [1, 1, -1, -1], [1, -1, -1, 1]], dtype=float))
+    n = 4 * m
+    d = rng.permutation(np.arange(-12, 13))[:n].astype(float)
+    H = np.zeros((n, n), dtype=complex if cplx else float)
+    V = np.zeros((n, n), dtype=complex if cplx else float)
+    for b in range(m):
+        sl = slice(4 * b, 4 * b + 4)
+        H[sl, sl] = W @ np.diag(d[sl]) @ W.conj().T / 4
+        V[sl, sl] = W / 2
+    H = H * hscale
+    O = rng.integers(-16, 17, (n, n)) / 8.0
+    if cplx and rng.integers(0, 2):
+        O = O + 1j * rng.integers(-16, 17, (n, n)) / 8.0
+    O = (O + O.conj().T) / 2 * oscale
+    order = np.argsort(d)
+    return H, O, V, d, order
+
+
+def part_r(rng, cases, cR, neg):
+    """The M5 rounding term in isolation: exact eigenvectors of H (binary64 entries +-1/2, +-i/2) with s = eta = 0
+    exact, so the projector term is zero up to the last step and the bound is the floating-point rounding term; the
+    exact moments come from exact_tau (Fractions). Every exact tau_j must lie in its interval (no tolerance), and the
+    interval with the rounding term removed (the recorded projector term alone) must miss tau_j in some cases."""
+    for case in range(cases):
+        cplx = bool(case % 2)
+        m = int(rng.integers(1, 3))
+        hscale = 2.0 ** -float(rng.choice([0, 0, 30]))
+        oscale = 2.0 ** -float(rng.choice([0, 0, 480, 530]))
+        H, O, V, d, order = exact_eigen_case(rng, m, cplx, hscale, oscale)
+        g = int(rng.integers(1, 3))
+        X = V[:, order[:g]]
+        K = int(rng.integers(6, 17))
+        lower = float(d[order[0]] * hscale) if rng.integers(0, 2) else None
+        rec = sb.certified_chebyshev_moments(H, O, X, 0.0, 0.0, K=K, spectrum_lower=lower,
+                                            spectrum_source="exact (verification)" if lower is not None else "")
+        st = rec["statements"][-1]
+        adv = oscale < 1
+        cR.add(adv, st["status"] == "CERTIFIED", f"R case {case}: M5 is {st['status']}: {st['summary'][:120]}")
+        if st["status"] != "CERTIFIED":
+            continue
+        ch = rec["chebyshev"]
+        taus = exact_tau(H, O, X, ch["center"], ch["scale"], K)
+        for mo in ch["moments"]:
+            j, tau = mo["j"], taus[mo["j"]]
+            lo, hi = Fraction(mo["interval"][0]), Fraction(mo["interval"][1])
+            cR.add(adv, lo <= tau <= hi, f"R case {case} j={j}: exact {float(tau)!r} not in {mo['interval']}")
+            p = Fraction(mo["terms"]["projector"])
+            v = Fraction(mo["value"])
+            neg["r_total"] += 1
+            neg["r_broken"] += not (v - p <= tau <= v + p)
+            half = Fraction(mo["bound"]) / 2                   # graded control: the rounding term halved
+            neg["r_half_total"] += 1
+            neg["r_half_broken"] += not (v - half <= tau <= v + half)
+        if oscale < 2.0 ** -500:
+            # graded control at O near 2^-530: the rounding term without its additive parts (umin_term of the
+            # applications, the term of exact_dot and T_N of norm2_upper set to 0)
+            rec0 = without_additive_parts(lambda H=H, O=O, X=X, K=K, lower=lower: sb.certified_chebyshev_moments(
+                H, O, X, 0.0, 0.0, K=K, spectrum_lower=lower,
+                spectrum_source="exact (verification)" if lower is not None else ""))
+            for mo in rec0["chebyshev"]["moments"]:
+                if mo["interval"][0] is None:
+                    continue
+                neg["r_add_total"] += 1
+                neg["r_add_broken"] += not (Fraction(mo["interval"][0]) <= taus[mo["j"]]
+                                            <= Fraction(mo["interval"][1]))
+
+
+def without_additive_parts(run):
+    """run() with the additive terms of the products that underflow set to 0 (a negative control only)."""
+    from certify_ed import fp
+    from certify_ed import moments as mom
+    saved = (mom.umin_term, fp.TINY_BOUND, fp.norm_underflow_term)
+    mom.umin_term, fp.TINY_BOUND, fp.norm_underflow_term = (lambda c: 0.0), 0.0, (lambda n: 0.0)
+    try:
+        return run()
+    finally:
+        mom.umin_term, fp.TINY_BOUND, fp.norm_underflow_term = saved
+
+
 def exact_F(atoms, weights, xi):
     return sum((wt for a, wt in zip(atoms, weights) if Fraction(a) <= xi), Fraction(0))
 
@@ -309,25 +446,35 @@ def main():
     args = ap.parse_args()
     print(header(args))
     rng = np.random.default_rng(args.seed)
-    cA, cB, cC = Counter(), Counter(), Counter()
+    cA, cB, cC, cR = Counter(), Counter(), Counter(), Counter()
     neg = {"s0_broken": 0, "s0_total": 0, "low_broken": 0, "low_total": 0, "shift_total": 0, "shift_moved": 0,
-           "shift_excludes": 0}
+           "shift_excludes": 0, "r_broken": 0, "r_total": 0, "r_half_broken": 0, "r_half_total": 0,
+           "r_add_broken": 0, "r_add_total": 0}
     part_a(rng, args.cases, cA, neg)
     part_b(rng, args.cases * 2, cB, neg)
     part_c(rng, args.cases * 4, cC)
+    part_r(np.random.default_rng(args.seed + 1), args.cases, cR, neg)      # own generator: A to C keep their cases
     ok = True
     ok &= cA.report("A exact tau_j = tr(P O T_j(A) O)/g inside the M5 intervals; spectral interval holds the spectrum")
     ok &= cB.report("B exact F(xi) between the M6 bounds (default candidates, Chebyshev-Hermite alone, linear program "
                     "alone; atoms at the query point)")
     ok &= cC.report("C Bernstein proofs: no sign violation where proved; one-unit dips never proved")
+    ok &= cR.report("R exact tau_j (Fractions) inside the M5 intervals for exact eigenvectors, s = eta = 0 (the "
+                    "rounding term alone carries the bound; O down to 2^-530)")
     print(f"   negative control: s = eta = 0 claimed for tilted vectors breaks the M5 enclosure in "
           f"{neg['s0_broken']}/{neg['s0_total']} moments; a spectral lower bound 20% of the span too high breaks it in "
           f"{neg['low_broken']}/{neg['low_total']} moments")
     print(f"   negative control: one moment interval shifted beyond its width moves the M6 bound in "
           f"{neg['shift_moved']}/{neg['shift_total']} queries and puts the exact F outside in {neg['shift_excludes']}")
-    fired = neg["s0_broken"] > 0 and neg["low_broken"] > 0 and neg["shift_moved"] > 0
-    total_r = cA.random + cB.random + cC.random
-    total_a = cA.adversarial + cB.adversarial + cC.adversarial
+    print(f"   negative control: with the rounding term removed (the projector term alone, s = eta = 0, exact "
+          f"eigenvectors) the interval misses the exact tau_j in {neg['r_broken']}/{neg['r_total']} moments")
+    print(f"   graded controls in part R: with the rounding term halved the interval misses the exact tau_j in "
+          f"{neg['r_half_broken']}/{neg['r_half_total']} moments; at O near 2^-530 without the additive parts of the "
+          f"rounding term in {neg['r_add_broken']}/{neg['r_add_total']}")
+    fired = (neg["s0_broken"] > 0 and neg["low_broken"] > 0 and neg["shift_moved"] > 0 and neg["r_broken"] > 0
+             and neg["r_add_broken"] > 0)
+    total_r = cA.random + cB.random + cC.random + cR.random
+    total_a = cA.adversarial + cB.adversarial + cC.adversarial + cR.adversarial
     print(f"TOTAL: {total_r} random + {total_a} adversarial cases; violations: {0 if ok else 'see above'}"
           + ("" if fired else "; a negative control did not fire"))
     return 0 if ok and fired else 1

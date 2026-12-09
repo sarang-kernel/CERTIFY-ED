@@ -1,7 +1,7 @@
 # Conformance: is my producer bundle one CERTIFY-ED can certify?
 
 A *producer bundle* is a directory any exact-diagonalization code can write (`docs/producer_bundle.md`).
-This directory holds three reference bundles and the tool that checks a bundle of yours against them.
+This directory holds four reference bundles and the tool that checks a bundle of yours against them.
 
 ```
 certify-ed conform my_run/                 # schema, import, certify, schema of the certificate
@@ -32,7 +32,7 @@ structural checks only and say so in the report; `--require-jsonschema` turns th
 
 ## The reference bundles
 
-All three are the S=1/2 Heisenberg chain on 6 sites (dimension 64), eigenpairs from `scipy.linalg.eigh`,
+All four are the S=1/2 Heisenberg chain on 6 sites (dimension 64), eigenpairs from `scipy.linalg.eigh`,
 written by `make_reference_bundles.py`; diff yours against the one closest to your format.
 
 | bundle | arrays | operator | what it exercises |
@@ -40,6 +40,7 @@ written by `make_reference_bundles.py`; diff yours against the one closest to yo
 | `reference/dense-arrays/` | `eigenvalues.csv`, `eigenvectors.csv` (columns) | `operator.txt`, dense 64 x 64 | text formats written by any language |
 | `reference/npz/` | `eigenvalues.npz`, `eigenvectors.npz` | `operator.npz` (`scipy.sparse.save_npz`) | the NumPy/SciPy route |
 | `reference/matrix-free/` | `eigenvalues.csv`, `eigenvectors.csv` | none: `spec.json` only, preset `lab-minimal` | a producer that does not store its matrix; the statements concern the reference matrix built from the declared model |
+| `reference/complex-values/` | `eigenvalues.npz`, `eigenvectors.npz` | `operator.npz` | complex eigenvalues written as their real parts, with the two dropped imaginary parts (2^-50 and -2^-48) recorded in `meta.json` as `dropped_imaginary_parts` (3.4.0) |
 
 Each has `spec.json` (`ModelSpec.to_dict()`, schema `certify-ed/model-spec/1.0`), `meta.json`
 (`kind: lowest`, a `producer` record, a `description`) and `expected.json`.

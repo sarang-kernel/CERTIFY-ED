@@ -167,9 +167,9 @@ def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch)
     seen, encs = [], []
     hook, cluster_bound, enclose = dk.labels_hook, cm._cluster_bound, cm.enclose
 
-    def spy(ec, X, req, ref, J, underflow_check=True):
+    def spy(ec, X, req, ref, J, underflow_check=True, model_shift=0.0):
         seen.append(tuple(J))
-        return hook(ec, X, req, ref, J, underflow_check=underflow_check)
+        return hook(ec, X, req, ref, J, underflow_check=underflow_check, model_shift=model_shift)
 
     def smaller(*a, **k):
         r = cluster_bound(*a, **k)

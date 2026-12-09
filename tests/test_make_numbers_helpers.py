@@ -3,7 +3,9 @@
 The scripts run on import (they read a results directory), so the tests execute only their helper
 prefix (everything above the first experiment section) in a namespace pointed at an empty directory.
 """
+import glob
 import os
+import re
 import sys
 
 import pytest
@@ -182,3 +184,78 @@ def test_literature_constants_are_marked(ma):
 
 def test_thin(ma):
     assert ma["thin"](51315) == "51\\,315" and ma["thin"](999) == "999" and ma["thin"](1116229) == "1\\,116\\,229"
+
+
+_SECTION = """## Run run_full_X (3.3.0), record e6_mutation_X
+
+Source `abc123`, tests `def456`; commit `0000000`. 64 mutants.
+
+| id | site | site index | function | mutation | verdict | reading | test |
+|---|---|---|---|---|---|---|---|
+| 330-01 | `fp.py:543` | 601 | `f` | constant 3->4 | equivalent | V01 | none |
+| 330-02 | `certify.py:849` | 212 | `g` | And->Or | soundness-relevant | V02 | `test_a`<br>`test_b` (test_e6_pins) |
+
+After the table.
+
+## Run run_full_Y (3.2.1), record e6_mutation_Y
+
+Source `999`, tests not recorded here.
+"""
+
+
+def test_e6_verdict_table_reads_one_section(ma):
+    head, rows = ma["e6_verdict_table"](_SECTION, "e6_mutation_X")
+    assert head == {"version": "3.3.0", "source_hash": "abc123", "tests_hash": "def456"}
+    assert [(r["id"], r["module"], r["line"], r["site"], r["mutation"], r["verdict"], r["tests"]) for r in rows] == [
+        ("330-01", "fp.py", 543, 601, "constant 3->4", "equivalent", []),
+        ("330-02", "certify.py", 849, 212, "And->Or", "soundness-relevant", ["test_a", "test_b"])]
+    head, rows = ma["e6_verdict_table"](_SECTION, "e6_mutation_Y")
+    assert head["tests_hash"] is None and rows == []
+    assert ma["e6_verdict_table"](_SECTION, "e6_mutation_Z") is None
+
+
+@pytest.mark.parametrize("record, n", [("e6_mutation_20261022_205005", 15), ("e6_mutation_20261105_154612", 18),
+                                       ("e6_mutation_20261113_083548", 19), ("e6_mutation_20261128_074815", 10)])
+def test_e6_verdicts_file_has_a_verdict_per_survivor(ma, record, n):
+    """docs/results/E6_verdicts.md: one row per survivor of the run's 'needs inspection' class, each verdict one of the
+    four classes, a test for every test gap and soundness-relevant row."""
+    with open(os.path.join(ROOT, "docs", "results", "E6_verdicts.md"), encoding="utf-8") as f:
+        head, rows = ma["e6_verdict_table"](f.read(), record)
+    assert len(rows) == n and len({r["id"] for r in rows}) == n
+    assert all(r["verdict"] in ma["E6_VERDICT_CLASSES"] for r in rows)
+    assert all(r["tests"] for r in rows if r["verdict"] in ("test gap", "soundness-relevant"))
+    defined = set()
+    for path in glob.glob(os.path.join(ROOT, "tests", "*.py")):
+        with open(path, encoding="utf-8") as f:
+            defined |= set(re.findall(r"^def (test_\w+)", f.read(), re.M))
+    assert {name for r in rows for name in r["tests"]} <= defined
+
+
+def _pin(outcome="killed", named_failed=("tests/test_e6_verdicts.py::test_a",), survivors="3.3.0:849"):
+    return {"mutants": [{"module": "certify.py", "survivors": survivors, "outcome": outcome,
+                         "named_failed": list(named_failed)}]}
+
+
+def test_e6_rows_closed_needs_a_failed_named_test(ma):
+    _, rows = ma["e6_verdict_table"](_SECTION, "e6_mutation_X")
+    closed = ma["e6_rows_closed"]
+    assert [r["id"] for r in closed(rows, "3.3.0", _pin())] == ["330-02"]
+    assert [r["id"] for r in closed(rows, "3.3.0", _pin(named_failed=("tests/x.py::test_b[1-False]",)))] == ["330-02"]
+    assert closed(rows, "3.3.0", _pin(named_failed=("tests/test_e6_verdicts.py::test_other",))) == []
+    assert closed(rows, "3.3.0", _pin(outcome="not killed")) == []
+    assert closed(rows, "3.3.0", _pin(survivors="3.2.3:849")) == []
+    assert closed(rows, "3.3.0", {}) == []
+
+
+def test_e6_pin_record_current_compares_with_the_tree(ma):
+    cur = ma["e6_pin_record_current"]
+    tree = {"source_hash": "s1", "tests_hash": "t1"}
+    pin = {"provenance": {"source_hash": "s1", "tests_hash": "t1", "source_dirty": False, "tests_dirty": False},
+           "baseline": {"returncode": 0}}
+    assert cur(pin, tree)
+    assert not cur(pin, {"source_hash": "s2", "tests_hash": "t1"})
+    assert not cur(pin, {"source_hash": "s1", "tests_hash": "t2"})
+    assert not cur(dict(pin, provenance=dict(pin["provenance"], tests_dirty=True)), tree)
+    assert not cur(dict(pin, provenance=dict(pin["provenance"], source_dirty=None)), tree)
+    assert not cur(dict(pin, baseline={"returncode": 1}), tree)
+    assert not cur({}, tree)

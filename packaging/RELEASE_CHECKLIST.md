@@ -49,6 +49,11 @@ tree is fixed in `X.Y.(Z+1)`.
 - [ ] `experiments/compare_runs.py` against the previous release's run: no MISMATCH leaf, every difference
       explained in the RESULT file.
 - [ ] The run directory's `environment.json` records `source_dirty: false` and the tag's commit.
+- [ ] `certify-ed env --check results/run_full_<previous release>/manifest.json` (run from the new run's environment)
+      lists the environment differences from the previous evidence run; those that may change results go into the
+      RESULT file next to the comparison.
+- [ ] The benchmark page: `python experiments/g10_benchmarks.py --md docs/results/BENCHMARKS.md` on the reference
+      stack; commit the page with the RESULT file.
 - [ ] Archive the run directory (tar.zst) with the release assets; it is the evidence, not the code.
 
 ## 4. Build the distributions
@@ -60,14 +65,18 @@ python -m build                         # dist/certify_ed-X.Y.Z.tar.gz and dist/
 ```
 
 - [ ] `tar tzf dist/certify_ed-X.Y.Z.tar.gz | grep -c schema/` is 2 and the sdist contains `conformance/reference/`.
-- [ ] Fresh venv test: `python -m venv /tmp/v && /tmp/v/bin/pip install dist/*.whl && /tmp/v/bin/certify-ed env`.
+- [ ] Fresh venv test: `python -m venv /tmp/v && /tmp/v/bin/pip install dist/*.whl && /tmp/v/bin/certify-ed env`;
+      its `package_hash` has kind `archive_sha256` and the wheel's SHA-256.
+- [ ] Bill of materials and package hashes (`packaging/SIGNING.md`):
+      `/tmp/v/bin/python packaging/make_sbom.py --dist dist` writes `dist/certify_ed-X.Y.Z.cdx.json` and
+      `dist/PACKAGE_HASHES`; with `SOURCE_DATE_EPOCH` set to the tag's commit time the document carries that time.
 - [ ] `twine check dist/*`.
 
 ## 5. Checksums and signatures (`packaging/SIGNING.md`)
 
 ```
 cd dist && sha256sum * > SHA256SUMS && cd ..
-python -m sigstore sign dist/*.tar.gz dist/*.whl dist/SHA256SUMS
+python -m sigstore sign dist/*.tar.gz dist/*.whl dist/*.cdx.json dist/PACKAGE_HASHES dist/SHA256SUMS
 ```
 
 - [ ] Verify once before publishing:
@@ -77,7 +86,8 @@ python -m sigstore sign dist/*.tar.gz dist/*.whl dist/SHA256SUMS
 
 - [ ] PyPI: `twine upload dist/*.tar.gz dist/*.whl` (TestPyPI first for a new major version).
 - [ ] Zenodo: a **new version** of the existing record under the concept DOI 10.5281/zenodo.20066565
-      (never a new concept record). Upload the sdist, the wheel, `SHA256SUMS`, the `.sigstore.json`
+      (never a new concept record). Upload the sdist, the wheel, the `.cdx.json` bill of materials,
+      `PACKAGE_HASHES`, `SHA256SUMS`, the `.sigstore.json`
       bundles and the archived run directory; `.zenodo.json` supplies the metadata. Note the version DOI
       Zenodo mints and add it to `CITATION.cff` (`identifiers`) in the next commit.
 - [ ] GitHub release from the tag: title `certify-ed X.Y.Z`, body = the CHANGELOG section, assets = the

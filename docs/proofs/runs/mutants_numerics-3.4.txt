@@ -1,0 +1,73 @@
+# single-line mutants of the new code of fix/numerics-3.4 against the targeted tests (tests/test_labels_underflow.py,
+# tests/test_moment_bound_stages.py, tests/test_davis_kahan.py), run 2026-12-08 on feb5a2c; M08, M10, M11 and M14 again
+# with the tests added in 238c4aa
+# id | file | original | mutant | killed | first failing test
+M01 | certify_ed/eigenspace.py | if B < 0: | if B < -1: | yes | tests/test_labels_underflow.py::test_a_negative_bound_gives_no_decision
+M02 | certify_ed/eigenspace.py | out["ok"] = (half is None or B < half) | out["ok"] = (half is None or B <= half) | yes | tests/test_labels_underflow.py::test_the_decision_is_exact_next_to_its_boundaries[0.1]
+M03 | certify_ed/eigenspace.py | labels = [round(x / L) * L for x in e] | labels = [Fraction(float(round(x / L) * L)) for x in e] | yes | tests/test_labels_underflow.py::test_the_decision_is_exact_next_to_its_boundaries[L0]
+M04 | certify_ed/eigenspace.py | out.update(ok=False, values=None, reason="a label lies beyond the bina | out.update(values=[math.inf]) | yes | tests/test_labels_underflow.py::test_a_label_beyond_the_binary64_range_gives_no_decision
+M05 | certify_ed/fp.py | return math.ldexp(c, -1075) + ULP_MIN | return math.ldexp(c, -1075) | yes | tests/test_labels_underflow.py::test_umin_term_bounds_the_count_in_every_range
+M06 | certify_ed/davis_kahan.py | t_u = umin_term(2 * wH * wS * (8 if cplx else 3)) | t_u = umin_term(0) | yes | tests/test_labels_underflow.py::test_the_commutator_bound_when_every_product_underflows
+M07 | certify_ed/davis_kahan.py | herm = _is_hermitian(H) and _is_hermitian(S) | herm = True | yes | tests/test_labels_underflow.py::test_the_commutator_bound_is_inf_for_a_matrix_that_is_not_hermitian_or_a_product_that_overflows
+M08 | certify_ed/davis_kahan.py | E.data = np.nextafter(E.data, np.inf)                    # a sum of tw | (line removed) | yes (killed after the added test) | tests/test_labels_underflow.py::test_the_commutator_bound_equals_its_step_by_step_replica
+M09 | certify_ed/eigenspace.py | elif not finite_M: | elif False: | yes | tests/test_labels_underflow.py::test_a_formation_that_overflows_is_inconclusive
+M10 | certify_ed/moments.py | t_add = umin_term(float(mul_up(np.nextafter(math.sqrt(n), np.inf), a)) | t_add = 0.0 | yes (killed after the added test) | tests/test_moment_bound_stages.py::test_the_additive_term_covers_products_that_underflow_without_t_n
+M11 | certify_ed/moments.py | a = float(add_up(div_up(mul_up(rel, float(w1)), d), a)) | a = float(a) | no (survives: equivalent at the bit level, see below) | -
+M12 | certify_ed/moments.py | Hk = float(up(Hk * Hn)) + ULP_MIN | Hk = float(up(Hk * Hn)) | yes | tests/test_moment_bound_stages.py::test_m1_bound_stages_in_exact_rationals[0-False-1e-160-0.5]
+M13 | certify_ed/moments.py | proj_term = 0.0 if proj_norm1 == 0.0 else float(mul_up(mul_up(mul_up(p | proj_term = float(up(proj_norm1 * On * On * Hk)) | yes | tests/test_moment_bound_stages.py::test_m1_bound_stages_in_exact_rationals[0-False-1.0-0.5]
+M14 | certify_ed/moments.py | mul_up(2 * U, abs(m_hat))), ULP_MIN)) | mul_up(2 * U, abs(m_hat))), 0.0)) | no (survives: equivalent at the bit level, see below) | -
+M15 | certify_ed/moments.py | out[i] = b if math.isfinite(b) else math.inf | out[i] = b | yes | tests/test_moment_bound_stages.py::test_an_infinite_modulus_meeting_a_zero_component_gives_inf_not_nan
+M16 | certify_ed/spectral_bounds.py | delta = np.array([float(add_up(2.0 * eps[i], mul_up(u_q, zn[i]))) for  | delta = np.array([float(add_up(eps[i], mul_up(u_q, zn[i]))) for i in r | yes | tests/test_moment_bound_stages.py::test_m5_bound_stages_in_exact_rationals[0-False-0.5]
+M17 | certify_ed/spectral_bounds.py | lf, ok = lower_float(lower) | lf, ok = float(lower), True | yes | tests/test_moment_bound_stages.py::test_declared_spectral_bounds_are_converted_outward
+M18 | certify_ed/spectral_bounds.py | E = np.array([float(add_up(E[i], S[i])) for i in range(g)]) | E = np.array([float(S[i]) for i in range(g)]) | yes | tests/test_moment_bound_stages.py::test_m5_bound_stages_in_exact_rationals[0-False-0.5]
+# M11 drops the shortfall part of the count a of Lemma V (relative O(wu) of a): the change lies below the resolution of
+# the rounding that follows (umin_term's subnormal grid), and T_N of norm2_upper, of about 1e-290 or more, is part of
+# every bound, so no recorded bit changes. M14 (corrected in round 15; it was described here as bit-level equivalent):
+# it removes the final + ULP_MIN of the M1 bound, which lowers a subnormal bound by one ULP_MIN and leaves a valid bound
+# (the step of add_up still adds at least 2 u_min). An M1 bound is subnormal only without T_N of norm2_upper and the term
+# of exact_dot (both set to 0, as tests/test_underflow_observations.py does); a stage pin with both set to 0 kills it
+# since round 15 (below).
+
+# Round 15 (2026-12-08): the branch set again, adapted to the code of 572e9b2 (M02 and M04 follow the rewritten decision:
+# M02 makes the comparison with half the spacing non-strict, M04 keeps a label beyond the range), and 17 further mutants
+# named by reviewers B and C (N01 to N12) or covering the round-15 changes (N13 to N17); run at d5c14f7 against
+# tests/test_labels_underflow.py, tests/test_moment_bound_stages.py and tests/test_davis_kahan.py (pytest -x), Windows,
+# Python 3.11.17. Result: 35 mutants, 34 killed; M11 survives (see above).
+# id | file | original | mutant | killed | first failing test | source
+M01 | certify_ed/eigenspace.py | if B < 0: | if B < -1: | yes | tests/test_labels_underflow.py::test_a_negative_bound_gives_no_decision | branch set
+M02 | certify_ed/eigenspace.py | if half is not None and not B < half: | if half is not None and not B <= half: | yes | tests/test_labels_underflow.py::test_the_decision_is_exact_next_to_its_boundaries[0.1] | branch set
+M03 | certify_ed/eigenspace.py | labels = [round(x / L) * L for x in e] | labels = [Fraction(float(round(x / L) * L)) for x in e] | yes | tests/test_labels_underflow.py::test_the_decision_is_exact_next_to_its_boundaries[L0] | branch set
+M04 | certify_ed/eigenspace.py | out.update(ok=False, values=None, reason="a label lies beyond the bina | out.update(values=[math.inf]) | yes | tests/test_labels_underflow.py::test_a_label_beyond_the_binary64_range_gives_no_decision | branch set
+M05 | certify_ed/fp.py | return math.ldexp(c, -1075) + ULP_MIN | return math.ldexp(c, -1075) | yes | tests/test_labels_underflow.py::test_umin_term_bounds_the_count_in_every_range | branch set
+M06 | certify_ed/davis_kahan.py | t_u = umin_term(2 * wH * wS * (8 if cplx else 3)) | t_u = umin_term(0) | yes | tests/test_labels_underflow.py::test_the_commutator_bound_when_every_product_underflows | branch set
+M07 | certify_ed/davis_kahan.py | herm = _is_hermitian(H) and _is_hermitian(S) | herm = True | yes | tests/test_labels_underflow.py::test_the_commutator_bound_is_inf_for_a_matrix_that_is_not_hermitian_or_a_product_that_overflows | branch set
+M08 | certify_ed/davis_kahan.py | E.data = np.nextafter(E.data, np.inf)                    # a sum of tw |  | yes | tests/test_labels_underflow.py::test_the_commutator_bound_equals_its_step_by_step_replica[False-False-0.5-0.5] | branch set
+M09 | certify_ed/eigenspace.py | elif not finite_M: | elif False: | yes | tests/test_labels_underflow.py::test_a_formation_that_overflows_is_inconclusive | branch set
+M10 | certify_ed/moments.py | t_add = umin_term(float(mul_up(np.nextafter(math.sqrt(n), np.inf), a)) | t_add = 0.0 | yes | tests/test_moment_bound_stages.py::test_the_additive_term_covers_products_that_underflow_without_t_n | branch set
+M11 | certify_ed/moments.py | a = float(add_up(div_up(mul_up(rel, float(w1)), d), a)) | a = float(a) | no | - | branch set
+M12 | certify_ed/moments.py | Hk = float(up(Hk * Hn)) + ULP_MIN | Hk = float(up(Hk * Hn)) | yes | tests/test_moment_bound_stages.py::test_m1_bound_stages_in_exact_rationals[case8] | branch set
+M13 | certify_ed/moments.py | proj_term = 0.0 if proj_norm1 == 0.0 else float(mul_up(mul_up(mul_up(p | proj_term = float(up(proj_norm1 * On * On * Hk)) | yes | tests/test_moment_bound_stages.py::test_m1_bound_stages_in_exact_rationals[case0] | branch set
+M14 | certify_ed/moments.py | mul_up(2 * U, abs(m_hat))), ULP_MIN)) | mul_up(2 * U, abs(m_hat))), 0.0)) | yes | tests/test_moment_bound_stages.py::test_a_subnormal_m1_bound_is_pinned_bit_for_bit[False] | branch set
+M15 | certify_ed/moments.py | out[i] = b if math.isfinite(b) else math.inf | out[i] = b | yes | tests/test_moment_bound_stages.py::test_an_infinite_modulus_meeting_a_zero_component_gives_inf_not_nan | branch set
+M16 | certify_ed/spectral_bounds.py | delta = np.array([float(add_up(2.0 * eps[i], mul_up(u_q, zn[i]))) for  | delta = np.array([float(add_up(eps[i], mul_up(u_q, zn[i]))) for i in r | yes | tests/test_moment_bound_stages.py::test_m5_bound_stages_in_exact_rationals[case0] | branch set
+M17 | certify_ed/spectral_bounds.py | lf, ok = lower_float(lower) | lf, ok = float(lower), True | yes | tests/test_moment_bound_stages.py::test_declared_spectral_bounds_are_converted_outward | branch set
+M18 | certify_ed/spectral_bounds.py | E = np.array([float(add_up(E[i], S[i])) for i in range(g)]) | E = np.array([float(S[i]) for i in range(g)]) | yes | tests/test_moment_bound_stages.py::test_m5_bound_stages_in_exact_rationals[case0] | branch set
+N01 | certify_ed/eigenspace.py | -2000 <= x.adjusted() <= 2000 | -4000 <= x.adjusted() <= 4000 | yes | tests/test_labels_underflow.py::test_decimals_are_read_up_to_the_adjusted_exponent_2000 | B Q1
+N02 | certify_ed/eigenspace.py | av.sort() | pass | yes | tests/test_labels_underflow.py::test_unsorted_allowed_values_give_the_decision_of_the_sorted_ones | B Q2, C
+N03 | certify_ed/davis_kahan.py | herm = _is_hermitian(H) and _is_hermitian(S) | herm = _is_hermitian(H) | yes | tests/test_labels_underflow.py::test_a_symmetry_that_is_not_exactly_hermitian_gives_an_infinite_commutator_bound | B K1
+N04 | certify_ed/davis_kahan.py | gr = guard_range_findings(n=H.shape[0], where="commutator_bound") | gr = [] | yes | tests/test_labels_underflow.py::test_dimensions_above_the_guard_range_are_inconclusive | B K3
+N05 | certify_ed/davis_kahan.py | umin_term(2 * wH * wS * (8 if cplx else 3)) | umin_term(2 * wH * wS * (3 if cplx else 3)) | yes | tests/test_labels_underflow.py::test_the_commutator_bound_equals_its_step_by_step_replica[True-True-0.5-0.5] | B K7, C
+N06 | certify_ed/davis_kahan.py | cplx = bool(np.iscomplexobj(H.data) or np.iscomplexobj(S.data)) | cplx = bool(np.iscomplexobj(S.data)) | yes | tests/test_labels_underflow.py::test_the_commutator_bound_equals_its_step_by_step_replica[True-False-0.5-0.5] | B K8
+N07 | certify_ed/davis_kahan.py | mul_up(E1.data, kH), mul_up(E2.data, kS) | mul_up(E1.data, kH), mul_up(E2.data, kH) | yes | tests/test_labels_underflow.py::test_the_commutator_bound_equals_its_step_by_step_replica[True-True-0.5-0.5] | B K10
+N08 | certify_ed/davis_kahan.py | umin_term(2 * wH * wS * (8 if cplx else 3)) | umin_term(2 * wH * wS * (8 if cplx else 2)) | yes | tests/test_labels_underflow.py::test_the_commutator_bound_equals_its_step_by_step_replica[False-False-0.5-0.5] | B R1
+N09 | certify_ed/davis_kahan.py | umin_term(2 * wH * wS * (8 if cplx else 3)) | umin_term(wH * wS * (8 if cplx else 3)) | yes | tests/test_labels_underflow.py::test_the_commutator_bound_equals_its_step_by_step_replica[False-False-0.5-0.5] | B R2, C
+N10 | certify_ed/spectral_bounds.py | uf, ok = upper_float(upper)
+        if not ok: | uf, ok = upper_float(upper)
+        if False: | yes | tests/test_moment_bound_stages.py::test_declared_spectral_bounds_are_converted_outward | B W2
+N11 | certify_ed/moments.py | mul_up(2.0 * g, s_up) | mul_up(1.0 * g, s_up) | yes | tests/test_moment_bound_stages.py::test_m1_bound_stages_in_exact_rationals[case12] | C (M1 projector)
+N12 | certify_ed/spectral_bounds.py | mul_up(2.0 * g, s_up) | mul_up(1.0 * g, s_up) | yes | tests/test_moment_bound_stages.py::test_m5_bound_stages_in_exact_rationals[case10] | C (M5 projector)
+N13 | certify_ed/eigenspace.py | gr = [] if refused else guard_range_findings(n=n, where="certify_quant | gr = [] | yes | tests/test_labels_underflow.py::test_dimensions_above_the_guard_range_are_inconclusive | B F31-5
+N14 | certify_ed/davis_kahan.py | gr = [] if refused else guard_range_findings(n=n, where="approximate_s | gr = [] | yes | tests/test_labels_underflow.py::test_dimensions_above_the_guard_range_are_inconclusive | B F31-5
+N15 | certify_ed/moments.py | gr = guard_range_findings(n=n, w=max(wH, wO), where="certified_moments | gr = [] | yes | tests/test_moment_bound_stages.py::test_dimensions_above_the_guard_range_are_inconclusive | B F31-5
+N16 | certify_ed/davis_kahan.py | cb = commutator_bound(hermitian_part(H_ref), Sm) | cb = commutator_bound(H_ref, Sm) | yes | tests/test_labels_underflow.py::test_a_reference_matrix_that_is_not_exactly_hermitian_keeps_its_labels_through_certify | C F31-1
+N17 | certify_ed/eigenspace.py | if far: | if False: | yes | tests/test_labels_underflow.py::test_the_decision_is_exact_next_to_its_boundaries[L0] | C F31-7

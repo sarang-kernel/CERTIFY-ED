@@ -145,6 +145,15 @@ Since 3.3.0.dev0 `moments` takes them from `fp.abs_up` and `fp.modulus_up` (≥ 
 so these steps hold as written; the rounding term u(|S1| + |C|) of the formed commutator in M3 uses upper moduli too.
 No constant changes.
 
+**Correction (2026-12-03), intermediate quantities of M1; UNVERIFIED (D-12).** Lemma 3 accounts for ŷ_i, the iterates,
+the error bounds, the products of bounds and the norm powers under the no-underflow hypothesis INT-01, which the scan
+of the stored inputs and (since 3.3.0) of the h_k checked only in part. Since 3.4.0.dev0 every bound of M1 is evaluated
+one step up per operation, each application of O and H carries an additive term for the products that underflow, and
+the interval is proved for intermediate quantities of any magnitude (Lemmas P, V and M1 of
+`docs/proofs/moments_underflow.md`, which re-derive the relative parts of Lemma 3 with their additive parts and use
+Lemmas 1 and 2 as stated); the scan of the h_k is removed. The relative constants are those of Lemma 3. M2 and M3 keep
+the hypothesis for their intermediate quantities (section 5 (iv) there).
+
 ## 4 Computational verification
 
 `docs/proofs/verify_C-07.py` (seed 20261030, `--cases 40`; exact Fractions for the rounding part, mpmath at 60 digits

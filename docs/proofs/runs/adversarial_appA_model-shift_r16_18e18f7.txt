@@ -1,0 +1,68 @@
+# run of 2026-12-08 at commit 18e18f7 (worktree), Windows, Python/NumPy/SciPy/mpmath 3.11.17 2.4.4 1.17.1 1.4.1
+# python adversarial_appA_model-shift_r16.py --cases 80 --seed 12345 (amendment 1 only)
+certify_ed adversarial check of Appendix A (correction of 2026-12-08); seed 12345, cases 80
+Options().exact_max_dim = 4000
+hand cases done (20 s)
+leak tests done (21 s)
+  10 random cases (31 s, 0 violations so far)
+  20 random cases (35 s, 0 violations so far)
+  30 random cases (40 s, 0 violations so far)
+  40 random cases (45 s, 0 violations so far)
+  50 random cases (51 s, 0 violations so far)
+  60 random cases (59 s, 0 violations so far)
+  70 random cases (62 s, 0 violations so far)
+  80 random cases (68 s, 0 violations so far)
+
+==== checks ====
+      531  A ||H_ref - H_spec||_2 <= _builder_shift
+      531  A ||hermitian_part(H_ref) - H_spec||_2 <= _builder_shift
+      237  B 3.3.1 value kept bit for bit (branch a/c)
+      531  B2 _builder_shift >= B of Lemma A3'
+      531  B3 E >= (1+gamma_{m+1}) X + 2 sqrt(2) m u_min
+      531  B3 X >= m e_hat (Lemma A1')
+      166  C S1 Hypothesis H (exact), Hermitian spec
+       59  C S1 Hypothesis H (exact), non-Hermitian spec
+      155  C S1 Hypothesis H (necessary condition), Hermitian spec
+       59  C S1 Hypothesis H (necessary condition), non-Hermitian spec
+       45  C necessary condition: departure above the guaranteed threshold
+      120  D S1 FAILED for a term leaving an S^z sector
+      120  D leak > 0 for a term leaving an S^z sector
+      531  D2 leak == 0 for a conserving spec (or the full space)
+      531  E monomials per row/column <= m = n_terms 2^Lmax
+
+==== notes ====
+      114  A skipped (dimension 0, above 64, or no terms)
+           e.g. [hand] boson cutoff 8 ++-- growth scale 1.37*2^-1074
+           e.g. [hand] boson cutoff 8 ++-- growth scale 3.0*2^-1074
+           e.g. [hand] boson cutoff 8 ++-- growth scale 7.0*2^-1074
+       14  C necessary condition: departure below threshold (detection not required), undetected
+           e.g. case 1 s1 N=4 sector scale 2^-600 C:ulp
+           e.g. case 13 b8 N=2 full scale 2^-480 C:ulp
+           e.g. case 17 b3 N=3 full scale 2^-1050 C:ulp
+      237  regime: branch (a) (3.3.1 formula)
+      294  regime: branch (b) (any-range formula)
+
+==== violations (0) ====
+
+==== negative controls ====
+  3.3.1 replica in the underflow range: detected (192 of 294)
+      e.g. [hand] dense zz one term N=8 c=1*2^-1074 all-up sector: replica 0.0 (0x0.0p+0)
+      e.g. [hand] dense zz one term N=8 c=3*2^-1074 all-up sector: replica 0.0 (0x0.0p+0)
+      e.g. [hand] dense zz one term N=8 c=5*2^-1074 all-up sector: replica 0.0 (0x0.0p+0)
+  new formula with E set to 0: detected (35 of 531)
+      e.g. [hand] dense zz one term N=8 c=1*2^-1074 all-up sector: E=0 value 1e-323 (0x0.0000000000002p-1022)
+      e.g. [hand] dense zz one term N=8 c=3*2^-1074 all-up sector: E=0 value 1e-323 (0x0.0000000000002p-1022)
+      e.g. [hand] dense zz one term N=8 c=5*2^-1074 all-up sector: E=0 value 1e-323 (0x0.0000000000002p-1022)
+  leak as plain sqrt(sum of squares of nonzero computed amplitudes): detected (96 of 120)
+      e.g. [leak] s1/2 N=4 '+'(0,) coupling 1e-170: plain leak 0.0
+      e.g. [leak] s1/2 N=4 '+'(0,) coupling 5e-324: plain leak 0.0
+      e.g. [leak] s1/2 N=4 '+'(0,) coupling 1.5e-323: plain leak 0.0
+  Hermiticity test removed (non-Hermitian spec certified): detected (59 of 59)
+      e.g. case 0 s1/2 N=5 full scale 2^-515 C:missing
+      e.g. case 1 s1 N=4 sector scale 2^-600 C:ulp
+      e.g. case 2 s3/2 N=3 full scale 2^-510 C:rel
+
+random cases completed: 80; time 68 s
+violations: 0
+
+--- stderr ---

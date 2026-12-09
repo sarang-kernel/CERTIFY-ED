@@ -157,40 +157,46 @@ floating point has relative error ≤ γ_{g²+1} plus the squaring, ≤ γ_{g²+
 ## 3 Where the code implements it
 
 `certify_ed/davis_kahan.py`, `certify_ed/eigenspace.py`, `certify_ed/enclosure.py`, `certify_ed/certify.py`
-(branch `track/new-statements`):
+(branch `fix/numerics-3.4`; `certify.py` is cited by function and variable names, not by line numbers, since it
+moves with every change):
 
-* Proposition 1: `sin_theta_davis_kahan` (davis_kahan.py 53–78). Inputs from `enclosure._cluster_bound`, which now
+* Proposition 1: `sin_theta_davis_kahan` (davis_kahan.py 55–80). Inputs from `enclosure._cluster_bound`, which now
   exports its upper bounds `R_fro` (= Rg_fro ≥ ‖R‖_F, a Frobenius sum of the per-column residual bounds), `XR` (≥
-  ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 63–64 add √(1+η)σ to ‖R‖_F and
+  ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 64–66 add √(1+η)σ to ‖R‖_F and
   (1+η)σ to ‖XᴴR‖₂, each product formed by `mul_up` from σ and the upward factor `up`(√(1+η)) or `up`(1 + η) and added
   by `add_up` (since review round 17) (the replacement of the operator by the declared model changes R by at most σ‖X‖₂
-  ≤ σ√(1+η) in the spectral norm and XᴴR by at most σ‖X‖₂² ≤ σ(1+η); Proposition 1, model shift, through Lemma 1′; the
-  value passed is `eps_s3`, certify.py line 1670 at 8a60887). w′ at line 67 (`mul_up`, `add_up`, `up`), the gap dist −
-  w′ at 68 (`sub_down`), s_DK at 71 (`mul_up`, `div_up`, `up`); since review round 17 each product and the quotient
-  take one step outward, which bounds them also when they are subnormal or underflow, where the relative guard of `up`
-  does not. The statement text of the result (lines 72–76, since review round 17) names the spectral-norm form of Lemma
-  1′ with √(1+η)σ when σ > 0 and the Frobenius form of Lemma 1 when σ = 0; before that round it named the Frobenius
-  form in both cases although the bound with σ > 0 rests on Lemma 1′. The statement enters the eigenspace record (key
-  `davis_kahan_record`, eigenspace.py line 117), so records of runs with σ > 0 change in this text.
-  The hook: `certify.py` S4 loop, `dist` (line 1663, the outward-rounded distance of [a, b] to the other claimed
+  ≤ σ√(1+η) and XᴴR by at most σ‖X‖₂² ≤ σ(1+η)). w′ as `w_prime` (`mul_up`, `add_up`, `up`), the gap dist − w′ as `gap`
+  (`sub_down`), s_DK as `s` (`mul_up`, `div_up`, `up`); since review round 17 each product and the quotient take one
+  step outward, which bounds them also when they are subnormal or underflow, where the relative guard of `up` does not.
+  The statement text of the result (since review round 17) names the spectral-norm form of Lemma 1′ with √(1+η)σ when σ
+  > 0 and the Frobenius form of Lemma 1 when σ = 0; before that round it named the Frobenius form in both cases
+  although the bound with σ > 0 rests on Lemma 1′. The statement enters the eigenspace record (key
+  `davis_kahan_record`), so records of runs with σ > 0 change in this text.
+  The hook: the S4 loop of `certify.certify`, `dist` (the outward-rounded distance of [a, b] to the other claimed
   enclosures and the window edges — S3's certified window is what makes dist a bound for *every* other eigenvalue),
-  `s_dk` (1669) and `certify_eigenspace(..., sin_theta_alt=s_dk)` (1671). `eigenspace.certify_eigenspace`
-  (98–120): s₆ at line 106, s = min(s₆, s_DK) at 110, `used` at 113; both bounds and the Davis–Kahan record are
-  stored in `sin_theta_bounds` of the cluster record. A cluster with s₆ ≥ 1 but s_DK < 1 is now certified (the
-  statement rests on Proposition 1 alone); every downstream quantity uses s.
-* Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (83–104: E at 99, `inf_norm_upper(|C| + E)` at 103, guarded);
-  `approximate_symmetry_label` (153–254) with the bound D of `symmetry_label_bound` (107–150): since 3.3.1.dev0 the
-  arguments are converted outward, w is bounded above in the numerator and below in γ₀ = sep + w/2, and every operation
-  takes one step outward (`docs/proofs/c12_labels.md`, Lemma D); the function also tests S = S^H exactly, refuses a
-  given norm below the largest entry component and a commutator bound that is not a non-negative real number, scans S
-  and the cluster vectors for underflow (INT-01), and forms the rounding term with `inf_norm_upper(S)` (Corollary C12
-  there). `labels_hook` (340–360) is called from the S4 loop (certify.py line 1712) with the reference matrix (the
-  spec's, else the stored operator) and J = [a − ε, b + ε] with exact ends (`J_c`, line 1640, recorded with ε in the
-  cluster record), the interval from which sep is measured; without a stored matrix the record is NOT-CHECKED
-  (NEEDS_MATRIX). Records live in `quantum_numbers[name]` with `approximate_symmetry: true` and
+  `s_dk` and `certify_eigenspace(..., sin_theta_alt=s_dk)`. `eigenspace.certify_eigenspace` (101–123): s₆ at line 109,
+  s = min(s₆, s_DK) at 113, `used` at 116; both bounds and the Davis–Kahan record are stored in `sin_theta_bounds` of
+  the cluster record. A cluster with s₆ ≥ 1 but s_DK < 1 is now certified (the statement rests on Proposition 1
+  alone); every downstream quantity uses s.
+* Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (since 3.4.0.dev0 every step upward, with the additive term
+  `umin_term(2 w_H w_S (κ + 2))` for the products that underflow and +∞ for H or S not exactly Hermitian or a product
+  that is not finite: Lemma K of `docs/proofs/labels_underflow.md`); `approximate_symmetry_label` (191–301) with the
+  bound D of `symmetry_label_bound` (129–172): since 3.3.1.dev0 the arguments are converted outward, w is bounded
+  above in the numerator and below in γ₀ = sep + w/2, and every operation takes one step outward
+  (`docs/proofs/c12_labels.md`, Lemma D); the function also tests S = S^H exactly, refuses a given norm below the
+  largest entry component and a commutator bound that is not a non-negative real number, scans S for underflow (Lemma
+  F of `docs/proofs/labels_underflow.md`; the cluster vectors are no longer scanned) and checks that the computed M̂
+  is finite, and forms the rounding term with `inf_norm_upper(S)` (Corollary C12 there). `labels_hook` (387–426) is
+  called from the S4 loop of `certify.certify` with the matrix the statements refer to (`s4_ref`: the reference built
+  from the spec when S1 certified the operator against the spec outside a sector (`declared`) or there is no producer
+  operator, else the stored operator used for the bounds; since round 15 it bounds the commutator of
+  `construct.hermitian_part` of it), `model_shift` = the ε₃ of S3 (`eps_s3`; since round 15b the term 2σ‖S‖₂ of
+  Corollary C12′ of `docs/proofs/labels_underflow.md` when it is positive) and J = [a − ε, b + ε] with exact ends
+  (`J_c`, recorded with ε in the cluster record), the interval from which sep is measured; without a stored matrix the
+  record is NOT-CHECKED (NEEDS_MATRIX). Records live in `quantum_numbers[name]` with `approximate_symmetry: true` and
   `hypothesis.commutator_bound`.
-* Proposition 3 and Lemma 5 (c): `certified_fidelity` (259–293: e at 280, Ĉ's norm 281, rounding 282, projector term
-  283, bound 284 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (304–321) reads the stored
+* Proposition 3 and Lemma 5 (c): `certified_fidelity` (306–340: e at 327, Ĉ's norm 328, rounding 329, projector term
+  330, bound 331 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (351–368) reads the stored
   eigenvectors and the S4 cluster records (`sin_theta_bound`, `eta`) of two certificates.
 
 Rounding directions: every bound is rounded up (`up`, `add_up`, index shifts), gaps and γ₀ down (`sub_down`).

@@ -1,4 +1,5 @@
-"""Observations, not proofs: moment bounds on inputs whose products underflow although every scan passes.
+"""Moment bounds on inputs whose products underflow although every scan passes (observed since 3.3.1.dev0, derived
+since 3.4.0.dev0).
 
 The review of round 10 found inputs that pass every scan of the underflow check (the entries of X, H and O and the norm
 powers h_1..h_K) and still make quantities of the M1 and M5 bounds subnormal or zero: a small norm of O, or a norm of
@@ -7,9 +8,9 @@ is assumed for such quantities, not established. These tests record what the int
 moments computed in Fractions from the binary64 inputs: (1/g) sum_i <O x_i, H^k O x_i> for M1 and
 (1/g) sum_i <O x_i, T_k((H - c) s) O x_i> for M5, with the centre c and the scale s of the record.
 
-The inputs use s = eta = 0, so the projector term of the bounds is zero and only the floating-point terms are observed;
-with a tiny O the products ||O||^2 h_k (the record field M_norm_upper) and the projector term also round to zero
-(open item). Three regimes are recorded, every case with a computed moment below the normal range:
+The inputs use s = eta = 0, so the projector term of the bounds is zero and only the floating-point terms are observed
+(with a tiny O the products ||O||^2 h_k and the projector term rounded to zero up to 3.3.1; since 3.4.0.dev0 they are
+formed by fp.mul_up). Three regimes are recorded, every case with a computed moment below the normal range:
 
 - norm of O near 1e-170: the exact moments are below the smallest subnormal number and the computed ones are zero, so
   containment is trivial;
@@ -18,8 +19,10 @@ with a tiny O the products ||O||^2 h_k (the record field M_norm_upper) and the p
 - norm of H near 1e-10 with K = 27 and a norm of O near 1e-30 to 1e-100: the intervals hold with the additive term
   of norm2_upper (T_N, about 4e-162 for N = 7) or with that of exact_dot, and fail with both set to zero.
 
-These are observations on these inputs; that the additive terms of INT-05 cover every such case is not derived
-(UNVERIFIED, D-12).
+Since 3.4.0.dev0 every bound of M1 and M5 is evaluated one step up per operation with additive terms for the products
+that underflow, and the intervals are proved for intermediate quantities of any magnitude
+(docs/proofs/moments_underflow.md, Lemmas M1 and M5; UNVERIFIED until Sarang's check, D-12): these regimes are
+instances of those lemmas, and the controls show which additive term carries each of them.
 """
 from fractions import Fraction as F
 

@@ -4,8 +4,11 @@ lists only, rationals of core Lean), so that `decide +kernel` can evaluate them 
 certificate (`CertifyCore/Kernel/Data*.lean`, written by `cecheck kdata` from the bytes whose SHA-256 it checked).
 
 What `checkLowest c = true` asserts, all in exact rational arithmetic on the stored numbers:
-(1) every pair: residual_bound >= ||A x - mu x||, existence_radius >= ||A x - mu x|| / ||x||, existence radius
-    <= radius, and the exported radius >= record radius + model shift (squares compared, no square root);
+(0) the matrix is exactly symmetric: the sum of the values row i stores at column j equals the sum row j stores at
+    column i, for all i, j < n (`symmetricOK`; `cecheck` tests the same in H5.symmetric);
+(1) every pair: its vector has n entries and is nonzero (`cecheck` refuses a zero vector in E2), residual_bound >=
+    ||A x - mu x||, existence_radius >= ||A x - mu x|| / ||x||, existence radius <= radius, and the exported radius
+    >= record radius + model shift (squares compared, no square root);
 (2) every single group: radius >= ||A x - mu x|| / ||x|| (Theorem 1);
 (3) every cluster: rationals rU >= ||R||_F, etaU >= ||X^T X - I||_F with etaU < 1, 0 < sD <= sqrt(1 - etaU),
     xrU >= ||X^T R||_F exist (they are computed and their defining inequalities checked) such that the
@@ -18,7 +21,10 @@ What `checkLowest c = true` asserts, all in exact rational arithmetic on the sto
     elimination of 2^s (A - sigma I), s chosen so that the matrix is integral, has nonzero leading principal
     minors with exactly k sign changes in the sequence 1, d_1, ..., d_n.
 By Sylvester's law of inertia (with Jacobi's rule) the last item says that exactly k eigenvalues of A lie below
-sigma; that step, and Theorems 1, 2 and 2' themselves, are not part of this core-Lean statement.
+sigma; that step, and Theorems 1, 2 and 2' themselves, are not part of this core-Lean statement. Items (0) and the
+vector tests of (1) are what these theorems need of the data (`CertifyMathlib.Refine`);
+`CertifyCore/Kernel/Controls.lean` shows an asymmetric matrix and a zero vector that the checks of 3.3.1.dev0
+accepted and these reject.
 -/
 namespace CertifyCore.K
 
@@ -93,11 +99,14 @@ structure Cert where
 
 def Pair.r (c : Cert) (p : Pair) : List Rat := residual c.A p.x p.mu
 
+/-- The checks of item (1) for one pair. The last two (the vector has the matrix's length and is nonzero) were added
+in 3.4.0: without them a zero vector passed, its residual and its norm both being zero. -/
 def pairOK (c : Cert) (p : Pair) : Bool :=
   let r2 := dotL (p.r c) (p.r c)
   let x2 := dotL p.x p.x
   decide (0 ≤ p.rb) && decide (r2 ≤ p.rb * p.rb) && decide (0 ≤ p.ex) && decide (r2 ≤ p.ex * p.ex * x2) &&
-  decide (p.ex ≤ p.rad) && decide (p.rad + c.shift ≤ p.radArr) && decide (p.ex + c.shift ≤ p.exArr)
+  decide (p.ex ≤ p.rad) && decide (p.rad + c.shift ≤ p.radArr) && decide (p.ex + c.shift ≤ p.exArr) &&
+  decide (p.x.length = c.A.length) && decide (x2 ≠ 0)
 
 def getP : List Pair → Nat → Option Pair
   | [], _ => none
@@ -175,6 +184,15 @@ def negAtSigma (c : Cert) : Option Nat :=
   | none => none
   | some M => (bareiss (c.A.length + 1) 1 M).map (·.1)
 
+/-- Entry `j` of a stored row: the sum of the values the row stores at column `j` (the expression of `denseRow`). -/
+def entryAt (row : List (Nat × Rat)) (j : Nat) : Rat :=
+  (row.filter (fun e => e.1 = j)).foldr (fun e s => e.2 + s) 0
+
+/-- Item (0): exact symmetry of the stored matrix (added in 3.4.0; before, an asymmetric matrix passed). -/
+def symmetricOK (A : List (List (Nat × Rat))) : Bool :=
+  (List.range A.length).all fun i => (List.range A.length).all fun j =>
+    decide (entryAt (A.getD i []) j = entryAt (A.getD j []) i)
+
 def checkLowest (c : Cert) : Bool :=
   let k := c.pairs.length
   let ups := c.pairs.map (fun p => p.mu + p.radArr)
@@ -182,6 +200,6 @@ def checkLowest (c : Cert) : Bool :=
   decide (maxL (c.pairs.map (·.radArr)) 0 ≤ c.target) &&
   ups.all (fun u => decide (u < c.bound)) && decide (c.bound + c.shift ≤ c.sigma) &&
   ups.all (fun u => decide (c.gap ≤ c.bound - u)) &&
-  (negAtSigma c == some k)
+  (negAtSigma c == some k) && symmetricOK c.A
 
 end CertifyCore.K
