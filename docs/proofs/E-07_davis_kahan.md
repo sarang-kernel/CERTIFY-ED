@@ -301,18 +301,17 @@ round 17b, whose task names the twelve documents of this branch and their mapped
 these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was
 written.
 
-Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative controls
-detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human
-check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending. Correction for complex moduli on
-2026-11-18 (end of section 3; UNVERIFIED, D-12). Completion on 2026-12-03: Lemma 1′ and the model shift in Proposition
-1, the GAP of the independent re-derivation (sections 1, 2, 4, 5; UNVERIFIED, D-12); re-derivation of the completion:
-done 2026-12-08 (written before the completed proof was read, not a human check; Lemma 1′ AGREES, Proposition 1 with
-the model shift AGREES-WITH-REMARKS (observations at subnormal and overflow magnitudes), the GAP resolved;
-docs/proofs/independent/E-07_davis_kahan.md, last section; run
-docs/proofs/runs/adversarial_completions_e04_e05_e07.txt). Review round 17 (2026-12-08): the statement text of
-`sin_theta_davis_kahan` names the spectral-norm form of Lemma 1′ when σ > 0 (section 3; `tests/test_davis_kahan.py`);
-the line numbers of section 3 follow the code (five ranges of its second and third bullets kept the numbers of the
-other side of the merge 3cd2d34 until review round 17b).
+Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative
+controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
+Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Completion on 2026-12-03: Lemma 1′ and the model shift in Proposition 1, the GAP of the independent re-derivation
+(sections 1, 2, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written before the completed
+proof was read, not a human check; Lemma 1′ AGREES, Proposition 1 with the model shift AGREES-WITH-REMARKS (observations
+at subnormal and overflow magnitudes), the GAP resolved; docs/proofs/independent/E-07_davis_kahan.md, last section; run
+docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
+Review round 17 (2026-12-08): the statement text of `sin_theta_davis_kahan` names the spectral-norm form of Lemma 1′
+when σ > 0 (section 3; `tests/test_davis_kahan.py`); the line numbers of section 3 follow the code (five ranges
+of its second and third bullets kept the numbers of the other side of the merge 3cd2d34 until review round 17b).
 
 Review round 17, further re-derivation (2026-12-08): every product and the quotient of Proposition 1 take one step
 outward in the code (06d6731, with a test; section 3 at 92e94b3), after the script of the re-derivation at 83b6907
