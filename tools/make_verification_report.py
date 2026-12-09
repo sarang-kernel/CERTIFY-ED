@@ -240,7 +240,8 @@ def main(check=False):
                      "K"])
         sc = rec34["second_checks"]
         rows.append([f"second checks of 3.4.0 ({sc['date']})",
-                     "after the build of `" + sc["commit"][:7] + "` and three mutants of `Defs.lean`: "
+                     "after the build of `" + sc["commit"][:7] + "` and three mutants of `Defs.lean`; on tree `"
+                     + sc["replay_tree"].split(",")[0] + "`, whose Lean files are those of `" + sc["commit"][:7] + "`: "
                      + "; ".join(f"`{c['command']}`" for c in sc["replays"] if c["kind"] == "named")
                      + f" ({sc['replay_date']}); `leanchecker --fresh` on each of "
                      + ", ".join(f"`{c['modules'][0]}`" for c in sc["replays"] if c["kind"] == "fresh")

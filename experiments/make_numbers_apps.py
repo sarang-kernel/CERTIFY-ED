@@ -19,6 +19,11 @@ PROVIDE = set()   # macros written with \providecommand: make_numbers.py owns th
                   # file only supplies them when numbers.tex is absent, so the two files never define one twice
 PENDING = {}      # macros the manuscript uses whose value no record of this run contains -> numbers_todo.tex
 check = lambda c, s: CHECKS.append((bool(c), s))
+# the mode of the run whose records these are ('quick' or 'full'; None outside a run directory of `certify-ed reproduce`)
+RUN_MODE = None
+if os.path.exists(os.path.join(RES, "manifest.json")):
+    with open(os.path.join(RES, "manifest.json")) as _f:
+        RUN_MODE = json.load(_f).get("mode")
 
 
 def macro(k, v, note=None, provide=False):
@@ -318,7 +323,20 @@ else:
     check(p["contradiction"], "spin-1 printed couplings: certified eigenvalue below the published bound")
     if "no_floating_point_assumption" in p:
         check(p["no_floating_point_assumption"], "spin-1 printed-coupling eigenvalue certified in exact arithmetic")
-    macro("CrownOneLandscapeMin", f"{e9['spin1_landscape']['classes'][0]['energy']:.7f}")
+    # the quick mode of e9_pyrochlore.py evaluates only the classes with prod(2 S~ + 1) <= 125 (33 of the 92), which
+    # hold neither the minimising nor the largest class of the full scan: the statements about the landscape's
+    # minimum and largest class are skipped for a quick record, not failed or written from the partial scan (the
+    # mode of the record decides; a record without one takes the mode of the run's manifest)
+    _E9_QUICK = e9.get("mode", RUN_MODE) == "quick"
+    # a full run whose E9 record is a quick one is an inconsistent directory (reviewer C, F37-C-3)
+    if RUN_MODE == "full":
+        check(e9.get("mode") != "quick", "E9 record of the full mode in a full run")
+    if _E9_QUICK:
+        SKIPPED.append("E9 landscape: the minimising and the largest class (full mode)")
+        for _k in ("CrownOneLandscapeMin", "CrownOneMinClassDim", "CrownOneBigClassDim", "CrownOneBigClassAbove"):
+            pending(_k, "E9 quick mode: the landscape holds the small classes only")
+    else:
+        macro("CrownOneLandscapeMin", f"{e9['spin1_landscape']['classes'][0]['energy']:.7f}")
     # the spin-1 ring behind the all-singlet eigenvalue (B3-1 / RA-09): run-stack value and the two radii
     macro("CrownOneRingEzero", f"{p['E0_ring']:.12f}", note="E9 spin1_printed.E0_ring (floating-point lowest eigenvalue of the spin-1 ring of 6; run-stack value)")
     macro("CrownOneRingRadiusFP", sci_dir(p["E0_radius_standard_model"], 1, True),
@@ -333,13 +351,14 @@ else:
     _cls = e9["spin1_landscape"]["classes"]
     _min_cls, _big_cls = _cls[0], max(_cls, key=lambda c: c["dim"])
     check(all(_cls[i]["energy"] <= _cls[i + 1]["energy"] for i in range(len(_cls) - 1)), "E9 landscape: classes are sorted by energy")
-    check(len(set(_big_cls["pair_spins2"])) == 1 and _big_cls["pair_spins2"][0] == max(max(c["pair_spins2"]) for c in _cls),
-          "E9 landscape: the largest class is the all-S~=2 class")
-    macro("CrownOneMinClassDim", thin(_min_cls["dim"]), note=f"E9 spin1_landscape.classes[0].dim (class {_min_cls['pair_spins2']}, S^z=0 block)")
-    macro("CrownOneBigClassDim", thin(_big_cls["dim"]), note=f"E9 spin1_landscape: dim of the largest class ({_big_cls['pair_spins2']})")
-    macro("CrownOneBigClassAbove", sci_dir(_big_cls["energy"] - _min_cls["energy"], 0, True),
-          note="E9 spin1_landscape: energy of the largest class minus the minimising class, rounded up (floating point, MS-N09)")
-    check(_big_cls["energy"] >= _min_cls["energy"], "E9 landscape: the largest class lies above the minimising class")
+    if not _E9_QUICK:
+        macro("CrownOneMinClassDim", thin(_min_cls["dim"]), note=f"E9 spin1_landscape.classes[0].dim (class {_min_cls['pair_spins2']}, S^z=0 block)")
+        check(len(set(_big_cls["pair_spins2"])) == 1 and _big_cls["pair_spins2"][0] == max(max(c["pair_spins2"]) for c in _cls),
+              "E9 landscape: the largest class is the all-S~=2 class")
+        macro("CrownOneBigClassDim", thin(_big_cls["dim"]), note=f"E9 spin1_landscape: dim of the largest class ({_big_cls['pair_spins2']})")
+        macro("CrownOneBigClassAbove", sci_dir(_big_cls["energy"] - _min_cls["energy"], 0, True),
+              note="E9 spin1_landscape: energy of the largest class minus the minimising class, rounded up (floating point, MS-N09)")
+        check(_big_cls["energy"] >= _min_cls["energy"], "E9 landscape: the largest class lies above the minimising class")
     # B3-2: the two pair-spin sectors the paper names, at the PRINTED couplings. Recorded by E9 only from the
     # named-sector step (spin1_printed.named_sectors); earlier records have the landscape at the re-optimised
     # couplings only, which is a different number, so nothing is substituted
@@ -641,6 +660,8 @@ if os.path.exists(_man):
             f.write(f"{k} & \\texttt{{{script}}} & {mins:.0f} & {status} & \\texttt{{{src}}}\\\\\n")
         f.write("\\bottomrule\n\\end{tabular}\n")
     exp = [man["steps"][k] for k in order if k != "tests"]
+    if RUN_MODE == "quick":   # the steps of the full mode (E2, E4, E5) are skipped in a quick run, not failed
+        exp = [st for st in exp if not (st.get("status") == "skipped" and st.get("reason") == "full mode only")]
     macro("RunStepMinutes", f"{sum(st.get('seconds', 0) for st in exp) / 60:.0f}")
     check(all(st.get("status") == "ok" for st in exp), "run manifest: every experiment step ok")
     srcs = {st.get("source_hash") for st in exp}
