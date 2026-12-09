@@ -511,22 +511,47 @@ def _spec_not_hermitian(spec: ModelSpec, states: Optional[StateSet], Hb, shift: 
     down twice (the subtraction rounds once), is a lower bound on that norm."""
     from .fp import mul_down
     n = Hb.shape[0]
+    order = (states if states is not None else full_state_set(spec)).states_in_order()
     if n <= opts.exact_max_dim:
-        from .checker import exact_matrix, is_hermitian_exact
-        if is_hermitian_exact(exact_matrix(spec, states)):
+        from .checker import exact_matrix, first_non_hermitian_pair, is_hermitian_exact
+        ex = exact_matrix(spec, states)
+        if is_hermitian_exact(ex):
             return None
-        return {"test": "exact (checker.is_hermitian_exact)", "dimension": int(n)}
+        out = {"test": "exact (checker.is_hermitian_exact)", "dimension": int(n)}
+        pair = first_non_hermitian_pair(ex)
+        if pair is not None:
+            out["first_pair"] = _pair_record(order, *pair,
+                                             "entries of the declared model (exact, rounded to binary64)")
+        return out
     A = sp.csr_matrix(Hb)
     D = (A - A.conj().T).tocsr()
     if D.nnz == 0:
         return None
-    comp = float(max(np.max(np.abs(D.data.real)), np.max(np.abs(D.data.imag)) if np.iscomplexobj(D.data) else 0.0))
+    parts = np.maximum(np.abs(D.data.real), np.abs(D.data.imag))      # the largest real or imaginary part per entry
+    comp = float(np.max(parts))
     low = float(mul_down(mul_down(comp, 1.0 - U), 1.0 - U))         # <= the exact |H_ref - H_ref^H| entry part
     two = float(add_up(shift, shift))
     if not (math.isfinite(two) and low > two):
         return None
+    Dc = D.tocoo()
+    k = int(np.argmax(parts))
+    i, j = int(Dc.row[k]), int(Dc.col[k])
     return {"test": "necessary condition ||H_ref - H_ref^H||_2 <= 2 Delta_builder", "dimension": int(n),
-            "entry_lower_bound": low, "two_builder_shift": two}
+            "entry_lower_bound": low, "two_builder_shift": two,
+            "first_pair": _pair_record(order, i, j, complex(A[i, j]), complex(A[j, i]),
+                                       "entries of the reference built from the spec, where they differ most")}
+
+
+_NOT_HERMITIAN_ACTION = ("write every term that is not Hermitian on its own together with its conjugate term with the "
+                         "complex-conjugate coupling (for example '+-' with '-+' on the same sites); "
+                         "evidence.spec_not_hermitian.first_pair names two basis states whose entries are not "
+                         "conjugate")
+
+
+def _pair_record(order, i, j, hij, hji, values):
+    """The pair of basis states (spec encoding) whose two entries are not complex conjugates, for the S1 evidence."""
+    return {"row_state": int(order[i]), "column_state": int(order[j]), "entry": [hij.real, hij.imag],
+            "transposed_entry": [hji.real, hji.imag], "values": values}
 
 
 def _declared_model_crosses(spec: ModelSpec, states: Optional[StateSet], sdiag, opts: Options, cache: dict):
@@ -599,6 +624,7 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_r
             nh = _spec_not_hermitian(spec, st_u1 if red is not None else None, H_full_ref, bshift, opts)
             if nh is not None:
                 ev["spec_not_hermitian"] = nh
+                ev["next_action"] = _NOT_HERMITIAN_ACTION
                 return _stmt("S1.model_fidelity", "FAILED", "the spec operator is not Hermitian (" + nh["test"] + ")",
                              ev, [], time.time() - t0), None, None
         # Theorem 2 with X = V needs a Hermitian full operator; the builder shift covers the symmetrisation
@@ -682,6 +708,7 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_r
     nh = _spec_not_hermitian(spec, states, Href, ev["model_shift_bound"], opts)
     if nh is not None:
         ev["spec_not_hermitian"] = nh
+        ev["next_action"] = _NOT_HERMITIAN_ACTION
         return _stmt("S1.model_fidelity", "FAILED", "the spec operator is not Hermitian (" + nh["test"] + ")", ev, [],
                      time.time() - t0), Href, None
     if op is None:

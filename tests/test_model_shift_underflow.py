@@ -148,7 +148,12 @@ def test_a_spec_that_is_not_hermitian_fails_s1():
     for opts in (Options(), Options(exact_max_dim=1)):
         stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, opts)
         assert stmt["status"] == "FAILED" and "not Hermitian" in stmt["summary"]
-        assert "spec_not_hermitian" in stmt["evidence"]
+        # the record names a pair of basis states whose entries are not conjugate, and what to write (reviewer C,
+        # F31c-C-4): here the hopping -0.8 b_i^+ b_j has no conjugate term, so the transposed entry is 0
+        pair = stmt["evidence"]["spec_not_hermitian"]["first_pair"]
+        assert pair["entry"][1] == pair["transposed_entry"][1] == 0.0
+        assert pair["entry"][0] < 0.0 == pair["transposed_entry"][0] and pair["row_state"] != pair["column_state"]
+        assert "conjugate term" in stmt["evidence"]["next_action"]
     # with a producer matrix equal to the build, S1 fails as well
     P = build_bitwise(spec)
     stmt, _, _ = check_model_fidelity(_claim_for(spec, operator=P), spec, Options())
@@ -163,6 +168,8 @@ def test_a_spec_that_departs_from_hermiticity_by_one_ulp():
                                     [["+-", [[c, 0, 1]]], ["-+", [[float(np.nextafter(c, 1.0)), 0, 1]]]], name="ulp")
     stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, Options())
     assert stmt["status"] == "FAILED" and stmt["evidence"]["spec_not_hermitian"]["test"].startswith("exact")
+    pair = stmt["evidence"]["spec_not_hermitian"]["first_pair"]          # 2c and 2c' (S^+ S^- has amplitude 2)
+    assert sorted([pair["entry"][0], pair["transposed_entry"][0]]) == [2 * c, 2 * float(np.nextafter(c, 1.0))]
     stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, Options(exact_max_dim=1))
     assert stmt["status"] == "CERTIFIED"
 

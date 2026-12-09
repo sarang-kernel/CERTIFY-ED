@@ -13,6 +13,7 @@ so in particular nu(D) = 0 implies lambda_min(A) >= -||E||_2 with ||E||_2 <= ||E
 
 Scope: the checker trusts python-flint/Arb and the exact representation of A that it is given.
 """
+import math
 from fractions import Fraction
 
 import numpy as np
@@ -251,6 +252,22 @@ def is_hermitian_exact(ex: ExactMatrix) -> bool:
     w = ex.weights
     ent = {(int(r), int(c)): (a * w[r], b * w[r]) for r, c, a, b in zip(ex.rows, ex.cols, ex.re, ex.im)}
     return all(ent.get((c, r), (0, 0)) == (a, -b) for (r, c), (a, b) in ent.items())
+
+
+def first_non_hermitian_pair(ex: ExactMatrix):
+    """The first stored entry (r, c), in the order of the rows, at which is_hermitian_exact fails (w_r K_rc is not the
+    conjugate of w_c K_cr), as (r, c, H_rc, H_cr): the indices in the state set and the two entries of the declared
+    model H = D K D^-1 as binary64 complex numbers (rounded; for reporting only). None when W K is Hermitian."""
+    w = ex.weights
+    ent = {(int(r), int(c)): (a * w[r], b * w[r]) for r, c, a, b in zip(ex.rows, ex.cols, ex.re, ex.im)}
+    for (r, c), (a, b) in ent.items():
+        if ent.get((c, r), (0, 0)) != (a, -b):
+            def h(i, j):
+                ai, bi = ent.get((i, j), (0, 0))       # w_i K_ij, and H_ij = (w_i K_ij) / sqrt(w_i w_j)
+                s = math.sqrt(float(w[i]) * float(w[j]))
+                return complex(float(Fraction(int(ai), int(ex.den))) / s, float(Fraction(int(bi), int(ex.den))) / s)
+            return r, c, h(r, c), h(c, r)
+    return None
 
 
 def _float_vector_to_int(x):
