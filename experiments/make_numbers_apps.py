@@ -328,6 +328,9 @@ else:
     # minimum and largest class are skipped for a quick record, not failed or written from the partial scan (the
     # mode of the record decides; a record without one takes the mode of the run's manifest)
     _E9_QUICK = e9.get("mode", RUN_MODE) == "quick"
+    # a full run whose E9 record is a quick one is an inconsistent directory (reviewer C, F37-C-3)
+    if RUN_MODE == "full":
+        check(e9.get("mode") != "quick", "E9 record of the full mode in a full run")
     if _E9_QUICK:
         SKIPPED.append("E9 landscape: the minimising and the largest class (full mode)")
         for _k in ("CrownOneLandscapeMin", "CrownOneMinClassDim", "CrownOneBigClassDim", "CrownOneBigClassAbove"):

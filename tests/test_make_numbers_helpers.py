@@ -329,6 +329,7 @@ _LARGEST = "E9 landscape: the largest class is the all-S~=2 class"
     ("quick", None, False, "skipped"),         # a record without a mode takes the manifest's
     ("quick", "full", True, "checked"),        # a full record is checked whatever the manifest says
     ("full", None, False, "failed"),           # a full run whose landscape lacks the largest class fails
+    ("full", "quick", False, "inconsistent"),  # a quick E9 record in a full run fails (reviewer C, F37-C-3)
     (None, None, False, "failed"),             # as before outside a run directory
 ])
 def test_the_largest_class_of_the_e9_landscape_is_skipped_only_for_a_quick_record(tmp_path, manifest_mode,
@@ -349,5 +350,18 @@ def test_the_largest_class_of_the_e9_landscape_is_skipped_only_for_a_quick_recor
         written = (tmp_path / "paper" / "numbers_apps.tex").read_text()
         assert not skipped and not any(k in todo for k in four) and f"CHECK FAILED {_LARGEST}" not in out
         assert all(f"\\newcommand{{\\{k}}}" in written for k in four) and "1\\,116\\,229" in written
+    elif expected == "inconsistent":
+        assert skipped and pending and "CHECK FAILED E9 record of the full mode in a full run" in out and rc != 0
     else:
         assert not skipped and f"CHECK FAILED {_LARGEST}" in out and rc != 0
+
+
+def test_the_landscape_of_a_quick_record_must_be_sorted(tmp_path):
+    """The sortedness check stays for a quick record, whose four macros stay pending (reviewer B, F21-8)."""
+    e9 = _e9("quick", False)
+    cls = e9["spin1_landscape"]["classes"]
+    cls[0], cls[1] = cls[1], cls[0]
+    rc, out, todo = _run_numbers_apps(tmp_path, {"mode": "quick", "steps": {"tests": _TESTS}}, e9)
+    assert "CHECK FAILED E9 landscape: classes are sorted by energy" in out and rc != 0
+    assert all(k in todo for k in ("CrownOneLandscapeMin", "CrownOneMinClassDim", "CrownOneBigClassDim",
+                                    "CrownOneBigClassAbove"))
