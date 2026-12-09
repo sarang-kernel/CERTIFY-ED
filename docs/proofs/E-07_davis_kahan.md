@@ -129,8 +129,8 @@ moves with every change):
   exports its upper bounds `R_fro` (= Rg_fro ≥ ‖R‖_F, a Frobenius sum of the per-column residual bounds), `XR` (≥
   ‖XᴴR‖₂), `delta`, `spread` in its result dict (additive). Model shift σ (S1): lines 62–63 add √(1+η)σ to ‖R‖_F and
   (1+η)σ to ‖XᴴR‖₂ (the replacement of the operator by the declared model changes R by at most σ‖X‖₂ ≤ σ√(1+η) and XᴴR
-  by at most σ‖X‖₂² ≤ σ(1+η)). w′ at line 64 (`up`), the gap dist − w′ at 65 (`sub_down`), s_DK at 68 (`up`). The
-  hook: the S4 loop of `certify.certify`, `dist` (the outward-rounded distance of [a, b] to the other claimed
+  by at most σ‖X‖₂² ≤ σ(1+η)). w′ as `w_prime` (`up`), the gap dist − w′ as `gap` (`sub_down`), s_DK as `s` (`up`).
+  The hook: the S4 loop of `certify.certify`, `dist` (the outward-rounded distance of [a, b] to the other claimed
   enclosures and the window edges — S3's certified window is what makes dist a bound for *every* other eigenvalue),
   `s_dk` and `certify_eigenspace(..., sin_theta_alt=s_dk)`. `eigenspace.certify_eigenspace` (101–123): s₆ at line 109,
   s = min(s₆, s_DK) at 113, `used` at 116; both bounds and the Davis–Kahan record are stored in `sin_theta_bounds` of

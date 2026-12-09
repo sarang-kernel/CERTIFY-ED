@@ -374,7 +374,7 @@ Branch `fix/numerics-3.4` (commits 7db1767, ac9ed82, e8c7519, 572e9b2 and, for t
 
 Rounding direction: every new quantity is an upper bound by construction (Lemma N for each step, `nextafter` towards +∞
 after each rounded sum of non-negative entries), and the decision has no rounding at all. The constants k_H, k_S and the
-count of t_u are those of the proof of Lemma K. The tests are in `tests/test_labels_underflow.py` (48 tests: the
+count of t_u are those of the proof of Lemma K. The tests are in `tests/test_labels_underflow.py` (49 tests: the
 decision on the lattices 0.1, 1/3, Fraction(1, 10) and Decimal('0.1') and on values at and next to the boundary,
 unsorted values, equality with the 3.3.1 decision on 1/2, 1 and S(S+1), the counterexamples of section 5 (i) and (iii),
 the refusals (a negative B among them), Decimals at the adjusted exponents ±2000 and ±2001, the reason that names the
@@ -386,10 +386,11 @@ exactly Hermitian through `certify`: a Bose-Hubbard chain whose hopping is writt
 the term 2σ‖S‖₂ since round 15b; and three tests of round 15b: a Bose-Hubbard pair with a term c (b₀b₀ + h.c.) −
 c′ (b₀b₀ + h.c.), c′ the float after c, whose contributions cancel in the build, where the C-12 bound covers
 ‖[H, N]‖₂ = 2√2 (c′ − c) of the declared model and the exact labels are not certified (both were CERTIFIED before), a
-producer matrix with 10⁻⁹ (b₀ + h.c.) added that S1 does not certify, whose own commutator is bounded and tested
-(both kinds of labels were CERTIFIED before), and the term in `labels_hook` for σ = 0, σ > 0 and a refused σ) and
-`tests/test_c12_labels_fp.py` (a subnormal cluster vector entry is covered by the rounding term in both label functions,
-no longer scanned).
+producer matrix with 10⁻⁹ (b₀ + h.c.) added that S1 does not certify, whose own commutator is bounded and tested (both
+kinds of labels were CERTIFIED before), and the term in `labels_hook` for σ = 0, σ > 0 and a refused σ; and the test
+of round 16b: the Heisenberg chain written with xx, yy and zz terms, whose exact labels are CERTIFIED up to
+`Options.exact_max_dim` states and not certified above it) and `tests/test_c12_labels_fp.py` (a subnormal cluster
+vector entry is covered by the rounding term in both label functions, no longer scanned).
 
 ## 4 Computational verification
 
