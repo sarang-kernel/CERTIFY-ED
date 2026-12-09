@@ -2001,7 +2001,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     body = {"subject": subject, "claim": claim_rec, "statements": list(statements),
             "enclosures": enc.to_records() if enc is not None else [],
             "kato_temple": kt,
-            "arithmetic": arithmetic, "environment": environment_record(),
+            "arithmetic": arithmetic, "environment": environment_record(probe=fp_probe),
             "hermitian_part": herm_note,
             "operator_note": op_note,
             "spectrum_enclosure": spectrum_record,

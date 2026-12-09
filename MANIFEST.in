@@ -5,6 +5,7 @@ recursive-include schema *.json
 recursive-include conformance *.py *.md *.json *.csv *.txt *.npz
 recursive-include docs *.md *.py
 recursive-include tests *.py
+recursive-include tests/fixtures/ed_codes_real *.h5 *.md *.txt
 recursive-include examples *.py *.md
 global-exclude __pycache__ *.pyc
 prune results

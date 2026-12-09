@@ -6,8 +6,9 @@ sites did not finish within a job's clock). Each sector claims its lowest eigenp
 cut at a gap so that the claim does not split a level, and certify() runs with the default Options. For every worker
 count the record holds the wall time of certify_many, where each task ran (a worker or this process) and its seconds,
 the id, status and reason code of every statement, and whether the body and the arrays of every certificate equal
-those of the one-worker run apart from the fields that record time (_dropped: matched by exact path, and listed in the
-record as fields_not_compared); rules 1 to 4 of certify_ed/parallel.py make them independent of the worker count.
+those of the one-worker run apart from the fields that record time or the worker's memory cap (_dropped: matched by
+exact path, and listed in the record as fields_not_compared); rules 1 to 4 of certify_ed/parallel.py make them
+independent of the worker count.
 The record of 22 November 2026 (docs/results/d04_speedup_n16_20261122.json) was made by the version of 57607a70,
 which compared the statements and arrays only, with keys dropped by substring. The speed-up is the one-worker wall
 time over the W-worker wall time. It depends on the free cores of the machine, so the record also holds the cores
@@ -32,11 +33,22 @@ def _arg(argv, name, default):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
+# threadpoolctl's internal_api of the BLAS libraries; its other controllers (openmp, scipy_mmio) are not BLAS
+BLAS_APIS = ("openblas", "mkl", "blis", "flexiblas", "accelerate")
+
+
 def _dropped(path):
     """The fields of a certificate body that record time and so differ between runs by construction: the block
     'timing', 'environment/created_utc', and every key 'seconds' below 'statements' (of a statement, or of a count in
-    its evidence). They are matched by their exact path; a list index is written '[]'."""
+    its evidence). Also the memory cap in the environment capture (3.4, H-06) and the capture hash that covers it:
+    each worker caps itself at its budget (rule 2 of certify_ed/parallel.py), so the cap the record names depends on
+    the worker count by construction. And the thread pools that depend on the libraries a process loaded (the main
+    process of the test suite imports QuSpin, whose dependencies load OpenMP runtimes, and a worker does not), by the
+    rule of the environment capture: the capture's `blas.other_runtime`, and in the environment's `blas` list every
+    entry that is not a BLAS pool (strip). They are matched by their exact path; a list index is written '[]'."""
     return (path == ("timing",) or path == ("environment", "created_utc")
+            or path in (("environment", "capture", "memory_cap"), ("environment", "capture", "capture_sha256"),
+                        ("environment", "capture", "blas", "other_runtime"))
             or (len(path) > 1 and path[0] == "statements" and path[-1] == "seconds"))
 
 
@@ -54,6 +66,10 @@ def strip(x, path=(), dropped=None):
             out[k] = strip(v, p, dropped)
         return out
     if isinstance(x, (list, tuple)):
+        if path == ("environment", "blas"):                 # threadpoolctl's pools: only the BLAS ones are compared
+            if dropped is not None:
+                dropped.add("environment/blas/[not blas]")
+            x = [v for v in x if not (isinstance(v, dict) and v.get("internal_api") not in BLAS_APIS)]
         return [strip(v, path + ("[]",), dropped) for v in x]
     if isinstance(x, np.ndarray):
         return ("ndarray", x.dtype.str, x.shape, x.tobytes())

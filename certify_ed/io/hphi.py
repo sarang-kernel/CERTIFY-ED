@@ -1,6 +1,10 @@
 """Readers for the output files of HPhi (issp-center-dev/HPhi), roadmap F-02.
 
-Layouts, as documented in the HPhi manual (file specification, output files; version 3.5):
+Layouts, as documented in the HPhi manual (file specification, output files; version 3.5) and as written by the
+code of HPhi 3.7.2 (src/CalcByLanczos.c: `fprintf(fp,"Energy  %.16lf \\n", ...)` and the `fwrite` sequence of the
+eigenvector; src/CalcByLOBPCG.c: the `State %ld` blocks; src/lapack_diag.c: `" %ld %.10lf \\n"` per line of
+Eigenvalue.dat, so full diagonalization gives 10 decimals; src/include/struct.h: `int itr`, `unsigned long int
+idim_max`). No file written by an HPhi run was available (the build on the Linux host stopped at the configure step):
 
   * `##_energy.dat` (Lanczos / LOBCG): keyword lines, one block per state,
 

@@ -48,6 +48,7 @@ EXEMPT_MODULES = {
     "certify_ed.degeneracy": "degeneracy_counts hands the matrix to inertia.inertia (registered), which converts it; "
                              "its own arithmetic is on the enclosure's binary64 radii",
     "certify_ed.diagnostics": "text for statements",
+    "certify_ed.envcapture": "environment record and package hash: versions, probe results and file hashes, no input",
     "certify_ed.exact_degeneracy": "exact arithmetic on the ExactMatrix built from the spec",
     "certify_ed.external": "runs an external verifier on a certificate file",
     "certify_ed.extrapolation": "works on certificates",

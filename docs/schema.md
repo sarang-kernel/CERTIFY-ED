@@ -181,9 +181,73 @@ When the probe fails, every CERTIFIED floating-point statement is downgraded to 
 ### `environment`
 
 `python`, `platform`, `machine`, `numpy`, `scipy`, `created_utc` (required); `blas` (threadpoolctl
-records or numpy's build dependency record), `certify_ed`, `source_hash` / `source_dirty` / `git_commit`
+records or numpy's build dependency record; since 3.4.0 the threadpoolctl records are sorted, so that the order in
+which a process loaded its libraries does not show), `certify_ed`, `source_hash` / `source_dirty` / `git_commit`
 (the computational source fingerprint, `provenance.py`; null outside a checkout), `python_flint`,
-`flint_c_library`. `distribution_sha256` is reserved (not written by 3.1; see `packaging/SIGNING.md`).
+`flint_c_library`. `distribution_sha256` was reserved and null from 3.1 to 3.3; since 3.4.0 it is the SHA-256
+of the sdist or wheel the package was installed from when the installer recorded it (`direct_url.json`, written
+for an install from a file or a URL), and null otherwise (see `packaging/SIGNING.md`).
+
+Since 3.4.0 the block also holds three optional fields of schema 2.1 (roadmap H-06 and B-09). New optional fields
+need no RFC and no version bump (first row of the table of `docs/SCHEMA_RFC_PROCESS.md`);
+`docs/rfcs/0002-environment-capture.md` is kept as their design record. `package_hash` (`kind`, `value`) names the
+code that ran: `archive_sha256` (the sdist or wheel) when the installed files match the archive's `RECORD`, else
+`content_sha256` (the files of an installed distribution as they are on disk, see below; also when files were
+changed after the install, while `distribution_sha256` and `capture.package.archive_sha256` still name the archive),
+else `source_hash` (a checkout or an editable install); both are null when none is known. `capture` is the
+deterministic environment record `certify-ed/environment/1.0` written by `envcapture.capture_environment`, or null
+when the capture failed, with `capture_error` giving the exception type (not its message, which can hold a path).
+The record holds no clock reading, no memory in use and
+no path, and `capture_sha256` is the SHA-256 of its canonical JSON without that key. Two captures with the same
+interpreter, installed libraries and package files, CPU, operating system, memory cap and environment variables give
+the same record, in one process or in two, whatever was imported before or between them, except
+`blas.other_runtime`: the thread pools other than the BLAS of NumPy and SciPy (the OpenMP runtimes that QuSpin's
+dependencies load, a BLAS of another library, SciPy's Matrix Market controller) are recorded there, and a pool
+present in one record only counts as a difference that does not change results. Values of threadpoolctl's entries
+that are not JSON scalars are written as null. `certify-ed env --record` takes the record before it imports the
+optional libraries, so it prints the record a certificate made in the same environment carries. Its keys:
+
+| key | content |
+|---|---|
+| `schema` | `certify-ed/environment/1.0` |
+| `python` | `version`, `implementation`, `compiler`, `build` |
+| `libraries` | installed versions of `certify_ed`, `numpy`, `scipy`, `python_flint`, `flint_c_library`, `mpmath`, `quspin`, `h5py`, `matplotlib`, `jsonschema`, `threadpoolctl` (null when not installed) |
+| `blas` | `numpy_build` and `scipy_build` (the BLAS and LAPACK name, version and configuration their builds report), `runtime` (threadpoolctl's BLAS pools with their thread counts, read after importing numpy and scipy.linalg and kept to the libraries of NumPy and SciPy; every BLAS pool when none lies in those packages, as with a shared BLAS; null without threadpoolctl) and `other_runtime` (threadpoolctl's other pools keyed by `user_api:prefix`, null without threadpoolctl) |
+| `numpy_cpu_features` | the CPU features NumPy detected, which select its SIMD loops |
+| `float_probe` | `standard_model_hypotheses_hold` and `checks` of `fp.probe_float_environment` (the certification's own probe) |
+| `cpu` | `model` (as the operating system reports it), `machine`, `logical_cpus` |
+| `memory_cap` | `platform_mechanism` (`job object` or `RLIMIT_AS`), `active`, `mechanism`, `cap_mb` of `cost.process_memory_cap` |
+| `os` | `system`, `release`, `version`, `machine`, `byteorder`, `libc` |
+| `thread_settings` | the value (or null) of each environment variable that sets BLAS, OpenMP or NumPy threads and CPU features |
+| `package` | `name`, `version`, `installed_as` (`checkout`, `editable`, `distribution`, `unknown`), `hash_kind`, `hash`, `archive`, `archive_sha256`, `content_sha256`, `content_files`, `content_mismatches`, `source_hash`, `source_dirty` |
+| `capture_sha256` | SHA-256 of the canonical JSON of the record without this key |
+
+The content hash of an installed distribution is the SHA-256 over the sorted lines `<path>,sha256=<digest>` of the
+package files its `RECORD` lists, with the digest (urlsafe base64 of SHA-256, as in `RECORD`) of each file as it is on
+disk; byte code is not part of it. `content_mismatches` counts the files whose bytes differ from their `RECORD` entry or
+are missing. Only the files `RECORD` lists are read: a file added to the installed package folder (a module, or a
+package folder beside a module of the same name, which Python would import instead) is not seen, so the content hash
+says that the listed files are unchanged, not that nothing was added. `envcapture.content_sha256_of_wheel` gives the
+same number for a wheel file, so an installed package can be matched with a released wheel (`packaging/make_sbom.py`
+writes it into the release's hash file).
+
+`certify-ed env --check CERT.json` compares the record of a certificate (or of a run manifest, or a bare record) with
+the environment it runs in and lists every difference as one that may change results (a bound, a status or a count) or
+one that does not (`envcapture.RULES`; a path no rule names may change results). Exit codes: 0 when the environments are
+the same or differ only harmlessly; 1 when a difference may change results; 2 when the file cannot be read, holds no
+environment record, or is a certificate whose body hash does not match (an argument error of the command also exits with
+2). The installed files that `RECORD` lists decide whether the code is the same: a change of `content_sha256` or
+`content_mismatches` may change results, and two archives of the same package content (a wheel rebuilt from the sdist
+has another archive hash and the same `content_sha256`) count as the same code. A change of the core count may change
+results unless both records carry the run-time thread counts of the BLAS pools (`blas.runtime`, with threadpoolctl),
+because the default thread count follows the cores. A pool of `blas.other_runtime` present in one record only does not
+change results; a changed entry of a pool present in both may. A record made without thread inspection (threadpoolctl)
+against one made with it exits with 1: the thread counts of the BLAS pools (`blas.runtime`) cannot be compared, while
+the other pools, unknown on one side, do not change results; installing threadpoolctl on both sides, as the test and dev
+extras do, avoids this. A checkout with uncommitted changes (`package.source_dirty` true in either record) may change
+results: its source hash is that of the git index, not of the files that ran. A certificate written before 3.4.0 has no
+`capture`; the check then compares only the fields of its `environment` block that it can map, so exit 0 for such a
+certificate says that those fields agree, not that the environments are the same.
 
 ### `scope` (`certify-ed/scope/1.0`)
 

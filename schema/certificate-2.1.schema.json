@@ -1375,7 +1375,385 @@
             "string",
             "null"
           ],
-          "description": "reserved: hash of the installed distribution (not written by 3.1)"
+          "description": "since 3.4.0 (optional field of schema 2.1, B-09): the SHA-256 of the sdist or wheel the package was installed from, when the installer recorded it (direct_url.json); null otherwise (3.1 to 3.3 reserved the field and wrote null)"
+        },
+        "package_hash": {
+          "type": "object",
+          "required": [
+            "kind",
+            "value"
+          ],
+          "description": "since 3.4.0 (optional field of schema 2.1, B-09): the hash of the code that ran, envcapture.package_hash: the archive SHA-256 when the installed files match its RECORD, else the content hash of the installed files, else the computational source hash of a checkout",
+          "properties": {
+            "kind": {
+              "enum": [
+                "archive_sha256",
+                "content_sha256",
+                "source_hash",
+                null
+              ]
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "capture": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/environment_capture"
+            }
+          ],
+          "description": "since 3.4.0 (optional field of schema 2.1, H-06): the deterministic environment record (envcapture.capture_environment); null when the capture failed (capture_error says why)"
+        },
+        "capture_error": {
+          "type": "string"
+        }
+      }
+    },
+    "environment_capture": {
+      "type": "object",
+      "description": "environment.capture (certify-ed/environment/1.0, envcapture.capture_environment): versions, BLAS and LAPACK, NumPy CPU features, floating-point probe, CPU model, memory cap and mechanism, operating system, thread settings and the package record; no clock reading, memory in use or path; capture_sha256 is the SHA-256 of its canonical JSON without that key",
+      "required": [
+        "schema",
+        "python",
+        "libraries",
+        "blas",
+        "numpy_cpu_features",
+        "float_probe",
+        "cpu",
+        "memory_cap",
+        "os",
+        "thread_settings",
+        "package",
+        "capture_sha256"
+      ],
+      "properties": {
+        "schema": {
+          "const": "certify-ed/environment/1.0"
+        },
+        "python": {
+          "type": "object",
+          "required": [
+            "version",
+            "implementation",
+            "compiler"
+          ],
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "implementation": {
+              "type": "string"
+            },
+            "compiler": {
+              "type": "string"
+            },
+            "build": {
+              "type": "string"
+            }
+          }
+        },
+        "libraries": {
+          "type": "object",
+          "required": [
+            "certify_ed",
+            "numpy",
+            "scipy"
+          ],
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "blas": {
+          "type": "object",
+          "required": [
+            "numpy_build",
+            "scipy_build",
+            "runtime"
+          ],
+          "properties": {
+            "numpy_build": {
+              "type": "object"
+            },
+            "scipy_build": {
+              "type": "object"
+            },
+            "runtime": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              ],
+              "description": "threadpoolctl's BLAS pools of NumPy and SciPy"
+            },
+            "other_runtime": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object"
+                  }
+                }
+              ],
+              "description": "threadpoolctl's other pools (OpenMP, another BLAS, other controllers) keyed by user_api:prefix; they depend on the libraries the process loaded"
+            }
+          }
+        },
+        "numpy_cpu_features": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "float_probe": {
+          "type": "object",
+          "required": [
+            "standard_model_hypotheses_hold",
+            "checks"
+          ],
+          "properties": {
+            "standard_model_hypotheses_hold": {
+              "type": "boolean"
+            },
+            "checks": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "cpu": {
+          "type": "object",
+          "required": [
+            "model",
+            "machine",
+            "logical_cpus"
+          ],
+          "properties": {
+            "model": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "machine": {
+              "type": "string"
+            },
+            "logical_cpus": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            }
+          }
+        },
+        "memory_cap": {
+          "type": "object",
+          "required": [
+            "platform_mechanism",
+            "active",
+            "mechanism",
+            "cap_mb"
+          ],
+          "properties": {
+            "platform_mechanism": {
+              "enum": [
+                "job object",
+                "RLIMIT_AS"
+              ]
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "mechanism": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cap_mb": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "os": {
+          "type": "object",
+          "required": [
+            "system",
+            "release",
+            "version",
+            "machine",
+            "byteorder",
+            "libc"
+          ],
+          "properties": {
+            "system": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "machine": {
+              "type": "string"
+            },
+            "byteorder": {
+              "enum": [
+                "little",
+                "big"
+              ]
+            },
+            "libc": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "thread_settings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "package": {
+          "type": "object",
+          "required": [
+            "name",
+            "version",
+            "installed_as",
+            "hash_kind",
+            "hash"
+          ],
+          "properties": {
+            "name": {
+              "const": "certify-ed"
+            },
+            "version": {
+              "type": "string"
+            },
+            "installed_as": {
+              "enum": [
+                "checkout",
+                "editable",
+                "distribution",
+                "unknown"
+              ]
+            },
+            "hash_kind": {
+              "enum": [
+                "archive_sha256",
+                "content_sha256",
+                "source_hash",
+                null
+              ]
+            },
+            "hash": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "archive": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "archive_sha256": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "description": "SHA-256 hex digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "content_sha256": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "description": "SHA-256 hex digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "content_files": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "content_mismatches": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "source_hash": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source_dirty": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "capture_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 hex digest"
         }
       }
     },
