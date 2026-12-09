@@ -69,12 +69,25 @@
   "nanoda_settings": "Drafts/Counting/nanoda_counting.py, memory limit 16384 MiB, time limit 3600 s",
   "final_audit": "records_3_4/axiom_audit_final.txt",
   "replay_date": "9 December 2026, 09:47 to 09:50 UTC",
-  "replay_tree": "947047b, whose Lean files are those of d00921f, b96a494 and a6cd4f0 (replay_lean_trees)",
-  "replay_lean_trees": {
+  "replay_tree": "947047b, whose Lean files are those of d00921f, b96a494 and a6cd4f0 (replay_lean_ids)",
+  "replay_lean_ids": {
+   "lean/Audit": "8071b38071b9308d60e6741c3ca1fdd6a8345d4e",
+   "lean/CertifyApps.lean": "25f0c9053aa6d137c3cca77b0f54ad3d37110513",
+   "lean/CertifyApps": "a684e7b14a46cbee3dfc62df0939da60085de1a9",
+   "lean/CertifyCore.lean": "1eb33de6c12b2fb66665fafe9ceb2f9c7894b2e3",
    "lean/CertifyCore": "a31763994dece7e780d39b22e5119d7d7fd2eb20",
+   "lean/CertifyMathlib.lean": "852e2c83eee4ade6220f0d38b7929ea5acc81dc8",
    "lean/CertifyMathlib": "9d2dcd5c3ce565487e4d2a8f223810f98eeead87",
-   "lean/CertifyApps": "a684e7b14a46cbee3dfc62df0939da60085de1a9"
+   "lean/Drafts": "5b9d66fda356d59173ca780287fb2d3b0b3a294d",
+   "lean/README.md": "a9c6a6285d21161fd30afebecfb232ab4093fc12",
+   "lean/Verify": "0bc48d4300945de0fa5036a3bed484b7ad41cb46",
+   "lean/apps_export": "ac5440b53bbf3c2b9715850ce857e4298144a197",
+   "lean/export": "4949826d20a3ed8d40e16ed6101614619e19c00d",
+   "lean/lake-manifest.json": "81d9199053b0f66de6c89d808c8b6ff916e5b45b",
+   "lean/lakefile.toml": "072afb65f3f3c4dd8a34ae9da8a797e609936371",
+   "lean/lean-toolchain": "a6aff065db2882c535684f8c5bcd4f16e9a23915"
   },
+  "replay_lean_ids_note": "git object ids (trees and blobs) of every entry of lean/ except lean/results (the records, written after the replays), read with `git ls-tree 947047b lean/` in the replay clone on the Linux host. 947047b is a local merge of the four branches of 9 December 2026 (parents a6d7b90 and a6cd4f0), made for the integration checks and not kept, so these ids are the link to the repository: they equal those of the build commit d00921f",
   "replays": [
    {
     "command": "lake env leanchecker CertifyMathlib.Refine.Inertia CertifyMathlib.Refine.Residual CertifyMathlib.Refine.Small",

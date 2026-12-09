@@ -263,22 +263,91 @@ def test_e6_pin_record_current_compares_with_the_tree(ma):
     assert not cur({}, tree)
 
 
+def _run_numbers_apps(tmp_path, manifest=None, e9=None):
+    """make_numbers_apps.py on a results directory holding only the given manifest and E9 record: (return code,
+    output lines, the text of numbers_todo.tex or '')."""
+    res = tmp_path / "results"
+    res.mkdir()
+    if manifest is not None:
+        (res / "manifest.json").write_text(json.dumps(manifest))
+    if e9 is not None:
+        (res / "e9_pyrochlore_20261209_000000").mkdir()
+        (res / "e9_pyrochlore_20261209_000000" / "data.json").write_text(json.dumps(e9))
+    paper = tmp_path / "paper"
+    p = subprocess.run([sys.executable, os.path.join(EXP, "make_numbers_apps.py"), str(paper)], cwd=ROOT,
+                       env=dict(os.environ, CERTIFY_RESULTS=str(res)), capture_output=True, text=True)
+    todo = paper / "numbers_todo.tex"
+    return p.returncode, (p.stdout + p.stderr).splitlines(), todo.read_text() if todo.exists() else ""
+
+
+_RAN = {"status": "ok", "returncode": 0, "seconds": 1.0, "source_hash": "0123456789abcdef", "script": "e1.py"}
+_TESTS = {"returncode": 0, "summary": "1 passed in 1.0s"}
+
+
 @pytest.mark.parametrize("mode", ["quick", "full"])
 def test_the_steps_of_the_full_mode_are_skipped_in_a_quick_run_not_failed(tmp_path, mode):
     """A quick run (`certify-ed reproduce` without --full) skips E2, E4 and E5 with the reason 'full mode only'; the
     manifest checks of make_numbers_apps.py leave them out there, and fail on them in a full run (found in the dry run
     of the 3.4.0 evidence job, where the quick mode reported FAILED for a correct run)."""
-    res = tmp_path / "results"
-    res.mkdir()
-    ran = {"status": "ok", "returncode": 0, "seconds": 1.0, "source_hash": "0123456789abcdef", "script": "e1.py"}
-    steps = {"tests": {"returncode": 0, "summary": "1 passed in 1.0s"}, "E1": ran,
-             "E2": {"status": "skipped", "reason": "full mode only"}}
-    (res / "manifest.json").write_text(json.dumps({"mode": mode, "steps": steps}))
-    env = dict(os.environ, CERTIFY_RESULTS=str(res))
-    p = subprocess.run([sys.executable, os.path.join(EXP, "make_numbers_apps.py"), str(tmp_path / "paper")], cwd=ROOT,
-                       env=env, capture_output=True, text=True)
-    failed = [line for line in (p.stdout + p.stderr).splitlines() if line.startswith("CHECK FAILED run manifest")]
+    steps = {"tests": _TESTS, "E1": _RAN, "E2": {"status": "skipped", "reason": "full mode only"}}
+    rc, out, _ = _run_numbers_apps(tmp_path, {"mode": mode, "steps": steps})
+    failed = [line for line in out if line.startswith("CHECK FAILED run manifest")]
     if mode == "quick":
-        assert failed == [] and p.returncode == 0, p.stdout + p.stderr
+        assert failed == [] and rc == 0, out
     else:
-        assert len(failed) == 2 and p.returncode != 0
+        assert len(failed) == 2 and rc != 0
+
+
+def test_a_step_skipped_for_another_reason_fails_a_quick_run(tmp_path):
+    """Only the reason 'full mode only' is left out in a quick run (reviewer B, F21-3)."""
+    steps = {"tests": _TESTS, "E1": _RAN, "E2": {"status": "skipped", "reason": "full mode only"},
+             "E3": {"status": "skipped", "reason": "needs python-flint"}}
+    rc, out, _ = _run_numbers_apps(tmp_path, {"mode": "quick", "steps": steps})
+    assert "CHECK FAILED run manifest: every experiment step ok" in out and rc != 0
+
+
+def _e9(mode, largest):
+    """The E9 record of the quick dry run of the 3.4.0 evidence job (tests/fixtures/e9_quick_record.json), with its
+    mode set (None: no mode key) and, if largest, the all-S~=2 class of the full landscape appended."""
+    with open(os.path.join(ROOT, "tests", "fixtures", "e9_quick_record.json"), encoding="utf-8") as f:
+        e9 = json.load(f)
+    e9.pop("mode", None)
+    if mode is not None:
+        e9["mode"] = mode
+    if largest:
+        e9["spin1_landscape"]["classes"].append({"energy": -1.5, "pair_spins2": [4] * 6, "dim": 1116229,
+                                                 "multiplicity": 1})
+    return e9
+
+
+_LARGEST = "E9 landscape: the largest class is the all-S~=2 class"
+
+
+@pytest.mark.parametrize("manifest_mode, record_mode, largest, expected", [
+    ("quick", "quick", False, "skipped"),      # the dry run itself
+    (None, "quick", False, "skipped"),         # a quick record outside a run directory: its own mode decides
+    ("quick", None, False, "skipped"),         # a record without a mode takes the manifest's
+    ("quick", "full", True, "checked"),        # a full record is checked whatever the manifest says
+    ("full", None, False, "failed"),           # a full run whose landscape lacks the largest class fails
+    (None, None, False, "failed"),             # as before outside a run directory
+])
+def test_the_largest_class_of_the_e9_landscape_is_skipped_only_for_a_quick_record(tmp_path, manifest_mode,
+                                                                                  record_mode, largest, expected):
+    """The quick mode of e9_pyrochlore.py evaluates the small classes only (33 of 92), which hold neither the
+    minimising nor the largest class of the full scan, so the statements about them (a check and four macros) are
+    skipped for a quick record and checked otherwise (reviewer B, F21-1 and F21-2; reviewer C, F37-C-1)."""
+    manifest = None if manifest_mode is None else {"mode": manifest_mode, "steps": {"tests": _TESTS}}
+    rc, out, todo = _run_numbers_apps(tmp_path, manifest, _e9(record_mode, largest))
+    skipped = "skipped E9 landscape: the minimising and the largest class (full mode)" in out
+    four = ("CrownOneLandscapeMin", "CrownOneMinClassDim", "CrownOneBigClassDim", "CrownOneBigClassAbove")
+    pending = all(k in todo for k in four)
+    if expected == "skipped":         # nothing of the landscape's minimum or largest class from the partial scan
+        written = (tmp_path / "paper" / "numbers_apps.tex").read_text()
+        assert skipped and pending and f"CHECK FAILED {_LARGEST}" not in out
+        assert not any(f"\\newcommand{{\\{k}}}" in written for k in four)
+    elif expected == "checked":
+        written = (tmp_path / "paper" / "numbers_apps.tex").read_text()
+        assert not skipped and not any(k in todo for k in four) and f"CHECK FAILED {_LARGEST}" not in out
+        assert all(f"\\newcommand{{\\{k}}}" in written for k in four) and "1\\,116\\,229" in written
+    else:
+        assert not skipped and f"CHECK FAILED {_LARGEST}" in out and rc != 0

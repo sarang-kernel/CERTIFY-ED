@@ -323,7 +323,17 @@ else:
     check(p["contradiction"], "spin-1 printed couplings: certified eigenvalue below the published bound")
     if "no_floating_point_assumption" in p:
         check(p["no_floating_point_assumption"], "spin-1 printed-coupling eigenvalue certified in exact arithmetic")
-    macro("CrownOneLandscapeMin", f"{e9['spin1_landscape']['classes'][0]['energy']:.7f}")
+    # the quick mode of e9_pyrochlore.py evaluates only the classes with prod(2 S~ + 1) <= 125 (33 of the 92), which
+    # hold neither the minimising nor the largest class of the full scan: the statements about the landscape's
+    # minimum and largest class are skipped for a quick record, not failed or written from the partial scan (the
+    # mode of the record decides; a record without one takes the mode of the run's manifest)
+    _E9_QUICK = e9.get("mode", RUN_MODE) == "quick"
+    if _E9_QUICK:
+        SKIPPED.append("E9 landscape: the minimising and the largest class (full mode)")
+        for _k in ("CrownOneLandscapeMin", "CrownOneMinClassDim", "CrownOneBigClassDim", "CrownOneBigClassAbove"):
+            pending(_k, "E9 quick mode: the landscape holds the small classes only")
+    else:
+        macro("CrownOneLandscapeMin", f"{e9['spin1_landscape']['classes'][0]['energy']:.7f}")
     # the spin-1 ring behind the all-singlet eigenvalue (B3-1 / RA-09): run-stack value and the two radii
     macro("CrownOneRingEzero", f"{p['E0_ring']:.12f}", note="E9 spin1_printed.E0_ring (floating-point lowest eigenvalue of the spin-1 ring of 6; run-stack value)")
     macro("CrownOneRingRadiusFP", sci_dir(p["E0_radius_standard_model"], 1, True),
@@ -338,14 +348,8 @@ else:
     _cls = e9["spin1_landscape"]["classes"]
     _min_cls, _big_cls = _cls[0], max(_cls, key=lambda c: c["dim"])
     check(all(_cls[i]["energy"] <= _cls[i + 1]["energy"] for i in range(len(_cls) - 1)), "E9 landscape: classes are sorted by energy")
-    macro("CrownOneMinClassDim", thin(_min_cls["dim"]), note=f"E9 spin1_landscape.classes[0].dim (class {_min_cls['pair_spins2']}, S^z=0 block)")
-    if RUN_MODE == "quick":
-        # the quick mode computes the classes below 400 states only (e9_pyrochlore.py), so the largest class is not
-        # among them: its statements are skipped, not failed
-        SKIPPED.append("E9 landscape: the largest class (full mode)")
-        for _k in ("CrownOneBigClassDim", "CrownOneBigClassAbove"):
-            pending(_k, "E9 quick mode: the landscape holds the small classes only")
-    else:
+    if not _E9_QUICK:
+        macro("CrownOneMinClassDim", thin(_min_cls["dim"]), note=f"E9 spin1_landscape.classes[0].dim (class {_min_cls['pair_spins2']}, S^z=0 block)")
         check(len(set(_big_cls["pair_spins2"])) == 1 and _big_cls["pair_spins2"][0] == max(max(c["pair_spins2"]) for c in _cls),
               "E9 landscape: the largest class is the all-S~=2 class")
         macro("CrownOneBigClassDim", thin(_big_cls["dim"]), note=f"E9 spin1_landscape: dim of the largest class ({_big_cls['pair_spins2']})")

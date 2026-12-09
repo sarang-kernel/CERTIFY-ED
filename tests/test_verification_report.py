@@ -75,15 +75,19 @@ def test_each_k_plus_term_rests_on_the_fresh_replay_of_its_own_module():
 
 def test_the_replay_tree_has_the_lean_files_of_the_recorded_build():
     """The second checks of 3.4.0 replayed the modules on tree 947047b, not at the commit of the build (d00921f): the
-    git tree ids of the three Lean libraries recorded for the replay equal those of the build commit, so the replays
-    concern the files that were built (reviewers A F35e-2, B F35-17, C F35-C-15)."""
+    git object ids of every entry of lean/ except lean/results, recorded for the replay tree, equal those of the build
+    commit, so the replays concern the files that were built (reviewers A F35e-2 and F21-2, B F35-17 and F21-6, C
+    F35-C-15)."""
     with open(os.path.join(ROOT, "lean", "results", "records_3_4.json"), encoding="utf-8") as f:
         sc = json.load(f)["second_checks"]
-    recorded = sc["replay_lean_trees"]
-    assert set(recorded) == {"lean/CertifyCore", "lean/CertifyMathlib", "lean/CertifyApps"}
+    recorded = sc["replay_lean_ids"]
+    assert {"lean/CertifyCore", "lean/CertifyMathlib", "lean/CertifyApps", "lean/lean-toolchain", "lean/lakefile.toml",
+            "lean/lake-manifest.json"} <= set(recorded) and "lean/results" not in recorded
     try:
-        built = {d: subprocess.run(["git", "rev-parse", f"{sc['commit']}:{d}"], cwd=ROOT, capture_output=True,
-                                   text=True, check=True).stdout.strip() for d in recorded}
+        listing = subprocess.run(["git", "ls-tree", sc["commit"], "lean/"], cwd=ROOT, capture_output=True, text=True,
+                                 check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         pytest.skip("no git checkout holding the commit of the build (an sdist or a shallow clone)")
+    built = {line.split("\t")[1]: line.split()[2] for line in listing.splitlines()}
+    built.pop("lean/results", None)
     assert built == recorded

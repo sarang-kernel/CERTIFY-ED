@@ -156,7 +156,8 @@ def test_a_spec_that_is_not_hermitian_fails_s1():
         assert "conjugate term" in stmt["evidence"]["next_action"]
         # the states are named in the spec encoding (site 0 the leading base-4 digit; reviewer C, F31c-C-5): 59 is
         # (3, 2, 3) and 62 is (3, 3, 2), b_1^+ b_2 takes 59 to 62 with entry -0.8 * sqrt(3) * sqrt(3) = -2.4, and no
-        # term takes 62 to 59
+        # term takes 62 to 59; the pair is the first in the row order of the state set, which is descending in the
+        # encoded value (63, 62, ...; row 63 has no failing entry), so a change of that order changes the pin
         assert (pair["row_state"], pair["column_state"]) == (62, 59)
         assert math.isclose(pair["entry"][0], -2.4, rel_tol=1e-15)
     # with a producer matrix equal to the build, S1 fails as well
