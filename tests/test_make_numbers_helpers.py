@@ -270,9 +270,11 @@ def _run_numbers_apps(tmp_path, manifest=None, e9=None):
     res.mkdir()
     if manifest is not None:
         (res / "manifest.json").write_text(json.dumps(manifest))
-    if e9 is not None:
+    if e9 is not None:                 # with the environment record of a clean run at the source of _RAN
         (res / "e9_pyrochlore_20261209_000000").mkdir()
         (res / "e9_pyrochlore_20261209_000000" / "data.json").write_text(json.dumps(e9))
+        (res / "e9_pyrochlore_20261209_000000" / "environment.json").write_text(
+            json.dumps({"source_hash": "0123456789abcdef", "source_dirty": False}))
     paper = tmp_path / "paper"
     p = subprocess.run([sys.executable, os.path.join(EXP, "make_numbers_apps.py"), str(paper)], cwd=ROOT,
                        env=dict(os.environ, CERTIFY_RESULTS=str(res)), capture_output=True, text=True)
@@ -337,23 +339,27 @@ def test_the_largest_class_of_the_e9_landscape_is_skipped_only_for_a_quick_recor
     """The quick mode of e9_pyrochlore.py evaluates the small classes only (33 of 92), which hold neither the
     minimising nor the largest class of the full scan, so the statements about them (a check and four macros) are
     skipped for a quick record and checked otherwise (reviewer B, F21-1 and F21-2; reviewer C, F37-C-1)."""
-    manifest = None if manifest_mode is None else {"mode": manifest_mode, "steps": {"tests": _TESTS}}
+    steps = {"tests": _TESTS, "E9": dict(_RAN, script="e9_pyrochlore.py")}
+    manifest = None if manifest_mode is None else {"mode": manifest_mode, "steps": steps}
     rc, out, todo = _run_numbers_apps(tmp_path, manifest, _e9(record_mode, largest))
+    # every other check passes on this directory, so the failed checks are exactly those of the case (reviewer B,
+    # F21-9: no other check may fire for a quick record)
+    failed = [line for line in out if line.startswith("CHECK FAILED")]
     skipped = "skipped E9 landscape: the minimising and the largest class (full mode)" in out
     four = ("CrownOneLandscapeMin", "CrownOneMinClassDim", "CrownOneBigClassDim", "CrownOneBigClassAbove")
     pending = all(k in todo for k in four)
     if expected == "skipped":         # nothing of the landscape's minimum or largest class from the partial scan
         written = (tmp_path / "paper" / "numbers_apps.tex").read_text()
-        assert skipped and pending and f"CHECK FAILED {_LARGEST}" not in out
+        assert skipped and pending and failed == [] and rc == 0, failed
         assert not any(f"\\newcommand{{\\{k}}}" in written for k in four)
     elif expected == "checked":
         written = (tmp_path / "paper" / "numbers_apps.tex").read_text()
-        assert not skipped and not any(k in todo for k in four) and f"CHECK FAILED {_LARGEST}" not in out
+        assert not skipped and not any(k in todo for k in four) and failed == [] and rc == 0, failed
         assert all(f"\\newcommand{{\\{k}}}" in written for k in four) and "1\\,116\\,229" in written
     elif expected == "inconsistent":
-        assert skipped and pending and "CHECK FAILED E9 record of the full mode in a full run" in out and rc != 0
+        assert skipped and pending and failed == ["CHECK FAILED E9 record of the full mode in a full run"] and rc != 0
     else:
-        assert not skipped and f"CHECK FAILED {_LARGEST}" in out and rc != 0
+        assert not skipped and failed == [f"CHECK FAILED {_LARGEST}"] and rc != 0, failed
 
 
 def test_the_landscape_of_a_quick_record_must_be_sorted(tmp_path):
