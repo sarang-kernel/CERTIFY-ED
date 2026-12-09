@@ -890,6 +890,7 @@ EXEMPT = {
                                                          "holds whatever precision the factorization used",
     "certify_ed.checker.exact_dense": "exact matrix",
     "certify_ed.checker.exact_matrix": "built from the spec",
+    "certify_ed.checker.first_non_hermitian_pair": "exact matrix",
     "certify_ed.checker.inertia_exact": "exact inertia of the ExactMatrix",
     "certify_ed.checker.inertia_exact_int": "exact inertia of an integer matrix",
     "certify_ed.checker.is_hermitian_exact": "exact matrix",
