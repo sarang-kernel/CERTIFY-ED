@@ -57,8 +57,9 @@ _EVIDENCE = (r"content and mapped functions identical to " + _C + r" \(machine c
              + r"((?:; further re-derivation: \S+, (?:AGREES-WITH-REMARKS|AGREES|GAP|ERROR) at [0-9a-f]{7,40})*); "
              r"machine-check exceptions: (.*?)")
 # the status line of D-62 (the form the decision gives) and the line of a document for which legs (1) and (2) hold
-FINAL = re.compile(r"Status: Verified under D-62 on (\d{4}-\d{2}-\d{2}); " + _EVIDENCE + r"; review: round (\w+); "
-                   r"remarks: all resolved except the open conditions; open conditions: (.*?)\)\. Not a human check\.")
+FINAL = re.compile(r"Status: Verified under D-62 on (\d{4}-\d{2}-\d{2}); " + _EVIDENCE + r"; review: round (\w+)"
+                   r"(?:, (\w+) for ([^;]*?))?; rests on: (.*?); remarks: all resolved except the open conditions; "
+                   r"open conditions: (.*?)\)\. Not a human check\.")
 INTERIM = re.compile(r"Status: UNVERIFIED \(D-12\)\. Legs \(1\) and \(2\) of D-62 hold; " + _EVIDENCE
                      + r"\)\. Leg \(3\) is missing: ([^.]*)\.")
 PHRASE = "verified under d-62"
@@ -483,6 +484,59 @@ def check_record(document: str, run: str, commit: Optional[str] = None, root: st
     return problems, current
 
 
+_REST = re.compile(r"([A-Za-z0-9_.-]+)\.md at ([0-9a-f]{7,40})")
+
+
+def named_documents(text: str, root: str = ROOT, own: str = "") -> List[str]:
+    """The derivation documents of docs/proofs named in the content of a document (sections 1 to 3, or for another form
+    the Code paragraph and the preamble paragraphs that count as content), without the document itself."""
+    sections = _sections(text)
+    parts = [_code_paragraph(text)] if not any(_is_mapping(heading) for heading, _ in sections) else []
+    if parts:
+        parts += [p for p in "\n".join(sections[0][1]).split("\n\n")
+                  if p.strip() and not re.match(r"\s*(#|Status:|Derived on|Independent re-derivation|Re-derivation)", p)]
+    parts += ["\n".join(lines) for heading, lines in sections if re.match(r"## [123]\.? ", heading)]
+    names = set(re.findall(r"(?<![\w-])([A-Za-z0-9][A-Za-z0-9_.-]*)\.md\b", "\n".join(parts)))
+    return sorted(n for n in names if n not in (own, "VERDICTS", "REVIEW_ROUNDS")
+                  and os.path.exists(os.path.join(root, "docs/proofs", n + ".md")))
+
+
+def _content_at(root: str, name: str, commit: str) -> Optional[str]:
+    old = _git(root, "show", f"{commit}:docs/proofs/{name}.md")
+    return None if old is None else content_fingerprint(old.replace("\r\n", "\n"))
+
+
+def check_rests_on(document: str, fields: Dict[str, object], text: str, root: str = ROOT,
+                   documents: Optional[Dict[str, str]] = None) -> List[str]:
+    """The 'rests on' field of a full Status line: every derivation document named in the content either has the
+    status in the tree or is named in the field; each commit of the field is the evidence commit; the content of each
+    named document is the same as at that commit. documents stands in for the text of other documents (tests)."""
+    doc = os.path.splitext(os.path.basename(document))[0]
+    documents = documents or {}
+    def read(name):
+        return documents.get(name) or _read(os.path.join(root, "docs/proofs", name + ".md"))
+    problems = []
+    rested = {}
+    for name, commit in fields.get("rests_on") or []:
+        rested[name] = commit
+        if commit != fields["commit"]:
+            problems.append(f"'rests on' names {name}.md at {commit}, not at the evidence commit {fields['commit']}")
+        if not os.path.exists(os.path.join(root, "docs/proofs", name + ".md")):
+            problems.append(f"'rests on' names {name}.md, which is not a document of docs/proofs")
+            continue
+        then = _content_at(root, name, commit)
+        if then is not None and then != content_fingerprint(read(name).replace("\r\n", "\n")):
+            problems.append(f"the content of {name}.md, named under 'rests on', changed after {commit}")
+    for name in named_documents(text, root, doc):
+        if name in rested:
+            continue
+        other = parse_status(status_paragraph(read(name)) or "")
+        if not (other and other["form"] == "final"):
+            problems.append(f"{name}.md is named in the content but neither has the status nor is named under "
+                            f"'rests on'")
+    return problems
+
+
 def parse_status(status: str) -> Optional[Dict[str, object]]:
     """The fields of a Status line in the form of D-62 ('final') or in the form for legs (1) and (2) ('interim')."""
     for form, pattern in (("final", FINAL), ("interim", INTERIM)):
@@ -496,7 +550,8 @@ def parse_status(status: str) -> Optional[Dict[str, object]]:
             out = {"form": form, "line": m.group(0), "commit": commit, "run": run, "row": row, "verdict": verdict,
                    "at": at, "further": further, "exceptions": exceptions}
             if form == "final":
-                out.update(date=date, round=g[7], conditions=g[8])
+                out.update(date=date, round=g[7], earlier=g[8], part=g[9], rests=g[10], conditions=g[11],
+                           rests_on=_REST.findall(g[10] or ""))
             else:
                 out.update(missing=g[7])
             return out
@@ -504,7 +559,7 @@ def parse_status(status: str) -> Optional[Dict[str, object]]:
 
 
 def check_document(document: str, root: str = ROOT, text: Optional[str] = None, record: Optional[str] = None,
-                   rounds: Optional[str] = None) -> Tuple[str, List[str]]:
+                   rounds: Optional[str] = None, documents: Optional[Dict[str, str]] = None) -> Tuple[str, List[str]]:
     """('final' | 'interim' | 'none', problems) for the Status line of a document of docs/proofs; text, record and
     rounds stand in for the document, the run record and docs/proofs/REVIEW_ROUNDS.md (tests)."""
     document = document.replace(os.sep, "/")
@@ -556,6 +611,11 @@ def check_document(document: str, root: str = ROOT, text: Optional[str] = None, 
             problems.append(f"round {fields['round']} does not list {doc} among the documents it covered")
         elif current:
             problems += _same_at(root, rnd["head"], current, "the approved head")
+        if fields["earlier"]:
+            earlier = review_round(root, str(fields["earlier"]), rounds)
+            if earlier is None or not all(earlier[k] == "APPROVE" for k in "ABC") or doc not in earlier["documents"]:
+                problems.append(f"round {fields['earlier']} is not listed with three APPROVE verdicts for {doc}")
+        problems += check_rests_on(document, fields, text, root, documents)
     return form, problems
 
 

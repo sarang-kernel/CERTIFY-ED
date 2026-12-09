@@ -253,3 +253,48 @@ def test_the_full_status_line_needs_a_listed_round_with_three_approvals_covering
     assert RR.check_document(E04, text=final, record=record, rounds=three)[1] == []
     other = three.replace("| E-04_parameter_intervals |", "| E-05_variational |")
     assert any("among the documents" in p for p in RR.check_document(E04, text=final, record=record, rounds=other)[1])
+
+
+def _final_e04(rests):
+    """The interim Status line of E-04 turned into a full one that cites a round of the test's own table."""
+    text, record = _e04()
+    fields = RR.parse_status(RR.status_paragraph(text))
+    head = re.search(r"Status: UNVERIFIED \(D-12\)\.\s+Legs\s+\(1\)\s+and\s+\(2\)\s+of\s+D-62\s+hold;", text)
+    tail = re.search(r"\)\.\s+Leg\s+\(3\)\s+is\s+missing:[^.]*\.", text)
+    full = (text[:head.start()] + "Status: Verified under D-62 on 2026-12-09;" + text[head.end():tail.start()]
+            + f"; review: round T1; rests on: {rests}; remarks: all resolved except the open conditions; open "
+            + "conditions: none). Not a human check." + text[tail.end():])
+    rounds = (f"| T1 | docs/d62-proofs | {fields['commit']} | E-04_parameter_intervals | APPROVE | APPROVE | APPROVE "
+              "| 2026-12-09 |")
+    return full, record, rounds, fields["commit"]
+
+
+def test_the_rests_on_field_is_checked():
+    """Reviewer C F34-C-14: every derivation document named in the content of a document with the status has the
+    status in the same tree or is named under 'rests on'; each commit there is the evidence commit; the content of each
+    named document is unchanged since then. Negative controls: a named document left out, another commit, a changed
+    document; and the other branch: a named document that has the status needs no entry."""
+    probe = _final_e04("x")[3]
+    named = RR.named_documents(_read(E04), RR.ROOT, "E-04_parameter_intervals")
+    assert named == ["appA_model-shift", "fp_modulus-up"], named
+    rests = ", ".join(f"the statements used of {n}.md at {probe}" for n in named)
+    full, record, rounds, ev = _final_e04(rests)
+    assert RR.check_document(E04, text=full, record=record, rounds=rounds) == ("final", [])
+    left = full.replace(f"the statements used of appA_model-shift.md at {ev}, ", "")
+    problems = RR.check_document(E04, text=left, record=record, rounds=rounds)[1]
+    assert any("appA_model-shift.md is named in the content but neither" in p for p in problems), problems
+    other = full.replace(f"appA_model-shift.md at {ev}", "appA_model-shift.md at a787a29")
+    problems = RR.check_document(E04, text=other, record=record, rounds=rounds)[1]
+    assert any("not at the evidence commit" in p for p in problems), problems
+    changed = _read("docs/proofs/appA_model-shift.md").replace("## 1 ", "## 1 Changed. ", 1) + "\n"
+    changed = changed.replace("\n## 2", "\nA sentence added to the statement.\n\n## 2", 1)
+    problems = RR.check_document(E04, text=full, record=record, rounds=rounds,
+                                 documents={"appA_model-shift": changed})[1]
+    assert any("appA_model-shift.md, named under 'rests on', changed after" in p for p in problems), problems
+    carried = full.replace(f", the statements used of fp_modulus-up.md at {ev}", "")
+    assert RR.check_document(E04, text=carried, record=record, rounds=rounds)[1]
+    status = "Status: Verified under D-62 on 2026-12-09; " + RR.status_paragraph(full).split("2026-12-09; ", 1)[1]
+    fp_text = re.sub(r"(?m)^Status: .*$", status, _read("docs/proofs/fp_modulus-up.md"), count=1)
+    assert RR.parse_status(RR.status_paragraph(fp_text))["form"] == "final"
+    assert RR.check_document(E04, text=carried, record=record, rounds=rounds,
+                             documents={"fp_modulus-up": fp_text})[1] == []
