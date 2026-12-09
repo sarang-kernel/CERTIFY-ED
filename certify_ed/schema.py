@@ -47,6 +47,61 @@ INPUT_WIDENING = {
                                "precision.source_sha256 of the input as given: array_sha256 of an array; format, shape "
                                "and array_sha256 of each stored array of a sparse matrix"))}}},
         "exact": {"const": True}, "note": {"type": "string"}}}
+# 3.4.0 (optional fields of schema 2.1, roadmap H-06 and B-09): the deterministic environment record of every certificate
+# (written by envcapture.capture_environment; tests/test_envcapture.py checks that these names are the writer's)
+ENV_SCHEMA_ID = "certify-ed/environment/1.0"
+PACKAGE_HASH_KINDS = ("archive_sha256", "content_sha256", "source_hash")
+PACKAGE_INSTALLED_AS = ("checkout", "editable", "distribution", "unknown")
+_STR_OR_NULL = {"type": ["string", "null"]}
+ENVIRONMENT_CAPTURE = {
+    "type": "object",
+    "description": ("environment.capture (certify-ed/environment/1.0, envcapture.capture_environment): versions, BLAS "
+                    "and LAPACK, NumPy CPU features, floating-point probe, CPU model, memory cap and mechanism, "
+                    "operating system, thread settings and the package record; no clock reading, memory in use or "
+                    "path; capture_sha256 is the SHA-256 of its canonical JSON without that key"),
+    "required": ["schema", "python", "libraries", "blas", "numpy_cpu_features", "float_probe", "cpu", "memory_cap",
+                 "os", "thread_settings", "package", "capture_sha256"],
+    "properties": {
+        "schema": {"const": ENV_SCHEMA_ID},
+        "python": {"type": "object", "required": ["version", "implementation", "compiler"],
+                   "properties": {k: {"type": "string"} for k in ("version", "implementation", "compiler", "build")}},
+        "libraries": {"type": "object", "required": ["certify_ed", "numpy", "scipy"],
+                      "additionalProperties": _STR_OR_NULL},
+        "blas": {"type": "object", "required": ["numpy_build", "scipy_build", "runtime"],
+                 "properties": {"numpy_build": {"type": "object"}, "scipy_build": {"type": "object"},
+                                "runtime": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "object"}}],
+                                            "description": "threadpoolctl's BLAS pools of NumPy and SciPy"},
+                                "other_runtime": {"oneOf": [{"type": "null"},
+                                                            {"type": "object", "additionalProperties": {"type": "object"}}],
+                                                  "description": "threadpoolctl's other pools (OpenMP, another BLAS, "
+                                                                 "other controllers) keyed by user_api:prefix; they "
+                                                                 "depend on the libraries the process loaded"}}},
+        "numpy_cpu_features": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"type": "string"}}]},
+        "float_probe": {"type": "object", "required": ["standard_model_hypotheses_hold", "checks"],
+                        "properties": {"standard_model_hypotheses_hold": {"type": "boolean"},
+                                       "checks": {"type": "object", "additionalProperties": {"type": "boolean"}}}},
+        "cpu": {"type": "object", "required": ["model", "machine", "logical_cpus"],
+                "properties": {"model": _STR_OR_NULL, "machine": {"type": "string"},
+                               "logical_cpus": {"type": ["integer", "null"], "minimum": 1}}},
+        "memory_cap": {"type": "object", "required": ["platform_mechanism", "active", "mechanism", "cap_mb"],
+                       "properties": {"platform_mechanism": {"enum": ["job object", "RLIMIT_AS"]},
+                                      "active": {"type": "boolean"}, "mechanism": _STR_OR_NULL,
+                                      "cap_mb": {"type": ["number", "null"], "minimum": 0}}},
+        "os": {"type": "object", "required": ["system", "release", "version", "machine", "byteorder", "libc"],
+               "properties": {"system": {"type": "string"}, "release": {"type": "string"},
+                              "version": {"type": "string"}, "machine": {"type": "string"},
+                              "byteorder": {"enum": ["little", "big"]}, "libc": _STR_OR_NULL}},
+        "thread_settings": {"type": "object", "additionalProperties": _STR_OR_NULL},
+        "package": {"type": "object", "required": ["name", "version", "installed_as", "hash_kind", "hash"],
+                    "properties": {"name": {"const": "certify-ed"}, "version": {"type": "string"},
+                                   "installed_as": {"enum": list(PACKAGE_INSTALLED_AS)},
+                                   "hash_kind": {"enum": list(PACKAGE_HASH_KINDS) + [None]}, "hash": _STR_OR_NULL,
+                                   "archive": _STR_OR_NULL, "archive_sha256": NULLABLE_SHA256,
+                                   "content_sha256": NULLABLE_SHA256,
+                                   "content_files": {"type": ["integer", "null"], "minimum": 0},
+                                   "content_mismatches": {"type": ["integer", "null"], "minimum": 0},
+                                   "source_hash": _STR_OR_NULL, "source_dirty": {"type": ["boolean", "null"]}}},
+        "capture_sha256": SHA256}}
 CLAIM_KINDS = ("subset", "lowest", "window", "all")
 NARROWING_BY = ("default", "dependency", "only", "skip", "preset")
 OPERATOR_KINDS = ("matrix", "spec", "blackbox", "stable")
@@ -305,7 +360,24 @@ def _certificate_schema() -> dict:
                     "git_commit": {"type": ["string", "null"]},
                     "python_flint": {"type": "string"}, "flint_c_library": {"type": "string"},
                     "distribution_sha256": {"type": ["string", "null"],
-                                            "description": "reserved: hash of the installed distribution (not written by 3.1)"}}},
+                                            "description": ("since 3.4.0 (optional field of schema 2.1, B-09): the SHA-256 "
+                                                            "of the sdist or wheel the package was installed from, when "
+                                                            "the installer recorded it (direct_url.json); null otherwise "
+                                                            "(3.1 to 3.3 reserved the field and wrote null)")},
+                    "package_hash": {"type": "object", "required": ["kind", "value"],
+                                     "description": ("since 3.4.0 (optional field of schema 2.1, B-09): the hash of the "
+                                                     "code that ran, envcapture.package_hash: the archive SHA-256 when "
+                                                     "the installed files match its RECORD, else the content hash of "
+                                                     "the installed files, else the computational source hash of a "
+                                                     "checkout"),
+                                     "properties": {"kind": {"enum": list(PACKAGE_HASH_KINDS) + [None]},
+                                                    "value": {"type": ["string", "null"]}}},
+                    "capture": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/environment_capture"}],
+                                "description": ("since 3.4.0 (optional field of schema 2.1, H-06): the deterministic "
+                                                "environment record (envcapture.capture_environment); null when the "
+                                                "capture failed (capture_error says why)")},
+                    "capture_error": {"type": "string"}}},
+            "environment_capture": ENVIRONMENT_CAPTURE,
             "spectrum_enclosure": {
                 "type": "object", "required": ["complete", "intervals", "n_intervals"],
                 "properties": {
