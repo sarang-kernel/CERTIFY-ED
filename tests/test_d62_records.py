@@ -209,8 +209,8 @@ def test_the_gate_ties_the_record_to_the_content_and_the_mapped_functions():
 def test_the_content_is_sections_1_to_3_up_to_wrapping_line_numbers_dates_and_labels():
     text = _read("docs/proofs/E-07_davis_kahan.md")
     base = RR.content_fingerprint(text)
-    assert "(davis_kahan.py 53–78)" in text
-    assert RR.content_fingerprint(text.replace("(davis_kahan.py 53–78)", "(davis_kahan.py 54–80)")) == base
+    assert "(davis_kahan.py 55–80)" in text
+    assert RR.content_fingerprint(text.replace("(davis_kahan.py 55–80)", "(davis_kahan.py 56–82)")) == base
     head, sep, _ = text.partition("## 4 Computational verification")
     assert RR.content_fingerprint(head + sep + "\n\nAnything.\n") == base
     k = text.index("\n", text.index("**Lemma 1"))
@@ -233,8 +233,10 @@ def test_the_full_status_line_needs_a_listed_round_with_three_approvals_covering
     text, record = _e04()
     status = RR.status_paragraph(text)
     evidence = status[status.index("content and mapped functions identical to"):status.index("). Leg (3) is missing")]
-    line = (f"Status: Verified under D-62 on 2026-12-09; {evidence}; review: round 99; remarks: all resolved except "
-            "the open conditions; open conditions: none). Not a human check.")
+    commit = re.search(r"identical to ([0-9a-f]{7,40})", evidence).group(1)
+    rests = ", ".join(f"the statements used of {n}.md at {commit}" for n in ("appA_model-shift", "fp_modulus-up"))
+    line = (f"Status: Verified under D-62 on 2026-12-09; {evidence}; review: round 99; rests on: {rests}; remarks: all "
+            "resolved except the open conditions; open conditions: none). Not a human check.")
     head, sep, _ = text.partition("## 6 Status")
     final = head + sep + "\n\n" + line + "\n"
     approved = (RR._git(ROOT, "rev-parse", "HEAD") or "0000000").strip()
