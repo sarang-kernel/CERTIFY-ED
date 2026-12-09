@@ -317,8 +317,9 @@ while |z| = 1.414·2⁻¹⁰⁷⁴.
 
 ## 3 Where the code implements it
 
-`certify_ed/fp.py` (line numbers of branch `fix/upper-moduli`, where this document was added; the routing change
-edits only the comment above these functions and `inf_norm_upper` below them).
+`certify_ed/fp.py` (line numbers of branch `fix/upper-moduli`, where this document was added; the routing change edits
+only the comment above these functions and `inf_norm_upper` below them; the `abs_up` row, rewritten in review round
+17b, gives the lines and the behaviour of the evidence commit of section 6).
 
 | proof object | function | lines | code |
 |---|---|---|---|
@@ -331,7 +332,7 @@ edits only the comment above these functions and `inf_norm_upper` below them).
 | scaled branch: e, a, b̂ | `_modulus_up_scaled` | 151–154 | `e = np.frexp(np.maximum(x, y))[1]`; `np.ldexp(x, -e)`, `np.ldexp(y, -e)` |
 | Steps 1–3 (scaled) | `_modulus_up_scaled` | 155–159 | squares, sum, `np.sqrt`, `np.multiply(m, _GUARD)` |
 | Step 4 | `_modulus_up_scaled` | 161–164 | `np.ldexp(m, e)`; `m < 2^-1022` → `np.nextafter(m, inf)` |
-| `abs_up` | `abs_up` | 269–291 | real floating data: `abs(A)`; complex, integer and boolean sparse data: `A.sum_duplicates()` in place (CSR, CSC, BSR, COO), data `modulus_up(A.data)`, result in A's format and class (COO from `row` and `col`); LIL, DOK and others converted to CSR; dense: `modulus_up(A)` |
+| `abs_up` | `abs_up` | 370–397 | sparse data that are not canonical (unsorted or repeated indices): replaced first by the summed copy `precision.summed` (after an exact binary64 conversion of narrower data), A itself unchanged; real floating data: `abs(A)`; complex, integer and boolean sparse data: data `modulus_up(A.data)`, result in the format of the summed matrix and A's class (COO from `coords`, or from `row` and `col` before SciPy 1.13; DIA keeps its diagonals); LIL, DOK and others converted to CSR; dense: `modulus_up(A)` |
 
 **The audit.** Searched: the 182 lines of `certify_ed` that contain the text `abs(` on branch `fix/keep-caller-matrix`
 (commit cdf6ebb, the base of the first version of this change; the line numbers of the audit CSV are those of that
