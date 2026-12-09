@@ -694,7 +694,9 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_r
         ev["amplitude_hypothesis"] = hyp
         return _stmt("S1.model_fidelity", "CERTIFIED",
                      "operator applied matrix-free from the spec by CERTIFY-ED; " + hyp["statement"],
-                     ev, [hyp["statement"], "docs/proofs/D-02_matrix-free.md (derived, independent re-derivation pending)"],
+                     ev, [hyp["statement"],
+                          "docs/proofs/D-02_matrix-free.md (derived; no product of the matrix-free passes below "
+                          "2^-1022, assumed and not scanned; independent re-derivations: docs/proofs/VERDICTS.md)"],
                      time.time() - t0), None, None
     if n_ref > opts.reference_max_dim:
         # too large to store a reference matrix: work with the matrix-free reference operator
