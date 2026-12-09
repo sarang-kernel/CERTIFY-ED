@@ -32,6 +32,11 @@ and, stage by stage: (S2) `absHX_up_i` ≥ a_i; (S3) E_i ≥ |Rc_i − r_i|; (S4
 `norm2_lower(v)` ≤ ‖v‖(1 − 3u) for any stored v with 1 ≤ n ≤ 2²⁶ entries; (S5) `upper` ≥ ‖Rc‖ + ‖E‖ (plus the
 INT-05 term) and `rel` ≥ `upper`/‖x‖.
 
+**Complex data (Assumption C).** For complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS
+kernels form and round each complex product before they add it (Assumption C of `docs/proofs/labels_underflow.md`); the
+library does not check the order of evaluation, and a kernel that added the real products of different terms in one
+running sum would need √2γ_{2m} for m terms instead.
+
 ## 2 Proof
 
 **Scalar lemmas** (Higham 2002, Lemma 3.1 and Lemma 3.3; the inequalities with numerical constants are also

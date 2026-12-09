@@ -46,6 +46,11 @@ The identification of range Π_Q with an eigenspace of H is *not* part of the st
 invariance defect ν (recorded), and a cluster of the sector may be part of a level of H that other sectors
 share. The lift certifies the sector's contribution tr(Π_Q O) to such a level.
 
+**Complex data (Assumption C).** For complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS
+kernels form and round each complex product before they add it (Assumption C of `docs/proofs/labels_underflow.md`); the
+library does not check the order of evaluation, and a kernel that added the real products of different terms in one
+running sum would need √2γ_{2m} for m terms instead.
+
 ## 2 Proof
 
 **Lemma 0.** tr(P_s VᴴOV) = tr(V P_s Vᴴ O) is tr(AB) = tr(BA) with A = P_s Vᴴ, B = OV. Π_Q² = Q P_s QᴴQ P_s Qᴴ =

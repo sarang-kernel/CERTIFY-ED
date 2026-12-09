@@ -62,12 +62,19 @@ of the same dimension g on the same space, with ‖X_iX_iᴴ − P_i‖₂ ≤ s
 For g = 1, tr(P₁P₂) = |⟨ψ₁|ψ₂⟩|² is the fidelity of the two exact eigenvectors; for g > 1, tr(P₁P₂)/g ∈ [0, 1] is the
 mean overlap of the two subspaces (basis independent).
 
-**Lemma 5 (rounding).** (a) Commutator: for stored H, S and C = fl(fl(HS) − fl(SH)), |C − [H, S]| ≤
-γ̇_{w_H+1}|H||S| + γ̇_{w_S+1}|S||H| entrywise, and ‖[H,S]‖₂ ≤ ‖[H,S]‖_∞ (anti-Hermitian), bounded by the ∞-norm of
-|C| plus the entrywise bound. (b) Labels: ‖fl(XᴴSX) − XᴴSX‖₂ ≤ γ̇_{w_S+n}‖X‖_F²‖S‖_∞ ≤ γ̇_{w_S+n} g(1+η)‖S‖_∞;
-eigvalsh's backward error is assumed ≤ 10g²u‖M‖ (LAPACK, recorded as an assumption as in Proposition 7).
-(c) Fidelity: with Ĉ = fl(X₁ᴴX₂), e := γ̇_n‖X₁‖_F‖X₂‖_F ≥ ‖Ĉ − X₁ᴴX₂‖_F, |‖Ĉ‖_F² − ‖X₁ᴴX₂‖_F²| ≤ (2‖Ĉ‖_F + e)e, and the
-floating-point sum of the g² squared moduli adds ≤ γ_{g²+2}‖Ĉ‖_F².
+**Lemma 5 (rounding).** (a) Commutator: for stored H, S and C = fl(fl(HS) − fl(SH)), |C − [H, S]| ≤ γ̇_{w_H+1}|H||S| +
+γ̇_{w_S+1}|S||H| entrywise, and ‖[H,S]‖₂ ≤ ‖[H,S]‖_∞ (anti-Hermitian), bounded by the ∞-norm of |C| plus the entrywise
+bound; the code returns a value at least this bound for normal products and, since 3.4.0.dev0, the bound of Lemma K of
+`docs/proofs/labels_underflow.md` in any range (an additive term for the products that underflow; +∞ for H or S not
+exactly Hermitian, a product that is not finite, or n > 2²⁶). (b) Labels: ‖fl(XᴴSX) − XᴴSX‖₂ ≤ γ̇_{w_S+n}‖X‖_F²‖S‖_∞ ≤
+γ̇_{w_S+n} g(1+η)‖S‖_∞; eigvalsh's backward error is assumed ≤ 10g²u‖M‖ (LAPACK, recorded as an assumption as in
+Proposition 7). (c) Fidelity: with Ĉ = fl(X₁ᴴX₂), e := γ̇_n‖X₁‖_F‖X₂‖_F ≥ ‖Ĉ − X₁ᴴX₂‖_F, |‖Ĉ‖_F² − ‖X₁ᴴX₂‖_F²| ≤
+(2‖Ĉ‖_F + e)e, and the floating-point sum of the g² squared moduli adds ≤ γ_{g²+2}‖Ĉ‖_F².
+
+**Complex data (Assumption C).** For complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS
+kernels form and round each complex product before they add it (Assumption C of `docs/proofs/labels_underflow.md`); the
+library does not check the order of evaluation, and a kernel that added the real products of different terms in one
+running sum would need √2γ_{2m} for m terms instead.
 
 ## 2 Proof
 
@@ -179,21 +186,21 @@ moves with every change):
   the cluster record. A cluster with s₆ ≥ 1 but s_DK < 1 is now certified (the statement rests on Proposition 1
   alone); every downstream quantity uses s.
 * Proposition 2 and Lemma 5 (a), (b): `commutator_bound` (since 3.4.0.dev0 every step upward, with the additive term
-  `umin_term(2 w_H w_S (κ + 2))` for the products that underflow and +∞ for H or S not exactly Hermitian or a product
-  that is not finite: Lemma K of `docs/proofs/labels_underflow.md`); `approximate_symmetry_label` (191–301) with the
-  bound D of `symmetry_label_bound` (129–172): since 3.3.1.dev0 the arguments are converted outward, w is bounded
-  above in the numerator and below in γ₀ = sep + w/2, and every operation takes one step outward
+  `umin_term(2 w_H w_S (κ + 2))` for the products that underflow and +∞ for H or S not exactly Hermitian, a product
+  that is not finite or n > 2²⁶: Lemma K of `docs/proofs/labels_underflow.md`); `approximate_symmetry_label` (191–301)
+  with the bound D of `symmetry_label_bound` (129–172): since 3.3.1.dev0 the arguments are converted outward, w is
+  bounded above in the numerator and below in γ₀ = sep + w/2, and every operation takes one step outward
   (`docs/proofs/c12_labels.md`, Lemma D); the function also tests S = S^H exactly, refuses a given norm below the
-  largest entry component and a commutator bound that is not a non-negative real number, scans S for underflow (Lemma
-  F of `docs/proofs/labels_underflow.md`; the cluster vectors are no longer scanned) and checks that the computed M̂
-  is finite, and forms the rounding term with `inf_norm_upper(S)` (Corollary C12 there). `labels_hook` (387–426) is
-  called from the S4 loop of `certify.certify` with the matrix the statements refer to (`s4_ref`: the reference built
-  from the spec when S1 certified the operator against the spec outside a sector (`declared`) or there is no producer
-  operator, else the stored operator used for the bounds; since round 15 it bounds the commutator of
-  `construct.hermitian_part` of it), `model_shift` = the ε₃ of S3 (`eps_s3`; since round 15b the term 2σ‖S‖₂ of
-  Corollary C12′ of `docs/proofs/labels_underflow.md` when it is positive) and J = [a − ε, b + ε] with exact ends
-  (`J_c`, recorded with ε in the cluster record), the interval from which sep is measured; without a stored matrix the
-  record is NOT-CHECKED (NEEDS_MATRIX). Records live in `quantum_numbers[name]` with `approximate_symmetry: true` and
+  largest entry component and a commutator bound that is not a non-negative real number, scans S for underflow (Lemma F
+  of `docs/proofs/labels_underflow.md`; the cluster vectors are no longer scanned) and checks that the computed M̂ is
+  finite, and forms the rounding term with `inf_norm_upper(S)` (Corollary C12 there). `labels_hook` (387–426) is called
+  from the S4 loop of `certify.certify` with the matrix the statements refer to (`s4_ref`: the reference built from the
+  spec when S1 certified the operator against the spec outside a sector (`declared`) or there is no producer operator,
+  else the stored operator used for the bounds; since round 15 it bounds the commutator of `construct.hermitian_part`
+  of it), `model_shift` = the ε₃ of S3 (`eps_s3`; since round 15b the term 2σ‖S‖₂ of Corollary C12′ of
+  `docs/proofs/labels_underflow.md` when it is positive) and J = [a − ε, b + ε] with exact ends (`J_c`, recorded with ε
+  in the cluster record), the interval from which sep is measured; without a stored matrix the record is NOT-CHECKED
+  (NEEDS_MATRIX). Records live in `quantum_numbers[name]` with `approximate_symmetry: true` and
   `hypothesis.commutator_bound`.
 * Proposition 3 and Lemma 5 (c): `certified_fidelity` (306–340: e at 327, Ĉ's norm 328, rounding 329, projector term
   330, bound 331 with `add_up`; interval clipped to [0, g]); `fidelity_from_certificates` (351–368) reads the stored

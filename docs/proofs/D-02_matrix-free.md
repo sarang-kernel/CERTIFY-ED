@@ -63,6 +63,11 @@ a factor 2^L for such specs (Heisenberg chain: 4T + 6 against T + 3).
 The claim's S1 statement names them ("every local amplitude of the letters … is exactly representable in binary64;
 the letters … have amplitudes rounded once each, counted in W").
 
+**Complex data (Assumption C).** For complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS
+kernels form and round each complex product before they add it (Assumption C of `docs/proofs/labels_underflow.md`); the
+library does not check the order of evaluation, and a kernel that added the real products of different terms in one
+running sum would need √2γ_{2m} for m terms instead.
+
 ## 2 Proof
 
 **Lemma M1 (contributions per output entry).** Fix an output basis state i (digits k_1 … k_N). A monomial of

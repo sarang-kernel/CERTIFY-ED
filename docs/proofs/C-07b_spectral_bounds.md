@@ -25,7 +25,9 @@ Derived on 24 November 2026; machine check script `docs/proofs/verify_C-07b.py`.
 Code: `certify_ed/spectral_bounds.py` (statements M5 and M6 of the moments record family). The statements and the proof
 also rely on these functions and module-level constants of the package: `fp.U`, `fp.UNDERFLOW_THRESHOLD`, `fp.abs_up`,
 `fp.add_up`, `fp.exact_dot`, `fp.gamma`, `fp.gamma_dot`, `fp.max_nnz_per_row`, `fp.modulus_up`, `fp.norm2_upper`,
-`fp.sub_down`, `fp.up`, `moments._sum_bounds`, `fp.TINY_BOUND`, `fp._GUARD`.
+`fp.sub_down`, `fp.up`, `moments._sum_bounds`, `fp.TINY_BOUND`, `fp._GUARD`, and since the correction of the
+intermediate quantities of M5 `moments._sum_up`, `moments._apply_error_bounds`, `fp.mul_up`, `fp.div_up`,
+`fp.gamma_dot_up`, `fp.upper_float`, `fp.lower_float`, `fp.ULP_MIN`, `fp.guard_range_findings`.
 
 Notation as in `docs/proofs/C-07_moments.md`: H Hermitian n × n and O Hermitian n × n (both stored), X (n × g) the stored
 vectors of a certified S4 cluster, P the spectral projector of H onto the cluster's g eigenvalues, η = ‖XᴴX − I‖₂ < 1,
@@ -110,6 +112,11 @@ the condition on [−1, ξ] and [t*, 1] for the one on [ξ, 1], cuts each part f
 every piece has all its coefficients ≥ 0, an end coefficient is negative, or the depth 40 is reached (then the
 polynomial is not used and the trivial bound is reported). By (c) applied along the chain of splits, every piece's
 coefficients represent a polynomial below 2⁶⁴ A on that piece, and by (b) all of them ≥ 0 proves A ≥ 0 there.
+
+**Complex data (Assumption C).** For complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS
+kernels form and round each complex product before they add it (Assumption C of `docs/proofs/labels_underflow.md`,
+hypothesis H-cdot of section 2); the library does not check the order of evaluation, and a kernel that added the real
+products of different terms in one running sum would need √2γ_{2m} for m terms instead.
 
 ## 2 Proof
 
@@ -231,6 +238,7 @@ for every product, or a derivation from the additive terms of INT-05, is an open
 addressed by `docs/proofs/moments_underflow.md`: since 3.4.0.dev0 every bound of M5 is evaluated one step up per
 operation, each step of the recurrence carries an additive term for the products that underflow (Lemma W, which
 re-derives the relative part of Lemma 7 with its additive part; the denominator is 1 − γ_{w+1}), and the interval is
-proved for intermediate quantities of any magnitude (Lemma M5). Lemma 5 (a) holds in any range as well (the proof of
-Lemma M5 there), so the spectral interval does not need the scan either; the scan of the stored inputs remains as a
-gate of the code. The observations of `tests/test_underflow_observations.py` are now instances of Lemma M5.
+proved for intermediate quantities of any magnitude (Lemma M5). Lemma 5 (a) holds in any range as well, since in model
+(M-U) a sum of non-negative binary64 numbers carries no additive term, so the spectral interval does not need the scan
+either; the scan of the stored inputs remains as a gate of the code. The observations of
+`tests/test_underflow_observations.py` are now instances of Lemma M5.

@@ -74,6 +74,11 @@ enclosures, Corollary 5 — or S3's `next_eigenvalue_lower_bound` when k = 1), a
 with the named hypothesis `declared_gap` (ρ ≤ λ₂, the producer's source text) otherwise; V4 producer-declared
 stochastic estimates, status DECLARED (reason code DECLARED_ESTIMATE), nothing rests on them.
 
+**Complex data (Assumption C).** For complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS
+kernels form and round each complex product before they add it (Assumption C of `docs/proofs/labels_underflow.md`,
+hypothesis H-cdot of section 2); the library does not check the order of evaluation, and a kernel that added the real
+products of different terms in one running sum would need √2γ_{2m} for m terms instead.
+
 ## 2 Proof
 
 **Lemma 1.** Expand ψ = Σ c_j v_j in an orthonormal eigenbasis: θ = Σ λ_j |c_j|² / Σ |c_j|², a convex combination of
