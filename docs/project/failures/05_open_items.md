@@ -166,7 +166,7 @@ again on an idle machine, since the 3.2.2 and 3.2.3 runs shared the machine with
 relative tolerance of 1e-12 in `tests/test_whole_spectrum.py` failed once on the loaded machine and passed when run
 again, which marks it as a test that can fail by chance.
 
-Branch `fix/records-3.4` (3.4.0) closes the item of that comparison and half of the item of the baseline. The
+Branch `fix/records-3.4` (3.4.0) closes the item of that comparison and the item of the baseline. The
 comparison involves no iterative solver; the dense products of OpenBLAS change with the thread count (up to 2e-19
 from the recording with 1 to 8 threads), which a relative-only 1e-12 comparison does not cover and explains its one
 failure; the 1e-16 absolute term added later was fitted to the 2.9e-17 seen across stacks and passes at every thread
@@ -174,8 +174,11 @@ count tried. Neither margin was derived. The tolerance is now derived from the b
 the entrywise error bound of the residual plus 1e-12 relative, 68 to 5100 times the old one. Where the limits of
 `pytest --perf` come from is documented (`docs/results/RESULT_perf_baseline_3.4.md`: round margins set in 3.3.0, a
 baseline copied from the 3.2.1 run); on the loaded Windows machine on 8 December 2026 three
-of the four points took 2.6 to 3.6 times the baseline and failed the time limit. The baseline on dedicated cores of
-the Linux host is still open: the host refused submissions that day, and the job that records it is ready.
+of the four points took 2.6 to 3.6 times the baseline and failed the time limit. The baseline on four pinned cores of
+the Linux host was recorded on 9 December 2026 (`tests/fixtures/perf_baseline_linux.json`, the smallest of five runs
+per point) and five checks against it passed: three idle, one with a busy loop on each core (at most 0.80 of a time
+limit) and one against the Windows baseline (`docs/results/perf_linux_20261209/`). The limits were checked against
+it but not re-derived from its spread; they stay the round margins of 3.3.0.
 
 ## Non-finite claimed values in certificates
 

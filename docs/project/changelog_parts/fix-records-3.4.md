@@ -56,7 +56,11 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
 - `pytest --perf` takes the baseline file from the environment variable `CERTIFY_ED_PERF_BASELINE` when it is set.
   `docs/results/RESULT_perf_baseline_3.4.md` records where its limits come from (round margins set in 3.3.0 and a
   baseline copied from the 3.2.1 run) and a run on the loaded release machine in which three of four points took
-  2.6 to 3.6 times the baseline and failed the time limit, while memory stayed within one percent of it.
+  2.6 to 3.6 times the baseline and failed the time limit, while memory stayed within one percent of it. A baseline
+  of the Linux host, recorded on four pinned cores with five repeats (the smallest run per point), is committed as
+  `tests/fixtures/perf_baseline_linux.json`; three idle checks, one with a busy loop on each core (at most 0.80 of a
+  time limit) and one against the Windows baseline passed (`docs/results/perf_linux_20261209/`). The limits were
+  checked against it, not re-derived from its spread.
 - Lean: `checkLowest` in `lean/CertifyCore/Kernel/Defs.lean` tests exact symmetry of the decoded matrix and `pairOK`
   the length and a nonzero squared norm of each vector, as `cecheck` does. `checkLowest_theorem1` and
   `checkLowest_S2` no longer take `symOK` and `vecOK` as hypotheses (`symOK_of_checkLowest`, `vecOK_of_checkLowest`).

@@ -43,13 +43,40 @@ to 3.6 times the baseline, beyond the factor 2 at three points. A loaded machine
 memory limit has a margin of about 1.5 that this measurement does not use. The time limits are a statement about an
 idle machine, and a baseline is meaningful only for the machine and the load it was recorded under.
 
-## The baseline on dedicated cores of the Linux host
+## The baseline on four pinned cores of the Linux host (9 December 2026)
 
 The Linux host is the shared machine of `RESULT_evidence_run_3.3.0.md` (Intel Xeon Platinum 8481C, 208 logical CPUs,
-Ubuntu 24.04). Not recorded for 3.4.0 on this branch. The job that records it was prepared: `experiments/perf_points.py
---record tests/fixtures/perf_baseline_linux.json --repeat 5` on the four most idle of 16 pinned cores (idle share over
-10 s from /proc/stat), nice 10, one thread, with nothing else of the job running, then `pytest --perf` against that
-baseline three times on the idle cores, once with a busy loop on each of the four cores, and once against the committed
-Windows baseline. On 8 December 2026 the host refused every submission (it asked for an access sign-in), so the job did
-not run, and the limits stay what the section above says: round margins without a measured spread. The baseline on the
-Linux host is open (`docs/project/failures/05_open_items.md`).
+Ubuntu 24.04). At commit b96a494 (source and tests not dirty) `experiments/perf_points.py --record
+tests/fixtures/perf_baseline_linux.json --repeat 5` ran on the four most idle of 16 pinned cores (cores 192, 193, 198
+and 204, idle shares 0.87 to 0.96 over 10 s from /proc/stat), nice 10, one thread, with nothing else of the job
+running, on Python 3.11.16, numpy 2.4.4, scipy 1.17.1 and QuSpin 1.0.1. Other users' work kept the host's load average
+near 70 on other cores during the run. The file was committed as d00921f. Its `certifier.total` at each point is the
+smallest of the five runs. Its machine block describes the host (208 CPUs, 1842.6 GiB), not the four pinned cores.
+The outputs of the run are in `docs/results/perf_linux_20261209/` (`run.txt` with the cores, the load and the exit
+codes, `perf_record.txt`, and the five checks below).
+
+| point | the five runs, s | baseline (smallest), s | largest / smallest | peak MB |
+|---|---|---|---|---|
+| chain N=12 u1 | 0.566, 0.237, 0.236, 0.221, 0.220 | 0.220 | 2.57 (1.07 without the first run) | 81 |
+| chain N=14 u1 | 3.588, 3.575, 3.609, 3.613, 3.625 | 3.575 | 1.01 | 180 |
+| chain N=16 k0 | 0.273, 0.270, 0.269, 0.282, 0.269 | 0.269 | 1.05 | 89 |
+| chain N=18 k0 | 1.710, 1.683, 1.683, 1.734, 1.721 | 1.683 | 1.03 | 195 |
+
+Then `pytest --perf` ran five times on the same cores, with `CERTIFY_ED_PERF_BASELINE` set to the new file: three
+times with the cores idle, once with a busy loop on each of the four cores, and once against the committed Windows
+baseline. Each run passed all five tests.
+
+| point | time limit s | idle 1, 2, 3, s | busy loop, s (share of the limit) | against the Windows baseline, s (limit) |
+|---|---|---|---|---|
+| chain N=12 u1 | 2.44 | 0.22, 0.22, 0.22 | 0.44 (0.18) | 0.22 (5.17) |
+| chain N=14 u1 | 9.15 | 3.61, 3.65, 3.61 | 7.36 (0.80) | 3.59 (30.10) |
+| chain N=16 k0 | 2.54 | 0.29, 0.28, 0.27 | 0.56 (0.22) | 0.27 (5.96) |
+| chain N=18 k0 | 5.37 | 1.80, 1.74, 1.72 | 3.70 (0.69) | 1.75 (11.93) |
+
+The idle runs are at most 1.08 times the baseline. With a busy loop beside them they take 2.0 to 2.2 times the
+baseline and still pass, with N=14 at 0.80 of its limit. The peak memory of every run lies between 80 and 197 MB,
+against limits of 185 to 356 MB. The limits were checked against this run but not re-derived from its spread: they
+stay the round margins of 3.3.0 (time factor 2 plus 2 s, memory factor 1.5 plus 64 MB), and at the small points the
+2 s dominates (2.44 s for a baseline of 0.22 s). The first repeat at N=12 (0.566 s against 0.220 s) shows why the
+baseline takes the smallest of five runs. The baseline of the Linux host is thus recorded, and the item of
+`docs/project/failures/05_open_items.md` is closed.
