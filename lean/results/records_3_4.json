@@ -1,0 +1,200 @@
+{
+ "part": "kernel checks of 3.4.0: symmetry and the vectors tested by checkLowest and pairOK",
+ "branch": "fix/records-3.4",
+ "commit": "d0ff6085496cffd12c84abe8a3e57dcfea4157db",
+ "date": "3 December 2026",
+ "host": "the shared Linux host (Intel Xeon Platinum 8481C, 16 pinned cores)",
+ "toolchain": "leanprover/lean4:v4.35.0 (lean/lean-toolchain), elan 4.5.0",
+ "build": {
+  "command": "lake build CertifyCore CertifyMathlib CertifyApps cecheck",
+  "log": "records_3_4/build_head.txt",
+  "run_record": "records_3_4/run.txt"
+ },
+ "axiom_audit": {
+  "command": "lake env lean Audit/AxiomAudit.lean",
+  "log": "records_3_4/axiom_audit.txt",
+  "changed_theorems": "records_3_4/axioms_changed.txt",
+  "changed_theorems_note": "a sample of 12 of the 24 changed or new terms built at d0ff608; the audit of every theorem (axiom_audit.txt, axiom_audit_final.txt) covers all of them"
+ },
+ "refine_changed": [
+  "CertifyMathlib.Refine.pairOK_theorem1",
+  "CertifyMathlib.Refine.pairOK_theorem1_shift_rad",
+  "CertifyMathlib.Refine.pairOK_theorem1_shift",
+  "CertifyMathlib.Refine.checkLowest_theorem1",
+  "CertifyMathlib.Refine.checkLowest_S2",
+  "CertifyMathlib.Refine.matrixFree_theorem1",
+  "CertifyMathlib.Refine.denseArrays_theorem1",
+  "CertifyMathlib.Refine.npz_theorem1",
+  "CertifyMathlib.Refine.matrixFree_S2",
+  "CertifyMathlib.Refine.denseArrays_S2",
+  "CertifyMathlib.Refine.npz_S2"
+ ],
+ "refine_new": [
+  "CertifyMathlib.Refine.symmetricOK_eq_symOK",
+  "CertifyMathlib.Refine.symOK_of_checkLowest",
+  "CertifyMathlib.Refine.vecOK_of_checkLowest"
+ ],
+ "core_changed": [
+  "CertifyCore.K.matrixFree_S2_S3",
+  "CertifyCore.K.denseArrays_S2_S3",
+  "CertifyCore.K.npz_S2_S3"
+ ],
+ "core_new": [
+  "CertifyCore.K.Controls.asymmetric_accepted_by_33",
+  "CertifyCore.K.Controls.asymmetric_not_symmetric",
+  "CertifyCore.K.Controls.asymmetric_rejected",
+  "CertifyCore.K.Controls.zeroVector_accepted_by_33",
+  "CertifyCore.K.Controls.zeroVector_pair_rejected",
+  "CertifyCore.K.Controls.zeroVector_rejected",
+  "CertifyCore.K.Controls.unitVector_accepted",
+  "CertifyCore.K.Controls.shortVector_accepted_by_33",
+  "CertifyCore.K.Controls.shortVector_pair_rejected",
+  "CertifyCore.K.Controls.shortVector_rejected"
+ ],
+ "added_after_build": [
+  "CertifyCore.K.Controls.shortVector_accepted_by_33",
+  "CertifyCore.K.Controls.shortVector_pair_rejected",
+  "CertifyCore.K.Controls.shortVector_rejected"
+ ],
+ "core_check": "records_3_4/controls_core_check.txt",
+ "after_build": "The three theorems of the control with a vector of the wrong length (`shortVector_*`) were added after that build; they were first checked with the core Lean 4.35.0 toolchain on the Windows machine (`results/records_3_4/controls_core_check.txt`) and are in the build and the final audit of the second checks.",
+ "second_checks": {
+  "date": "9 December 2026",
+  "commit": "d00921f5564cfc4c80ec7daf0d64181fd9b7815f",
+  "commit_note": "the Lean files of d00921f are those of b96a494 (d00921f adds tests/fixtures/perf_baseline_linux.json only)",
+  "run_record": "records_3_4/second_checks_run.txt",
+  "leanchecker_note": "leanchecker without --fresh replays the declarations of the modules it is given against their compiled imports; with --fresh (one module per command) it replays the module together with its imports. CertifyMathlib.Refine is not a module (there is no CertifyMathlib/Refine.lean); the bare prefix that the job of the second checks ran (second_checks_run.txt, 7 s) also exits 0 (11 s in replay_run.txt), but its empty output does not show what it replayed, so no level rests on it. A name without compiled modules exits 1. Level K+ of a changed or new term rests on the fresh replay of its module (term_module).",
+  "nanoda": "records_3_4/nanoda_3_4.jsonl",
+  "nanoda_theorems": "records_3_4/nanoda_theorems_3_4.txt",
+  "nanoda_settings": "Drafts/Counting/nanoda_counting.py, memory limit 16384 MiB, time limit 3600 s",
+  "final_audit": "records_3_4/axiom_audit_final.txt",
+  "replay_date": "9 December 2026, 09:47 to 09:50 UTC",
+  "replay_tree": "947047b (Lean files equal to those of b96a494 and a6cd4f0)",
+  "replays": [
+   {
+    "command": "lake env leanchecker CertifyMathlib.Refine.Inertia CertifyMathlib.Refine.Residual CertifyMathlib.Refine.Small",
+    "modules": [
+     "CertifyMathlib.Refine.Inertia",
+     "CertifyMathlib.Refine.Residual",
+     "CertifyMathlib.Refine.Small"
+    ],
+    "run_record": "records_3_4/replay_run.txt",
+    "kind": "named"
+   },
+   {
+    "command": "lake env leanchecker CertifyCore.Kernel.Small CertifyCore.Kernel.Controls",
+    "modules": [
+     "CertifyCore.Kernel.Small",
+     "CertifyCore.Kernel.Controls"
+    ],
+    "run_record": "records_3_4/replay_run.txt",
+    "kind": "named"
+   },
+   {
+    "kind": "fresh",
+    "command": "lake env leanchecker --fresh CertifyCore.Kernel.Controls",
+    "modules": [
+     "CertifyCore.Kernel.Controls"
+    ],
+    "run_record": "records_3_4/replay_fresh_run.txt"
+   },
+   {
+    "kind": "fresh",
+    "command": "lake env leanchecker --fresh CertifyCore.Kernel.Small",
+    "modules": [
+     "CertifyCore.Kernel.Small"
+    ],
+    "run_record": "records_3_4/replay_fresh_run.txt"
+   },
+   {
+    "kind": "fresh",
+    "command": "lake env leanchecker --fresh CertifyMathlib.Refine.Residual",
+    "modules": [
+     "CertifyMathlib.Refine.Residual"
+    ],
+    "run_record": "records_3_4/replay_fresh_run.txt"
+   },
+   {
+    "kind": "fresh",
+    "command": "lake env leanchecker --fresh CertifyMathlib.Refine.Inertia",
+    "modules": [
+     "CertifyMathlib.Refine.Inertia"
+    ],
+    "run_record": "records_3_4/replay_fresh_run.txt"
+   },
+   {
+    "kind": "fresh",
+    "command": "lake env leanchecker --fresh CertifyMathlib.Refine.Small",
+    "modules": [
+     "CertifyMathlib.Refine.Small"
+    ],
+    "run_record": "records_3_4/replay_fresh_run.txt"
+   }
+  ],
+  "fresh_date": "9 December 2026, 09:52:48 to 10:05:57 UTC",
+  "nanoda_note": "Both nanoda runs check the same number of declarations as the 3.3.1.dev0 terms (34729 and 35119): the change of pairOK added conjuncts to the bodies of declarations already in each theorem's closure (pairOK, pairOK_spec and the proofs that use them) and, by the equal counts, no declaration to it; the exports grew from 197102929 to 197151207 and from 200155775 to 200209323 bytes. The line '1 pretty printer errors: Unable to print axioms' appears in every nanoda run of the project (results/mathlib_counting.json, note of the nanoda record): it concerns printing the axiom list, not type checking, and the runs report no typechecker error."
+ },
+ "levels": {
+  "K2": [
+   "CertifyMathlib.Refine.pairOK_theorem1",
+   "CertifyMathlib.Refine.pairOK_theorem1_shift_rad"
+  ],
+  "K+": [
+   "CertifyMathlib.Refine.pairOK_theorem1_shift",
+   "CertifyMathlib.Refine.checkLowest_theorem1",
+   "CertifyMathlib.Refine.checkLowest_S2",
+   "CertifyMathlib.Refine.matrixFree_theorem1",
+   "CertifyMathlib.Refine.denseArrays_theorem1",
+   "CertifyMathlib.Refine.npz_theorem1",
+   "CertifyMathlib.Refine.matrixFree_S2",
+   "CertifyMathlib.Refine.denseArrays_S2",
+   "CertifyMathlib.Refine.npz_S2",
+   "CertifyMathlib.Refine.symmetricOK_eq_symOK",
+   "CertifyMathlib.Refine.symOK_of_checkLowest",
+   "CertifyMathlib.Refine.vecOK_of_checkLowest",
+   "CertifyCore.K.matrixFree_S2_S3",
+   "CertifyCore.K.denseArrays_S2_S3",
+   "CertifyCore.K.npz_S2_S3",
+   "CertifyCore.K.Controls.asymmetric_accepted_by_33",
+   "CertifyCore.K.Controls.asymmetric_not_symmetric",
+   "CertifyCore.K.Controls.asymmetric_rejected",
+   "CertifyCore.K.Controls.zeroVector_accepted_by_33",
+   "CertifyCore.K.Controls.zeroVector_pair_rejected",
+   "CertifyCore.K.Controls.zeroVector_rejected",
+   "CertifyCore.K.Controls.unitVector_accepted",
+   "CertifyCore.K.Controls.shortVector_accepted_by_33",
+   "CertifyCore.K.Controls.shortVector_pair_rejected",
+   "CertifyCore.K.Controls.shortVector_rejected"
+  ]
+ },
+ "levels_note": "Levels of the changed and new terms of 3.4.0 from their own checks: K2 where nanoda accepted the term (the two pairOK theorems that were K2 before), K+ where leanchecker --fresh replayed the module of the term, imports included, with exit code 0 (the other Refine theorems, the three kernel evaluations of CertifyCore.Kernel.Small and the controls); a term without such a record stays at K.",
+ "term_module": {
+  "CertifyMathlib.Refine.pairOK_theorem1": "CertifyMathlib.Refine.Residual",
+  "CertifyMathlib.Refine.pairOK_theorem1_shift_rad": "CertifyMathlib.Refine.Residual",
+  "CertifyMathlib.Refine.pairOK_theorem1_shift": "CertifyMathlib.Refine.Residual",
+  "CertifyMathlib.Refine.checkLowest_theorem1": "CertifyMathlib.Refine.Residual",
+  "CertifyMathlib.Refine.checkLowest_S2": "CertifyMathlib.Refine.Residual",
+  "CertifyMathlib.Refine.matrixFree_theorem1": "CertifyMathlib.Refine.Small",
+  "CertifyMathlib.Refine.denseArrays_theorem1": "CertifyMathlib.Refine.Small",
+  "CertifyMathlib.Refine.npz_theorem1": "CertifyMathlib.Refine.Small",
+  "CertifyMathlib.Refine.matrixFree_S2": "CertifyMathlib.Refine.Small",
+  "CertifyMathlib.Refine.denseArrays_S2": "CertifyMathlib.Refine.Small",
+  "CertifyMathlib.Refine.npz_S2": "CertifyMathlib.Refine.Small",
+  "CertifyMathlib.Refine.symmetricOK_eq_symOK": "CertifyMathlib.Refine.Residual",
+  "CertifyMathlib.Refine.symOK_of_checkLowest": "CertifyMathlib.Refine.Residual",
+  "CertifyMathlib.Refine.vecOK_of_checkLowest": "CertifyMathlib.Refine.Residual",
+  "CertifyCore.K.matrixFree_S2_S3": "CertifyCore.Kernel.Small",
+  "CertifyCore.K.denseArrays_S2_S3": "CertifyCore.Kernel.Small",
+  "CertifyCore.K.npz_S2_S3": "CertifyCore.Kernel.Small",
+  "CertifyCore.K.Controls.asymmetric_accepted_by_33": "CertifyCore.Kernel.Controls",
+  "CertifyCore.K.Controls.asymmetric_not_symmetric": "CertifyCore.Kernel.Controls",
+  "CertifyCore.K.Controls.asymmetric_rejected": "CertifyCore.Kernel.Controls",
+  "CertifyCore.K.Controls.zeroVector_accepted_by_33": "CertifyCore.Kernel.Controls",
+  "CertifyCore.K.Controls.zeroVector_pair_rejected": "CertifyCore.Kernel.Controls",
+  "CertifyCore.K.Controls.zeroVector_rejected": "CertifyCore.Kernel.Controls",
+  "CertifyCore.K.Controls.unitVector_accepted": "CertifyCore.Kernel.Controls",
+  "CertifyCore.K.Controls.shortVector_accepted_by_33": "CertifyCore.Kernel.Controls",
+  "CertifyCore.K.Controls.shortVector_pair_rejected": "CertifyCore.Kernel.Controls",
+  "CertifyCore.K.Controls.shortVector_rejected": "CertifyCore.Kernel.Controls"
+ }
+}

@@ -189,6 +189,13 @@ the count theorems of the three kernel certificates and the refinement of `Certi
 certificate is affected, and adding the two tests to the kernel checks is open. nanoda could not finish
 `npz_S2` and `npz_theorem1` under the limit of 4096 MiB.
 
+Branch `fix/records-3.4` (3.4.0) closes the item of the kernel checks: `checkLowest` tests exact symmetry of the
+decoded matrix and `pairOK` the length and a nonzero squared norm of each vector, the refinement theorems lose the
+two hypotheses, and `CertifyCore/Kernel/Controls.lean` holds an asymmetric matrix and a zero vector that the checks
+of 3.3.1.dev0 accepted and the new ones reject. The project built on the Linux host on 3 December 2026 at d0ff608
+with exit 0 and an axiom audit without other axioms (`docs/lean/LEAN_PRODUCT.md`, section 3); nanoda was not rerun,
+so `npz_S2` and `npz_theorem1` stay where they were.
+
 On the side of scale, the worker pool of D-04 was measured on 22 and 27 November 2026 on 16 pinned cores of a shared
 Linux host (`docs/results/RESULT_d04_speedup.md`, two runs, each configuration once per run): on eleven sector claims
 of the chain of 16 sites it gives a speed-up of 1.77 with 2 workers and 2.75 with 8 (second run: 1.77 and 2.80),
@@ -197,6 +204,20 @@ thresholds of the performance tests (`pytest --perf`) were not tried on an idle 
 again on an idle machine, since the 3.2.2 and 3.2.3 runs shared the machine with other work. One comparison at a
 relative tolerance of 1e-12 in `tests/test_whole_spectrum.py` failed once on the loaded machine and passed when run
 again, which marks it as a test that can fail by chance.
+
+Branch `fix/records-3.4` (3.4.0) closes the item of that comparison and the item of the baseline. The
+comparison involves no iterative solver; the dense products of OpenBLAS change with the thread count (up to 2e-19
+from the recording with 1 to 8 threads), which a relative-only 1e-12 comparison does not cover and explains its one
+failure; the 1e-16 absolute term added later was fitted to the 2.9e-17 seen across stacks and passes at every thread
+count tried. Neither margin was derived. The tolerance is now derived from the bound of Theorem 1: twice the norm of
+the entrywise error bound of the residual plus 1e-12 relative, 68 to 5100 times the old one. Where the limits of
+`pytest --perf` come from is documented (`docs/results/RESULT_perf_baseline_3.4.md`: round margins set in 3.3.0, a
+baseline copied from the 3.2.1 run); on the loaded Windows machine on 8 December 2026 three
+of the four points took 2.6 to 3.6 times the baseline and failed the time limit. The baseline on four pinned cores of
+the Linux host was recorded on 9 December 2026 (`tests/fixtures/perf_baseline_linux.json`, the smallest of five runs
+per point) and five checks against it passed: three idle, one with a busy loop on each core (at most 0.80 of a time
+limit) and one against the Windows baseline (`docs/results/perf_linux_20261209/`). The limits were checked against
+it but not re-derived from its spread; they stay the round margins of 3.3.0.
 
 ## Non-finite claimed values in certificates
 
@@ -221,12 +242,27 @@ ComplexWarning, as in 3.x. `write_bundle` (a bundle holds the real parts only) s
 a bundle manifest field would close that, which is a schema decision (`docs/SCHEMA_RFC_PROCESS.md`).
 `tests/test_dropped_parts_records.py` keeps this list complete.
 
+Branch `fix/records-3.4` (3.4.0) closes the first item and the bundle part of the last, and leaves the schema items
+to `docs/rfcs/0001-schema-2.2.md` (status proposed; by the decision of 8 December 2026 it is announced with 3.4.0 and
+decided for 3.5.0, with its reference implementation on branch `feat/schema-2.2`). S4, S8 and, for a `lowest` or
+`all` claim, S7 of such a claim are NOT_CHECKED with the existing code `NOT_APPLICABLE`, which is true of it; S2, S3
+and S6 stay INCONCLUSIVE without a code (S3 had in fact no code before either). The certificate stays 2.1, so a
+certificate with a non-finite claimed value or an `existence-only` enclosure still does not load under the default
+validation, nor one with an `estimate` enclosure, an `"inf"` accuracy target or a null norm bound (found to fail 2.1
+too): a known issue of 3.4.0 (`docs/limitations.md`), read with `validate_schema=False`. The producer bundle gains
+the field `dropped_imaginary_parts`, which `write_bundle` writes and `read_bundle` passes on.
+
 ## Packaging
 
 The `test` and `dev` extras of `pyproject.toml` do not list mpmath, although four test files use it for
 high-precision references (`tests/test_entanglement.py`, `test_nonhermitian.py`, `test_proofs_props.py`,
 `test_thermo.py`) and skip those tests without it, so an install with `pip install .[test]` runs fewer tests. The
 container recipes install it. Adding `"mpmath>=1.2"` to both extras is open.
+
+Branch `fix/records-3.4` (3.4.0) adds `"mpmath>=1.2"` to both extras. The container recipes install the whole `test`
+extra now (hypothesis was missing from both), CI installs `.[all,test]` (the `all` extra lists neither mpmath nor
+hypothesis), and `tests/test_packaging.py` checks the three. The conda recipe `packaging/conda-forge/meta.yaml` runs
+no tests of the suite and needs no change for this; its version line still says 3.1.0.
 
 ## Follow-ups of round 8 of the review (27 November 2026)
 
@@ -357,3 +393,21 @@ its branch (b), G·√(r̂ + X)·√(ĉ + X) + E, is finite there. This is a los
 S1 is INCONCLUSIVE (NONFINITE_BOUND, round 16b) and no statement that rests on it is CERTIFIED. A remedy is to take
 branch (b) whenever r̂ and ĉ are finite and fl(r̂ ĉ) is not, keeping 3.3.1 bit for bit wherever the product is finite
 and normal; only records whose shift is +∞ today would change.
+
+## Follow-ups of round 19 of the review (8 December 2026)
+
+The scope block of a certificate body and one summary depend on the hash seed of the Python process, so the same
+call can give different body hashes in two processes. `presets.resolve_selection` closes the selection over
+dependencies by iterating over a set: with `only`, the statement named in `in_scope[].implied` is the first one met
+("required by S4" under PYTHONHASHSEED 0 to 2 and "required by S3" under 3 for S2 with only S3 and S4), and with
+`skip` the list in the summary of DEPENDENCY_NARROWED depends on which statement was removed first ("needs S2, S3,
+which is not selected" for S4 with S2 skipped under seed 0, "needs S2, which is not selected" under 1 to 3).
+Reviewer B found this at main (not caused by `fix/records-3.4`): without a fixed seed two runs of the grid of the
+differential check differ in 220 of 1628 keys (132 scope blocks, 88 dependency summaries). The fix is to iterate in
+statement order (`ORDER`) where `implied` and the dependency list are built and to test the result under several
+seeds; it changes the recorded text of some bodies and is left for a later release. Until then a comparison of bodies
+across processes sets PYTHONHASHSEED.
+
+The structural check of the 2.1 schema file (`tests/test_records_3_4.py`) assumes that an added property names a key
+no 3.3.0 writer emitted; a stored certificate written from a spec without a producer matrix (S1 evidence with
+`operator_source`) is to be added for 3.5.0, so that such keys are exercised (reviewer C, round 19).

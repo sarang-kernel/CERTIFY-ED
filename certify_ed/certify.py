@@ -83,6 +83,9 @@ class Claim:
       block expressed in the spec's integer encoding (e.g. QuSpin basis.states).
     sector_isometry: for symmetry-adapted blocks (momentum, parity, ...), the
       producer's isometry V (rows in the spec's full-space encoding).
+    dropped_imaginary_parts: {'count', 'max_abs'} of finite nonzero imaginary parts that the producer's writer
+      dropped before the values reached this claim (read_bundle sets it from meta.json, since 3.4.0); certify writes
+      it into the claim record when the values given here are real.
     """
     eigenvalues: Sequence[float]
     eigenvectors: Optional[np.ndarray] = None
@@ -94,10 +97,13 @@ class Claim:
     producer: Dict[str, Any] = field(default_factory=dict)
     accuracy_target: Optional[float] = None   # None -> default 1e-8*max(1,||H||); inf -> no target
     description: str = ""
+    dropped_imaginary_parts: Optional[Dict[str, Any]] = None
 
     def __post_init__(self):
         if self.kind not in CLAIM_KINDS:
             raise ValueError(f"claim kind must be one of {', '.join(CLAIM_KINDS)} (got {self.kind!r})")
+        if self.dropped_imaginary_parts is not None:
+            self.dropped_imaginary_parts = _declared_drop(self.dropped_imaginary_parts)
         if self.window is not None:
             self.window = parse_window(self.window)
         if self.kind == "window" and self.window is None:
@@ -106,6 +112,24 @@ class Claim:
 
 
 CLAIM_KINDS = ("subset", "lowest", "window", "all")
+
+
+def _declared_drop(rec) -> Dict[str, Any]:
+    """A declared record of dropped imaginary parts ({'count': int >= 1, 'max_abs': finite > 0}), as a new dict; a
+    ValueError names what is wrong (a bundle's meta.json is checked with it, io.bundle.read_bundle). An integral float
+    count (2.0) is read as the integer, as JSON Schema reads it (the bundle schema calls 2.0 an integer)."""
+    if not isinstance(rec, dict):
+        raise ValueError("dropped_imaginary_parts must be a dict with 'count' and 'max_abs' "
+                         f"(got {type(rec).__name__})")
+    count, mx = rec.get("count"), rec.get("max_abs")
+    integral = isinstance(count, (int, np.integer)) or (isinstance(count, (float, np.floating))
+                                                         and math.isfinite(float(count)) and float(count).is_integer())
+    if isinstance(count, bool) or not integral or int(count) < 1:
+        raise ValueError(f"dropped_imaginary_parts['count'] must be an integer >= 1 (got {count!r})")
+    if isinstance(mx, bool) or not isinstance(mx, (int, float, np.integer, np.floating)) or \
+            not (math.isfinite(float(mx)) and float(mx) > 0):
+        raise ValueError(f"dropped_imaginary_parts['max_abs'] must be a finite number > 0 (got {mx!r})")
+    return {"count": int(count), "max_abs": float(mx)}
 
 
 def parse_window(value) -> Tuple[float, float]:
@@ -1782,14 +1806,24 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     s4_clusters = []
     if s4_gate is not None:
         statements.append(s4_gate)
+    elif nonfinite and X is not None and opts.eigenspaces != "none":
+        # 3.4.0: the claim has eigenvectors, so NEEDS_EIGENVECTORS ('the claim has eigenvalues only') was not true.
+        # NOT_APPLICABLE ('the statement does not apply to this input') is, and it is the code the variational records
+        # give a trial state with non-finite entries; schema 2.1 has no code of its own for it (docs/rfcs/0001)
+        statements.append(_stmt("S4.eigenspaces", "NOT_CHECKED",
+                                "claim contains non-finite values: no enclosures, so no eigenspace is checked",
+                                reason_code="NOT_APPLICABLE"))
     elif gr_findings and X is not None and opts.eigenspaces != "none":
         statements.append(_stmt("S4.eigenspaces", "INCONCLUSIVE",
                                 "S2 inconclusive under FP_GUARD_RANGE: no certified separations or projector bounds",
                                 {"guard_range": {"findings": gr_findings}},
                                 reason_code="FP_GUARD_RANGE"))
     elif enc is None or opts.eigenspaces == "none":
+        # a claim with vectors but no enclosures (non-finite values) whose S4 the user narrowed:
+        # NARROWED_BY_USER (3.4.0)
+        no_vectors = enc is None and (X is None or opts.eigenspaces != "none")
         statements.append(_stmt("S4.eigenspaces", "NOT_CHECKED", "not requested or no eigenvectors",
-                                reason_code="NEEDS_EIGENVECTORS" if enc is None else "NARROWED_BY_USER"))
+                                reason_code="NEEDS_EIGENVECTORS" if no_vectors else "NARROWED_BY_USER"))
     elif not math.isfinite(eps_s3):
         statements.append(_stmt("S4.eigenspaces", "INCONCLUSIVE",
                                 "the model shift of S1 is not finite: no separation or projector bound is stated for "
@@ -2007,6 +2041,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         s7_gate = _gate(sel, budget, "S7")
         if s7_gate is not None:
             statements.append(s7_gate)
+        elif nonfinite and X is not None and claim.kind in ("all", "lowest"):
+            statements.append(_stmt("S7.thermodynamics", "NOT_CHECKED",
+                                    "claim contains non-finite values: no enclosure to sum over",
+                                    reason_code="NOT_APPLICABLE"))        # 3.4.0 (before: NEEDS_WHOLE_SPECTRUM)
         elif gr_findings and claim.kind in ("all", "lowest") and X is not None:
             statements.append(_stmt("S7.thermodynamics", "INCONCLUSIVE",
                                     "S2 inconclusive under FP_GUARD_RANGE: no complete enclosure to sum over",
@@ -2077,6 +2115,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                         else "sparse LU factorizations (estimate from the fill model, certify_ed.cost)")
         if s8_gate is not None:
             statements.append(s8_gate)
+        elif nonfinite and X is not None:
+            statements.append(_stmt("S8.degeneracy", "NOT_CHECKED",
+                                    "claim contains non-finite values: no level enclosures to count against",
+                                    reason_code="NOT_APPLICABLE"))        # 3.4.0 (before: NEEDS_EIGENVECTORS)
         elif gr_findings and X is not None:
             statements.append(_stmt("S8.degeneracy", "INCONCLUSIVE",
                                     "S2 inconclusive under FP_GUARD_RANGE: no level enclosures to count against",
@@ -2190,6 +2232,9 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                  "eigenvalues": mu.tolist(),
                  "eigenvectors_sha256": array_sha256(X) if X is not None else None}
     dropped = dropped_imaginary_parts(claim.eigenvalues)
+    if dropped is None and claim.dropped_imaginary_parts is not None:
+        # 3.4.0: dropped before the values reached the claim (a producer bundle's meta.json): recorded as declared
+        dropped = dict(claim.dropped_imaginary_parts, source="declared by the producer (Claim.dropped_imaginary_parts)")
     if dropped is not None:                      # the statements concern the real parts (as in 3.x): say what was dropped
         claim_rec["dropped_imaginary_parts"] = dropped
     not_verified = [
@@ -2197,8 +2242,12 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         "correctness of the producer's code in general (only this result is checked)",
     ]
     if dropped is not None:
+        # a declared record is the producer's statement, not something certify saw (3.4.0 wording)
+        declared = str(dropped.get("source", "")).startswith("declared")
         not_verified.append(f"the imaginary parts of {dropped['count']} claimed value(s), largest in magnitude "
-                            f"{dropped['max_abs']:.6g}: the statements concern the real parts")
+                            f"{dropped['max_abs']:.6g}"
+                            + (", which the producer declares as dropped" if declared else "")
+                            + ": the statements concern the real parts")
     s6_ok = any(s["id"] == "S6.exact_recheck" and s["status"] == "CERTIFIED" for s in statements)
     if enc is not None and enc.rigorous and not s6_ok:
         not_verified.append("interval-arithmetic proof: bounds rely on the standard floating-point model (see 'arithmetic')")

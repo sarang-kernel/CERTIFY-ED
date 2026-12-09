@@ -12,6 +12,12 @@ experiments/e2_cost.py measures it and compared with the baseline recorded on th
 The factors are generous because the times of one machine vary with its load; they can be set with the
 environment variables CERTIFY_ED_PERF_TIME_FACTOR and CERTIFY_ED_PERF_MEMORY_FACTOR. A baseline from another machine
 says little: re-record it there first (the test prints the recorded machine).
+
+Where the numbers come from: the four limits (TIME_FACTOR 2.0 with TIME_SLACK_S 2 s, MEMORY_FACTOR 1.5 with
+MEMORY_SLACK_MB 64 MB) were set with this test in 3.3.0 as round margins, not from a measured spread, and the
+committed baseline is the E2 record of the 3.2.1 evidence run on the release machine (Windows, i5-1135G7, 5 November
+2026, with two experiments running in parallel). docs/results/RESULT_perf_baseline_3.4.md records what was measured
+against them for 3.4.0 and on which machine.
 """
 import json
 import os
@@ -22,7 +28,10 @@ import pytest
 from conftest import needs_quspin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASELINE = os.path.join(HERE, "fixtures", "perf_baseline.json")
+# the baseline file: the committed one of the release machine, or another one recorded on the machine that runs the
+# tests (CERTIFY_ED_PERF_BASELINE=path, for example tests/fixtures/perf_baseline_linux.json on the shared Linux host
+# with an Intel Xeon Platinum 8481C)
+BASELINE = os.environ.get("CERTIFY_ED_PERF_BASELINE") or os.path.join(HERE, "fixtures", "perf_baseline.json")
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "experiments"))
 import perf_points  # noqa: E402  (the E2 methodology; QuSpin is needed only inside its producer process)
 

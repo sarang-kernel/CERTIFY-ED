@@ -32,6 +32,73 @@ def test_pyproject_extras():
     assert pp["project"]["version"] == __import__("certify_ed").__version__
 
 
+def _extra_names(deps):
+    return {re.split(r"[<>=!~\[ ;]", d, maxsplit=1)[0].lower() for d in deps}
+
+
+def test_test_and_dev_extras_name_what_the_suite_imports():
+    """mpmath (the high-precision references of tests/test_entanglement.py, test_nonhermitian.py, test_proofs_props.py
+    and test_thermo.py, skipped without it) and hypothesis (tests/test_properties_fp.py) are in both extras (3.4.0)."""
+    tomllib = pytest.importorskip("tomllib")
+    extras = tomllib.loads(_read("pyproject.toml"))["project"]["optional-dependencies"]
+    for name in ("test", "dev"):
+        assert {"pytest", "hypothesis", "mpmath"} <= _extra_names(extras[name]), name
+        assert "mpmath>=1.2" in extras[name], name
+
+
+@pytest.mark.parametrize("rel", ["containers/Dockerfile", "containers/certify-ed.def"])
+def test_container_recipes_install_the_test_extra(rel):
+    tomllib = pytest.importorskip("tomllib")
+    extras = tomllib.loads(_read("pyproject.toml"))["project"]["optional-dependencies"]
+    txt = _read(rel)
+    for pkg in sorted(_extra_names(extras["test"])):
+        assert re.search(r"\b" + re.escape(pkg) + r"\b", txt), (rel, pkg)
+
+
+def _installs_the_test_extra(run):
+    return any("test" in [x.strip() for x in m.group(1).split(",")]
+               for m in re.finditer(r"pip install[^\n]*?-e\s+\.\[([^\]]*)\]", run))
+
+
+def test_every_workflow_step_that_runs_tests_installs_the_test_extra():
+    """Every step of every workflow that runs pytest or the mutation harness (experiments/e6_mutation.py, which runs
+    the suite for each mutant) comes after a step of its job that installs the test extra: without it the mpmath and
+    hypothesis tests are skipped there and cannot fail (or kill a mutant)."""
+    yaml = pytest.importorskip("yaml")
+    names = sorted(f for f in os.listdir(os.path.join(ROOT, ".github", "workflows")) if f.endswith((".yml", ".yaml")))
+    seen = []
+    for name in names:
+        wf = yaml.safe_load(_read(".github/workflows/" + name))
+        for job_name, job in wf["jobs"].items():
+            installed = False
+            for step in job.get("steps", []):
+                run = str(step.get("run", ""))
+                if re.search(r"\bpytest\b|e6_mutation\.py", run):
+                    assert installed, (name, job_name, run[:80])
+                    seen.append((name, job_name))
+                installed = installed or _installs_the_test_extra(run)
+    assert {("ci.yml", "test"), ("nightly-mutation.yml", "mutation-sample"),
+            ("verifier.yml", "build-and-check")} <= set(seen), seen
+    assert not _installs_the_test_extra("pip install -e .[all]")
+
+
+def test_every_editable_install_of_a_workflow_has_the_test_extra():
+    """The jobs install the package with the same extras: every `pip install -e .[...]` of a workflow names the test
+    extra, also where no test runs (ci.yml quick-reproduce), so that no job keeps the bare 'all' of 3.3."""
+    yaml = pytest.importorskip("yaml")
+    names = sorted(f for f in os.listdir(os.path.join(ROOT, ".github", "workflows")) if f.endswith((".yml", ".yaml")))
+    found = []
+    for name in names:
+        wf = yaml.safe_load(_read(".github/workflows/" + name))
+        for job_name, job in wf["jobs"].items():
+            for step in job.get("steps", []):
+                for m in re.finditer(r"pip install[^\n]*?-e\s+\.(\[[^\]]*\])?", str(step.get("run", ""))):
+                    found.append((name, job_name))
+                    assert _installs_the_test_extra(m.group(0)), (name, job_name, m.group(0))
+    assert ("ci.yml", "quick-reproduce") in found and ("nightly-mutation.yml", "mutation-sample") in found, found
+    assert _installs_the_test_extra("pip install -e .[all, test]")
+
+
 def test_manifest_ships_schema_and_reference_bundles():
     m = _read("MANIFEST.in")
     assert "recursive-include schema *.json" in m

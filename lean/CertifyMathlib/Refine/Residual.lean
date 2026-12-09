@@ -145,11 +145,14 @@ theorem norm_sq_residual (A : List (List (Nat × Rat))) {x : List Rat} (hx : x.l
 
 /-! ### The checks of `checkLowest` -/
 
-/-- Exact symmetry of the decoded matrix, as a Boolean that the kernel can evaluate. `checkLowest` does not
-test symmetry (cecheck does, in `H5.symmetric`), so the refinement theorems take this check as a hypothesis. -/
+/-- Exact symmetry of the decoded matrix, as a Boolean that the kernel can evaluate. Since 3.4.0 `checkLowest`
+tests it (`CertifyCore.K.symmetricOK`, the same function, `symmetricOK_eq_symOK`); before, the refinement theorems
+took it as a hypothesis. -/
 def symOK (A : List (List (Nat × Rat))) : Bool :=
   (List.range A.length).all fun i => (List.range A.length).all fun j =>
     decide (entryQ (A.getD i []) j = entryQ (A.getD j []) i)
+
+theorem symmetricOK_eq_symOK (A : List (List (Nat × Rat))) : symmetricOK A = symOK A := rfl
 
 theorem isHermitian_of_symOK {A : List (List (Nat × Rat))} (h : symOK A = true) : (toMatrix A).IsHermitian := by
   refine Matrix.IsHermitian.ext fun i j => ?_
@@ -157,15 +160,16 @@ theorem isHermitian_of_symOK {A : List (List (Nat × Rat))} (h : symOK A = true)
   simp only [toMatrix, star_trivial]
   exact_mod_cast h j j.isLt i i.isLt
 
-/-- Vectors of the matrix's length and nonzero, as a Boolean. `pairOK` accepts a zero vector (the residual and
-the vector are then both zero), so this is a hypothesis too. -/
+/-- Vectors of the matrix's length and nonzero, as a Boolean. Since 3.4.0 `pairOK` tests both for every pair
+(`vecOK_of_checkLowest`); before, it accepted a zero vector (the residual and the vector are then both zero) and the
+refinement theorems took this check as a hypothesis. -/
 def vecOK (c : Cert) : Bool :=
   c.pairs.all fun p => decide (p.x.length = c.A.length) && decide (dotL p.x p.x ≠ 0)
 
 theorem pairOK_spec {c : Cert} {p : Pair} (h : pairOK c p = true) :
     0 ≤ p.rb ∧ dotL (p.r c) (p.r c) ≤ p.rb * p.rb ∧ 0 ≤ p.ex ∧
       dotL (p.r c) (p.r c) ≤ p.ex * p.ex * dotL p.x p.x ∧ p.ex ≤ p.rad ∧
-      p.rad + c.shift ≤ p.radArr ∧ p.ex + c.shift ≤ p.exArr := by
+      p.rad + c.shift ≤ p.radArr ∧ p.ex + c.shift ≤ p.exArr ∧ p.x.length = c.A.length ∧ dotL p.x p.x ≠ 0 := by
   simpa [pairOK, Bool.and_eq_true, decide_eq_true_eq, and_assoc] using h
 
 theorem toVec_ne_zero {n : Nat} {x : List Rat} (hx : x.length = n) (h0 : dotL x x ≠ 0) : toVec n x ≠ 0 := by
@@ -180,7 +184,7 @@ theorem residual_ratio_le (c : Cert) (p : Pair) (hn : p.x.length = c.A.length) (
     (hxv : toVec c.A.length p.x ≠ 0) :
     ‖toEuclideanLin (toMatrix c.A) (toVec c.A.length p.x) - ((p.mu : ℝ) : ℝ) • toVec c.A.length p.x‖ /
       ‖toVec c.A.length p.x‖ ≤ (p.ex : ℝ) := by
-  obtain ⟨-, -, hex0, hres, -, -, -⟩ := pairOK_spec h
+  obtain ⟨-, -, hex0, hres, -, -, -, -, -⟩ := pairOK_spec h
   have hpos : 0 < ‖toVec c.A.length p.x‖ := norm_pos_iff.mpr hxv
   rw [div_le_iff₀ hpos]
   have hres' : ((dotL (CertifyCore.K.residual c.A p.x p.mu) (CertifyCore.K.residual c.A p.x p.mu) : Rat) : ℝ) ≤
@@ -214,7 +218,7 @@ theorem pairOK_theorem1_shift (c : Cert) (p : Pair) (hn : p.x.length = c.A.lengt
     ∃ i, |hH.eigenvalues i - (p.mu : ℝ)| ≤ (p.exArr : ℝ) := by
   have hxv := toVec_ne_zero hn hx0
   obtain ⟨i, hi⟩ := Enclosure.residual_enclosure_of_l2_opNorm hH (toMatrix c.A) hσ (p.mu : ℝ) hxv
-  obtain ⟨-, -, -, -, -, -, hexA⟩ := pairOK_spec h
+  obtain ⟨-, -, -, -, -, -, hexA, -, -⟩ := pairOK_spec h
   have hexA' : (p.ex : ℝ) + c.shift ≤ p.exArr := by exact_mod_cast hexA
   refine ⟨i, le_trans hi ?_⟩
   have hr := residual_ratio_le c p hn h hxv
@@ -228,7 +232,7 @@ theorem pairOK_theorem1_shift_rad (c : Cert) (p : Pair) (hn : p.x.length = c.A.l
     ∃ i, |hH.eigenvalues i - (p.mu : ℝ)| ≤ (p.radArr : ℝ) := by
   have hxv := toVec_ne_zero hn hx0
   obtain ⟨i, hi⟩ := Enclosure.residual_enclosure_of_l2_opNorm hH (toMatrix c.A) hσ (p.mu : ℝ) hxv
-  obtain ⟨-, -, -, -, hr0, hradA, -⟩ := pairOK_spec h
+  obtain ⟨-, -, -, -, hr0, hradA, -, -, -⟩ := pairOK_spec h
   have h2 : (p.ex : ℝ) + c.shift ≤ p.radArr := by
     have h3 : (p.ex : ℝ) ≤ p.rad := by exact_mod_cast hr0
     have h4 : (p.rad : ℝ) + c.shift ≤ p.radArr := by exact_mod_cast hradA
@@ -241,7 +245,7 @@ theorem pairs_ok_of_checkLowest {c : Cert} (h : checkLowest c = true) : ∀ p �
   have h1 : c.pairs.all (pairOK c) = true := by
     unfold checkLowest at h
     simp only [Bool.and_eq_true] at h
-    exact h.1.1.1.1.1.1.1
+    exact h.1.1.1.1.1.1.1.1
   simpa [List.all_eq_true] using h1
 
 theorem le_maxL_init : ∀ (l : List Rat) (m : Rat), m ≤ maxL l m
@@ -268,40 +272,50 @@ theorem target_of_checkLowest {c : Cert} (h : checkLowest c = true) : ∀ p ∈ 
   have h1 : maxL (c.pairs.map (·.radArr)) 0 ≤ c.target := by
     unfold checkLowest at h
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    exact h.1.1.1.1.2
+    exact h.1.1.1.1.1.2
   intro p hp
   exact le_trans (mem_le_maxL _ 0 p.radArr (List.mem_map.mpr ⟨p, hp, rfl⟩)) h1
 
-/-- **Theorem 1 for a certificate accepted by `checkLowest`.** With the decoded matrix exactly symmetric and every
-vector of the right length and nonzero, every claimed pair has an eigenvalue of the decoded matrix within its
-existence radius, and the existence radius is at most the radius. -/
-theorem checkLowest_theorem1 (c : Cert) (hsym : symOK c.A = true) (hvec : vecOK c = true)
-    (h : checkLowest c = true) :
-    ∀ p ∈ c.pairs, ∃ i, |(isHermitian_of_symOK hsym).eigenvalues i - (p.mu : ℝ)| ≤ (p.ex : ℝ) ∧
+/-- Item (0) of `checkLowest`: the decoded matrix of an accepted certificate is exactly symmetric. -/
+theorem symOK_of_checkLowest {c : Cert} (h : checkLowest c = true) : symOK c.A = true := by
+  have h1 : symmetricOK c.A = true := by
+    unfold checkLowest at h
+    simp only [Bool.and_eq_true] at h
+    exact h.2
+  rwa [symmetricOK_eq_symOK] at h1
+
+/-- The vector tests of `pairOK`: every vector of an accepted certificate has the matrix's length and is nonzero. -/
+theorem vecOK_of_checkLowest {c : Cert} (h : checkLowest c = true) : vecOK c = true := by
+  simp only [vecOK, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+  intro p hp
+  obtain ⟨-, -, -, -, -, -, -, hl, hx⟩ := pairOK_spec (pairs_ok_of_checkLowest h p hp)
+  exact ⟨hl, hx⟩
+
+/-- **Theorem 1 for a certificate accepted by `checkLowest`.** The decoded matrix is exactly symmetric and every
+vector has the right length and is nonzero (both tested by `checkLowest` since 3.4.0), and every claimed pair has an
+eigenvalue of the decoded matrix within its existence radius, and the existence radius is at most the radius. -/
+theorem checkLowest_theorem1 (c : Cert) (h : checkLowest c = true) :
+    ∀ p ∈ c.pairs, ∃ i, |(isHermitian_of_symOK (symOK_of_checkLowest h)).eigenvalues i - (p.mu : ℝ)| ≤ (p.ex : ℝ) ∧
       (p.ex : ℝ) ≤ p.rad := by
   intro p hp
-  have hv : p.x.length = c.A.length ∧ dotL p.x p.x ≠ 0 := by
-    simp only [vecOK, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hvec
-    exact hvec p hp
   have hok := pairs_ok_of_checkLowest h p hp
-  obtain ⟨i, hi⟩ := pairOK_theorem1 c p hv.1 hv.2 (isHermitian_of_symOK hsym) hok
-  obtain ⟨-, -, -, -, hr, -, -⟩ := pairOK_spec hok
+  obtain ⟨-, -, -, -, hr, -, -, hn, hx0⟩ := pairOK_spec hok
+  obtain ⟨i, hi⟩ := pairOK_theorem1 c p hn hx0 (isHermitian_of_symOK (symOK_of_checkLowest h)) hok
   exact ⟨i, hi, by exact_mod_cast hr⟩
 
 open scoped Matrix.Norms.L2Operator in
 /-- **The S2 conclusion for a certificate accepted by `checkLowest`.** For every symmetric `H` within the recorded
 model shift of the decoded matrix in the spectral norm (the content of S1, taken here as a hypothesis), every
 claimed pair has an eigenvalue of `H` within its exported radius, and the exported radius meets the accuracy
-target. The decoded matrix itself need not be symmetric here. -/
-theorem checkLowest_S2 (c : Cert) (hvec : vecOK c = true) (h : checkLowest c = true)
+target. -/
+theorem checkLowest_S2 (c : Cert) (h : checkLowest c = true)
     {H : Matrix (Fin c.A.length) (Fin c.A.length) ℝ} (hH : H.IsHermitian)
     (hσ : ‖H - toMatrix c.A‖ ≤ (c.shift : ℝ)) :
     ∀ p ∈ c.pairs, ∃ i, |hH.eigenvalues i - (p.mu : ℝ)| ≤ (p.radArr : ℝ) ∧ (p.radArr : ℝ) ≤ c.target := by
   intro p hp
-  have hv : p.x.length = c.A.length ∧ dotL p.x p.x ≠ 0 := by
-    simp only [vecOK, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hvec
-    exact hvec p hp
-  obtain ⟨i, hi⟩ := pairOK_theorem1_shift_rad c p hv.1 hv.2 (pairs_ok_of_checkLowest h p hp) hH hσ
+  have hok := pairs_ok_of_checkLowest h p hp
+  obtain ⟨-, -, -, -, -, -, -, hn, hx0⟩ := pairOK_spec hok
+  obtain ⟨i, hi⟩ := pairOK_theorem1_shift_rad c p hn hx0 hok hH hσ
   exact ⟨i, hi, by exact_mod_cast target_of_checkLowest h p hp⟩
 
 end CertifyMathlib.Refine

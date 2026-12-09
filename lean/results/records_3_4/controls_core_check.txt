@@ -1,0 +1,7 @@
+Local check of lean/CertifyCore/Kernel/Defs.lean + Controls.lean (core Lean only, no Mathlib), toolchain lean-4.35.0-windows (official release zip), one file with the import removed:
+head: exit 0; #print axioms of the three shortVector theorems: 'CertifyCore.K.Controls.shortVector_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CertifyCore.K.Controls.shortVector_accepted_by_33' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CertifyCore.K.Controls.shortVector_pair_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+mutant symmetry: exit 1, failing asymmetric_rejected
+mutant nonzero: exit 1, failing zeroVector_pair_rejected, zeroVector_rejected
+mutant length: exit 1, failing shortVector_pair_rejected, shortVector_rejected

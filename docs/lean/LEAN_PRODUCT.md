@@ -149,18 +149,36 @@ Euclidean norm of A x minus mu x. The main theorems are these.
 |---|---|
 | `pairOK_theorem1` | if `pairOK c p` holds, the vector has the matrix's length and is nonzero, and the decoded matrix is symmetric, some eigenvalue of it lies within the recorded existence radius of the claimed value |
 | `pairOK_theorem1_shift`, `pairOK_theorem1_shift_rad` | for every symmetric H with spectral norm of H minus A at most the recorded model shift, some eigenvalue of H lies within the exported existence radius, and within the exported radius |
-| `checkLowest_theorem1` | if `checkLowest c`, `symOK c.A` and `vecOK c` hold, every claimed pair has an eigenvalue of the decoded matrix within its existence radius, and the existence radius is at most the radius |
-| `checkLowest_S2` | if `checkLowest c` and `vecOK c` hold, then for every symmetric H within the model shift every claimed pair has an eigenvalue of H within its exported radius, and every exported radius meets the accuracy target |
+| `checkLowest_theorem1` | if `checkLowest c` holds, every claimed pair has an eigenvalue of the decoded matrix within its existence radius, and the existence radius is at most the radius (until 3.3.1.dev0 with the hypotheses `symOK c.A` and `vecOK c`, which since 3.4.0 follow from `checkLowest c`: `symOK_of_checkLowest`, `vecOK_of_checkLowest`) |
+| `checkLowest_S2` | if `checkLowest c` holds, then for every symmetric H within the model shift every claimed pair has an eigenvalue of H within its exported radius, and every exported radius meets the accuracy target (until 3.3.1.dev0 with the hypothesis `vecOK c` and acceptance by the old `checkLowest`, which did not test symmetry; the premise now also contains `symmetricOK c.A`, so it is stronger for an asymmetric decoded matrix, which the checker now rejects, and the conclusion is unchanged) |
 | `matrixFree_theorem1`, `denseArrays_theorem1`, `npz_theorem1`, `matrixFree_S2`, `denseArrays_S2`, `npz_S2` | the last two for the three literal certificates (`CertifyMathlib/Refine/Small.lean`) |
 
-Two checks had to be added, because `checkLowest` does not make them. `symOK` tests exact symmetry of the decoded
-matrix; `cecheck` tests it as `H5.symmetric`, but `checkLowest` does not, and Theorem 1 needs it. `vecOK` tests that
+Two checks had to be added, because `checkLowest` of 3.3.1.dev0 did not make them (since 3.4.0 it does, see below).
+`symOK` tests exact symmetry of the decoded matrix; `cecheck` tests it as `H5.symmetric`, but `checkLowest` did
+not, and Theorem 1 needs it. `vecOK` tests that
 every vector has the matrix's length and is not zero; `pairOK` and the single-group check accept a zero vector,
 because then the residual is zero as well and the inequality r^2 <= ex^2 x^2 holds with nothing on either side,
 while `cecheck` rejects a zero vector in E2. Both are Boolean functions that the kernel evaluates, and both were
 evaluated by `decide +kernel` on the three literal certificates. Their negative controls are
 `symOK_rejects_asymmetric` and `vecOK_rejects_zero_vector`; the existing control `npz_forged_radius_rejected` shows
 that a radius forgery does not reach the refinement theorems at all.
+
+Since 3.4.0 (branch `fix/records-3.4`) both tests are part of the kernel checks. `checkLowest` ends with `symmetricOK
+c.A` (the same function as `symOK`, `symmetricOK_eq_symOK` by `rfl`), and `pairOK` ends with the tests that the vector
+has the matrix's length and a nonzero squared norm. The refinement theorems lose the two hypotheses.
+`checkLowest_theorem1` is equivalent to its 3.3 form (the old `checkLowest` with `symOK` and `vecOK` holds exactly when
+the new one does); `checkLowest_S2` did not assume symmetry before and now assumes it through `checkLowest`, a stronger
+premise only for an asymmetric decoded matrix, with the same conclusion. The six theorems `matrixFree_symOK` to
+`npz_vecOK` of `Refine/Small.lean` are now read off `checkLowest` instead of being evaluated a second time.
+`CertifyCore/Kernel/Controls.lean` holds the negative controls for `checkLowest` itself: an upper triangular 2 x 2
+matrix with an exact eigenpair, a diagonal 2 x 2 matrix with a zero vector, and the same matrix with the nonzero vector
+[1] of one entry (only the length test refuses it) are accepted by a copy of the checks of 3.3.1.dev0 (`checkLowest33`)
+and rejected by `checkLowest`, and the diagonal matrix with a unit vector is accepted (positive control). Each of the
+three tests, removed from `Defs.lean`, makes the build of `Controls.lean` fail at its control (checked with the core
+Lean 4.35.0 toolchain on the Windows machine on 9 December 2026). The Lean project was built on the Linux host on 3
+December 2026 at d0ff608 (`lake build CertifyCore CertifyMathlib CertifyApps cecheck`, exit 0, 2873 jobs; the base
+8a60887 built the same way before), and the axiom audit lists no axiom other than `propext`, `Classical.choice` and
+`Quot.sound` for any theorem. The second checks of the changed theorems ran on 9 December 2026 (section 6).
 
 How the result was checked. The files contain no `sorry`, no `native_decide` and no axiom declaration, and their
 theorems depend on the axioms listed in section 6. The S2 form needs no symmetry of the stored matrix, only of the
@@ -229,13 +247,44 @@ axioms propext, Classical.choice and Quot.sound allowed) was run on five theorem
 (`Drafts/LeanProduct/nanoda_theorems.txt`); an export holds the theorem with every declaration it depends on, so an
 accepted theorem also re-checks the lemmas below it.
 
+These runs checked the 3.3.1.dev0 terms. In 3.4.0 `pairOK` and `checkLowest` changed (section 3), so the theorems
+that mention them are new terms: the eleven theorems of the first five rows below, and the new `symmetricOK_eq_symOK`,
+`symOK_of_checkLowest` and `vecOK_of_checkLowest`. Their levels come from checks of the new terms on the Linux host on
+9 December 2026 (`lean/results/records_3_4.json` and `lean/results/records_3_4/`). In the job at d00921f, whose Lean
+files are those of b96a494, the three mutants of `Defs.lean` failed to build, and nanoda (memory limit 16384 MiB)
+accepted `pairOK_theorem1` (34729 declarations) and `pairOK_theorem1_shift_rad` (35119), the two theorems that were K2
+before. Both counts equal those of the 3.3.1.dev0 terms: changing `pairOK` added conjuncts to the bodies of
+declarations already in each theorem's closure (`pairOK`, `pairOK_spec` and the proofs that use them) and, by the equal
+counts, no declaration to it, while the exports grew (197102929 to 197151207 and 200155775 to 200209323 bytes). Each
+run also printed "1 pretty printer errors: Unable to print axioms", as every nanoda run of the project does; it
+concerns printing the axiom list, not type checking, and no typechecker error was reported.
+
+`CertifyMathlib.Refine` is not a module (there is no `CertifyMathlib/Refine.lean`). The bare prefix, as the job ran
+it, exits 0 (7 s, and 11 s in a second run), but its empty output does not show what it replayed, so no level rests on
+it; a name without compiled modules exits 1. The replays were therefore run again on tree 947047b, whose Lean files
+are those of a6cd4f0 (`replay_run.txt`, `replay_fresh_run.txt`). With the modules named, `lake env leanchecker
+CertifyMathlib.Refine.Inertia CertifyMathlib.Refine.Residual CertifyMathlib.Refine.Small` ended with exit code 0 after
+14 s and `lake env leanchecker CertifyCore.Kernel.Small CertifyCore.Kernel.Controls` after 115 s; without `--fresh`
+leanchecker replays the declarations of the named modules against their compiled imports. Then `lake env leanchecker
+--fresh`, which takes one module and replays it together with its imports, ended with exit code 0 and printed nothing
+for each of the five modules: `CertifyCore.Kernel.Controls` (87 s), `CertifyCore.Kernel.Small` (207 s),
+`CertifyMathlib.Refine.Residual` (680 s), `.Inertia` (736 s) and `.Small` (788 s). The record names the module of each
+changed or new term, and its level K+ rests on the fresh replay of that module. So the two nanoda theorems are K2
+again, and the other twelve changed or new theorems of the table, the three kernel evaluations `*_S2_S3` and the ten
+controls are K+; nanoda was not run on them. The levels of the 3.3.1.dev0 terms are not carried over: each level below
+rests on a check of the 3.4.0 term. `count_of_gaussQ` and the two negative controls of `Small.lean` did not change.
+The axiom audit after these checks gave CertifyCore 174 named and 275 auxiliary theorems, CertifyMathlib 919 and 551,
+with no axiom other than `propext`, `Classical.choice` and `Quot.sound`.
+
 | theorem | file | level | nanoda |
 |---|---|---|---|
-| `pairOK_theorem1` | `Refine/Residual.lean` | K2 | accepted, 34729 declarations |
-| `pairOK_theorem1_shift_rad` | `Refine/Residual.lean` | K2 | accepted, 35119 declarations |
+| `pairOK_theorem1` | `Refine/Residual.lean` | K2 | 3.4.0 term accepted, 34729 declarations (3.3.1.dev0 term: accepted, 34729) |
+| `pairOK_theorem1_shift_rad` | `Refine/Residual.lean` | K2 | 3.4.0 term accepted, 35119 declarations (3.3.1.dev0 term: accepted, 35119) |
 | `pairOK_theorem1_shift`, `checkLowest_theorem1`, `checkLowest_S2` | `Refine/Residual.lean` | K+ | not run |
-| `npz_S2`, `npz_theorem1` | `Refine/Small.lean` | K+ | stopped at the memory limit while checking (peak 4223 and 4224 MiB) |
-| the other four theorems of `Refine/Small.lean` and the two negative controls | `Refine/Small.lean` | K+ | not run |
+| `npz_S2`, `npz_theorem1` | `Refine/Small.lean` | K+ | not run on the 3.4.0 terms; the 3.3.1.dev0 terms stopped at the memory limit while checking (peak 4223 and 4224 MiB) |
+| the other four theorems of `Refine/Small.lean` | `Refine/Small.lean` | K+ | not run |
+| the two negative controls of `Refine/Small.lean` | `Refine/Small.lean` | K+ | not run |
+| `symmetricOK_eq_symOK`, `symOK_of_checkLowest`, `vecOK_of_checkLowest` (new in 3.4.0) | `Refine/Residual.lean` | K+ | not run |
 | `count_of_gaussQ` (with `ldl_of_pivots`, `cntLt_of_pivots`, `pivots_of_gaussQ`) | `Refine/Inertia.lean` | K2 | accepted, 35878 declarations |
 
 The two theorems of `Small.lean` that nanoda could not finish contain the kernel evaluations of `checkLowest`,
@@ -250,7 +299,9 @@ Sylvester's law need it, `cecheck` tests it (`H5.symmetric`), and the three lite
 evaluation of `symOK`. Second, `pairOK` and the single-group check of `groupOK` accept a zero vector, for which the
 radius inequality holds trivially; `cecheck` rejects a zero vector in E2, and the three literals pass `vecOK`. The
 docstring of `Kernel/Defs.lean` lists what `checkLowest c = true` asserts and is correct; the two properties are
-hypotheses that a statement about eigenvalues needs in addition, and the refinement theorems carry them.
+hypotheses that a statement about eigenvalues needs in addition, and the refinement theorems carry them. Both
+properties were closed in 3.4.0: `checkLowest` and `pairOK` now make the two tests that `cecheck` makes (section 3
+above, `CertifyCore/Kernel/Controls.lean`).
 
 ## 8 Files
 

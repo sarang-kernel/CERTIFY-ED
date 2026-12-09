@@ -240,7 +240,7 @@ def test_bundle_meta_schema_accepts_written_bundles_and_rejects_bad_fields(tmp_p
 
 
 # ------------------------------------------------------------------------------------ conformance
-REFERENCE_BUNDLES = ["dense-arrays", "npz", "matrix-free"]
+REFERENCE_BUNDLES = ["dense-arrays", "npz", "matrix-free", "complex-values"]
 
 
 @pytest.mark.parametrize("name", REFERENCE_BUNDLES)
@@ -256,6 +256,13 @@ def test_reference_bundles_are_conformant(name, tmp_path):
             body = json.load(f)
         assert "operator" not in body["claim"]["producer"]["files"]     # no operator file was read
         assert body["subject"]["spec"] is not None
+    with open(rep["certificate"]) as f:
+        claim = json.load(f)["claim"]
+    if name == "complex-values":                # the bundle's record of the dropped parts reaches the certificate
+        rec = claim["dropped_imaginary_parts"]
+        assert (rec["count"], rec["max_abs"]) == (2, 2.0 ** -48)
+    else:
+        assert "dropped_imaginary_parts" not in claim
 
 
 def test_reference_bundles_match_the_generator(tmp_path):

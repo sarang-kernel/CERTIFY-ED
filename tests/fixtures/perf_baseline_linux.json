@@ -1,0 +1,307 @@
+{
+ "machine": {
+  "certify_ed": "3.3.1.dev0",
+  "cpu_count": 208,
+  "cpu_model": "Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz",
+  "date": "2026-12-09",
+  "memory_GiB": 1842.6,
+  "memory_cap_GiB": 4.5,
+  "platform": "linux",
+  "source": {
+   "git_commit": "b96a4946484bd493fd37af2b37921f03eb5d2aa8",
+   "source_dirty": false,
+   "source_hash": "9b2fde255c9b0939",
+   "tests_dirty": false,
+   "tests_hash": "4e6a375dbc306516"
+  },
+  "threads": "1"
+ },
+ "points": {
+  "chain N=12 u1 J2=0.0": {
+   "certifier": {
+    "fill_nnz": [
+     96232
+    ],
+    "gap_lower_bound": 0.24451727772860019,
+    "k_claimed": 5,
+    "max_radius": 2.2236207029979622e-13,
+    "maxrss_mb": 80.8515625,
+    "memory_cap": "RLIMIT_AS (preexec_fn)",
+    "statements": {
+     "S1.model_fidelity": {
+      "seconds": 0.018743,
+      "status": "CERTIFIED",
+      "summary": "producer matrix equals the spec matrix entrywise (max |diff| 0.0e+00 <= 5.3e-13)"
+     },
+     "S2.eigenpairs": {
+      "seconds": 0.001947,
+      "status": "CERTIFIED",
+      "summary": "5 claimed values matched to distinct eigenvalues; max radius 7.25e-14 (+1.5e-13 model shift)"
+     },
+     "S3.completeness": {
+      "seconds": 0.102108,
+      "status": "CERTIFIED",
+      "summary": "exactly 5 eigenvalues below -4.324857133; certified gap to the next >= 2.445e-01"
+     },
+     "S4.eigenspaces": {
+      "seconds": 0.001451,
+      "status": "CERTIFIED",
+      "summary": "1/1 clusters certified at projector level"
+     },
+     "S8.degeneracy": {
+      "seconds": 0.05534,
+      "status": "CERTIFIED",
+      "summary": "1/1 clusters: eigenvalue count in the level enclosure certified by bracketing inertia counts; degeneracies [2]"
+     }
+    },
+    "total": 0.22028183937072754,
+    "true_gap_estimate": 0.27168586424539765
+   },
+   "cfg": {
+    "N": 12,
+    "block": "u1",
+    "model": "chain"
+   },
+   "dim": 924,
+   "label": "chain N=12 u1 J2=0.0",
+   "maxrss_mb_all": [
+    80.9453125,
+    80.51953125,
+    80.73046875,
+    80.60546875,
+    80.8515625
+   ],
+   "nnz": 6572,
+   "producer": {
+    "dim": 924,
+    "maxrss_mb": 217.52734375,
+    "memory_cap": "RLIMIT_AS (preexec_fn)",
+    "nnz": 6572,
+    "t_build": 1.7354636192321777,
+    "t_solve": 0.029438495635986328
+   },
+   "totals": [
+    0.5657973289489746,
+    0.23657608032226562,
+    0.23637914657592773,
+    0.2205352783203125,
+    0.22028183937072754
+   ]
+  },
+  "chain N=14 u1 J2=0.0": {
+   "certifier": {
+    "fill_nnz": [
+     1666352
+    ],
+    "gap_lower_bound": 0.22215757975545178,
+    "k_claimed": 5,
+    "max_radius": 2.826155641870795e-13,
+    "maxrss_mb": 180.40625,
+    "memory_cap": "RLIMIT_AS (preexec_fn)",
+    "statements": {
+     "S1.model_fidelity": {
+      "seconds": 0.038596,
+      "status": "CERTIFIED",
+      "summary": "producer matrix equals the spec matrix entrywise (max |diff| 0.0e+00 <= 8.2e-13)"
+     },
+     "S2.eigenpairs": {
+      "seconds": 0.002718,
+      "status": "CERTIFIED",
+      "summary": "5 claimed values matched to distinct eigenvalues; max radius 7.98e-14 (+2.0e-13 model shift)"
+     },
+     "S3.completeness": {
+      "seconds": 1.194283,
+      "status": "CERTIFIED",
+      "summary": "exactly 5 eigenvalues below -5.336405253; certified gap to the next >= 2.222e-01"
+     },
+     "S4.eigenspaces": {
+      "seconds": 0.001776,
+      "status": "CERTIFIED",
+      "summary": "1/1 clusters certified at projector level"
+     },
+     "S8.degeneracy": {
+      "seconds": 2.288608,
+      "status": "CERTIFIED",
+      "summary": "1/1 clusters: eigenvalue count in the level enclosure certified by bracketing inertia counts; degeneracies [2]"
+     }
+    },
+    "total": 3.5751419067382812,
+    "true_gap_estimate": 0.24684175794379737
+   },
+   "cfg": {
+    "N": 14,
+    "block": "u1",
+    "model": "chain"
+   },
+   "dim": 3432,
+   "label": "chain N=14 u1 J2=0.0",
+   "maxrss_mb_all": [
+    183.1796875,
+    180.40625,
+    180.98046875,
+    182.48828125,
+    182.02734375
+   ],
+   "nnz": 29304,
+   "producer": {
+    "dim": 3432,
+    "maxrss_mb": 213.76171875,
+    "memory_cap": "RLIMIT_AS (preexec_fn)",
+    "nnz": 29304,
+    "t_build": 0.31635594367980957,
+    "t_solve": 0.02004098892211914
+   },
+   "totals": [
+    3.5877084732055664,
+    3.5751419067382812,
+    3.6089928150177,
+    3.613170623779297,
+    3.624556064605713
+   ]
+  },
+  "chain N=16 k0 J2=0.0": {
+   "certifier": {
+    "fill_nnz": [
+     120328
+    ],
+    "gap_lower_bound": 0.4438194413563767,
+    "k_claimed": 4,
+    "max_radius": 1.732674982874204e-11,
+    "maxrss_mb": 89.18359375,
+    "memory_cap": "RLIMIT_AS (preexec_fn)",
+    "statements": {
+     "S1.model_fidelity": {
+      "seconds": 0.144164,
+      "status": "CERTIFIED",
+      "summary": "producer sector block is an invariant, orthonormal restriction of the spec operator (isometry defect 1.4e-12, invariance defect 3.7e-13)"
+     },
+     "S2.eigenpairs": {
+      "seconds": 0.001017,
+      "status": "CERTIFIED",
+      "summary": "4 claimed values matched to distinct eigenvalues; max radius 4.74e-14 (sector block); 1.73e-11 for the full operator"
+     },
+     "S3.completeness": {
+      "seconds": 0.083529,
+      "status": "CERTIFIED",
+      "summary": "exactly 4 eigenvalues below -5.14747105; certified gap to the next >= 4.438e-01"
+     },
+     "S4.eigenspaces": {
+      "seconds": 3.7e-05,
+      "status": "NOT_CHECKED",
+      "summary": "no clusters among the claimed pairs"
+     },
+     "S8.degeneracy": {
+      "seconds": 2.6e-05,
+      "status": "NOT_CHECKED",
+      "summary": "no clusters among the claimed pairs"
+     }
+    },
+    "total": 0.2686328887939453,
+    "true_gap_estimate": 0.4931327129990031
+   },
+   "cfg": {
+    "N": 16,
+    "block": "k0",
+    "model": "chain"
+   },
+   "dim": 810,
+   "label": "chain N=16 k0 J2=0.0",
+   "maxrss_mb_all": [
+    88.9921875,
+    88.96875,
+    89.18359375,
+    89.03515625,
+    88.8515625
+   ],
+   "nnz": 7333,
+   "producer": {
+    "dim": 810,
+    "maxrss_mb": 212.35546875,
+    "memory_cap": "RLIMIT_AS (preexec_fn)",
+    "nnz": 7333,
+    "t_build": 0.3311746120452881,
+    "t_solve": 0.00663447380065918
+   },
+   "totals": [
+    0.2729368209838867,
+    0.27023887634277344,
+    0.2686328887939453,
+    0.2819197177886963,
+    0.26938652992248535
+   ]
+  },
+  "chain N=18 k0 J2=0.0": {
+   "certifier": {
+    "fill_nnz": [
+     1517900
+    ],
+    "gap_lower_bound": 0.421339909847358,
+    "k_claimed": 4,
+    "max_radius": 7.158772426805068e-11,
+    "maxrss_mb": 194.7265625,
+    "memory_cap": "RLIMIT_AS (preexec_fn)",
+    "statements": {
+     "S1.model_fidelity": {
+      "seconds": 0.573427,
+      "status": "CERTIFIED",
+      "summary": "producer sector block is an invariant, orthonormal restriction of the spec operator (isometry defect 5.4e-12, invariance defect 7.9e-13)"
+     },
+     "S2.eigenpairs": {
+      "seconds": 0.001359,
+      "status": "CERTIFIED",
+      "summary": "4 claimed values matched to distinct eigenvalues; max radius 5.67e-14 (sector block); 7.16e-11 for the full operator"
+     },
+     "S3.completeness": {
+      "seconds": 1.059185,
+      "status": "CERTIFIED",
+      "summary": "exactly 4 eigenvalues below -6.108152527; certified gap to the next >= 4.213e-01"
+     },
+     "S4.eigenspaces": {
+      "seconds": 3.9e-05,
+      "status": "NOT_CHECKED",
+      "summary": "no clusters among the claimed pairs"
+     },
+     "S8.degeneracy": {
+      "seconds": 3.5e-05,
+      "status": "NOT_CHECKED",
+      "summary": "no clusters among the claimed pairs"
+     }
+    },
+    "total": 1.6826674938201904,
+    "true_gap_estimate": 0.4681554560135712
+   },
+   "cfg": {
+    "N": 18,
+    "block": "k0",
+    "model": "chain"
+   },
+   "dim": 2704,
+   "label": "chain N=18 k0 J2=0.0",
+   "maxrss_mb_all": [
+    193.70703125,
+    194.7265625,
+    192.12109375,
+    192.5078125,
+    197.734375
+   ],
+   "nnz": 28390,
+   "producer": {
+    "dim": 2704,
+    "maxrss_mb": 213.32421875,
+    "memory_cap": "RLIMIT_AS (preexec_fn)",
+    "nnz": 28390,
+    "t_build": 0.35316038131713867,
+    "t_solve": 0.0182645320892334
+   },
+   "totals": [
+    1.709993600845337,
+    1.6826674938201904,
+    1.682837963104248,
+    1.733771562576294,
+    1.7212824821472168
+   ]
+  }
+ },
+ "repeat": 5,
+ "schema": "certify-ed/perf-points/1.0"
+}

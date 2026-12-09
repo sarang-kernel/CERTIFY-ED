@@ -1,0 +1,16 @@
+start 2026-12-09T04:41:56Z
+ 04:41:56 up 27 days,  3:14,  load average: 69.20, 70.35, 71.77
+perf head b96a4946484bd493fd37af2b37921f03eb5d2aa8
+perf stack 3.11.16 2.4.4 1.17.1 1.0.1
+perf cores 192,193,198,204 192:0.876;193:0.958;198:0.873;204:0.929
+model name	: Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz
+ 04:42:21 up 27 days,  3:14,  load average: 72.77, 71.13, 71.99
+perf record exit 0 after 43 s
+ 04:43:04 up 27 days,  3:15,  load average: 76.09, 72.37, 72.38
+idle check 1 exit 0 after 15 s
+idle check 2 exit 0 after 13 s
+idle check 3 exit 0 after 14 s
+loaded check exit 0 after 28 s
+windows-baseline check exit 0 after 13 s
+after perf head d00921f5564cfc4c80ec7daf0d64181fd9b7815f
+ 04:56:46 up 27 days,  3:28,  load average: 69.33, 72.44, 72.72

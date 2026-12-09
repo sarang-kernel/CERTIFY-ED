@@ -9,6 +9,10 @@ claimed pair, in exact rational arithmetic on lists. This file proves, on Mathli
 conclusion of Theorem 1 (`CertifyMathlib.Enclosure.residual_enclosure`) holds for the decoded rational data: the
 matrix whose entry (i, j) is the sum of the values a row stores at column j, viewed as a real symmetric matrix, has
 an eigenvalue within the recorded existence radius of the claimed value.
+
+Superseded draft, not built: the built file is `CertifyMathlib/Refine/Residual.lean`. Since 3.4.0 `checkLowest` tests
+symmetry and the vectors itself, and the theorems there no longer take `symOK` and `vecOK`; this copy keeps the 3.3
+signatures and does not match the changed `CertifyCore/Kernel/Defs.lean`.
 -/
 
 open Matrix

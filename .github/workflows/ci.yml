@@ -37,8 +37,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install certify-ed with every optional layer
-        run: pip install -e .[all]
+      - name: Install certify-ed with every optional layer and the test extra
+        run: pip install -e .[all,test]
       # QuSpin 1.0.1 declares the obsolete `importlib` backport; install its real dependencies, then the wheel
       # without dependency resolution (docs/reproducibility.md, "Installing QuSpin 1.0.1")
       - name: Install QuSpin 1.0.1
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e .[all]
+      - run: pip install -e .[all,test]
       - run: |
           pip install quspin-extensions parallel-sparse-tools dill joblib numba numexpr six gmpy2
           pip install quspin==1.0.1 --no-deps

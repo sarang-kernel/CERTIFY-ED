@@ -3,17 +3,20 @@
 Every number in the report is read from a file under lean/results/; nothing is typed in by hand except
 the explanatory prose. Run from the repository root:
 
-    python tools/make_verification_report.py
+    python tools/make_verification_report.py           # writes the report
+    python tools/make_verification_report.py --check   # exit code 1 when the committed report differs
 
 Inputs: results/core/summary.json, results/core/second_kernel.json, results/mathlib_enclosure.json,
 results/mathlib_counting.json, results/apps/summary.json, results/apps/mathlib_apps.json,
 results/apps/final_rerun.json, results/findings_documents.json, results/integration.json, and for the parts added on
-11 November 2026 results/mathlib_nonhermitian.json, results/lean_product.json and results/apps_next/*.json.
+11 November 2026 results/mathlib_nonhermitian.json, results/lean_product.json and results/apps_next/*.json, and for
+the kernel checks of 3.4.0 results/records_3_4.json with the logs it names under results/records_3_4/.
 """
 import json
 from fractions import Fraction
 import os
 import re
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LR = os.path.join(ROOT, "lean")
@@ -64,7 +67,7 @@ def num(s, digits=None):
     return s
 
 
-def main():
+def main(check=False):
     core = load("core", "summary.json")
     sk = load("core", "second_kernel.json")
     enc = load("mathlib_enclosure.json")
@@ -81,6 +84,7 @@ def main():
     n11e = (load("apps_next", "n11_crown_nine_exact_8_blocks.json")["nine_coupling_exact_combined"]
             if os.path.exists(os.path.join(RES, "apps_next", "n11_crown_nine_exact_8_blocks.json")) else None)
     n12 = load("apps_next", "n12_honeycomb_estimate.json")
+    rec34 = records_3_4()
 
     nh_st = nh["statements"]
     nh_n = {k: sum(1 for s in nh_st if s["status"] == k) for k in STATUS}
@@ -109,10 +113,23 @@ def main():
     fg = core["forgeries"]
     ex = core["exact_checks_on_genuine"]
     au = integ["axiom_audit"]
+    au_lib = {r["library"]: r for r in au["libraries"]}
     b = integ["build"]
     lcf = integ["leanchecker_final"]
     nrc = integ["nanoda_recheck"]
 
+    # 3.4.0: the terms whose definitions changed (pairOK, checkLowest) and the new ones take the level of their own
+    # second checks (records_3_4.json: K2 from nanoda, K+ from the replay, K without either); the levels of
+    # lean_product.json were recorded for the 3.3.1.dev0 terms. Both lists are compared by short name.
+    lev34 = {x.split(".")[-1]: lv for x, lv in rec34["term_level"].items()} if rec34 else {}
+    lp_levels = {k: [x for x in v if x.split(" ")[0] not in lev34] for k, v in lp["levels"].items()}
+    refine34 = ({x.split(".")[-1]: rec34["term_level"][x] for x in rec34["refine_changed"] + rec34["refine_new"]}
+                if rec34 else {})
+    refine_count = {lv: sum(n_theorems(x) for x in lp_levels.get(lv, [])) + sum(1 for v in refine34.values() if v == lv)
+                    for lv in ("K", "K2", "K+")}
+    refine_total = len(lp["axioms"]["theorems"]) + (len(rec34["refine_new"]) if rec34 else 0)
+    assert sum(refine_count.values()) == refine_total, (refine_count, refine_total)   # each theorem has one level
+    core34 = [rec34["term_level"][x] for x in rec34["core_changed"] + rec34["core_new"]] if rec34 else []
     kplus = [s["id"] for s in enc_st if s.get("trust_level") == "K+"]
     enc_level = "K2" if not kplus else "K2; K+ for " + ", ".join(kplus)
     L = []
@@ -153,7 +170,7 @@ def main():
          f"warnings: {b['warnings_module_system']} about Mathlib's module system, {b['warnings_other']} about the "
          "exponent threshold of `FloatUnderflow.lean`; modules compiled by this build: "
          + (", ".join(f"`{m}`" for m in b.get("rebuilt", [])) or "none") + ", the others replayed", "K"],
-        ["axiom audit", "`Audit/AxiomAudit.lean`: every theorem of the three libraries", "; ".join(
+        [f"axiom audit ({integ['date']})", "`Audit/AxiomAudit.lean`: every theorem of the three libraries", "; ".join(
             f"{r['library']}: {r['theorems']} named and {r['auxiliary']} auxiliary theorems, axioms "
             f"{', '.join(r['axioms'])}, {r['nonstandard']} with any other axiom" for r in au["libraries"]), "K"],
         ["text search", "the library files of CertifyCore, CertifyMathlib, CertifyApps",
@@ -166,7 +183,11 @@ def main():
          f"{core['agreement_rows_agree']} of {core['agreement_rows']} rows", "N"],
         ["CertifyCore theorems", "the finite arithmetic behind the bounds (Theorem 1 guards, INT-05, Lemma 17 "
          "constants, E-04, counting) and three certificates checked in the kernel",
-         f"{kt['count']} theorems; nanoda accepted {sum(1 for r in sk['nanoda'] if r.get('ok'))} of {len(sk['nanoda'])}", "K2"],
+         f"{kt['count']} theorems; nanoda accepted {sum(1 for r in sk['nanoda'] if r.get('ok'))} of {len(sk['nanoda'])}"
+         + (f"; since 3.4.0 {len(rec34['core_changed'])} of them evaluate the changed `checkLowest` and "
+            f"{len(rec34['core_new'])} controls were added" if rec34 else ""),
+         "K2" + ("; " + ", ".join(f"{lv} for {core34.count(lv)}" for lv in ("K", "K2", "K+") if core34.count(lv))
+                 + f" of the {len(core34)} changed or new terms of 3.4.0" if rec34 else "")],
         ["CertifyMathlib.Enclosure", "Theorems 1 to 3, the floating-point model and accounting, Appendix A, Kahan, "
          "polar factor, E-03, E-05, D-02, Lemma 17",
          f"{len(enc_st)} statements: {enc_n['proved']} complete, {enc_n['partial']} partial; "
@@ -188,9 +209,12 @@ def main():
         ["CertifyMathlib.Refine", "acceptance by the kernel checks `pairOK` and `checkLowest` of CertifyCore implies "
          "the conclusion of `residual_enclosure` for the decoded rational data; the count from the pivots of a "
          "rational elimination",
-         f"{len(lp['axioms']['theorems'])} theorems; nanoda accepted {lp_acc} of {len(lp_nan)} theorems tried "
-         f"({lp_mem} stopped at the memory limit of {lp['nanoda']['mem_mib']} MiB); the others replayed by leanchecker",
-         f"K2 for {len(lp['levels']['K2'])}, K+ for {len(lp['levels']['K+'])}"],
+         f"{refine_total} theorems" + (f" ({len(lp['axioms']['theorems'])} before 3.4.0)" if rec34 else "")
+         + f"; nanoda accepted {lp_acc} of {len(lp_nan)} theorems tried "
+         f"({lp_mem} stopped at the memory limit of {lp['nanoda']['mem_mib']} MiB); the others replayed by leanchecker"
+         + (f" (the 3.3.1.dev0 terms; for the 3.4.0 terms, {rec34['second_checks']['date']}: nanoda accepted "
+            f"{rec34['nanoda_accepted']} of {len(rec34['nanoda'])} tried, all replayed)" if rec34 else ""),
+         ", ".join(f"{lv} for {refine_count[lv]}" for lv in ("K", "K2", "K+") if refine_count[lv]) + " theorems"],
         ["certificate driver", "`Verify/cecheck_bundle.py`: export of any certificate, `cecheck`, one verdict per "
          "statement",
          f"{sum(1 for r in lp_rows if r['kind'] == 'genuine' and r['exit_code'] == 0)} of {lp_gen} genuine "
@@ -206,6 +230,31 @@ def main():
          "checkers)", f"exit code {lcf['exit_code']}, {lcf['seconds']} s", "K+"],
         ["nanoda recheck", nrc["scope"], f"{nrc['accepted']} of {nrc['theorems']} accepted", "K2"],
     ]
+    if rec34:
+        rows.append([f"build and axiom audit of 3.4.0 ({rec34['date']})",
+                     f"`{rec34['build']['command']}` and `Audit/AxiomAudit.lean` at `{rec34['commit'][:7]}` "
+                     f"(branch `{rec34['branch']}`), {rec34['host']}",
+                     f"exit code {rec34['build_exit']}, {rec34['jobs']} jobs; " + "; ".join(
+                         f"{r['library']}: {r['theorems']} named and {r['auxiliary']} auxiliary theorems, axioms "
+                         f"{', '.join(r['axioms'])}, {r['nonstandard']} with any other axiom" for r in rec34['audit']),
+                     "K"])
+        sc = rec34["second_checks"]
+        rows.append([f"second checks of 3.4.0 ({sc['date']})",
+                     "after the build of `" + sc["commit"][:7] + "` and three mutants of `Defs.lean`: "
+                     + "; ".join(f"`{c['command']}`" for c in sc["replays"] if c["kind"] == "named")
+                     + f" ({sc['replay_date']}); `leanchecker --fresh` on each of "
+                     + ", ".join(f"`{c['modules'][0]}`" for c in sc["replays"] if c["kind"] == "fresh")
+                     + f", imports included ({sc['fresh_date']}); nanoda on "
+                     + names([r["theorem"].split(".")[-1] for r in rec34["nanoda"]]) + "; `Audit/AxiomAudit.lean`",
+                     "; ".join(f"leanchecker {'--fresh ' if c['kind'] == 'fresh' else ''}{c['label']}: exit code "
+                               f"{c['exit']}, {c['seconds']} s" for c in sc["replays"])
+                     + "; " + "; ".join(f"nanoda {r['theorem'].split('.')[-1]}: {r['result']}, {r['declarations']} "
+                                        "declarations" for r in rec34["nanoda"])
+                     + "; mutants " + ", ".join(f"{m}: build exit code {x}" for m, x in rec34["mutants"].items())
+                     + "; axiom audit " + "; ".join(f"{r['library']}: {r['theorems']} named and {r['auxiliary']} "
+                                                     f"auxiliary theorems, {r['nonstandard']} with any other axiom"
+                                                     for r in rec34["final_audit"]),
+                     f"K+; K2 for {rec34['nanoda_accepted']}"])
     w(table(["Part", "What", "Result", "Level"], rows))
     w("")
     la = integ.get("leanchecker_attempt")
@@ -278,24 +327,53 @@ def main():
       "a theorem about the decoded data. They concern the kernel definitions, not the compiled code of `cecheck` "
       "itself, which stays at level N.")
     w("")
+    def lv(names_, before):                 # the level of a row of 3.4.0 terms: one level for all of them
+        if not rec34:
+            return before
+        got = {lev34[x] for x in names_}
+        assert len(got) == 1, (names_, got)
+        return got.pop()
+
+    def ev(names_):                         # where the level of 3.4.0 terms comes from
+        if not rec34:
+            return ""
+        sc = rec34["second_checks"]
+        acc = [r for r in rec34["nanoda"] if r["theorem"].split(".")[-1] in names_ and r["result"] == "accepted"]
+        if acc:
+            decl = ", ".join(str(r["declarations"]) for r in acc)
+            return (f"3.4.0 terms: nanoda accepted them ({decl} declarations), and `leanchecker --fresh` replayed "
+                    f"their module with its imports ({sc['date']})")
+        return f"3.4.0 terms: `leanchecker --fresh` replayed their module with its imports ({sc['date']})"
+    r1 = ["pairOK_theorem1", "pairOK_theorem1_shift_rad"]
+    r2 = ["checkLowest_theorem1", "checkLowest_S2", "pairOK_theorem1_shift"]
+    r3 = ["matrixFree_theorem1", "denseArrays_theorem1", "npz_theorem1", "matrixFree_S2", "denseArrays_S2", "npz_S2"]
     rows = [
-        ["per-pair radius check implies Theorem 1, also with model shift and radius", "complete", "K2",
-         names(["pairOK_theorem1", "pairOK_theorem1_shift_rad"]), "cluster radii (Theorems 2 and 2') not refined"],
-        ["the lowest-window check implies Theorem 1 and the S2 conclusion", "complete", "K+",
-         names(["checkLowest_theorem1", "checkLowest_S2", "pairOK_theorem1_shift"]), ""],
-        ["the three kernel certificates (matrix-free, dense arrays, npz)", "complete", "K+",
-         names(["matrixFree_theorem1", "denseArrays_theorem1", "npz_theorem1", "matrixFree_S2", "denseArrays_S2",
-                "npz_S2"], limit=6),
-         "nanoda stopped at the memory limit for " + names([r["theorem"] for r in lp_nan if r.get("reason") == "memory"])],
+        ["per-pair radius check implies Theorem 1, also with model shift and radius", "complete", lv(r1, "K2"),
+         names(r1), "; ".join(x for x in ("cluster radii (Theorems 2 and 2') not refined", ev(r1)) if x)],
+        ["the lowest-window check implies Theorem 1 and the S2 conclusion", "complete", lv(r2, "K+"), names(r2),
+         ev(r2)],
+        ["the three kernel certificates (matrix-free, dense arrays, npz)", "complete", lv(r3, "K+"), names(r3, limit=6),
+         "; ".join(x for x in ("nanoda stopped at the memory limit for "
+                               + names([r["theorem"] for r in lp_nan if r.get("reason") == "memory"])
+                               + (" (3.3.1.dev0 terms, not run on the 3.4.0 terms)" if rec34 else ""), ev(r3)) if x)],
         ["the added checks of symmetry and nonzero vectors", "complete", "K+",
          names(["symOK_rejects_asymmetric", "vecOK_rejects_zero_vector"]), ""],
-        ["pivots of an elimination give the Sylvester count", "partial", "K2", names(["count_of_gaussQ"]),
-         "; ".join(x for x in lp["not_done"] if x.startswith("N-05"))],
     ]
-    lev = {k: {x.split(" ")[0] for x in v} for k, v in lp["levels"].items()}
+    if rec34:
+        r5 = [x.split(".")[-1] for x in rec34["refine_new"]]
+        rows.append(["since 3.4.0 `checkLowest` and `pairOK` make both checks themselves", "complete", lv(r5, "K"),
+                     names(r5, limit=6),
+                     f"the controls of `CertifyCore/Kernel/Controls.lean` ({len(rec34['core_new'])} theorems, level "
+                     f"{lv([x.split('.')[-1] for x in rec34['core_new']], 'K')}); " + ev(r5)])
+    rows.append(["pivots of an elimination give the Sylvester count", "partial", "K2", names(["count_of_gaussQ"]),
+                 "; ".join(x for x in lp["not_done"] if x.startswith("N-05"))])
+    lev = {k: {x.split(" ")[0] for x in v} for k, v in lp_levels.items()}
+    for x, lvx in lev34.items():
+        lev.setdefault(lvx, set()).add(x)
     for r in rows:
         for nm in re.findall(r"`([^`]+)`", r[3]):
             assert nm in lev[r[2]], (nm, r[2])
+    assert sum(n_theorems(x) for r in rows for x in re.findall(r"`([^`]+)`", r[3])) <= refine_total
     w(table(["Statement", "Lean", "Level", "Main theorems", "Not formalized, and notes"], rows))
     w("")
 
@@ -411,9 +489,18 @@ def main():
          ", ".join(mapps["axioms"]["standard"])],
         ["CertifyMathlib.NonHermitian", f"exit code {nh_lc['exit_code']}, {nh_lc['seconds']} s",
          f"{nh_nanoda['accepted']} of {nh_nanoda['theorems']} main theorems accepted", ", ".join(nh["axioms_check"]["all_depend_on"])],
-        ["CertifyMathlib.Refine", f"exit code {lp['leanchecker']['exit_code']}, {lp['leanchecker']['seconds']} s",
+        ["CertifyMathlib.Refine" + (" (3.3.1.dev0 terms)" if rec34 else ""),
+         f"exit code {lp['leanchecker']['exit_code']}, {lp['leanchecker']['seconds']} s",
          f"{lp_acc} of {len(lp_nan)} theorems accepted, {lp_mem} stopped at {lp['nanoda']['mem_mib']} MiB",
          ", ".join(sorted({a for v in lp["axioms"]["theorems"].values() for a in v}))],
+        *([[f"{lib34} (3.4.0 terms, {rec34['second_checks']['date']})",
+            "; ".join(f"{'fresh, imports included' if c['kind'] == 'fresh' else 'named'} "
+                      f"{', '.join(x.split('.')[-1] for x in c['modules'])}: exit code {c['exit']}, {c['seconds']} s"
+                      for c in rec34["second_checks"]["replays"] if c["modules"][0].startswith(lib34 + ".")),
+            (f"{rec34['nanoda_accepted']} of {len(rec34['nanoda'])} theorems accepted"
+             if lib34 == "CertifyMathlib.Refine" else "not run"),
+            ", ".join(rec34["final_audit"][1 if lib34 == "CertifyMathlib.Refine" else 0]["axioms"])]
+           for lib34 in ("CertifyMathlib.Refine", "CertifyCore.Kernel")] if rec34 else []),
         ["all three libraries", f"exit code {lcf['exit_code']}, {lcf['seconds']} s, {lcf['modules']} modules ({lcf.get('date')})",
          f"{nrc['accepted']} of {nrc['theorems']} rechecked ({nrc['scope']})", "see the axiom audit"],
     ]
@@ -442,6 +529,33 @@ def main():
       "`CertifyCore/Kernel/Defs.lean` accept more than `cecheck` does: " + "; ".join(lp["findings"]) + ". No stored "
       "certificate is affected, because `cecheck` makes both tests.")
     w("")
+    if rec34:
+        lib = {r["library"]: r for r in rec34["audit"]}
+        fin = {r["library"]: r for r in rec34["final_audit"]}
+        sc = rec34["second_checks"]
+        by_level = {}
+        for x, lvx in rec34["term_level"].items():
+            by_level.setdefault(lvx, []).append(x.split(".")[-1])
+        w(f"Since 3.4.0 (branch `{rec34['branch']}`) the kernel checks make both tests: `checkLowest` tests exact "
+          "symmetry (`symmetricOK`) and `pairOK` the length and a nonzero squared norm of each vector, so the "
+          "refinement theorems no longer take `symOK` and `vecOK` as hypotheses. The controls of "
+          f"`CertifyCore/Kernel/Controls.lean` ({len(rec34['core_new'])} theorems) show an asymmetric matrix, a zero "
+          "vector and a vector of the wrong length that the checks of 3.3.1.dev0 accept and the new ones reject. The "
+          f"build of {rec34['date']} on {rec34['host']} at `{rec34['commit'][:7]}` (exit code {rec34['build_exit']}) "
+          f"and its axiom audit gave CertifyCore {lib['CertifyCore']['theorems']} named and "
+          f"{lib['CertifyCore']['auxiliary']} auxiliary theorems and CertifyMathlib "
+          f"{lib['CertifyMathlib']['theorems']} "
+          f"and {lib['CertifyMathlib']['auxiliary']}, against {au_lib['CertifyCore']['theorems']} and "
+          f"{au_lib['CertifyCore']['auxiliary']}, {au_lib['CertifyMathlib']['theorems']} and "
+          f"{au_lib['CertifyMathlib']['auxiliary']} of the audit of {integ['date']} in the summary table; no theorem "
+          "depends on an axiom other than those of that table. " + rec34["after_build"] + " The audit after the "
+          f"second checks of {sc['date']} gave CertifyCore {fin['CertifyCore']['theorems']} and "
+          f"{fin['CertifyCore']['auxiliary']}, CertifyMathlib {fin['CertifyMathlib']['theorems']} and "
+          f"{fin['CertifyMathlib']['auxiliary']}, again with no other axiom. The theorems whose definitions changed, "
+          "and the new ones, are new terms, so the levels recorded for 3.3.1.dev0 do not carry over; "
+          + rec34["levels_note"][0].lower() + rec34["levels_note"][1:] + " "
+          + "; ".join(f"Level {lvx}: " + names(sorted(v), limit=len(v)) for lvx, v in sorted(by_level.items())) + ".")
+        w("")
 
     w("## What is not formalized, and why")
     w("")
@@ -525,16 +639,87 @@ def main():
         ["`results/lean_product.json`", "the certificate driver and its runs, the refinement theorems, their axioms "
          "and checker runs, what is not done, the two findings on the kernel checks"],
         ["`results/apps_next/`", "the records of the applications N-11 and N-12 and the values read from the papers"],
+        ["`results/records_3_4.json`, `results/records_3_4/`", "the kernel checks of 3.4.0: build log, run record, "
+         "axiom audit and the axioms of a sample of 12 changed theorems at d0ff608, the core-Lean check of the "
+         "controls, the second checks of 9 December 2026 (mutants, replays, nanoda, final audit) and the level of "
+         "each changed or new term"],
         ["`CORE.md`, `ENCLOSURE.md`, `COUNTING.md`, `APPS.md`, `NONHERMITIAN.md`, `LEAN_PRODUCT.md`, `APPS_NEXT.md`",
          "the full account of each part"],
     ]
     w(table(["File", "Contents"], rows))
     w("")
     text = "\n".join(L)
+    if check:
+        with open(OUT, encoding="utf-8") as f:
+            same = f.read() == text
+        print(OUT, "up to date" if same else "differs from the generator's output")
+        return 0 if same else 1
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print(OUT, len(text.split()))
+    return 0
+
+
+def n_theorems(entry):
+    """The number of theorems a level entry of lean_product.json names: 'count_of_gaussQ (with ldl_of_pivots,
+    cntLt_of_pivots, pivots_of_gaussQ)' names four."""
+    m = re.search(r"\(with ([^)]*)\)", entry)
+    return 1 + (len(m.group(1).split(",")) if m else 0)
+
+
+def records_3_4():
+    """The record of the kernel checks of 3.4.0 (results/records_3_4.json), with the numbers read from its logs: the
+    exit code of the build (run.txt), the number of jobs (build_head.txt), the axiom audits (axiom_audit.txt,
+    axiom_audit_final.txt), the exit codes of the replays and mutants (second_checks_run.txt) and the nanoda results
+    (nanoda_3_4.jsonl). The level of each changed or new term is checked against that evidence: K2 needs a nanoda
+    acceptance of the term, K+ a replay with exit code 0 of its module; a term without either is K."""
+    path = os.path.join(RES, "records_3_4.json")
+    if not os.path.exists(path):
+        return None
+    rec = load("records_3_4.json")
+
+    def log(name):
+        with open(os.path.join(RES, "records_3_4", name), encoding="utf-8") as f:
+            return f.read()
+
+    def audit(name):
+        return [{"library": m.group(1), "theorems": int(m.group(2)), "auxiliary": int(m.group(3)),
+                 "axioms": [a.strip() for a in m.group(4).split(",")], "nonstandard": int(m.group(5))}
+                for m in re.finditer(r"^AUDIT (\w+): theorems=(\d+) auxiliary=(\d+) axioms=\[([^\]]*)\] "
+                                     r"nonstandard=(\d+)", log(name), re.M)]
+    rec["build_exit"] = int(re.search(r"^build head exit (\d+)", log("run.txt"), re.M).group(1))
+    rec["jobs"] = int(re.search(r"Build completed successfully \((\d+) jobs\)", log("build_head.txt")).group(1))
+    rec["audit"] = audit("axiom_audit.txt")
+    assert rec["build_exit"] == 0 and len(rec["audit"]) == 3, rec
+    sc = rec["second_checks"]
+    run2 = log(os.path.basename(sc["run_record"]))
+    for c in sc["replays"]:                 # named replays (replay_run.txt) and fresh ones (replay_fresh_run.txt)
+        flag = "--fresh " if c["kind"] == "fresh" else ""
+        m = re.search(r"^leanchecker " + re.escape(flag + " ".join(c["modules"])) + r" exit (\d+) after (\d+) s",
+                      log(os.path.basename(c["run_record"])), re.M)
+        c["exit"], c["seconds"] = int(m.group(1)), int(m.group(2))
+        c["label"] = ", ".join(c["modules"])
+        assert c["kind"] in ("named", "fresh") and (c["kind"] == "named" or len(c["modules"]) == 1), c
+    rec["fresh_ok"] = {c["modules"][0]: c["exit"] == 0 for c in sc["replays"] if c["kind"] == "fresh"}
+    rec["mutants"] = {m.group(1): int(m.group(2)) for m in re.finditer(r"^lean mutant (\w+) exit (\d+)", run2, re.M)}
+    assert len(rec["mutants"]) == 3 and all(rec["mutants"].values()), rec["mutants"]     # each mutant fails to build
+    assert re.search(r"^restored build exit 0$", run2, re.M) and re.search(r"^final audit exit 0$", run2, re.M)
+    rec["nanoda"] = [json.loads(x) for x in log(os.path.basename(sc["nanoda"])).splitlines() if x.strip()]
+    rec["nanoda_accepted"] = sum(1 for r in rec["nanoda"] if r["result"] == "accepted")
+    rec["final_audit"] = audit(os.path.basename(sc["final_audit"]))
+    assert len(rec["final_audit"]) == 3 and not any(r["nonstandard"] for r in rec["final_audit"]), rec["final_audit"]
+    accepted = {r["theorem"] for r in rec["nanoda"] if r["result"] == "accepted"}
+    terms = rec["refine_changed"] + rec["refine_new"] + rec["core_changed"] + rec["core_new"]
+    assert sorted(rec["term_module"]) == sorted(terms), "the record names the module of each changed or new term"
+    given = {x: lvx for lvx, xs in rec["levels"].items() for x in xs}
+    assert sorted(given) == sorted(terms), "each changed or new term has one level"
+    rec["term_level"] = {}
+    for x in terms:
+        # K+ rests on the fresh replay (imports included) of the term's own module, read from the record
+        ok = {"K2": x in accepted, "K+": rec["fresh_ok"].get(rec["term_module"][x], False)}
+        rec["term_level"][x] = given[x] if ok.get(given[x], False) else "K"
+    return rec
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(check="--check" in sys.argv[1:]))

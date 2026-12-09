@@ -12,6 +12,7 @@ was made (`docs/results/RESULT_evidence_run_3.1.0.md`, `docs/reproducibility.md`
 | QuSpin | 1.0.1 (`--no-deps`, see below) | importers, label audits, E0-E6; the `quspin-extensions` and `parallel-sparse-tools` wheels next to it |
 | h5py, matplotlib, mpmath | latest at build time | HDF5 input/export, figures, the S7 reference values |
 | jsonschema | latest at build time | certificate schema validation (`docs/schema.md`) |
+| pytest, hypothesis | latest at build time | the test suite with the `test` extra of `pyproject.toml` (with mpmath above) |
 
 QuSpin 1.0.1 is installed with `pip install quspin==1.0.1 --no-deps` after its real dependencies, because
 the wheel declares the obsolete PyPI backport `importlib` (docs/reproducibility.md, "Installing QuSpin 1.0.1").

@@ -1,0 +1,11 @@
+replay on 9 December 2026, 09:47 to 09:50 UTC, on the Linux host, 16 pinned cores
+tree 947047b, whose Lean files equal those of b96a494 and a6cd4f0
+CertifyMathlib/Refine.lean does not exist: CertifyMathlib.Refine is not a module
+the Refine modules: CertifyMathlib.Refine.Inertia, CertifyMathlib.Refine.Residual, CertifyMathlib.Refine.Small
+leanchecker CertifyMathlib.Refine.Inertia CertifyMathlib.Refine.Residual CertifyMathlib.Refine.Small exit 0 after 14 s
+leanchecker CertifyMathlib.Refine exit 0 after 11 s
+leanchecker CertifyMathlib.NoSuchModule exit 1 after 4 s
+  uncaught exception: Could not find any oleans for: CertifyMathlib.NoSuchModule
+leanchecker CertifyCore.Kernel.Small CertifyCore.Kernel.Controls exit 0 after 115 s
+the output of every run with exit code 0 was empty
+leanchecker --help is not supported by this version (it takes the word as a module name)
