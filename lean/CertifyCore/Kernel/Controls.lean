@@ -3,8 +3,9 @@ import CertifyCore.Kernel.Defs
 Negative controls of the two tests that 3.4.0 added to the kernel checks (`CertifyCore/Kernel/Defs.lean`): exact
 symmetry of the stored matrix (item (0), `symmetricOK`) and a vector of the matrix's length that is nonzero (the last
 two tests of `pairOK`). Each control is a 2 x 2 certificate that the checks of 3.3.1.dev0 accept (`pairOK33`,
-`checkLowest33` below are those checks, copied unchanged) and that `checkLowest` rejects; `cecheck` rejects both
-(H5.symmetric, E2). All evaluations are by the Lean kernel (`decide +kernel`).
+`checkLowest33` below are those checks, copied unchanged) and that `checkLowest` rejects; `cecheck` rejects the first
+two (H5.symmetric, E2). The third, a nonzero vector with one entry, fails only the length test. All evaluations are by
+the Lean kernel (`decide +kernel`).
 -/
 namespace CertifyCore.K.Controls
 
@@ -54,5 +55,15 @@ theorem zeroVector_rejected : checkLowest zeroVector = false := by decide +kerne
 def unitVector : Cert := { zeroVector with pairs := [⟨0, [1, 0], 0, 0, 0, 0, 0, 0⟩] }
 
 theorem unitVector_accepted : checkLowest unitVector = true := by decide +kernel
+
+/-- The same diagonal certificate with the claimed vector [1], one entry for a matrix of order 2: its residual is
+formed over the shorter list and is 0, and its squared norm is 1, so only the length test of `pairOK` refuses it. -/
+def shortVector : Cert := { zeroVector with pairs := [⟨0, [1], 0, 0, 0, 0, 0, 0⟩] }
+
+theorem shortVector_accepted_by_33 : checkLowest33 shortVector = true := by decide +kernel
+
+theorem shortVector_pair_rejected : shortVector.pairs.all (pairOK shortVector) = false := by decide +kernel
+
+theorem shortVector_rejected : checkLowest shortVector = false := by decide +kernel
 
 end CertifyCore.K.Controls
