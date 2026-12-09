@@ -2,8 +2,9 @@
 
 Pins: bit identity of MatrixFreeOperator with SpecOperator and with the stored matrix up to rounding; the
 combinatorial counts (w_row = n_terms for spin-1/2, 2^L factors for spin-1 x/y, rho for rounded amplitudes); the
-spec norm bound against the dense spectral norm; the adapter width and the radii (never larger than the 3.1 spec
-path, always containing the eigenvalue); certify(matrix_free=True) end to end on a memmap vector with S1 naming the
+spec norm bound against the dense spectral norm; the adapter width W - 2 (also where it exceeds the 3.1 count, since
+review round 17b) and the radii (never larger than the 3.1 spec path where W - 2 is below the 3.1 count, always
+containing the eigenvalue); certify(matrix_free=True) end to end on a memmap vector with S1 naming the
 amplitude hypothesis, S2 CERTIFIED, S3 NOT_CHECKED (NEEDS_MATRIX); negative controls (wrong coefficient, planted
 wrong vector); and the scaled-coupling / cancellation adversarial cases."""
 import os
@@ -168,3 +169,15 @@ def test_cancelling_terms_and_scaled_couplings():
         for i in range(2):
             lo, hi = E.interval(i)
             assert np.any((w >= lo) & (w <= hi))
+
+
+@pytest.mark.parametrize("op,couplings", [("xyx", [(1 + 0.5j, (0, 1, 2)), (1 - 0.5j, (2, 1, 0))]),
+                                          ("xxy", [(1.0, (0, 1, 2)), (1.0, (2, 1, 0))])])
+def test_adapter_keeps_w_minus_two_where_it_exceeds_the_spec_count(op, couplings):
+    # review round 17b (reviewer C, F38-C-3): for complex spin-1 x/y strings the 3.1 count (24 here) is below
+    # W - 2 (29), and the adapter took the minimum, below the width Lemma M3 of D-02 treats; it now keeps W - 2
+    spec = ModelSpec(4, LocalSpace.spin_space("1", "spin"), [Term(op, couplings)])
+    mf = MatrixFreeOperator(spec)
+    ad = OperatorAdapter(mf)
+    assert ad.width == mf.W - 2 == mf.rounding_width
+    assert ad.width > OperatorAdapter(SpecOperator(spec)).width
