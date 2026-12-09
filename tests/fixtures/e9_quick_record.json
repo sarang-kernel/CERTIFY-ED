@@ -1,0 +1,500 @@
+{
+ "mode": "quick",
+ "spin1_printed": {
+  "E0_radius_standard_model": 1.349249610479979e-13,
+  "exact_recheck": "CERTIFIED",
+  "E0_radius_exact": 4.6606694336266935e-15,
+  "c1": "26733/500000",
+  "c3": "41363/500000",
+  "c17": "11563/100000",
+  "E0_ring": -8.617423181814216,
+  "E0_radius": 4.6606694336266935e-15,
+  "eigenvalue_upper": -1.6380246425131773,
+  "published_bound": -1.632985,
+  "contradiction": true,
+  "margin": 0.005039642513177227,
+  "no_floating_point_assumption": true,
+  "named_sectors": [
+   {
+    "pair_spins": [
+     0,
+     0,
+     0,
+     2,
+     0,
+     2
+    ],
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     4,
+     0,
+     4
+    ],
+    "energy": -1.632986658155913,
+    "dim": 2495,
+    "multiplicity": 6
+   },
+   {
+    "pair_spins": [
+     0,
+     2,
+     2,
+     0,
+     2,
+     2
+    ],
+    "pair_spins2": [
+     0,
+     4,
+     4,
+     0,
+     4,
+     4
+    ],
+    "energy": -1.6329848902296447,
+    "dim": 51315,
+    "multiplicity": 3
+   }
+  ]
+ },
+ "spin1_landscape": {
+  "couplings": {
+   "c1": 0.053975140682882464,
+   "c3": 0.08288267138128608
+  },
+  "classes": [
+   {
+    "energy": -1.6343464356122064,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "dim": 141,
+    "multiplicity": 1
+   },
+   {
+    "energy": -1.6319272758472883,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     4,
+     0,
+     4
+    ],
+    "dim": 2495,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.6277554880415797,
+    "pair_spins2": [
+     0,
+     4,
+     0,
+     4,
+     0,
+     4
+    ],
+    "dim": 11205,
+    "multiplicity": 2
+   },
+   {
+    "energy": -1.6253801045147551,
+    "pair_spins2": [
+     0,
+     2,
+     0,
+     4,
+     0,
+     4
+    ],
+    "dim": 7215,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.616737605547453,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     4,
+     2,
+     4
+    ],
+    "dim": 7215,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.6153098901309109,
+    "pair_spins2": [
+     0,
+     0,
+     2,
+     4,
+     0,
+     4
+    ],
+    "dim": 7215,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.6131674412987604,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     2,
+     0,
+     2
+    ],
+    "dim": 1107,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.6129766698574184,
+    "pair_spins2": [
+     0,
+     0,
+     4,
+     0,
+     4,
+     4
+    ],
+    "dim": 11205,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.612201475909027,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     4,
+     4,
+     4
+    ],
+    "dim": 11205,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.608727129312809,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     0,
+     4,
+     4
+    ],
+    "dim": 2495,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.6073806220573756,
+    "pair_spins2": [
+     0,
+     0,
+     4,
+     0,
+     0,
+     4
+    ],
+    "dim": 2495,
+    "multiplicity": 3
+   },
+   {
+    "energy": -1.6069483997829457,
+    "pair_spins2": [
+     0,
+     2,
+     0,
+     2,
+     0,
+     4
+    ],
+    "dim": 4707,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.605299003304219,
+    "pair_spins2": [
+     0,
+     0,
+     4,
+     0,
+     2,
+     4
+    ],
+    "dim": 7215,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.605278594598193,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2
+    ],
+    "dim": 393,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.6051357216044244,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     2,
+     4,
+     4
+    ],
+    "dim": 7215,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.6049089843847946,
+    "pair_spins2": [
+     0,
+     0,
+     2,
+     0,
+     4,
+     4
+    ],
+    "dim": 7215,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.604045505484817,
+    "pair_spins2": [
+     0,
+     2,
+     0,
+     2,
+     0,
+     2
+    ],
+    "dim": 3139,
+    "multiplicity": 2
+   },
+   {
+    "energy": -1.6028530773466645,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     0,
+     2,
+     2
+    ],
+    "dim": 1107,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.599856027539947,
+    "pair_spins2": [
+     0,
+     0,
+     2,
+     0,
+     0,
+     2
+    ],
+    "dim": 1107,
+    "multiplicity": 3
+   },
+   {
+    "energy": -1.5990970842788197,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     2,
+     2,
+     4
+    ],
+    "dim": 4707,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.598983442778394,
+    "pair_spins2": [
+     0,
+     2,
+     2,
+     0,
+     2,
+     2
+    ],
+    "dim": 8953,
+    "multiplicity": 3
+   },
+   {
+    "energy": -1.5977727058026578,
+    "pair_spins2": [
+     0,
+     0,
+     2,
+     2,
+     0,
+     4
+    ],
+    "dim": 4707,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.5963652568457072,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     4
+    ],
+    "dim": 573,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.5959385641041712,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     2,
+     2,
+     2
+    ],
+    "dim": 3139,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.595422175330688,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     2,
+     0,
+     4
+    ],
+    "dim": 1639,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.5952307278211049,
+    "pair_spins2": [
+     0,
+     0,
+     2,
+     0,
+     2,
+     2
+    ],
+    "dim": 3139,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.5945264320402597,
+    "pair_spins2": [
+     0,
+     0,
+     2,
+     0,
+     4,
+     2
+    ],
+    "dim": 4707,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.594163237401656,
+    "pair_spins2": [
+     0,
+     2,
+     0,
+     2,
+     2,
+     2
+    ],
+    "dim": 8953,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.5896837708245055,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     0,
+     2,
+     4
+    ],
+    "dim": 1639,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.5891577445167075,
+    "pair_spins2": [
+     0,
+     0,
+     2,
+     0,
+     2,
+     4
+    ],
+    "dim": 4707,
+    "multiplicity": 12
+   },
+   {
+    "energy": -1.588622945620555,
+    "pair_spins2": [
+     0,
+     0,
+     0,
+     2,
+     4,
+     2
+    ],
+    "dim": 4707,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.5884942410350373,
+    "pair_spins2": [
+     0,
+     0,
+     2,
+     0,
+     0,
+     4
+    ],
+    "dim": 1639,
+    "multiplicity": 6
+   },
+   {
+    "energy": -1.5880791336698157,
+    "pair_spins2": [
+     0,
+     0,
+     2,
+     2,
+     2,
+     2
+    ],
+    "dim": 8953,
+    "multiplicity": 6
+   }
+  ]
+ },
+ "_elapsed_seconds": 5.288276672363281
+}
