@@ -24,6 +24,7 @@ RUN pip install \
         jsonschema \
         pytest \
         hypothesis \
+        threadpoolctl \
         ruff \
         quspin-extensions parallel-sparse-tools dill joblib numba numexpr six gmpy2 \
     && pip install quspin==1.0.1 --no-deps

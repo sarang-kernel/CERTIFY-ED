@@ -41,9 +41,9 @@ the house-style check of `docs/project` (no list lines) passes; the bullets are 
   complex values given to `certify` takes precedence. New reference bundle `conformance/reference/complex-values/`
   with the imaginary parts 2^-50 and -2^-48.
 - Packaging: `"mpmath>=1.2"` is in the `test` and `dev` extras (four test files use it for high-precision references
-  and skipped those tests without it). The container recipes install hypothesis too; the test and quick-reproduce
-  jobs of CI and the nightly mutation job install `.[all,test]` and the verifier job `.[test]`.
-  `tests/test_packaging.py` checks the container recipes against `pyproject.toml`, that every workflow step that runs
+  and skipped those tests without it). The container recipes install hypothesis and threadpoolctl too (the test
+  extra names threadpoolctl from wave 8 on); the test and quick-reproduce jobs of CI and the nightly mutation job
+  install `.[all,test]` and the verifier job `.[test]`. `tests/test_packaging.py` checks the container recipes against `pyproject.toml`, that every workflow step that runs
   pytest or the mutation harness comes after an install of the test extra, and that every editable install of a
   workflow names it. The conda recipe runs no test of the suite and is unchanged.
 - `tests/test_whole_spectrum.py`: the comparison of the recorded radii (dimension 252) uses a tolerance derived from
