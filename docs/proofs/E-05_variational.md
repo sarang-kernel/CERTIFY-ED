@@ -1,12 +1,13 @@
 # E-05 Variational certificates for non-ED states: Rayleigh upper bound, existence radius, Temple lower bound
 
-Notation as in `docs/theory.md`: H Hermitian n × n with eigenvalues λ₁ ≤ λ₂ ≤ … ≤ λ_n; ψ ≠ 0 a stored vector (the
-trial state); θ = ⟨ψ, Hψ⟩/⟨ψ, ψ⟩ its Rayleigh quotient; r = ‖Hψ − θψ‖/‖ψ‖ its residual (so r² = ⟨ψ, H²ψ⟩/⟨ψ, ψ⟩ − θ²,
-the energy variance); u = 2⁻⁵³, γ_m = mu/(1 − mu), γ̇_m = `fp.gamma_dot(m)` (γ_m for real data, 2γ_{m+4} for complex
-data); w the largest number of nonzeros in a row of H (`adapter.width`). When the operator is built from a spec, H_ref
-is the floating-point build, H_spec the operator the spec defines, and σ ≥ ‖H_ref − H_spec‖₂ the model shift
-(`certify._builder_shift`, `docs/proofs/appA_model-shift.md`). ‖·‖ is the Euclidean norm of a vector and the
-spectral norm of a matrix.
+Notation as in `docs/theory.md`: H Hermitian n × n with eigenvalues λ₁ ≤ λ₂ ≤ … ≤ λ_n; ψ ≠ 0 a stored vector (the trial
+state); θ = ⟨ψ, Hψ⟩/⟨ψ, ψ⟩ its Rayleigh quotient; r = ‖Hψ − θψ‖/‖ψ‖ its residual (so r² = ⟨ψ, H²ψ⟩/⟨ψ, ψ⟩ − θ², the
+energy variance); u = 2⁻⁵³, γ_m = mu/(1 − mu), γ̇_m = `fp.gamma_dot(m)` (γ_m for real data, 2γ_{m+4} for complex data);
+w the rounding count of a row of H (`adapter.width`: the largest number of nonzeros in a row of a stored H; for a
+matrix-free operator W − 2 of `D-02_matrix-free.md`, which can exceed the nonzeros of a row). When the operator is
+built from a spec, H_ref is the floating-point build, H_spec the operator the spec defines, and σ ≥ ‖H_ref − H_spec‖₂
+the model shift (`certify._builder_shift`, `docs/proofs/appA_model-shift.md`). ‖·‖ is the Euclidean norm of a vector
+and the spectral norm of a matrix.
 
 ## 1 Statement
 
@@ -104,8 +105,8 @@ has non-negative entries, each an inner product of at most w non-negative terms,
 roundings of its last line (the two products, the rounding of 1 + γ_{n+2} and the sum; (1 + u)⁴ ≤ 1 + 8u). The other
 roundings of the line (the division of each entry of â by the rounded 1 − γ_{w+1}, two roundings, and the rounding to
 nearest of γ_{w+1} and of γ̇_{w+2} by `fp.gamma` and `fp.gamma_dot`) are carried by the spare indices: the error needs
-γ̇_w and |H||ψ| ≤ â/(1 − γ_w), where the code uses γ̇_{w+2} and 1 − γ_{w+1}, and γ̇_{w+2}/γ̇_w ≥ 1 + 2/(w + 6) ≥ 1 +
-2⁻²⁵ for w ≤ 2²⁶ (real and complex constants alike), far above the at most six further relative errors u (review round
+γ̇_w and |H||ψ| ≤ â/(1 − γ_w), where the code uses γ̇_{w+2} and 1 − γ_{w+1}, and γ̇_{w+2}/γ̇_w ≥ 1 + 2/(w + 6) > 1 +
+2⁻²⁶ for w ≤ 2²⁶ (real and complex constants alike), far above the at most six further relative errors u (review round
 17b, reviewer C). (ii) *Denominator.* |⟨ψ, ψ⟩ − D̂| ≤ e_D by the contract of `exact_dot`. (iii) *Quotient.* θ = ⟨ψ,
 Hψ⟩/⟨ψ, ψ⟩ with numerator in [N̂ − E_N, N̂ + E_N] and denominator in [D̂ − E_D, D̂ + E_D] ⊂ (0, ∞) (when H is not
 Hermitian the code takes N̂ as the real part of the value of `exact_dot`, and |Re a − Re b| ≤ |a − b|, so the same
