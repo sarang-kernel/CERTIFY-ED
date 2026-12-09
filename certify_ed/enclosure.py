@@ -856,8 +856,11 @@ def rayleigh_interval(adapter: OperatorAdapter, x: np.ndarray, Ax: Optional[np.n
     cands = [(num - num_err) / (den + den_err), (num - num_err) / den_lo,
              (num + num_err) / (den + den_err), (num + num_err) / den_lo]
     lo, hi = min(cands), max(cands)
-    lo -= abs(lo) * 4 * U
-    hi += abs(hi) * 4 * U
+    # each corner carries three roundings (numerator, denominator, division), at most a relative 3.01u; the step of 8u,
+    # exact as a scaling by a power of two, keeps its margin through the rounding of the subtraction (E-05 Lemma 3
+    # (iii); 4u until review round 17b, whose margin over the three roundings was of second order only)
+    lo -= abs(lo) * 8 * U
+    hi += abs(hi) * 8 * U
     theta_hat = num / den
     res = residuals(adapter, np.array([theta_hat]), x[:, None],
                     products=(Ax[:, None], absAx_raw[:, None].copy()))
