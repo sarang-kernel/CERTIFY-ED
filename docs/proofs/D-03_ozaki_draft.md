@@ -19,17 +19,20 @@ cluster (`fp.exact_dot`: TwoProduct and a correctly rounded sum, about 110 ns pe
 accurate but costs g(g + 1)/2 Python-level inner products. The Ozaki scheme (Ozaki, Ogita, Oishi and Rump, Numer.
 Algorithms 59, 2012) computes both products with no rounding error at all, on BLAS and SciPy kernels.
 
-**Error model.** The standard model for every operation whose exact result is normal or zero, and fl(z) = z for
-every z ∈ F (an operation whose exact result is a binary64 number is exact, in the normal and in the subnormal
-range). BLAS and SciPy's CSR kernels evaluate each entry of a product as a sum of the exact products of its
-operands, by multiplications, additions or FMAs in any order (no Strassen-type algorithm), the hypothesis already
-recorded in `fp.float_env_record`.
+**Error model.** The standard model for every operation whose exact result is normal or zero, and fl(z) = z for every z
+∈ F (an operation whose exact result is a binary64 number is exact, in the normal and in the subnormal range). BLAS and
+SciPy's CSR kernels evaluate each entry of a product as a sum of the exact products of its operands, by
+multiplications, additions or FMAs in any order (no Strassen-type algorithm), the hypothesis already recorded in
+`fp.float_env_record`, and with gradual underflow: no flush-to-zero or denormals-are-zero mode in the kernel threads,
+which Lemma P needs for slice products with units down to 2⁻¹⁰⁷⁴ (`fp.float_env_record` probes the interpreter thread,
+not the kernel threads; an open condition of this document since review round 17b).
 
-**Hypotheses (checked by the code, `NotApplicable` otherwise).** (H1) all data finite; (H2) every entry of
-magnitude < 2^480; (H3) n ≤ 2²⁶ and w ≤ 2²⁶ (the range of finding L-3); (H4) slices are formed only with units
-s ≥ −537 (`MIN_UNIT`), so that every pair of units multiplied satisfies s + s′ ≥ −1074; an entry whose next slice
-would have a smaller unit keeps its remainder, which is bounded, not summed (the pair check is kept as a second
-guard).
+**Hypotheses (checked by the code, `NotApplicable` otherwise).** (H1) all data finite; (H2) every entry of magnitude <
+2^480; (H3) n ≤ 2²⁶ and w ≤ 2²⁶ (the range of finding L-3); (H4) slices are formed only with units s ≥ −537
+(`MIN_UNIT`), so that every pair of units multiplied satisfies s + s′ ≥ −1074; an entry whose next slice would have a
+smaller unit keeps its remainder, which is bounded, not summed (the pair check is kept as a second guard; it is
+stricter than (H4): `split_rows` records the unit t − pβ of every slice of a row, also of a slice not formed below
+2⁻⁵³⁷, so `_units_ok` can refuse an input that (H4) allows, a conservative refusal).
 
 **Construction.** β(L) := ⌊(53 − ⌈log₂ L⌉)/2⌋ (`split_beta`), the largest β with L·2^{2β} ≤ 2⁵³. A vector a with
 exponent t is split into slices a_1, …, a_K and a remainder r_K: r_0 = a, s_p = t − pβ, a_p = 2^{s_p}·rint(r_{p−1}
@@ -92,25 +95,33 @@ column exponent of X); β = β(w) gives w·2^{2β} ≤ 2⁵³. For X_p^T Y_q the
 1024; (H4) gives σ + τ ≥ −1074 (and `_units_ok` checks it again on the smallest units of the two operands).
 
 **Lemma A (Sum2).** For t_1, …, t_T ∈ F with Tu < 1, Sum2 (Ogita, Rump and Oishi, SIAM J. Sci. Comput. 26, 2005,
-Algorithm 4.4: TwoSum chain, the errors added in floating point, one final addition) returns v with
-|v − Σt| ≤ u|Σt| + γ²_{T−1}Σ|t_l| (their Proposition 4.5, cited, not re-derived here). Only additions occur, so
-gradual underflow does not change the argument (an addition with a subnormal exact result is exact, TwoSum is
-error-free for all finite inputs). From |v − S| ≤ u|S| + γ²A and |S| ≤ |v| + |v − S|: |v − S| ≤ (u|v| + γ²A)/(1 − u).
-The code forms A_c = fl(Σ|t_l|) by T − 1 additions, A ≤ A_c/(1 − γ_{T−1}), and the bound
-(u(1 + 2u)|v| + c_T A_c)(1 + 8u) + 2·2⁻¹⁰⁷⁴ with c_T = `sum2_coefficient(T)` ≥ γ²_{T−1}/((1 − γ_{T−1})(1 − u))
-(checked exactly in rational arithmetic for T = 2, …, 3000 and T = 10⁴, 10⁵, 10⁶); u(1 + 2u) ≥ u/(1 − u); the factor
-1 + 8u covers the four roundings of the line and 2·2⁻¹⁰⁷⁴ the underflow of its two products (`_Sum2.result`).
+Algorithm 4.4: TwoSum chain, the errors added in floating point, one final addition) returns v with |v − Σt| ≤ u|Σt| +
+γ²_{T−1}Σ|t_l| (their Proposition 4.5, cited, not re-derived here). Only additions occur, so gradual underflow does not
+change the argument (an addition with a subnormal exact result is exact, TwoSum is error-free for all finite inputs).
+From |v − S| ≤ u|S| + γ²A and |S| ≤ |v| + |v − S|: |v − S| ≤ (u|v| + γ²A)/(1 − u). The code forms A_c = fl(Σ|t_l|) by T
+− 1 additions, A ≤ A_c/(1 − γ_{T−1}), and the bound (u(1 + 2u)|v| + c_T A_c)(1 + 8u) + 2·2⁻¹⁰⁷⁴ with c_T =
+`sum2_coefficient(T)` ≥ γ²_{T−1}/((1 − γ_{T−1})(1 − u)) (checked exactly in rational arithmetic for T = 2, …, 3000 and
+T = 10⁴, 10⁵, 10⁶); u(1 + 2u) ≥ u/(1 − u); the line (`_Sum2.result`) has three products (|v| times the exact constant
+u(1 + 2u), A_c times c_T, and their sum times 1 + 8u) and two additions; the factor 1 + 8u covers their relative
+roundings, (1 − u)⁵(1 + 8u) ≥ 1, and 2·2⁻¹⁰⁷⁴ = 4u_min the underflow of the three products (each at most u_min =
+2⁻¹⁰⁷⁵, the first two multiplied afterwards by at most 1 + 9u: 3u_min(1 + 9u) < 4u_min(1 − u)); until review round 17b
+this sentence counted four roundings and two products.
 
-**Proof of Theorem G.** By S3, X = X_s + R_X with X_s = Σ_p X_p, and Y = Y_s + R_Y, exactly. Expanding,
-X^H Y = X_s^H Y_s + X_s^H R_Y + R_X^H Y. The first term is Σ_{p,q} X_p^H Y_q; for real data each gemm X_p^T Y_q is
-exact by Lemma P; for complex data Re = X_{r,p}^T Y_{r,q} + X_{i,p}^T Y_{i,q} and Im = X_{r,p}^T Y_{i,q} −
-X_{i,p}^T Y_{r,q}, four exact gemms (the negation is exact). Lemma A bounds the error of summing the T exact terms
-of each part; |z| ≤ |Re z| + |Im z| combines the two parts (one addition, guarded). The remainder satisfies
-|X_s^H R_Y + R_X^H Y| ≤ |X_s|^T|R_Y| + |R_X|^T|Y| entrywise (moduli bounded by |Re| + |Im|). The code forms the
-moduli and the two gemms of nonnegative numbers; the computed value is at least the exact one times (1 − γ_{n+3})
-minus the underflow of at most 2n products per entry (≤ n·2⁻¹⁰⁷⁴), and the inflation (1 + γ_{n+3})(1 + 8u) +
-2n·2⁻¹⁰⁷⁴ restores an upper bound because (1 − γ²_{n+3})(1 + 8u)(1 − u)² ≥ 1 for n ≤ 2²⁶ (first order 6u − γ²_{n+3}
-> 0) (`_remainder_gram`). The final addition is guarded by 1 + 8u. ∎
+**Proof of Theorem G.** By S3, X = X_s + R_X with X_s = Σ_p X_p, and Y = Y_s + R_Y, exactly. The code forms X_s as fl(X
+− R_X), and the subtraction is exact: for an entry a with last formed slice unit s_K (X_s = 0 and R_X = a when no slice
+is formed) and spacing 2^e, if e ≥ s_K the remainder is a multiple of 2^{s_K} of magnitude at most 2^{s_K−1}, hence 0;
+otherwise X_s is a multiple of 2^{s_K} of magnitude below 2^{e+53} + 2^{s_K−1}, at most 2⁵² units of 2^{s_K} with s_K ≥
+−537, a binary64 number (componentwise for complex data). Expanding, X^H Y = X_s^H Y_s + X_s^H R_Y + R_X^H Y. The first
+term is Σ_{p,q} X_p^H Y_q; for real data each gemm X_p^T Y_q is exact by Lemma P; for complex data Re = X_{r,p}^T
+Y_{r,q} + X_{i,p}^T Y_{i,q} and Im = X_{r,p}^T Y_{i,q} − X_{i,p}^T Y_{r,q}, four exact gemms (the negation is exact).
+Lemma A bounds the error of summing the T exact terms of each part; |z| ≤ |Re z| + |Im z| combines the two parts (one
+addition, guarded). The remainder satisfies |X_s^H R_Y + R_X^H Y| ≤ |X_s|^T|R_Y| + |R_X|^T|Y| entrywise (moduli bounded
+by |Re| + |Im|). The code forms the moduli and the two gemms of nonnegative numbers; the computed value is at least the
+exact one times (1 − γ_{n+3}) minus the underflow of at most 2n products per entry (≤ n·2⁻¹⁰⁷⁴), and the inflation (1 +
+γ_{n+3})(1 + 8u) + 2n·2⁻¹⁰⁷⁴ restores an upper bound because (1 − γ²_{n+3})(1 + 8u)(1 − u)⁴ ≥ 1 for n ≤ 2²⁶ (first
+order 4u − γ²_{n+3} > 0; the inflation line has three roundings, two products and one addition, and the constant 1 +
+γ_{n+3} one more; until review round 17b this sentence used (1 − u)²) (`_remainder_gram`). The final addition is
+guarded by 1 + 8u. ∎
 
 **Proof of Theorem R.** With H = H_s + R_H, X = X_s + R_X, μ = μ_s + r_μ (S3, exactly),
 
@@ -120,10 +131,14 @@ which follows from H X = H_s X_s + H R_X + R_H X_s and X diag(μ) = X_s diag(μ_
 first bracket is Σ_{q,p} H_q X_p − Σ_{p,r} X_p diag(μ_r): every sparse (or dense) product H_q X_p is exact by Lemma P
 with L = w_i terms, every product (X_p)_ic(μ_r)_c is exact (L = 1); complex H or X add the products H_{r,q}X_{r,p} −
 H_{i,q}X_{i,p} and H_{r,q}X_{i,p} + H_{i,q}X_{r,p}, each exact. Lemma A bounds the summation of the T terms of each
-entry. The second bracket is bounded entrywise by |H||R_X| + |R_H||X_s| + |X_s||r_μ| + |R_X||μ|; the computed value of
-this nonnegative expression is at least the exact one times (1 − γ_{w+6}) (at most w products and w − 1 additions
-per matvec, three additions, moduli rounded once each for complex data) minus the underflow of at most 2w + 2
-products, and the code inflates by (1 + γ_{w+6})(1 + 8u)² + (2w + 4)·2⁻¹⁰⁷⁴ (as for Theorem G, valid for w ≤ 2²⁶).
+entry; for complex data the code combines the bounds of the two parts as `up(1.0) * (e_re + e_im)`, where up(1.0) = 1 +
+8u exactly (`fp.up` multiplies by the guard): with a normal result the sum and the product are two roundings and (1 −
+u)²(1 + 8u) ≥ 1; with a subnormal product the sum is subnormal and exact, and the product with a factor ≥ 1 is not
+below it (rounding is monotone). The same holds for the final `up(1.0) * (Eb + B)`. X_s is formed as in the proof of
+Theorem G, exactly. The second bracket is bounded entrywise by |H||R_X| + |R_H||X_s| + |X_s||r_μ| + |R_X||μ|; the
+computed value of this nonnegative expression is at least the exact one times (1 − γ_{w+6}) (at most w products and w −
+1 additions per matvec, three additions, moduli rounded once each for complex data) minus the underflow of at most 2w +
+2 products, and the code inflates by (1 + γ_{w+6})(1 + 8u)² + (2w + 4)·2⁻¹⁰⁷⁴ (as for Theorem G, valid for w ≤ 2²⁶).
 Finally ‖R_c‖₂ ≤ ‖R̂_c‖₂ + ‖R̂_c − R_c‖₂ ≤ `norm2_upper`(R̂_c) + `norm2_upper`(E_c), and the sum, the division by
 `norm2_lower`(x_c) and the product with 1 + 4u are covered exactly as in step 5 of `thm1_fp-accounting.md` (three
 roundings, (1 + 4u) ≥ (1 − u)⁻³, + 2·2⁻¹⁰⁷⁴ for a subnormal quotient or product). ∎ That argument covers `rel_bound`;
