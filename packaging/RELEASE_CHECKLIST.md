@@ -10,13 +10,14 @@ that went wrong gets a new patch version, never a rewritten tag.
 - [ ] `ruff check certify_ed tests experiments conformance` is clean.
 - [ ] `pytest -q` passes on the release machine with QuSpin and python-flint installed (the full suite,
       about 8 minutes; the number of tests and skips goes into the CHANGELOG).
-- [ ] `python -m certify_ed.schema --check schema` says `in sync` for both files. A schema change was
+- [ ] `python -m certify_ed.schema --check schema` says `in sync` for every file. A schema change was
       proposed through `docs/SCHEMA_RFC_PROCESS.md` and `docs/schema.md` was updated.
 - [ ] `certify-ed conform conformance/reference/dense-arrays conformance/reference/npz conformance/reference/matrix-free`
       prints `CONFORMANT` three times.
 - [ ] `docs/SCOPE_MATRIX.md` lists every reason code in `certify_ed/scope.py` and every statement.
-- [ ] Every statement of new mathematics in `docs/theory.md` is either verified or marked UNVERIFIED (D-12);
-      the CHANGELOG names the UNVERIFIED items.
+- [ ] Every derivation document in `docs/proofs` has its status under D-62 (`Verified under D-62`, or the evidence
+      it lacks); every other statement of new mathematics in `docs/theory.md` is marked UNVERIFIED (D-12). The
+      CHANGELOG names the documents and statements that are not verified.
 - [ ] Known issues found after the evidence run are listed in the CHANGELOG under the version they belong to.
 
 ## 1. Version bump (one commit)
@@ -64,7 +65,8 @@ rm -rf dist/
 python -m build                         # dist/certify_ed-X.Y.Z.tar.gz and dist/certify_ed-X.Y.Z-py3-none-any.whl
 ```
 
-- [ ] `tar tzf dist/certify_ed-X.Y.Z.tar.gz | grep -c schema/` is 2 and the sdist contains `conformance/reference/`.
+- [ ] `tar tzf dist/certify_ed-X.Y.Z.tar.gz | grep -c 'schema/.*json$'` equals the number of files in `schema/` (3 in
+      3.4.0) and the sdist contains `conformance/reference/`.
 - [ ] Fresh venv test: `python -m venv /tmp/v && /tmp/v/bin/pip install dist/*.whl && /tmp/v/bin/certify-ed env`;
       its `package_hash` has kind `archive_sha256` and the wheel's SHA-256.
 - [ ] Bill of materials and package hashes (`packaging/SIGNING.md`):
