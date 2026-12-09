@@ -189,8 +189,9 @@ its spare count (γ_w ≤ γ_{w+1}).
 * Lemma 4: `state_from_mps` (101–149): M accumulated at 140, γ_M at 145, the entrywise bound at 146 (`up(γ_M)`, division
   by 1 − γ_M), e at 147 (`norm2_upper`); SIZE_LIMIT above 2²² at 130–132. Lemma 5: lines 355–369 (`dth` at 363, with
   `norm2_upper`/`norm2_lower` for ‖ψ̂‖ and the adapter's norm bound for ‖H‖).
-* Model shift σ: `certify._builder_shift` at line 267; the no-underflow scan at 325–332 (state entries, operator entries
-  or norm bound and σ); its findings make V1–V3 INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (334–341).
+* Model shift σ: `certify._builder_shift` at line 267 (with `certify._NORMAL_MIN`, the threshold of its branch test);
+  the no-underflow scan at 325–332 (state entries, operator entries or norm bound and σ); its findings make V1–V3
+  INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (334–341).
 * V4: lines 385–396, status DECLARED with reason code DECLARED_ESTIMATE (`scope.REASON_CODES`).
 * At 8a60887 (branch `docs/d62-proofs`): `rayleigh_interval` at enclosure.py 815–862 (N̂ = the real part of
   `exact_dot` at 833, D̂ at 835, E_N at 845); in variational.py r_stored at 387, r = r_stored + σ at 388, the V1 bound

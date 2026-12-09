@@ -29,7 +29,7 @@ also rely on these functions and module-level constants of the package: `fp.U`, 
 `fp.add_up`, `fp.exact_dot`, `fp.gamma`, `fp.gamma_dot`, `fp.max_nnz_per_row`, `fp.modulus_up`, `fp.norm2_upper`,
 `fp.sub_down`, `fp.up`, `moments._sum_bounds`, `fp.TINY_BOUND`, `fp._GUARD`, and since the correction of the
 intermediate quantities of M5 `moments._sum_up`, `moments._apply_error_bounds`, `fp.mul_up`, `fp.div_up`,
-`fp.gamma_dot_up`, `fp.upper_float`, `fp.lower_float`, `fp.ULP_MIN`, `fp.guard_range_findings`.
+`fp.gamma_dot_up`, `fp.upper_float`, `fp.lower_float`, `fp.ULP_MIN`, `fp.guard_range_findings`, `fp.GUARD_RANGE_MAX`.
 
 Notation as in `docs/proofs/C-07_moments.md`: H Hermitian n × n and O Hermitian n × n (both stored), X (n × g) the stored
 vectors of a certified S4 cluster, P the spectral projector of H onto the cluster's g eigenvalues, η = ‖XᴴX − I‖₂ < 1,

@@ -177,7 +177,8 @@ moduli, Lemma M there). In Lemma M3, h_a = h_x = 0 for every family: the second 
 `_rounding_bound`'s `gamma(width + 3)` for complex data has two spare counts.
 
 The statements and the proof also rely on these functions and module-level constants of the package:
-`certify._builder_shift`, `construct._apply_string`, `fp.U`, `fp._GUARD`, `fp.abs_up`, `fp.inf_norm_upper`.
+`certify._builder_shift`, `certify._NORMAL_MIN`, `construct._apply_string`, `fp.U`, `fp._GUARD`, `fp.abs_up`,
+`fp.inf_norm_upper`.
 
 ## 4 Computational verification
 
