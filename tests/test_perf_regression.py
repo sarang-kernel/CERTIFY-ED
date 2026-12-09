@@ -29,7 +29,8 @@ from conftest import needs_quspin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the baseline file: the committed one of the release machine, or another one recorded on the machine that runs the
-# tests (CERTIFY_ED_PERF_BASELINE=path, for example tests/fixtures/perf_baseline_linux.json on the Linux host)
+# tests (CERTIFY_ED_PERF_BASELINE=path, for example tests/fixtures/perf_baseline_linux.json on the shared Linux host
+# with an Intel Xeon Platinum 8481C)
 BASELINE = os.environ.get("CERTIFY_ED_PERF_BASELINE") or os.path.join(HERE, "fixtures", "perf_baseline.json")
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "experiments"))
 import perf_points  # noqa: E402  (the E2 methodology; QuSpin is needed only inside its producer process)
