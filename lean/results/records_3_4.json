@@ -69,7 +69,12 @@
   "nanoda_settings": "Drafts/Counting/nanoda_counting.py, memory limit 16384 MiB, time limit 3600 s",
   "final_audit": "records_3_4/axiom_audit_final.txt",
   "replay_date": "9 December 2026, 09:47 to 09:50 UTC",
-  "replay_tree": "947047b (Lean files equal to those of b96a494 and a6cd4f0)",
+  "replay_tree": "947047b, whose Lean files are those of d00921f, b96a494 and a6cd4f0 (replay_lean_trees)",
+  "replay_lean_trees": {
+   "lean/CertifyCore": "a31763994dece7e780d39b22e5119d7d7fd2eb20",
+   "lean/CertifyMathlib": "9d2dcd5c3ce565487e4d2a8f223810f98eeead87",
+   "lean/CertifyApps": "a684e7b14a46cbee3dfc62df0939da60085de1a9"
+  },
   "replays": [
    {
     "command": "lake env leanchecker CertifyMathlib.Refine.Inertia CertifyMathlib.Refine.Residual CertifyMathlib.Refine.Small",

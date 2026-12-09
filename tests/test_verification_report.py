@@ -2,10 +2,13 @@
 lean/results/: the committed report must equal the generator's output, so that a hand edit of the report (which the
 next run of the generator would remove) or a result file without its report fails here (3.4.0, review round 19)."""
 import importlib.util
+import json
 import os
 import re
 import subprocess
 import sys
+
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, "tools", "make_verification_report.py")
@@ -68,3 +71,19 @@ def test_each_k_plus_term_rests_on_the_fresh_replay_of_its_own_module():
         if rec["term_level"][name] == "K+":
             assert rec["fresh_ok"].get(module) is True, (name, module)
     assert sum(1 for v in rec["term_level"].values() if v == "K+") == 25
+
+
+def test_the_replay_tree_has_the_lean_files_of_the_recorded_build():
+    """The second checks of 3.4.0 replayed the modules on tree 947047b, not at the commit of the build (d00921f): the
+    git tree ids of the three Lean libraries recorded for the replay equal those of the build commit, so the replays
+    concern the files that were built (reviewers A F35e-2, B F35-17, C F35-C-15)."""
+    with open(os.path.join(ROOT, "lean", "results", "records_3_4.json"), encoding="utf-8") as f:
+        sc = json.load(f)["second_checks"]
+    recorded = sc["replay_lean_trees"]
+    assert set(recorded) == {"lean/CertifyCore", "lean/CertifyMathlib", "lean/CertifyApps"}
+    try:
+        built = {d: subprocess.run(["git", "rev-parse", f"{sc['commit']}:{d}"], cwd=ROOT, capture_output=True,
+                                   text=True, check=True).stdout.strip() for d in recorded}
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip("no git checkout holding the commit of the build (an sdist or a shallow clone)")
+    assert built == recorded
