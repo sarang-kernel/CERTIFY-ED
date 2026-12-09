@@ -131,7 +131,13 @@ The schema names the evidence fields each statement writes (as of 3.1.0) with th
 so that a reader knows what to expect; it does not forbid additional ones. The important ones:
 
 * S1: `comparison` (`max_abs_diff`, ...), `reference`, `internal_cross_construction`, `model_shift_bound`,
-  `hermiticity_max_abs`, `spec_sha256`, `audit_space` / `sector_audit` for sector blocks.
+  `hermiticity_max_abs`, `spec_sha256`, `audit_space` / `sector_audit` for sector blocks. Since 3.4.0, when S1 is
+  FAILED because the declared model is not Hermitian, `spec_not_hermitian` (`test`, the exact test up to
+  `Options.exact_max_dim` states or the necessary condition above; `dimension`; `entry_lower_bound` and
+  `two_builder_shift` for the necessary condition; `first_pair`: `row_state` and `column_state` in the spec's
+  encoding, `entry` and `transposed_entry` as [real, imaginary], and `values`, what the two numbers are) and
+  `next_action`; when the model shift is not finite, S1 is INCONCLUSIVE with `reason_code` NONFINITE_BOUND and
+  `model_shift_bound` +∞.
 * S2: `n_pairs`, `max_radius`, `median_radius`, `max_existence_radius`, `model_shift`, `sector_lift_shift`,
   `radius_refers_to`, `rigorous`, `accuracy_target`, `groups` (cluster records with `bound.eps`, `bound.eps_star`).
 * S3: `dimension`, `count_from_inertia`, `claimed_certified_inside`, `missing_at_least`, `gap_lower_bound`,
@@ -148,7 +154,7 @@ so that a reader knows what to expect; it does not forbid additional ones. The i
   is not a binary64 number, and `guard_range` with reason code FP_GUARD_RANGE when n exceeds 2^26; the commutator
   record of an approximate symmetry (`hypothesis.record`) holds `underflow_term` (the additive term of Lemma K of
   `docs/proofs/labels_underflow.md`), `hermitian` (whether H and S equal their adjoints exactly) and `guard_range` when
-  n exceeds 2^26. Since round 15b of 3.4.0.dev0 it holds `model_shift` (`sigma`, `S_norm_bound`, `term`, `statement`)
+  n exceeds 2^26. Since 3.4.0 it holds `model_shift` (`sigma`, `S_norm_bound`, `term`, `statement`)
   when S1 adds a model shift σ > 0: `hypothesis.commutator_bound` is then the bound of `bound` plus `term`, for the
   declared model (Corollary C12′ there); a label record of an exact symmetry holds `commutation_note` when the built
   matrix commutes with S but a contribution of the spec joins two of its values (Corollary S4′).
