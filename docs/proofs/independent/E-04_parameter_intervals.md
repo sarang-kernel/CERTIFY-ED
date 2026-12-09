@@ -993,3 +993,242 @@ delivered body of `inf_norm_upper`, and F1 is resolved; the remarks are that the
 conservative against the true d + 1 ≤ 2^{26.5} (G3), that d must be read per orientation and is the maximum
 stored count for sparse input (G2), and that the per-entry hypothesis |o| ≤ |M|/(1 − u) constrains custom local
 spaces (G5). No bound was found below the exact quantity. UNVERIFIED (D-12).**
+
+## Further re-derivation of the merged changes: certify.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, for E-04, only the twelve changed module-level items of `certify_ed/certify.py` between
+1e0fff0 and 3cd2d34, and every statement or step of E-04 that uses them. The statements of
+`docs/proofs/appA_model-shift.md` (Lemmas A1′–A3′) are cited results named in E-04's 'rests on' field and are
+used only as stated: `_builder_shift(spec, states)` returns an upper bound on ‖H_ref − H_spec‖₂ and on
+‖hermitian_part(H_ref) − H_spec‖₂ for entries of any magnitude.
+
+### Items E-04 uses
+
+E-04 names `certify._builder_shift` in **Bounds used for B (i)** of section 1 and at section 3, line 219
+("`certify._builder_shift(h1, states)`"), with the companion line `h1_norm_bound` (88–102, builder shift at
+100). Of the twelve changed items, E-04 uses exactly one in a statement or step:
+
+* `_builder_shift` — the second summand of bound (i), ‖H1 − H1_built‖₂.
+
+`check_model_fidelity` is not named by E-04's section 1 or section 3; E-04 reaches S1 only through
+`certify()` at the grid points (section 3, `certified_sweep` 172–289 / 178–301), where it reads the S2
+enclosures, S3's status and `next_eigenvalue_lower_bound`. The changed branches of `_certify` therefore touch
+E-04 only through what `certify()` exports, which is treated below as a step of Proposition 1.
+
+The remaining items — `Claim.__post_init__`, `_NORMAL_MIN`, `_NOT_HERMITIAN_ACTION`, `_builder_underflow_terms`,
+`_check_model_fidelity`, `check_model_fidelity`, `_declared_drop`, `_declared_model_crosses`, `_pair_record`,
+`_spec_not_hermitian` — are used by no statement and no step of E-04, with the qualification that
+`_NORMAL_MIN` and `_builder_underflow_terms` enter the value `_builder_shift` returns, and that `_certify`'s
+new exports change what `certified_sweep` reads.
+
+## Proofs
+
+**Bound (i) with the new `_builder_shift`.** E-04's bound (i) is
+
+    ‖H1‖₂ ≤ max(‖H1_built‖₁, ‖H1_built‖_∞) + ‖H1 − H1_built‖₂,
+
+the first summand from `inf_norm_upper(H1)` and `inf_norm_upper(H1ᵀ)` (section 3, 88–102), the second from
+`certify._builder_shift(h1, states)` (line 100). The step E-04 needs is exactly:
+`_builder_shift(h1, states)` ≥ ‖H1_built − H1_spec‖₂, where H1_spec is the exact spec operator of the
+derivative spec on `states` and H1_built the floating-point build. This is Lemma A1′/A3′ of Appendix A, a
+cited result. What this leg checks is that the changed body still delivers a value with that meaning, with
+every rounding in the safe direction, and that the new early return and the new branch do not produce a value
+below the exact quantity.
+
+*Early return.* `if n == 0 or spec.n_terms == 0 or all(c == 0 for t in spec.terms for c, _ in t.couplings):
+return 0.0`. The first two disjuncts are unchanged. The third is new and is exact: if every coupling of every
+term is the binary64 zero, every exact monomial amplitude c_t · Π_l â_l is 0 and every computed contribution
+is a product one of whose factors is the floating-point 0, hence exactly 0 (IEEE 754: 0·x = 0 for finite x).
+So H1_built = 0 = H1_spec and the exact shift is 0; returning 0.0 is correct, not merely an upper bound.
+Note that the disjunct is vacuously True when every term has an empty `couplings` list, which is again the
+zero operator, so the return is still correct. This matters for E-04 because a derivative spec inferred as
+b_t = fl((coef_t(c₁) − coef_t(c₀))/(c₁ − c₀)) is exactly the all-zero case whenever the coefficients do not
+depend on c: with b_t = 0 for every t, the old code returned `up(g·√(row·col)/(1−g)·(1+4u))` with
+row = col = 0, i.e. 0.0 as well. The two agree, so bound (i) is unchanged on that family, and `exactly_affine`
+reporting for a c-independent spec is unaffected.
+
+*Which branch.* The guard is
+
+    if not math.isfinite(rc) or (rc >= _NORMAL_MIN and X <= float(mul_down(U, min(row, col)))
+                                 and E <= float(mul_down(U*U, np.nextafter(math.sqrt(float(mul_down(row, col))), 0.0)))):
+
+with `rc = row * col` the floating-point product. The first disjunct (`rc` not finite, i.e. ±inf or nan) keeps
+the 3.3.1 formula, which then yields +inf or nan, and the nan is mapped to +inf by the trailing
+`math.inf if math.isnan(val) else val`. Both are upper bounds on any real number, so the direction is safe:
+bound (i) then reads B = min(triangle bound, ‖H1_built‖-term + inf) = the triangle bound if finite, else +inf,
+and `h1_norm_bound` returning +inf makes every tube of Proposition 1 the whole line — true but vacuous. This is
+sound.
+
+The second disjunct requires `rc` to be a normal product and the two additive terms X, E to fit inside slack
+that is itself computed with *downward*-rounded multiplications (`mul_down(U, min(row, col))`,
+`mul_down(U*U, nextafter(√(mul_down(row, col)), 0))`). A downward-rounded admissible slack makes the guard
+*harder* to satisfy, so a borderline case falls into the explicitly additive second branch rather than into the
+bit-identical-to-3.3.1 branch. That is the safe direction for a test of the form "the additive parts are
+already covered by the slack of the guards". Whether the slack argument itself holds (Lemma A3′) is cited.
+
+*The additive branch.* Every operation is upward:
+`nu = width*U` is exact as a binary64 product when `width*U` is representable — `width` is an integer and
+U = 2⁻⁵³, so `width·2⁻⁵³` is exact whenever `width < 2⁵³`, which holds for any spec that can be built; `1 - nu`
+is then exact by Sterbenz (nu < 1/2 ≤ 1 ≤ 2·nu is not needed: for 1/2 ≤ 1 − nu ≤ 1 the difference of two
+binary64 numbers with 1/2 ≤ 1 − nu is exact since nu is a multiple of 2⁻⁵³ and 1 − nu a multiple of 2⁻⁵³ in
+[1/2, 1], representable in 53 bits). Then `g_up = div_up(nu, 1-nu)` ≥ nu/(1−nu) = γ_W, and
+`G = div_up(g_up, sub_down(1.0, g_up))` ≥ g_up/(1 − g_up) ≥ γ_W/(1 − γ_W) (increasing in g_up on [0,1), and
+the denominator rounded down makes the quotient larger). `s_r = nextafter(√(add_up(row, X)), inf)` ≥
+√(row + X) since `add_up` ≥ row + X, √ is monotone, binary64 √ is correctly rounded, and one `nextafter`
+upward covers the rounding. Same for `s_c`. Then `val = add_up(mul_up(G, mul_up(s_r, s_c)), E)` ≥
+γ_W/(1−γ_W)·√(row+X)·√(col+X) + E, which is the quantity Lemma A3′ names. A nan is mapped to +inf.
+
+Every rounding is therefore in the safe direction, and the step E-04 needs ("the second term being the builder
+shift of `certify._builder_shift`", an upper bound on ‖H1 − H1_built‖₂) is delivered with no hypothesis beyond
+those of Appendix A.
+
+*One hypothesis E-04's bound (i) now needs explicitly.* The new docstring states that `_builder_shift` bounds
+both ‖H_ref − H_spec‖₂ and ‖hermitian_part(H_ref) − H_spec‖₂. E-04's bound (i) was corrected on 2026-12-08
+precisely because "the build need not be exactly Hermitian"; the Hermitian-part form is what a sector scan
+needs (section 3, `hermitian_part` at 224 and 239). The new docstring supplies exactly that, so the
+2026-12-08 correction is now backed by the function's own stated post-condition rather than by the caller's
+argument. This is a strengthening in E-04's favour and introduces no new hypothesis on E-04's side.
+
+**Proposition 1, the step that reads `certify()`'s exports.** `certified_sweep` reads, at each grid point, the
+S2 enclosure ends including the model shift (`crossings._radii`, or the block radii of `body["enclosures"]`),
+S3's status and `next_eigenvalue_lower_bound`. Four changed behaviours of `_certify` touch that reading.
+
+*(a) Exported radii when the shift is not finite.* Previously
+
+    _shift = eps_shift if np.isfinite(eps_shift) else 0.0
+
+now
+
+    _shift = eps_shift if np.isfinite(eps_shift) else math.inf
+
+For E-04 this is a strict improvement in correctness and the only one of the four that could have made a
+tube too narrow. Under the old line, a grid point whose S1 produced a non-finite model shift or a non-finite
+sector lift shift exported radii *without any shift*, i.e. radii that bound ‖H_ref x − μx‖/‖x‖ but say nothing
+about H(c_k) = H_spec. Proposition 1's enclosure [l_j, u_j] is stated as "S2 enclosure with the model shift",
+so E-04's step read an interval that did not satisfy its own hypothesis. With the new line the exported radii
+are +inf, the enclosure ends become ∓inf, and every tube of Proposition 1 is the whole line: true, vacuous,
+and the tube intersection in `tube_at` (lines 325–326, `sub_down`/`add_up` of the outward ends, then max/min)
+degenerates correctly. The criteria of Lemma 3/3′ then read `max(m(c_i), m(c_{i+1})) + B D + d^a + d^b < 0`
+with m = +inf, which is False, so the interval is labelled 'not separated' — the conservative outcome.
+
+*(b) The non-finite model shift propagated to `model_shift`.* The new `elif` of `_certify` sets
+`model_shift = math.inf` when S1 is INCONCLUSIVE with a non-finite recorded shift, and
+`check_model_fidelity`'s wrapper converts a CERTIFIED S1 with a non-finite shift into exactly that
+INCONCLUSIVE record. Together they close the hole that (a) addresses at the export: with
+`model_shift = +inf`, `eps_shift = +inf` (or `up(e + inf) = inf` when an audit is present, and the new
+`if not math.isfinite(eps_shift): eps_shift = math.inf` normalises a nan to +inf). A nan mapped to +inf is the
+safe direction (a nan bounds nothing). Every downstream S2 accuracy test is then not CERTIFIED (the new
+fail-safe `np.isfinite(enc.radius.max() + eps_shift) and … <= target` rejects even `target = +inf`), and S3,
+S4, S7, S8 are INCONCLUSIVE with NONFINITE_BOUND. E-04's `rank_certified` is the conjunction of the grid
+points' S3 flags being CERTIFIED with kind 'lowest'/'all', so a grid point with a non-finite shift now
+contributes `rank_certified = False`, and `tube_at` (line 334) does not intersect the two grid points' tubes.
+Lemma 3′'s hypothesis "the ranks are certified at c_k and c_{k+1}" is then not met and the code labels the
+interval 'not separated'. All of this is conservative.
+
+*(c) The new NOT_CHECKED branches for non-finite claimed values* (S4 with reason NOT_APPLICABLE, S7, S8). These
+fire only when `nonfinite` is True, i.e. the claim itself contains non-finite eigenvalues. `certified_sweep`
+builds its claims from the eigenvalues it computes at each grid point; should one be non-finite, S3 is not
+CERTIFIED (the pre-existing `nonfinite` branch of S3 at line 305 of the diff context), so `rank_certified` is
+False and E-04 falls back to the single-grid-point tube or to 'not separated'. The change is a reason-code
+change (NEEDS_EIGENVECTORS/NEEDS_WHOLE_SPECTRUM → NOT_APPLICABLE) and a new NOT_CHECKED where previously the
+`elif enc is None or opts.eigenspaces == "none"` branch would have been reached; E-04 reads neither S4 nor S7
+nor S8, so no E-04 step changes.
+
+*(d) `dropped_imaginary_parts` and the declared-drop path* (`Claim.__post_init__`, `_declared_drop`, the
+`dropped` handling and the `not_verified` wording in `_certify`). `certified_sweep` constructs its claims from
+real eigenvalues of Hermitian blocks and does not set `Claim.dropped_imaginary_parts`; the field defaults to
+None, `_declared_drop` is never called, and the recorded wording is unchanged. No E-04 step reads
+`not_verified`.
+
+**Lemma 4 and the term-norm route.** Bound (ii), Σ_t |b_t| ‖O_t‖₂ with ‖O_t‖₂ ≤ Π_i max(‖o_i‖₁, ‖o_i‖_∞), is
+evaluated in `term_norm_bound` (76–85) and `h1_norm_bound` and touches none of the changed items. `h1_norm_bound`
+returns the smaller of (i) and (ii) (line 98 / 102); both are upper bounds, so the minimum is an upper bound,
+and a +inf from (i) is harmless as long as (ii) is finite. Nothing changes.
+
+**Propositions 2, Lemmas 3 and 3′, Crossings.** These are statements about F_k(c), B and the defects d_k; the
+only changed item they could use is `_builder_shift` through B, treated above, and `certify()`'s exports,
+treated in (a)–(b). Their constants (slack = up(B·D), the defect additions at 455–456, `defect_points` at
+497–498, `_unranked_points`, `crossings_withheld`) are untouched by the diff. Each conclusion therefore stands
+with the same constants, and with the hypotheses of Lemma 3′ now *more often* unmet (conservatively) at grid
+points whose S1 shift is not finite.
+
+## Findings
+
+**F1 (the export fix removes a path on which E-04's Proposition 1 read an unshifted enclosure).** At 1e0fff0,
+`_shift = eps_shift if np.isfinite(eps_shift) else 0.0` exported radii without the model shift when
+`eps_shift` was +inf or nan. Proposition 1's [l_j, u_j] is stated as "S2 enclosure with the model shift", so a
+sweep whose grid point had an overflowing builder shift or sector-lift shift computed tubes around an
+enclosure of the *stored* H_ref, not of H(c_k). At 3cd2d34 the export is +inf and every such tube is the whole
+line.
+Exact instance of the old behaviour (not a violation at 3cd2d34): a spec whose single coupling has magnitude
+near the overflow threshold, so that `row*col` overflows in `_builder_shift`. Take the one-site spin-1/2 spec
+with term `'z'` and coupling c = 2¹⁰²³ (the largest power of two below Ω·2). Then `op.abs_matvec(ones)` and
+`op.abs_rmatvec(ones)` both give row = col = 2¹⁰²³·a with a the stored |⟨k|z|k⟩|; `rc = row*col` overflows to
++inf, the 3.3.1 formula gives `up(g·√inf/(1−g)·(1+4u))` = +inf, S1 at 1e0fff0 recorded
+`model_shift_bound` = inf and remained CERTIFIED, `model_shift` = inf, `eps_shift` = inf, and the exported
+radii were `enc.radius` with `_shift = 0.0`. At 3cd2d34, `check_model_fidelity` turns S1 INCONCLUSIVE with
+shift +inf, `_certify`'s new `elif` sets `model_shift = inf`, and the exported radii are +inf.
+
+**F2 (the all-zero-couplings early return agrees with the old value on the derivative spec).** For a spec whose
+coefficients do not depend on c, the inferred derivative spec has every b_t = 0 and `_builder_shift` now
+returns 0.0 by the new disjunct. The old code reached row = col = 0 and returned
+`up(g·√0/(1−g)·(1+4u))` = `up(0.0)` = 0.0. The two agree bit for bit, so bound (i) on that family is unchanged
+and `exactly_affine` reporting is unaffected.
+Counterexample: none.
+
+**F3 (the guard of the two branches is tested with downward-rounded slack).** `mul_down(U, min(row, col))` and
+`mul_down(U*U, nextafter(√(mul_down(row,col)), 0))` under-state the admissible slack, so the first branch is
+entered less often than a sharp test would allow. This can only move a case into the explicitly additive
+branch, which carries X and E openly; it cannot make a value too small.
+Counterexample: none.
+
+**F4 (`nu = width*U` and the exactness of `1 - nu`).** The comment "exact, below 1/2; 1 - nu is exact" needs
+`width·2⁻⁵³` to be representable and below 1/2, i.e. `width < 2⁵²`. `width = n_terms·2^max_len + 2·max_len + 2`,
+so a spec with `max_len` above about 50, or with an enormous `n_terms`, would break the comment. Such a spec
+cannot be built (2^max_len states already exceed any addressable dimension at max_len ≈ 60, and
+`SpecOperator(spec, states)` is constructed before the width is used), so the hypothesis is implied by the
+reachability of the line rather than tested. Recorded as a hypothesis E-04 inherits, not as a defect: if it
+failed, `gamma(width)` in the first branch and `div_up(nu, 1-nu)` in the second would both be governed by
+`fp.gamma`'s own guards.
+Counterexample: none inside the hypotheses.
+
+**F5 (E-04 does not read S4, S7, S8, or the dropped-imaginary-parts record).** The new NOT_CHECKED and
+INCONCLUSIVE branches of `_certify` for those statements, the `NOT_APPLICABLE` reason codes, the declared-drop
+path (`Claim.__post_init__`, `_declared_drop`), `_declared_model_crosses`, `_pair_record`,
+`_spec_not_hermitian`, `_NOT_HERMITIAN_ACTION` and the `environment_record(probe=fp_probe)` change appear in no
+statement and no step of E-04.
+Counterexample: none.
+
+**F6 (a FAILED S1 at a grid point).** `check_model_fidelity`'s wrapper leaves a FAILED S1 FAILED, as its
+docstring says, and `_certify` reads `model_shift` from `statements[0]` only when its status is CERTIFIED or
+(now) INCONCLUSIVE-with-non-finite-shift; a FAILED S1 leaves `model_shift = 0.0`. The new
+`_spec_not_hermitian` path makes S1 FAILED for a declared model that is not Hermitian, which `certified_sweep`
+sees as a grid point whose certificate is not usable. E-04's statements all presuppose Hermitian H(c_k) and
+H1 (λ_j of a Hermitian matrix, Weyl's inequality), so a FAILED S1 is the correct outcome; but the sweep's own
+reading of a FAILED grid point is outside the changed items and outside E-04's section 3.
+Counterexample: none.
+
+## Verdict
+
+* `_builder_shift` (bound (i), second summand; section 3 lines 100 and 219): **AGREES** — the new body returns
+  an upper bound on ‖H1 − H1_built‖₂ with every rounding upward (`div_up`, `mul_up`, `add_up`,
+  `nextafter(·, inf)`), the guard tested with downward-rounded slack, a nan mapped to +inf and a non-finite
+  product keeping the 3.3.1 +inf; the new all-zero-couplings return is exact and agrees with the old value;
+  the strengthened post-condition (Hermitian part as well) is exactly what the 2026-12-08 correction of
+  bound (i) needs.
+* `_certify` (the exports Proposition 1 and Lemmas 3, 3′ read): **AGREES-WITH-REMARKS** — the change from
+  `_shift = 0.0` to `_shift = math.inf` for a non-finite shift closes a path on which E-04's Proposition 1
+  read an enclosure without the model shift (F1); every new branch is conservative; E-04 reads none of the new
+  S4/S7/S8 statuses.
+* `check_model_fidelity` and `_check_model_fidelity`: **AGREES-WITH-REMARKS** — not named by E-04's sections 1
+  or 3; they reach E-04 only by making a non-finite shift INCONCLUSIVE, which is what (b) above needs.
+* `_NORMAL_MIN`, `_builder_underflow_terms` (through `_builder_shift`'s value): **AGREES** — upward-rounded
+  constituents of a bound E-04 uses as a cited upper bound.
+* `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`, `_declared_drop`, `_declared_model_crosses`, `_pair_record`,
+  `_spec_not_hermitian`: **AGREES** — used by no statement and no step of E-04.
+
+**Verdict: AGREES-WITH-REMARKS — bound (i) keeps an upper bound with every rounding in the safe direction and
+the Hermitian-part post-condition it needs; the changed exports of `_certify` strictly improve the step on
+which Proposition 1 reads the grid points' enclosures, and no E-04 constant changes.**

@@ -752,3 +752,689 @@ preserved with no further argument.
 **Verdict: AGREES — the arithmetic is outward at every product and quotient, unconditionally on magnitude, the five
 reported failures are repaired, and at 92e94b3 the section-3 paragraph records every changed line, including the
 `mul_up` at 63–64 that carries the bound when σ is subnormal.**
+
+## Further re-derivation of the merged changes: certify.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, for E-07, only the twelve changed module-level items of `certify_ed/certify.py` between
+1e0fff0 and 3cd2d34, and every statement or step of E-07 that uses them. E-07's section 3 names `certify.py`
+as a file ("`certify_ed/certify.py` (branch `fix/numerics-3.4`; `certify.py` is cited by function and variable
+names, not by line numbers, since it moves with every change)"), so every function and constant in it counts as
+mapped.
+
+### Items E-07 uses
+
+E-07's section 1 is Lemma 1, Lemma 1′, Lemma 2, Proposition 1 (with its *Model shift (S1)* paragraph), Lemma 3,
+Proposition 2 (C-12), Proposition 3 (C-13) and Lemma 5. The quantity σ of the model-shift paragraph is the only
+one produced by a changed item:
+
+* `_builder_shift` — σ, through S1's `model_shift_bound`, entering w′_σ = (‖XᴴR_ref‖₂ + (1+η)σ)/(1−η) +
+  δ·spread/√(1−η) and s_DK,σ = (‖R_ref‖_F + √(1+η)σ)/(√(1−η)(dist − w′_σ)).
+* `_certify` — through `eps_s3`, the shift the S4 loop uses, and through the new `labels_hook(...,
+  model_shift=eps_s3)` call and the `s4_ref` / `_declared_model_crosses` block, which touch Proposition 2's
+  commutator hypothesis ‖[A, S]‖₂ ≤ c.
+* `check_model_fidelity` / `_check_model_fidelity` — which decide whether S1 is CERTIFIED and what σ is.
+
+`_NORMAL_MIN` and `_builder_underflow_terms` enter σ's value. The remaining six —
+`Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`, `_declared_drop`, `_declared_model_crosses` (for the Lemmas
+and Propositions other than 2), `_pair_record`, `_spec_not_hermitian` — are used by no statement of E-07,
+with `_declared_model_crosses` and `_spec_not_hermitian` entering only Proposition 2's dispatch, treated below.
+
+## Proofs
+
+**σ in Proposition 1's model-shift paragraph.** The paragraph's hypothesis is "‖H_spec − H_ref‖₂ ≤ σ". The step
+E-07 needs is that the σ `certify` supplies satisfies it. The changed `_builder_shift` supplies exactly that
+(its docstring's first clause, Lemma A1′/A3′ of Appendix A, cited), with the following directional checks:
+
+* The new early return `0.0` for `all(c == 0 …)` is exact: every contribution of the build is a product with a
+  binary64-zero factor, hence exactly 0, so H_ref = H_spec = 0 and ‖H_spec − H_ref‖₂ = 0 ≤ 0. The hypothesis
+  holds with equality.
+* The first branch is bit-identical to 3.3.1 except for `math.inf if math.isnan(val) else val`. A nan σ bounds
+  nothing; mapping it to +inf makes the hypothesis ‖H_spec − H_ref‖₂ ≤ σ hold vacuously and makes w′_σ = +inf,
+  so `dist > w′_σ` is False and Proposition 1 states nothing. This is the safe direction and is a strict
+  improvement: at 1e0fff0 a nan σ would have entered w′_σ and s_DK,σ, and the comparison `dist > w′_σ` with a
+  nan is False in Python as well, so the conclusion was withheld there too — but a nan recorded as a bound is
+  worse than +inf, and the S2/S4 records would have carried it.
+* The second branch gives γ_W/(1 − γ_W)·√(row + X)·√(col + X) + E with every operation upward:
+  `g_up = div_up(nu, 1 − nu)` ≥ γ_W (nu = width·U exact, 1 − nu exact);
+  `G = div_up(g_up, sub_down(1.0, g_up))` ≥ γ_W/(1 − γ_W) (denominator rounded down);
+  `s_r = nextafter(√(add_up(row, X)), inf)` ≥ √(row + X), likewise `s_c`;
+  `add_up(mul_up(G, mul_up(s_r, s_c)), E)` ≥ the product plus E. A nan is mapped to +inf.
+* The guard between the branches uses `mul_down` on both slack terms, so it under-states the admissible slack
+  and pushes a borderline case into the explicitly additive branch. Safe.
+
+So σ remains an upper bound on ‖H_spec − H_ref‖₂, and the arithmetic of w′_σ and s_DK,σ in
+`sin_theta_davis_kahan` and `enclosure._cluster_bound` is untouched by the diff. The increments (1+η)σ and
+√(1+η)σ, and the division by √(1−η)(dist − w′_σ), keep their constants. Proposition 1 with the model shift
+holds with the same constants.
+
+*The strengthened post-condition.* The new docstring adds "and on ‖hermitian_part(H_ref) − H_spec‖₂". E-07's
+R_ref := H_refX − XΛ and XᴴR_ref are formed with the stored H_ref, and the paragraph's hypothesis is stated
+for H_ref, so E-07 needs only the first clause. The second is extra. One remark: `_check_model_fidelity`'s
+sector branch replaces `H_full_ref` by `hermitian_part(H_full_ref)` before the audit, and the comment "the
+builder shift covers the symmetrisation" is now backed by the function's own stated post-condition rather than
+by the caller's argument. For the full-space (non-sector) path `_certify` uses `Href` as built; where it takes
+a Hermitian part, the same clause applies.
+
+**Proposition 1's `dist`, and the new `eps_s3` branches.** E-07's Proposition 1 is evaluated inside S4's
+cluster loop, whose dispatch `_certify` changed. The new
+
+    elif not math.isfinite(eps_s3):
+        statements.append(_stmt("S4.eigenspaces", "INCONCLUSIVE", "the model shift of S1 is not finite: no
+                                separation or projector bound is stated for the declared model", …,
+                                reason_code="NONFINITE_BOUND"))
+
+withholds the whole loop when the shift is not finite. Previously such a run reached `sin_theta_davis_kahan`
+with `eps_s3 = +inf`, so `dist` (a lower bound on the distance from [a, b] to the other eigenvalues of H_spec,
+which is formed by subtracting the shift) would be −inf and w′_σ = +inf; the test `dist > w′_σ` is False, so
+s_DK was not formed, but the record still carried the cluster with non-finite separation fields. Withholding
+is the conservative direction and does not weaken any E-07 bound.
+
+Likewise the new `elif nonfinite and X is not None and opts.eigenspaces != "none"` branch (S4 NOT_CHECKED with
+NOT_APPLICABLE) and the corrected `no_vectors` computation only change which NOT_CHECKED reason code is
+recorded for a claim with non-finite values; in both the old and the new code the loop does not run, so
+Proposition 1, Lemma 3 and Proposition 3 are not evaluated. No constant changes.
+
+**Proposition 2 (C-12) and the changed label dispatch.** Proposition 2's conclusion is conditional on the
+recorded hypothesis ‖[A, S]‖₂ ≤ c, where A is the operator the statement refers to. Three changes bear on it.
+
+*(a) `s4_ref` replaces `comm_op`/`ref`.* At 1e0fff0, both the exact-symmetry commutation test and
+`labels_hook` used `Href if Href is not None else (op if is_matrix(op) else None)` — the reference built from
+the spec when one exists, else the producer's matrix. At 3cd2d34,
+
+    declared = spec is not None and s1_status == "CERTIFIED" and audit is None
+    if declared or claim.operator is None:
+        s4_ref = Href if Href is not None else (op if is_matrix(op) else None)
+    else:
+        s4_ref = op if is_matrix(op) else None
+
+So when S1 certified the operator against the spec outside a sector (`declared`), or when the producer gave no
+operator, the reference built from the spec is used, as before; otherwise the producer's matrix is used where
+previously `Href` would have been preferred. The change matters for E-07's Proposition 2 because A there is
+"the operator the statement refers to": with a producer matrix that S1 did *not* certify against the spec
+(S1 not CERTIFIED, or a sector audit present), the statements S2–S4 concern the producer's matrix, so
+measuring the commutator on it is the correct choice; measuring it on `Href` would have bounded
+‖[H_spec_build, S]‖, not ‖[A, S]‖. The new dispatch therefore brings the matrix used into agreement with the
+A of Proposition 2. The `commutation_checked_on` field is updated accordingly
+(`"reference matrix built from the spec" if comm_op is not None and comm_op is Href else …`), so the record
+names the matrix actually used.
+
+*(b) `_declared_model_crosses`.* When `declared` and `commutes_diagonal(s4_ref, sdiag)` is True, the new code
+additionally requires `not crosses[name][0]`, i.e. that the *declared model* — not merely its build — commutes
+with diag(sdiag). For n ≤ `opts.exact_max_dim` this is decided on `checker.exact_matrix` (exact couplings and
+amplitudes, contributions summed exactly, zero entries dropped); above it on
+`construct.contributions_cross` (a single nonzero monomial contribution joining two values of S). This
+strengthens the hypothesis under which an exact quantum-number label is CERTIFIED: at 1e0fff0 a build in which
+a term that crosses S is lost to rounding or underflow would pass `commutes_diagonal` and the label would be
+CERTIFIED although [H_spec, S] ≠ 0. E-07's Proposition 2 is about an approximate symmetry with a recorded c,
+so this change does not alter Proposition 2's statement; it alters the exact-symmetry path of
+`certify_quantum_numbers`, which E-07's Proposition 2 explicitly contrasts with ("For an exact symmetry
+(c = rounding only) it recovers Proposition 7's conclusion"). The remark for E-07 is that the exact path is now
+strictly harder to certify, so the contrast sentence remains true and its exact branch is sounder.
+The docstring's justification "H = D K D^{-1} with D positive diagonal, so an entry of H is zero exactly when
+that of K is" is a statement of `checker.exact_matrix`'s construction and is not re-derived here; what matters
+for E-07 is only the direction: a label is CERTIFIED in strictly fewer cases.
+
+*(c) `labels_hook(..., model_shift=eps_s3)`.* The comment states "when `declared`, the clusters are those of
+the declared model, within eps_s3 of the Hermitian part of s4_ref: labels_hook adds the term 2 eps_s3 ‖S‖₂ to
+the commutator bound (Corollary C12′; a model shift that is not a non-negative number is taken there as +inf)".
+This is exactly the term `c12_labels.md`'s Corollary C12 names ("plus the term 2σ‖S‖₂ when S1 adds a model
+shift σ > 0, Corollary C12′ there, since round 15b"). For E-07's Proposition 2 the hypothesis is ‖[A, S]‖₂ ≤ c
+with A the certified operator. With a model shift σ, the commutator measured on the stored reference satisfies
+‖[H_spec, S]‖₂ ≤ ‖[H_ref, S]‖₂ + ‖[H_spec − H_ref, S]‖₂ ≤ ‖[H_ref, S]‖₂ + 2‖H_spec − H_ref‖₂‖S‖₂ ≤
+c_measured + 2σ‖S‖₂, by ‖[E, S]‖₂ = ‖ES − SE‖₂ ≤ 2‖E‖₂‖S‖₂. So the added term is exactly what is needed and the
+constant 2 is correct and not improvable by this route (take E = S with ‖S‖₂ = 1 and a second matrix for which
+ES and SE have opposite signs — the factor 2 is attained in the limit). Proposition 2's conclusion is then
+stated for A = H_spec with the recorded c = c_measured + 2σ‖S‖₂. The constant of Proposition 2 itself —
+D = (2s + 2s² + η)‖S‖₂ + (c + ‖S‖₂w/2)/γ₀ — is unchanged; only the c that is fed into it is widened, which
+widens D, the safe direction.
+A model shift that is not a non-negative number is taken as +inf by `labels_hook`, giving c = +inf and
+D = +inf: true but vacuous, and the C-12 record is then INCONCLUSIVE by `c12_labels.md`'s Lemma D (bound +inf).
+Conservative.
+
+**Lemma 1, Lemma 1′, Lemma 2, Lemma 3, Proposition 3, Lemma 5.** These are matrix statements and rounding
+lemmas evaluated in `davis_kahan.py`, `eigenspace.py` and `enclosure.py`; none of the twelve changed items
+appears in them. Lemma 5's γ̇ terms use `fp.gamma_dot`, unchanged. Proposition 3's
+|tr(P₁P₂) − tr(X₁X₁ᴴX₂X₂ᴴ)| ≤ g(s₁+η₁) + g(1+η₁)(s₂+η₂) uses only the two clusters' s and η. No constant
+changes.
+
+**`_spec_not_hermitian` and E-07's hypotheses.** E-07's Lemmas 1 and 1′ require A Hermitian (spectral projector
+P, eigenvalues of A), and the model-shift paragraph requires H_spec Hermitian. At 1e0fff0 nothing tested it; at
+3cd2d34 `_check_model_fidelity` makes S1 FAILED when the declared model is not Hermitian (on the two paths that
+run the test). A FAILED S1 leaves `model_shift = 0.0` in `_certify` and the statements then "refer to the
+operator used" (the wrapper's docstring), i.e. to the producer's matrix or to the build — for which S2–S4 take
+the Hermitian part. So E-07's Hermiticity hypothesis is now either tested (declared model) or supplied by
+`hermitian_part` (operator used). Strengthening, no constant change.
+
+## Findings
+
+**F1 (the commutator matrix now matches the A of Proposition 2).** At 1e0fff0, `comm_op` and `labels_hook`'s
+`ref` preferred `Href` whenever a reference was built, even when S1 had not certified the producer's matrix
+against the spec, so Proposition 2's recorded hypothesis ‖[A, S]‖₂ ≤ c was measured on a matrix different from
+the A the S4 statements concern.
+Exact instance of the old behaviour: a two-site spin-1/2 claim with a producer operator `op` that differs from
+the spec build in one entry by more than `product_tolerance`, so S1 is FAILED but S2–S4 still run on `op`
+(the statements then refer to `op`). At 1e0fff0 `comm_op = Href` and the commutator was measured on the spec
+build; the label record said "reference matrix built from the spec" while the cluster bounds concerned `op`.
+At 3cd2d34, `declared` is False (S1 not CERTIFIED) and `claim.operator` is not None, so
+`s4_ref = op` and the commutator is measured on `op`, which is the A of Proposition 2.
+
+**F2 (the exact-symmetry path is strictly harder to certify, by `_declared_model_crosses`).** When `declared`,
+a label is CERTIFIED only if the declared model — on the exact matrix up to `exact_max_dim`, else on single
+contributions — does not join two values of S. E-07's Proposition 2 contrasts the approximate case with "an
+exact symmetry (c = rounding only)"; that exact branch is now sounder.
+Exact instance of the old behaviour: a spin-1/2 two-site spec with terms `'xx'` and `'yy'` whose couplings are
+chosen so that the ΔS^z = ±2 parts cancel exactly in the declared model (the standard S^x S^x + S^y S^y
+combination), while a third term of magnitude 2⁻¹⁰⁷⁴·κ joins two S^z values and underflows to 0 in the build.
+At 1e0fff0 `commutes_diagonal(Href, sdiag)` is True and the label is CERTIFIED although [H_spec, S^z] ≠ 0. At
+3cd2d34 the n ≤ `exact_max_dim` path forms `checker.exact_matrix`, finds `s[ex.rows] != s[ex.cols]` at that
+entry, and records the note "the matrix tested (commutation_checked_on) commutes with S, but the declared
+model in exact arithmetic has a nonzero entry between two different values of S (lost in the build, by
+rounding or underflow), so [H, S] = 0 does not hold for the declared model", with `okc = False`.
+
+**F3 (the 2σ‖S‖₂ term, and the constant 2).** The new `model_shift=eps_s3` argument makes `labels_hook` widen
+the commutator bound by 2σ‖S‖₂. The inequality ‖[E, S]‖₂ ≤ 2‖E‖₂‖S‖₂ is tight in the worst case, so the
+constant 2 cannot be lowered by this route. Proposition 2's own constants are unchanged and D is widened, the
+safe direction.
+Counterexample: none.
+
+**F4 (a non-finite shift now withholds S4 instead of running it).** The new `elif not math.isfinite(eps_s3)`
+branch makes S4 INCONCLUSIVE with NONFINITE_BOUND; previously the loop ran with an infinite shift and
+Proposition 1's conclusion was withheld only by the test `dist > w′_σ` being False, while the cluster record
+still carried non-finite separation fields.
+Exact instance of the old behaviour: the two-site spin-1/2 spec with term `'zz'` and coupling 2¹⁰²³;
+`_builder_shift`'s `row*col` overflows and the 3.3.1 formula returns +inf. At 1e0fff0 S1 stayed CERTIFIED,
+`model_shift = inf`, `eps_s3 = inf`, and the S4 loop ran. At 3cd2d34 S1 is INCONCLUSIVE (the wrapper) and S4 is
+INCONCLUSIVE with NONFINITE_BOUND.
+
+**F5 (the nan guard of `_builder_shift`).** Both branches now return +inf for a nan. A nan σ bounds nothing;
++inf does (vacuously). This removes a nan from the recorded `model_shift_bound`, from w′_σ and from s_DK,σ.
+Exact instance of the old behaviour: a spec for which `row` overflows to +inf while `col` is 0 (a letter whose
+only nonzero amplitude is a huge value in one shift direction, with no amplitude reachable in the other, so
+that one directional sum is 0 and the other overflows). Then `row*col = inf*0 = nan` and the 3.3.1 formula
+returns nan at 1e0fff0.
+
+**F6 (six changed items used by no E-07 statement).** `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`,
+`_declared_drop`, `_pair_record`, `_NORMAL_MIN` and `_builder_underflow_terms` (the last two only inside σ)
+appear in no statement of E-07; `_spec_not_hermitian` and `_declared_model_crosses` enter only the dispatch
+(F2, and the Hermiticity remark above), not a constant of a statement.
+Counterexample: none.
+
+## Verdict
+
+* `_builder_shift` (σ of Proposition 1's model-shift paragraph): **AGREES** — upper bound on
+  ‖H_spec − H_ref‖₂ in every branch, upward rounding throughout, guard tested with downward-rounded slack,
+  exact all-zero return, nan mapped to +inf; w′_σ and s_DK,σ keep their constants.
+* `_certify` (the S4 dispatch, `s4_ref`, `labels_hook(model_shift=eps_s3)`): **AGREES-WITH-REMARKS** — the
+  commutator is now measured on the matrix the S4 statements concern (F1), the 2σ‖S‖₂ widening is exactly the
+  term Proposition 2's hypothesis needs with the tight constant 2 (F3), and a non-finite shift withholds S4
+  (F4); no constant of Proposition 2 or Proposition 1 changes.
+* `check_model_fidelity`, `_check_model_fidelity`: **AGREES** — the wrapper only converts a CERTIFIED S1 with a
+  non-finite shift into INCONCLUSIVE; the body is moved verbatim apart from the Hermiticity gate, which
+  strengthens the hypothesis of Lemmas 1 and 1′.
+* `_declared_model_crosses`, `_spec_not_hermitian`: **AGREES-WITH-REMARKS** — used only by the dispatch; both
+  make a CERTIFIED outcome strictly harder (F2), which E-07's statements do not contradict.
+* `_NORMAL_MIN`, `_builder_underflow_terms` (inside σ): **AGREES**.
+* `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`, `_declared_drop`, `_pair_record`: **AGREES** — used by no
+  statement and no step of E-07.
+
+**Verdict: AGREES-WITH-REMARKS — σ keeps its meaning and direction in every branch, Propositions 1, 2 and 3
+keep their constants, and the changed dispatch brings the matrix of Proposition 2's commutator hypothesis into
+agreement with the A of the S4 statements while widening c by the tight 2σ‖S‖₂.**
+
+## Further re-derivation of the merged changes: the label code (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: the changed passages of section 3 of E-07 (the code mapping) and the changed code they map to,
+namely `davis_kahan.commutator_bound`, `davis_kahan.labels_hook`, `davis_kahan.approximate_symmetry_label` and
+`davis_kahan._infinite_commutator_reason`, read against the cited statement of `docs/proofs/labels_underflow.md`
+(Lemmas X, A, I, K, F, Corollaries S4′ and C12′, Assumption C), which is taken as given and not re-derived. The
+statements of section 1 of E-07 are unchanged by the diff; what changed is which function realises Lemma 5 (a) and
+(b) and under which hypotheses, so the re-derivation below is of the mapping and of the code, and of the use of the
+cited results.
+
+### Proofs
+
+**Proposition 1 mapping (lines 55–80 of davis_kahan.py, model-shift lines 64–66).** The diff changes only line
+numbers, the branch name, the removal of the parenthetical "(the value passed is `eps_s3`, certify.py line 1670 at
+8a60887)" and the replacement of absolute `certify.py` line numbers by function and variable names (`w_prime`,
+`gap`, `s`, `s_dk`, `J_c`, "the S4 loop of `certify.certify`"). No constant, no rounding direction and no hypothesis
+of Proposition 1 or of its model-shift variant changes. The statement of the mapping, that each of the two
+increments is formed by `mul_up` of σ with `up`(√(1+η)) resp. `up`(1+η) and added by `add_up`, and that w′ uses
+`mul_up`, `add_up`, `up`, the gap `sub_down` and s_DK `mul_up`, `div_up`, `up`, is unchanged text; this leg
+therefore has nothing to re-derive here beyond the observation that citing `certify.py` by name rather than by line
+is a documentation choice that cannot weaken a bound. The mapping remains checkable only to the extent that the
+named variables exist with those roles; that is a code-identity claim, not a mathematical one.
+
+**Lemma 5 (a) now realised by Lemma K (the `commutator_bound` entry of section 3).** The changed bullet asserts:
+`commutator_bound` takes every step upward, adds `umin_term(2 w_H w_S (κ + 2))` for the products that underflow,
+and returns +∞ for H or S not exactly Hermitian or for a product that is not finite, citing Lemma K. Read against
+the cited wording of Lemma K, the assertion is a faithful summary of its hypotheses and its conclusion, with one
+qualification: Lemma K also returns +∞ for n > 2²⁶ (`fp.GUARD_RANGE_MAX`), and the changed bullet of E-07 does not
+name that case. The code does implement it (`guard_range_findings` in `commutator_bound`), and the omission in the
+bullet is an incompleteness of the mapping text, not of a bound: an unnamed extra refusal can only make the
+returned value larger (+∞), never smaller. So the bullet is sound but incomplete as a description.
+
+The substantive point for E-07 is that Lemma 5 (a) as stated in section 1 is now *not* the statement the code
+realises. Lemma 5 (a) states the entrywise inequality |C − [H, S]| ≤ γ̇_{w_H+1}|H||S| + γ̇_{w_S+1}|S||H| and
+"bounded by the ∞-norm of |C| plus the entrywise bound". That is a relative-error statement; in the subnormal range
+it is false (the cited preamble of `labels_underflow.md` says so explicitly, and Lemma K exists for that reason).
+The code at 3cd2d34 computes the strictly larger quantity of Lemma K: k_H = div_up(γ̄_{w_H+1}, sub_down(1, γ̄′_{w_H}))
+rather than γ̇_{w_H+1}, and the additive t_u. Hence what the code returns is an upper bound on what Lemma 5 (a)'s
+expression would give whenever that expression is itself valid, and is valid also where Lemma 5 (a) is not. No
+bound is weakened. But section 1 of E-07 was not edited: Lemma 5 (a) still reads as the statement with γ̇ alone and
+with no additive term and no Hermiticity or guard-range refusal, while section 3 now points at Lemma K. The
+document is therefore internally inconsistent in the direction of *understating* what the code does; a reader who
+takes Lemma 5 (a) at face value and the mapping at face value will attribute to `commutator_bound` a bound that is
+smaller than the one it computes. This is a documentation gap, not an unsound bound.
+
+Checking the code against Lemma K line by line (the mapping claim of the bullet):
+
+- H, S are widened and summed exactly (`binary64`, `summed`) and converted to CSR before any arithmetic, so the
+  stored matrices of Lemma K are the ones used.
+- w_H, w_S are the largest stored-entry counts per row, clamped below by 1 (`max(..., 1)`), which matters for an
+  empty or all-zero row pattern; Lemma K's constants are monotone increasing in w, so raising w to 1 cannot lower
+  the bound. For w = 0 the exact γ̄₁ ≥ γ̄₀ = 0, so the clamp is upward and safe.
+- k_H = `div_up(gamma_dot_up(wH + 1, cplx), sub_down(1.0, gamma_dot_up(wH, False)))` matches Lemma K's k_H =
+  `div_up`(γ̄_{w_H+1}, `sub_down`(1, γ̄′_{w_H})) exactly, including the real flag `False` in the denominator (γ̄′ is
+  the real constant in Lemma K's wording). By Lemma N the quotient is an upper bound on the exact quotient of the
+  two computed binary64 arguments; by Lemma G the numerator is at least the exact γ_{w_H+1} (or 2γ_{w_H+5}) and the
+  denominator is at most the exact 1 − γ_{w_H}, so k_H is at least the exact ratio. One hypothesis is needed and is
+  not enforced in the code: `sub_down(1, γ̄′_{w_H})` must be positive. Lemma K's standing hypothesis w_H ≤ 2²⁶ with
+  u = 2⁻⁵³ gives γ̄′_{w_H} ≲ 2²⁶·2⁻⁵³ ≪ 1, so the denominator is positive whenever the guard-range refusal has not
+  fired; since the guard-range test precedes the use of k_H in the returned value (the early return happens before
+  `E1.data, E2.data = mul_up(...)`), the hypothesis is in fact enforced by the n ≤ 2²⁶ check, provided w ≤ n. For a
+  CSR matrix w ≤ number of columns = n, so it is. This closes the step.
+- aH = `abs_up(H)`, aS = `abs_up(S)` are entrywise ≥ |H|, |S| by Lemma M (cited), so E1 = fl(aH·aS) and E2 =
+  fl(aS·aH) are the fl(|H|↑|S|↑), fl(|S|↑|H|↑) of Lemma K.
+- The refusal test `not (herm and not gr and all finite C.data and all finite E1.data and all finite E2.data)`
+  returns the dict with bound +∞. Lemma K lists exactly these causes (+∞ when H or S is not exactly Hermitian, n >
+  2²⁶, or a stored entry of fl(HS) − fl(SH), fl(|H|↑|S|↑) or fl(|S|↑|H|↑) is not finite). The code tests
+  `np.isfinite` on `C.data`, `E1.data`, `E2.data`, which are the *stored* entries; that is what Lemma K says
+  ("a stored entry ... is not finite"). Agreement.
+- `E1.data, E2.data = mul_up(E1.data, kH), mul_up(E2.data, kS)`: the products by k one step up, as Lemma K says.
+  `mul_up` is Lemma N upward on each entry.
+- `E = (E1 + E2).tocsr(); E.data = np.nextafter(E.data, np.inf)`: the sum of the two parts one step up. The
+  justification needs that each stored entry of E1 + E2 is the sum of at most two non-negative binary64 numbers, so
+  one `nextafter` upward bounds the exact sum (Lemma N as a one-step bound). For CSR addition SciPy sums the
+  matching stored entries; an entry present in only one operand is copied exactly, and `nextafter` on it is still
+  an upper bound. Agreement, with the remark that `nextafter` upward of an exact value is a strict over-estimate,
+  which is slack, not error.
+- `W = (abs_up(C) + E).tocsr(); W.data = np.nextafter(W.data, np.inf)`: the sum with the moduli of C one step up, as
+  Lemma K says. Here an entry of `abs_up(C)` may be present where E has none and vice versa; the one-step-up
+  argument is the same.
+- `t_u = umin_term(2 * wH * wS * (8 if cplx else 3))`: κ + 2 with κ = 6 (complex) resp. 1 (real) gives 8 resp. 3,
+  matching Lemma K's `umin_term`(2 w_H w_S (κ + 2)) with the κ of the cited model (κ = 6 complex, 1 real). The
+  argument `2 * wH * wS * 8` is a Python int, exact; `umin_term` converts it upward by Lemma A. Agreement.
+- `total = float(add_up(float(inf_norm_upper(W)), t_u))` and the return of `total if isfinite else inf`: Lemma K
+  says c = `add_up`(`inf_norm_upper`(W), t_u). `inf_norm_upper(W)` ≥ ‖W‖_∞ in any range by Lemma I (cited; its
+  hypothesis w ≤ 2²⁶ is met under the guard-range check). `add_up` is upward by Lemma N. Mapping the +∞ of an
+  overflowed sum to +∞ is the safe direction. Agreement.
+- The chain to the conclusion: ‖HS − SH‖_∞ ≤ ‖W‖_∞ needs that W is entrywise ≥ |[H, S]|, which is Lemma K's
+  content and is not re-derived here; ‖·‖₂ ≤ ‖·‖_∞ for an anti-Hermitian matrix needs H, S exactly Hermitian, which
+  the code tests by `_is_hermitian` on both. Agreement.
+
+One hypothesis of Lemma K that the code does **not** enforce: Lemma K requires "stored matrices with finite entries
+(after `precision.summed`)". If an *input* entry of H or S is already ±∞ or nan, `summed` and `binary64` carry it
+through; then `C.data` or `E1.data` will contain a non-finite value and the refusal fires — except in one case: if
+H or S contains a nan, `_is_hermitian` compares H against H^H and a nan compares unequal to itself, so `herm` is
+False and the refusal fires as well. So the non-finite-input case is covered by the existing tests, not by a
+separate check; this is adequate but is a reliance on a side effect rather than an explicit guard.
+
+**Lemma 5 (b) now realised under Lemma F (the `approximate_symmetry_label` entry of section 3).** The changed
+bullet says the function "scans S for underflow (Lemma F ...; the cluster vectors are no longer scanned) and checks
+that the computed M̂ is finite". Both claims are realised:
+
+- `uf = underflow_scan([(name, S)]) if underflow_check and not (refused or gr) else []` — S only, the cluster
+  vectors removed from the scan list. Corollary C12′ (cited) states precisely that the hypothesis on the formation
+  of M̂ is replaced by Lemma F's hypothesis on S, "checked by the scan of S alone and the finiteness of M̂". The
+  change is exactly what the cited corollary licenses. Whether the scan "flags at least every nonzero S whose
+  components are all below 2⁻⁹⁰⁰" (Corollary S4′'s requirement, which applies verbatim to the C-12 path) is a
+  property of `fp.underflow_scan`, outside the diff and outside this leg; the cited corollary asserts it.
+- `finite_M = bool(np.all(np.isfinite(M)))` after the product and the Hermitian symmetrisation, both inside
+  `np.errstate(over="ignore", invalid="ignore")`. Suppressing the warnings does not change the values; the test is
+  on the values. The branch `elif not finite_M: INCONCLUSIVE` precedes every branch that could produce a label.
+  `est` is set to all-nan when M̂ is not finite and `rec["estimates"]` to None, so no estimate derived from a
+  non-finite M̂ is recorded or used. Agreement with the cited hypothesis "let M̂ be finite (both functions check
+  it: a record with a non-finite M̂ is INCONCLUSIVE)".
+- A new guard-range branch `gr = guard_range_findings(n=n, ...)` with status INCONCLUSIVE and reason code
+  FP_GUARD_RANGE. Lemma F's hypotheses include n ≤ 2²⁶ and g < 2²⁴; the code tests n only. Lemma F's own wording
+  says "g < 2²⁴ is not used", so the missing g test is harmless under the cited lemma. The n test is new and is in
+  the safe direction (it can only produce INCONCLUSIVE where the previous code produced a label).
+
+**Ordering of the branches.** The order is: refused (Hermitian / norm / commutator-bound refusals) → gr → uf →
+not finite_M → not finite c_up → not t['valid'] or γ₀ ≤ 0 → the bound branches. Every branch that can yield
+CERTIFIED or CERTIFIED-INTERVALS lies after all of these. In particular the new branch `elif not math.isfinite(c_up):
+INCONCLUSIVE` closes a path that previously ran on with c_up = +∞: with c = +∞ the symmetry term (c + S w/2)/γ₀ is
++∞ and D = +∞, so `symmetry_label_bound` would have returned a non-finite bound and the record would have been
+INCONCLUSIVE anyway via the existing "bound is not finite" handling. The new branch therefore changes the *reason*
+text, not the status; it cannot turn an INCONCLUSIVE into a CERTIFIED. Safe, and an improvement in diagnostics.
+
+**`_infinite_commutator_reason`.** Pure diagnostics: it returns a string and reads only `c_record`. It touches no
+numeric quantity and no status except that the caller may add `reason_code = "FP_GUARD_RANGE"` when the commutator
+record carries `guard_range`. A reason code cannot widen a label. Two remarks on its logic (neither a soundness
+issue): the branch `isinstance(c_record.get("model_shift"), dict) and math.isfinite(c_record.get("bound", math.inf))`
+is reached only when `c_record["bound"]` is finite, which is exactly when `commutator_bound` succeeded and the
+model-shift addition made c infinite; and if `c_record` is the dict returned by the refusal path its `"bound"` is
++∞ and `"hermitian"` is False or `"guard_range"` present, so one of the earlier branches fires. The fall-through
+"a product or the sum is not finite" is then the only remaining case. Consistent.
+
+**`labels_hook` and the model-shift term (Corollary C12′).** Three changes.
+
+(i) `cb = commutator_bound(hermitian_part(H_ref), Sm)` instead of `commutator_bound(H_ref, Sm)`. Corollary C12′
+states that the commutator bound c that `labels_hook` passes must be a bound on ‖[A, S]‖₂ for A =
+`construct.hermitian_part`(H_ref). The code now computes exactly that. Note that this is not slack but a necessary
+repair: `commutator_bound` refuses a non-Hermitian H with +∞, so before the change a non-exactly-Hermitian H_ref
+gave c = +∞ and hence INCONCLUSIVE; now it gives a finite bound on the commutator with the symmetrised matrix,
+which is the matrix the statements refer to. The change widens the set of cases that reach a label, and its
+soundness rests entirely on the cited claim that A = hermitian_part(H_ref) is the matrix `certify` certifies. This
+leg cannot verify that claim from the material given (it is a property of `certify`, cited by name only); it is
+recorded below as an open condition.
+
+(ii) σ = `upper_float(model_shift, nonnegative=True)[0]`, +∞ for a value that is not a non-negative real number, as
+Corollary C12′ requires ("a σ that is not a non-negative real number is taken as +∞"). By Lemma C this σ is the
+least binary64 number ≥ the exact model shift, so σ ≥ the true shift. Upward is the safe direction here, since σ
+enters a bound additively with a positive coefficient.
+
+(iii) When σ > 0: `s_up = max(float(inf_norm_upper(Sm)), float(inf_norm_upper(Sm.conj().T.tocsr())))`, `term = 0.0
+if s_up == 0 else float(mul_up(2.0 * sigma, s_up))`, `c = float(add_up(c, term))`. Corollary C12′ specifies c′ = c
+⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S), `inf_norm_upper`(S^H)). The code matches, with these steps to
+check:
+
+- s̄ ≥ ‖S‖₂. By Lemma I, `inf_norm_upper`(S) ≥ ‖S‖_∞ and `inf_norm_upper`(S^H) ≥ ‖S^H‖_∞ = ‖S‖₁. Then ‖S‖₂ ≤
+  √(‖S‖₁‖S‖_∞) ≤ max(‖S‖₁, ‖S‖_∞) ≤ s̄. Valid for any matrix; no Hermiticity needed. The docstring's "||S||_2 <=
+  max(||S||_1, ||S||_inf)" is this step.
+- ‖[H, S]‖₂ ≤ ‖[A, S]‖₂ + 2σ‖S‖₂ with ‖H − A‖₂ ≤ σ: [H, S] − [A, S] = [H − A, S], and ‖[H − A, S]‖₂ ≤ 2‖H −
+  A‖₂‖S‖₂ ≤ 2σ‖S‖₂ by submultiplicativity and the triangle inequality. Elementary and valid in any range (the
+  spectral norm is exact mathematics here, not floating point). This is the content Corollary C12′ cites, and this
+  leg re-derives it in one line; it holds unconditionally for the exact matrices.
+- `2.0 * sigma`: the docstring says "2 sigma exact or +inf". Doubling a binary64 number is exact unless it
+  overflows, in which case it is +∞ under round-to-nearest (for σ > Ω/2). Either way 2.0*σ ≥ 2σ exactly. Then
+  `mul_up` is upward (Lemma N) and `add_up` is upward (Lemma N). So c′ ≥ c + 2σ s̄ ≥ ‖[A,S]‖₂ + 2σ‖S‖₂ ≥
+  ‖[H,S]‖₂, provided c ≥ ‖[A,S]‖₂, which is Lemma K.
+- The guard `term = 0.0 if s_up == 0 else ...` : when S = 0 (so s_up = 0) the exact term 2σ·0 = 0, and setting term
+  = 0.0 avoids nan from ∞·0 when σ = +∞. With S = 0 the exact commutator is 0 and c ≥ 0, so c′ = c is a valid
+  bound. Safe. When s_up > 0 and σ = +∞, `mul_up(inf, s_up)` = +∞ and c′ = +∞ — which the new INCONCLUSIVE branch
+  in `approximate_symmetry_label` then reports. Safe.
+- `cb = dict(cb, model_shift={...})`: the term is recorded on its own, as Corollary C12′ requires
+  (`hypothesis.record.model_shift`). Note the field here is on the *commutator* record `cb`, which
+  `approximate_symmetry_label` stores as `c_record`; whether that lands at `hypothesis.record.model_shift` in the
+  final record is a matter of how `approximate_symmetry_label` nests `c_record`, which the diff does not show.
+  Recorded as a mapping remark, not a bound issue.
+- With σ = 0 the branch is skipped and c is passed unchanged, as Corollary C12′ says ("With σ = 0 it passes c").
+  The test is `if sigma > 0`, and σ = `upper_float(0.0)[0]` = 0.0, so σ = 0 exactly skips. A negative model_shift
+  gives σ = +∞ (refused by `nonnegative=True`), hence > 0, hence the term fires and c′ = +∞ — the safe direction
+  for an argument the statement calls invalid.
+
+**What the changed mapping does not cover.** Corollary C12′ attaches to the model-shift path a further hypothesis
+that has no derivation document: that S4 grows its cluster bounds with the model shift under √(1 + η) + δ < 2.5,
+"which `certify` does not test". The changed E-07 bullet says `model_shift` = `eps_s3` and names Corollary C12′,
+but does not repeat that this case rests on an untested hypothesis. Since the hypothesis lies in `certify` and not
+in the functions E-07 maps, this is an omission of a cross-reference rather than a defect of the mapping; it is
+listed below as an open condition because a reader of E-07 alone would not learn of it.
+
+### Findings
+
+**F1 — Lemma 5 (a) in section 1 no longer describes the code that section 3 maps to it.** Section 1's Lemma 5 (a)
+states the entrywise bound γ̇_{w_H+1}|H||S| + γ̇_{w_S+1}|S||H| with no additive term, no Hermiticity refusal and no
+guard range; the code at 3cd2d34 computes k_H ≥ γ̇_{w_H+1}/(1 − γ_{w_H}) times the *computed* absolute products,
+plus `umin_term(2 w_H w_S (κ + 2))`, and refuses three further cases. The computed value is larger, so no bound
+fails; but the document as it stands does not state what the code computes. Exact instance: H = S = [[2⁻¹⁰⁶⁰]]
+(1×1, real). Then w_H = w_S = 1, [H, S] = 0, C = 0, fl(|H||S|) = fl(2⁻²¹²⁰) = 0 (it underflows to zero), so Lemma 5
+(a)'s expression gives ‖|C|‖_∞ + ‖E‖_∞ = 0, while the code returns t_u = `umin_term(2·1·1·3)` =
+ldexp(6, −1075) + 2⁻¹⁰⁷⁴ = 6·2⁻¹⁰⁷⁵ + 2·2⁻¹⁰⁷⁵ = 8·2⁻¹⁰⁷⁵ = 2⁻¹⁰⁷². Here the exact commutator is 0 and both are
+valid, but the two differ, which exhibits that the mapping text and the statement denote different quantities. The
+same inputs with H = [[2⁻¹⁰⁶⁰]], S = [[0, 2⁻¹⁰⁶⁰], [2⁻¹⁰⁶⁰, 0]] (2×2, H padded by a zero row/column) keep [H, S] =
+0 but make every absolute product underflow to 0, so Lemma 5 (a)'s bound is 0 while the exact statement needed is
+the one with the additive term. No value is below the exact quantity in these instances; the finding is that
+section 1 was not updated with section 3.
+
+**F2 — the changed bullet omits the guard-range refusal of Lemma K.** The bullet lists "+∞ for H or S not exactly
+Hermitian or a product that is not finite" but not "or n > 2²⁶". Counterexample to the *text*, not to a bound:
+any H, S of dimension n = 2²⁶ + 1 returns bound = +∞ with `guard_range` set, a case the bullet does not describe.
+Exact instance: n = 67108865 = 2²⁶ + 1, H = S = the zero sparse matrix of that size; `commutator_bound` returns
+{'bound': inf, ..., 'guard_range': [...]}, while the bullet's enumeration would predict a finite bound (both are
+exactly Hermitian, the single product is finite and C is empty). The returned +∞ is the conservative direction.
+
+**F3 — `_is_hermitian` is the only barrier against non-finite *input* entries.** Lemma K's hypothesis is "stored
+matrices with finite entries (after `precision.summed`)". The code checks finiteness of `C.data`, `E1.data`,
+`E2.data`, not of `H.data`, `S.data`. For an input containing +∞ the derived products are non-finite and the
+refusal fires. For an input containing nan, `_is_hermitian` fails (nan ≠ nan) and the refusal fires. The case is
+covered, but by two different mechanisms neither of which names the hypothesis.
+Exact instance where the cover is thin: H = [[0, ∞], [∞, 0]], S = [[1, 0], [0, −1]] (both exactly Hermitian as
+stored, since ∞ == ∞). C = H@S − S@H has entries ∓2∞ → ±∞ in the off-diagonal (actually ∞·1 − (−1)·∞ = ∞ + ∞ = ∞),
+non-finite, so the refusal fires and the bound is +∞. Correct, but by the finiteness test on `C`, not by a test on
+the hypothesis. Counterexample to a bound: none.
+
+**F4 — the model-shift term's record location.** `labels_hook` writes `model_shift` into `cb`, the commutator
+record, and passes it as `c_record`; Corollary C12′ names the location `hypothesis.record.model_shift`. Whether
+`approximate_symmetry_label` places `c_record` under `hypothesis.record` is not shown by the diff.
+Counterexample: none (no numeric quantity is involved).
+
+**F5 — `labels_hook` now bounds the commutator of `hermitian_part(H_ref)`, and the soundness of that rests on an
+unshown property of `certify`.** Corollary C12′ asserts that A = `construct.hermitian_part`(H_ref) is the matrix
+`certify` certifies. If in some path `certify` bounds H_ref itself and H_ref is not exactly Hermitian, then the
+cluster quantities s, η, sep refer to one matrix and c to another, and the composition of Proposition 2 with
+Lemma K would not close. The cited corollary states the property; this leg takes it as given.
+Counterexample: none inside the cited hypotheses.
+
+**F6 — the `w ← max(w, 1)` clamp.** For an n×n matrix with an empty stored pattern, `np.diff(H.indptr).max()` is 0
+and the old code used w = 0; the new code clamps to 1. γ is increasing in its index so the clamp raises the bound,
+and `gamma_dot_up(0, ...)` would give 0, making k_H = 0 and E = 0 — which is correct only because all the products
+are then exactly 0. The clamp removes the need for that argument. Exact instance where old and new differ: H = the
+2×2 zero sparse matrix with no stored entries, S = [[1, 0], [0, −1]] stored. Old: w_H = 0, k_H built from
+γ̇₁ anyway (index +1), so no difference in the returned value since E1 = 0 entrywise. The clamp changes nothing
+numerically here; it is a guard against `gamma_dot_up(0, ·)` elsewhere. Counterexample: none.
+
+**F7 — slack from the two `nextafter` steps.** `E.data` and `W.data` each take one unconditional step up, including
+on entries that are exact sums (a single stored entry copied through a CSR addition, or a sum of two binary64
+numbers that is itself representable). The result exceeds the exact sum, which is the safe direction, at a cost of
+one ulp per entry. Exact instance: H = S = [[1]]. Then C = 0 (one stored zero or none), E1 = E2 = [[1]], k_H = k_S
+= γ̄₂/(1 − γ̄′₁) > 0, E = fl(k_H + k_S) stepped up, W = E stepped up again, so the returned bound exceeds the exact
+entrywise bound by two ulps plus t_u = 2⁻¹⁰⁷² while the exact commutator is 0. Harmless slack.
+Counterexample to a bound: none.
+
+**F8 — `np.errstate(over="ignore", invalid="ignore")` around the formation of M̂.** Suppressing the exception does
+not change any computed value; the subsequent `np.all(np.isfinite(M))` is the decision. Under
+`numpy.errstate(under="raise")`, which M-RN of `s4_quantum-numbers.md` mentions as a possible setting, the
+`over`/`invalid` suppression does not affect underflow, so a run under that setting still raises on a step from 0
+inside the product — but the product is library BLAS, not `fp.upper_float`, so the exemption named in M-RN does not
+apply. This is a run-time concern outside the bounds. Counterexample: none.
+
+### Verdict
+
+- Proposition 1 mapping (line numbers, branch name, `certify.py` cited by name): **AGREES-WITH-REMARKS** — no
+  constant, direction or hypothesis changes; the loss of absolute line numbers for `certify.py` makes the hook
+  harder to check but cannot affect a bound.
+- Lemma 5 (a) → `commutator_bound` at 3cd2d34 (Lemma K): **AGREES-WITH-REMARKS** — the code implements Lemma K
+  faithfully (k_H, k_S, the two upward steps, t_u with κ + 2 = 8/3, the three refusals plus the guard range, the
+  final `add_up`), and every step is in the safe direction; the remarks are F1 (section 1's Lemma 5 (a) was not
+  updated and now understates the computed quantity) and F2 (the bullet omits the guard-range refusal).
+- Lemma 5 (b) → `approximate_symmetry_label` at 3cd2d34 (Lemma F, Corollary C12′): **AGREES** — the scan is
+  restricted to S, the finiteness of M̂ is tested before any label branch, `est` and `estimates` are suppressed
+  when M̂ is not finite, the guard-range branch is new and conservative, and the new infinite-c branch changes a
+  reason text only.
+- `labels_hook` model shift (Corollary C12′): **AGREES-WITH-REMARKS** — c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ ≥ ‖S‖₂ by the
+  ‖·‖₂ ≤ √(‖·‖₁‖·‖_∞) step, σ upward by Lemma C, the ∞·0 guard sound, σ = 0 passing c unchanged; the remarks are
+  F4 (the record location is not shown) and the open condition that `certify` does not test √(1 + η) + δ < 2.5.
+- `labels_hook` bounding `hermitian_part(H_ref)` (Corollary C12′): **AGREES-WITH-REMARKS** — correct against the
+  cited corollary; it rests on the corollary's claim about which matrix `certify` certifies, which this leg cannot
+  check from the given material (F5).
+- `_infinite_commutator_reason`: **AGREES** — diagnostics only; the one status-adjacent effect (a reason code) can
+  widen no bound.
+
+Hypotheses of E-07's statements that the code does not enforce, or enforces only in part (the candidates for open
+conditions):
+
+1. Assumption C of `labels_underflow.md` on the BLAS evaluation of complex inner products — assumed, never tested.
+2. The eigensolver allowance 10g²u‖M‖ for LAPACK (Lemma 5 (b)) — assumed, never tested.
+3. ‖[A, S]‖₂ ≤ c when c is given to `approximate_symmetry_label` directly rather than through `labels_hook` —
+   the function checks only that c is a non-negative real number.
+4. A norm of S given by the caller bounds ‖S‖₂ — only the lower test `_entry_bound_below` is made; through
+   `labels_hook` no norm is given, so this does not arise there.
+5. That the eigenvalues of S near the computed labels lie on the declared lattice or in the declared values
+   (Lemma X's "Consequence") — a hypothesis of the conclusion, untestable in the code.
+6. √(1 + η) + δ < 2.5 for the model-shift path of Corollary C12′ — `certify` does not test it (cited).
+7. That A = `construct.hermitian_part`(H_ref) is the matrix the cluster quantities refer to — a property of
+   `certify`, cited, not checked here.
+8. Lemma K's "finite entries after `precision.summed`" — covered only indirectly, through `_is_hermitian` and the
+   finiteness tests on the products (F3).
+9. g < 2²⁴ of Lemma F — not tested; Lemma F states it is not used.
+
+Statements this document takes from others: Lemmas X, A, I, K, F, Corollaries S4′ and C12′ and Assumption C of
+`docs/proofs/labels_underflow.md`; Lemmas N, G, C and the model M-RN of `docs/proofs/s4_quantum-numbers.md`;
+Lemma M of `docs/proofs/fp_modulus-up.md`; Lemma U1 and model M-U of `docs/proofs/int05_underflow.md`; Lemma D and
+Corollary C12 of `docs/proofs/c12_labels.md`; Theorems 2, 4 and 6 and Propositions 1 and 7 of `docs/theory.md`;
+Lemmas A1′–A3′ and Theorem A4 of `docs/proofs/appA_model-shift.md`; the LAPACK eigensolver allowance.
+
+**Verdict: AGREES-WITH-REMARKS — every changed mapping and every changed line of `commutator_bound`,
+`approximate_symmetry_label`, `labels_hook` and `_infinite_commutator_reason` is sound and rounded outward against
+the cited Lemmas K and F and Corollary C12′; the remarks are that section 1's Lemma 5 (a) was not updated to the
+statement the code now realises (F1) and that the changed bullet omits Lemma K's guard-range refusal (F2).**
+
+## Further re-derivation of the changes at 218ff9c (content and mapped functions at 218ff9c)
+
+Not a human check. UNVERIFIED (D-12).
+
+Three changes touch E-07: (a) Lemma 5 (a) of section 1 now states what `commutator_bound` returns since
+3.4.0.dev0 — "the bound of Lemma K of `docs/proofs/labels_underflow.md` in any range (an additive term for the
+products that underflow; +∞ for H or S not exactly Hermitian, a product that is not finite, or n > 2²⁶)"; (b) the
+section-3 bullet for Proposition 2 and Lemma 5 (a), (b) adds "or n > 2²⁶" to the list of conditions under which
+`commutator_bound` returns +∞; (c) a "**Complex data (Assumption C).**" paragraph is added at the end of
+section 1.
+
+### Proofs
+
+**Part (a) (Lemma 5 (a) as now stated against the code).** The statement has two parts: the mathematical bound,
+unchanged, and the new sentence about what the code returns.
+
+*The mathematical part.* For stored H, S and C = fl(fl(HS) − fl(SH)), the claim |C − [H, S]| ≤ γ̇_{w_H+1}|H||S| +
+γ̇_{w_S+1}|S||H| entrywise. The re-derivation: an entry of fl(HS) is a sum of at most w_H products (w_H the largest
+row width of H), so |fl(HS) − HS| ≤ γ̇_{w_H}|H||S| entrywise under the dot-product model with the complex constant
+γ̇; the final subtraction adds one more relative rounding, which raises the index by one (γ̇_{w_H} + u + γ̇_{w_H}u ≤
+γ̇_{w_H+1}, using γ_p + γ_q + γ_pγ_q = γ_{p+q} and the monotonicity of γ̇ in its index), giving γ̇_{w_H+1}|H||S| for
+the first product and symmetrically γ̇_{w_S+1}|S||H| for the second. The step ‖[H,S]‖₂ ≤ ‖[H,S]‖_∞ holds because
+[H,S] is anti-Hermitian for Hermitian H, S, hence normal, hence ‖·‖₂ ≤ (‖·‖₁‖·‖_∞)^{1/2} = ‖·‖_∞ (the 1-norm and
+∞-norm of an anti-Hermitian matrix are equal). This is what the code's comment records. Agrees.
+
+*The new sentence against the code.* The code must return a number at least the stated bound, and +∞ in the three
+named cases. Checking each clause against `commutator_bound`:
+
+— *"the code returns a value at least this bound for normal products"*. The return is `total = add_up(inf_norm_upper(W),
+t_u)` with `W = abs_up(C) + E` stepped up (`W.data = np.nextafter(W.data, np.inf)`) and `E = E1 + E2` stepped up.
+The directions: `abs_up(C)` ≥ |C| entrywise; `E1.data = mul_up(E1.data, kH)` ≥ kH·fl(|H||S|) entrywise with
+`kH = div_up(gamma_dot_up(wH + 1, cplx), sub_down(1.0, gamma_dot_up(wH, False)))` ≥ γ̇_{w_H+1}/(1 − γ_{w_H}), the
+quotient covering both the rounding index w_H + 1 of Lemma 5 (a) and the shortfall of the *computed* |H||S| with
+respect to the exact one (the computed sum of non-negative products falls short by at most a relative γ_{w_H}, so
+dividing by 1 − γ_{w_H} restores an upper bound on the exact product — upward, since the denominator is bounded
+below by `sub_down`); `E.data` and `W.data` each take one further step up, covering the roundings of the two
+additions; `inf_norm_upper(W)` bounds the row sums of the non-negative W from above in any range; `add_up` adds
+`t_u` upward. So `total` ≥ ‖|C| + γ̇_{w_H+1}|H||S| + γ̇_{w_S+1}|S||H|‖_∞ + t_u ≥ ‖[H,S]‖_∞ ≥ ‖[H,S]‖₂, the first
+inequality being the triangle inequality on the row sums and the entrywise bound of Lemma 5 (a), the second the
+anti-Hermitian step. Agrees with "at least this bound".
+
+— *"and, since 3.4.0.dev0, the bound of Lemma K … in any range (an additive term for the products that
+underflow)"*. The code computes `t_u = umin_term(2 * wH * wS * (8 if cplx else 3))`, i.e. umin_term(2 w_H w_S
+(κ + 2)) with κ = 6 for complex and 1 for real, exactly the term the docstring and the section-3 bullet name. The
+re-derivation of its *form* (not of Lemma K itself, which is the subject of `labels_underflow.md` and whose proof
+is not given here): a product that underflows contributes an absolute error of at most 2⁻¹⁰⁷⁵ = u_min; a row of
+fl(HS) has at most w_H w_S products and likewise a row of fl(SH), so a row of C has at most 2 w_H w_S such
+products, and the factor (κ + 2) covers the complex case (κ = 6 real multiplications and additions per complex
+product, plus 2 for the two combining sums). The direction is upward (`umin_term` is an upper bound on a multiple
+of u_min, and the factor is an integer, exactly representable for w_H w_S ≤ 2⁵¹). So the code does carry an
+additive term, and it is the stated one. Agrees.
+
+— *"+∞ for H or S not exactly Hermitian"*. `herm = _is_hermitian(H) and _is_hermitian(S)`; the guard
+`if not (herm and not gr and all finite …)` returns the dictionary with `"bound": math.inf`. The reason given in
+the code's comment is the right one: without exact Hermitian-ness, [H,S] need not be anti-Hermitian and the step
+‖·‖₂ ≤ ‖·‖_∞ is unavailable. Agrees.
+
+— *"a product that is not finite"*. The guard tests `np.all(np.isfinite(C.data))`, `np.all(np.isfinite(E1.data))`
+and `np.all(np.isfinite(E2.data))`; any non-finite entry among the three computed products sends the result to
++∞. Agrees. (A further safety net at the end: `total if math.isfinite(total) else math.inf` turns a NaN total into
++∞.)
+
+— *"or n > 2²⁶"*. `gr = guard_range_findings(n=H.shape[0], where="commutator_bound")` returns a non-empty list
+exactly when n > GUARD_RANGE_MAX = 2²⁶; the guard then returns bound = +∞ and attaches `out["guard_range"] = gr`.
+So the new clause of Lemma 5 (a) matches the code. Agrees.
+
+One mismatch of scope between statement and code, in the safe direction: the code's guard is on **n** only
+(`guard_range_findings(n=H.shape[0], ...)` is called without `w`), while the constants γ̇_{w_H+1}, γ̇_{w_S+1} are
+indexed by the row widths w_H, w_S. Since w_H ≤ n and w_S ≤ n for a matrix of dimension n, bounding n by 2²⁶ bounds
+both widths by 2²⁶, so the guard is sufficient for the range of the constants; the statement's wording "n > 2²⁶"
+is therefore the correct description of the code and of what the constants need. `gamma_dot_up` would in any case
+raise on nu ≥ 1/2, i.e. on an index above 2⁵², far above the guard.
+
+**Part (b) (the section-3 bullet).** The bullet now reads "+∞ for H or S not exactly Hermitian, a product that is
+not finite or n > 2²⁶: Lemma K of `docs/proofs/labels_underflow.md`". The three disjuncts are exactly the three
+tested in the single guard of `commutator_bound`, in the same order as the code's comment. The bullet also keeps
+"with the additive term `umin_term(2 w_H w_S (κ + 2))` for the products that underflow", matching `t_u`. The rest
+of the bullet (the re-flow of the `approximate_symmetry_label` sentences) is a line-wrapping change with no change
+of content: the re-derivation compared the two versions clause by clause and found the same clauses in the same
+order — the outward conversion of the arguments since 3.3.1.dev0, w bounded above in the numerator and below in
+γ₀ = sep + w/2, every operation one step outward, the exact test S = Sᴴ, the refusal of a given norm below the
+largest entry component and of a commutator bound that is not a non-negative real, the underflow scan of S (and
+not of the cluster vectors), the finiteness check on M̂, the rounding term with `inf_norm_upper(S)`, and the
+`labels_hook` paragraph unchanged. Agrees.
+
+**Part (c) (the Assumption C paragraph).** The re-derivation of the chain is as in the C-04 section: for the
+admitted evaluation orders c_k ≤ √2γ_{k+1} ≤ 2γ_{k+4} = γ̇_k, and for the chained order c_k = √2γ_{2k} > γ̇_k from
+k ≥ 10. E-07's complex γ̇ constants are γ̇_{w_H+1}, γ̇_{w_S+1} of Lemma 5 (a) — realized in the code as
+`gamma_dot_up(wH + 1, cplx)` and `gamma_dot_up(wS + 1, cplx)` — and γ̇_{w_S+n}, γ̇_n of Lemma 5 (b), (c). Each is a
+constant for a complex inner product of the stated length, so each needs exactly c_k ≤ γ̇_k, which is what
+Assumption C delivers. The products in question are the SciPy sparse products `H @ S`, `S @ H`, `aH @ aS`,
+`aS @ aH` of `commutator_bound`, for which Assumption C's final sentence says the hypothesis is discharged by the
+implementation, and the dense BLAS products of the label and fidelity routines, for which it is a genuine
+assumption. Placement: at the end of section 1, directly after Lemma 5 — that is, immediately after the statement
+whose constants it qualifies — and before "## 2 Proof". Correct.
+
+### Findings
+
+**F1 (the guard is on n, the constants are indexed by w).** `commutator_bound` calls
+`guard_range_findings(n=H.shape[0], where="commutator_bound")` with no `w` argument, while `kH`, `kS` are
+`gamma_dot_up(wH + 1, …)`, `gamma_dot_up(wS + 1, …)`. For a square matrix of dimension n, w_H ≤ n and w_S ≤ n, so
+n ≤ 2²⁶ implies w_H + 1, w_S + 1 ≤ 2²⁶ + 1, inside the range in which mu < 1/2 holds with enormous margin. The
+statement's "n > 2²⁶" describes the code exactly. Counterexample: none.
+
+**F2 (the underflow term's factor is a bound, not an identity).** `t_u = umin_term(2 w_H w_S (κ + 2))` with
+κ + 2 = 8 for complex and 3 for real. The count of real products in a complex multiplication is 4 (or 4 with an
+FMA), not 6; κ = 6 is the constant of INT-05's Lemma U1 as quoted, a bound on the number of elementary operations
+per complex product that can underflow, and 6 ≥ 4, so the direction is safe. The re-derivation cannot re-derive
+Lemma U1's κ (INT-05 is not given), but it records that any κ ≥ the true count keeps the bound valid, and that the
+code and the statement use the same κ. Counterexample: none.
+
+**F3 (the bound is +∞ when a *rounding* product overflows even though the commutator is finite).** The guard tests
+`E1 = aH @ aS` and `E2 = aS @ aH` for finiteness as well as C. It is possible for C to be finite while E1
+overflows: take n = 2, H = S = [[0, x], [x̄, 0]] with x = 2⁵¹² (real). Then HS = SH = diag(x², x²), so C = HS − SH
+is exactly the zero matrix (finite), while aH @ aS = diag(x², x²) with x² = 2¹⁰²⁴ = +∞. The code returns
+bound = +∞. This is a refusal, not an unsound bound: the returned value is above the exact ‖[H,S]‖₂ = 0. The
+statement's clause "a product that is not finite" covers it, since E1 and E2 are products. Counterexample: none
+(an instance of a conservative refusal, consistent with the statement).
+
+**F4 (`hermitian` is reported True in the finite branch unconditionally).** The success return writes
+`"hermitian": True`, which is correct there because the guard has already established `herm`. In the refusal branch
+the field carries `bool(herm)`. No bound depends on the field. Counterexample: none.
+
+**F5 (the bullet's clause order differs from the statement's).** Lemma 5 (a) lists "+∞ for H or S not exactly
+Hermitian, a product that is not finite, or n > 2²⁶"; the bullet lists "+∞ for H or S not exactly Hermitian, a
+product that is not finite or n > 2²⁶". Same three disjuncts, same order, one comma fewer. Counterexample: none.
+
+### Verdict
+
+* (a) Lemma 5 (a) as now stated: AGREES — the entrywise bound and the anti-Hermitian step are re-derived with the
+  same indices w_H + 1, w_S + 1; the new sentence matches the code clause by clause (`total` ≥ the stated bound by
+  the upward direction of `mul_up`, the two `nextafter` steps, `inf_norm_upper` and `add_up`; the additive
+  `umin_term(2 w_H w_S (κ + 2))`; +∞ on `not herm`, on a non-finite C, E1 or E2, and on `guard_range_findings`
+  firing at n > 2²⁶).
+* (b) The added "or n > 2²⁶" in the section-3 bullet: AGREES — the three disjuncts are exactly the three tested in
+  the code's single guard, and the rest of the bullet is a re-flow with no change of content.
+* (c) Assumption C paragraph: AGREES-WITH-REMARKS — the hypothesis is exactly c_k ≤ √2γ_{k+1} ≤ γ̇_k, which is
+  what γ̇_{w_H+1}, γ̇_{w_S+1}, γ̇_{w_S+n} and γ̇_n need, and it is placed directly after Lemma 5; it is discharged
+  by the implementation for the sparse products and is a genuine assumption on the dense BLAS path.
+
+**Verdict: AGREES-WITH-REMARKS — Lemma 5 (a) as now stated matches `commutator_bound` clause by clause and the
+section-3 bullet's new refusal is the code's guard; the added hypothesis is exactly what the complex constants
+need; the only remarks are the safe scope mismatch between the n-guard and the w-indexed constants and the
+unre-derived κ of INT-05.**

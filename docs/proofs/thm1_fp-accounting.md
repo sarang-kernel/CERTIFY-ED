@@ -256,15 +256,17 @@ z = 0.02019294356747192 − 0.5012539518584045i (relative error −2.466u) the e
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 92e94b3 (machine
-check: docs/proofs/runs/verify_thm1_fp-accounting_92e94b3.txt; independent re-derivation: VERDICTS.md row
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 218ff9c (machine
+check: docs/proofs/runs/verify_thm1_fp-accounting_218ff9c.txt; independent re-derivation: VERDICTS.md row
 thm1_fp-accounting, GAP at 4ffcb06; further re-derivation: docs/proofs/independent/thm1_fp-accounting.md, AGREES at
 036e388; further re-derivation: docs/proofs/independent/thm1_fp-accounting.md, ERROR at 83b6907; further re-derivation:
-docs/proofs/independent/thm1_fp-accounting.md, AGREES at 06d6731; machine-check exceptions: Theorem 1 in exact
-arithmetic is cited and not checked; (Λ5′) at the complex index k = w + 3 has no negative control, NC1 covering the
-real index). Leg (3) is missing: review round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES
-verdicts, and the changes since then await round 17b. None of these is a re-derivation by an author. The record below
-keeps the status labels of D-12 that held when each entry was written.
+docs/proofs/independent/thm1_fp-accounting.md, AGREES at 06d6731; further re-derivation:
+docs/proofs/independent/thm1_fp-accounting.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+docs/proofs/independent/thm1_fp-accounting.md, AGREES-WITH-REMARKS at 218ff9c; machine-check exceptions: Theorem 1 in
+exact arithmetic is cited and not checked; (Λ5′) at the complex index k = w + 3 has no negative control, NC1 covering
+the real index). Leg (3) is missing: review round 17b, whose task names the twelve documents of this branch and their
+mapped functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps the status
+labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (20 000 (40 000 stage checks, 20 000 lemma grid points) random + 246 (480 stage checks, 12 lemma grid points) adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for upper moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).

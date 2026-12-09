@@ -1209,3 +1209,486 @@ of `gamma_dot` in M5 and M6, so the earlier GAP is resolved; the remarks are tha
 assumption about the linked kernels recorded only in prose (a build outside it would need √2γ_{2m}, which exceeds
 2γ_{m+4} from m = 10), that the first inequality needs √2γ₂ ≤ √2 − 1 beyond the cited Lemma 3.3, and that
 `exact_dot` does not rest on H-cdot at all.**
+
+## Further re-derivation of the merged changes: moments and fp.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives the single changed passage of `C-07b_spectral_bounds.md` (the correction paragraph appended to
+section 3 at line 191) and every statement and step of the document that the passage touches: Lemma 5 (a) and (b),
+Lemma 7 and the statement M5, together with the mapped functions `spectral_bounds._chebyshev_moments` and
+`spectral_bounds.chebyshev_interval` at 3cd2d34. The authors' proofs (section 2) are not available to this leg; the
+cited results of `moments_underflow.md` (Lemmas P, V, W, M1, M5) are used as stated, not re-proved, except where the
+correction paragraph asserts something about them that must be checked against the statements themselves.
+
+### Proofs
+
+**The claim "every bound of M5 is evaluated one step up per operation".** The claim is about the code. Read the diff
+of `_chebyshev_moments`. The quantities entering the recorded bound b_j are: `proj`, `step1`, `e_y`, `ynorm`,
+`delta`, `S`, `E`, `fp_terms`, `sum_rnd`, `t_hat` and `bound` itself. In the new code `proj` is
+`mul_up(mul_up(add_up(mul_up(2.0*g, s_up), mul_up(float(g), eta_up)), On), On)` — four operations, each an upward
+directed operation of Lemma N; `step1` is `mul_up(add_up(2.0*ynorm, e_y), e_y)` — note `2.0 * ynorm[i]` is a
+multiplication by a power of two, exact unless it overflows (and then it is +∞, which the finiteness gate catches),
+so writing it as a plain product is sound; `u_q = div_up(U, sub_down(1.0, U))` is upward with the denominator
+downward; `delta = add_up(2.0*eps, mul_up(u_q, zn))` — again `2.0*eps` exact or +∞; `S = add_up(S, delta)` and
+`E = add_up(E, S)`; `fp_terms = _sum_up(add_up(add_up(step1, mul_up(ynorm, E)), errs))`; `sum_rnd =
+add_up(mul_up(gamma_dot_up(g+1, False), _sum_up(absv)), mul_up(U, abs(total)))`; and
+`bound = add_up(add_up(div_up(add_up(add_up(proj, fp_terms), sum_rnd), float(g)), mul_up(2*U, abs(t_hat))), ULP_MIN)`.
+Every arithmetic operation on a bound quantity is one of `add_up`, `mul_up`, `div_up`, `sub_down`, a multiplication
+by 2, or `_sum_up`. So the claim holds as a description of the code, provided `_sum_up` is itself an upward sum
+(it is named as such in `moments_underflow.md`, which `_chebyshev_moments` now calls); this leg takes `_sum_up` from
+that document's statement (the sum over the members by one `add_up` per member) and does not re-prove it. The two
+quantities `e_y` and `eps` are no longer formed in this function at all: they come from
+`moments._apply_error_bounds`, which Lemmas V and W cover. The two surviving plain multiplications by 2 and the
+`2 * U` constant (an exact binary64 number, 2⁻⁵²) are exact operations, so "one step up per operation" is satisfied
+vacuously for them. **Established.**
+
+**The claim "each step of the recurrence carries an additive term for the products that underflow (Lemma W, which
+re-derives the relative part of Lemma 7 with its additive part; the denominator is 1 − γ_{w+1})".** Lemma W as
+quoted states exactly this: the value `_apply_error_bounds(abs_up(H), Z, w, complex, scale=s, shift_abs=|c|)` is
++∞ or at least ‖â(z) − s(H − cI)z‖₂, formed as `add_up(norm2_upper(v), umin_term(mul_up(√n̄, a)))` with
+v_k = `div_up`(`mul_up`(t_k, ḡ), d), t = fl(fl(|H|↑ m) + fl(|c| m)), ḡ = `mul_up`(s, `gamma_dot_up`(w + 2, complex)),
+d = `sub_down`(1, `gamma_dot_up`(w + 1, real)), a ≥ ḡ(w + 1)/d + s(1 + 4u)κ(w + 1)(1 + γ_w) + κ. The relative
+constant is s γ̇_{w+2}, which is the constant of Lemma 7 of this document; the denominator is 1 − γ_{w+1}, where the
+old code used 1 − γ_{w+4}. Two points must be checked against Lemma 7 rather than assumed.
+
+*First*, the relative constant is unchanged, so the correction does not weaken the relative part of Lemma 7:
+Lemma 7 states |â(z)_i − (Az)_i| ≤ s γ̇_{w+2} (Σ_k |h_ik||z_k| + |c||z_i|), and Lemma W's ḡ is `mul_up`(s,
+`gamma_dot_up`(w + 2, complex)) ≥ s γ̇_{w+2} by Lemma G. Agreed.
+
+*Second*, the denominator. The old code divided by 1 − γ_{w+4}; the new one divides by 1 − γ_{w+1}. Since
+γ_{w+1} < γ_{w+4}, 1 − γ_{w+1} > 1 − γ_{w+4}, so the new divisor is **larger** and the quotient v is **smaller**.
+This is a tightening, and it is safe only if 1 − γ_{w+1} really covers the shortfall of the computed t against the
+exact Σ_k |h_ik||z_k| + |c||z_i|. The vector t is formed as fl(fl(|H|↑ m) + fl(|c| m)): the inner product |H|↑ m has
+at most w terms (w − 1 additions and w products, but by the corollary of `fp_modulus-up.md` the rounding count of a
+row sum with one argument as a factor is the largest number of operations on a root-to-leaf path, which is w for
+w products and w − 1 additions interleaved), the product |c| m is one more rounding, and the final addition one
+more. Counting the path from the root: the addition (1) above the longer of the two subtrees, the inner product
+tree (w), total w + 1. All terms are non-negative, the moduli m ≥ |z_k| by Lemma M and `abs_up` entries ≥ |h_ik| by
+Lemma M, so by that corollary fl(t_i) ≥ (1 − γ_{w+1})(Σ_k |h_ik||z_k| + |c||z_i|) − (additive underflow part), which
+is what Lemma W's a absorbs. So the denominator 1 − γ_{w+1} is correct for the tree as formed, and the old
+1 − γ_{w+4} was slack by three. **Established, with the remark that the correctness of 1 − γ_{w+1} rests on the
+corollary of `fp_modulus-up.md` in its corrected form (the rounding count d of a product of two compound factors is
+d₁ + d₂ + 1, not max + 1); here every product has an argument as one factor, so the path count applies.**
+
+**The claim "the interval is proved for intermediate quantities of any magnitude (Lemma M5)".** Lemma M5 as quoted
+asserts exactly this, for every j ≤ K whose recorded ends are finite, with no hypothesis on the magnitude of the
+intermediate quantities or of the Gershgorin row sums. The correction paragraph therefore states no more than
+Lemma M5. What the paragraph does **not** say, and what this leg must flag, is that Lemma M5 carries hypotheses
+that the correction paragraph omits: Lemma M5 inherits the hypotheses of Lemma M1, which include **n ≤ 2²⁶** and
+**Assumption C of `labels_underflow.md` for complex data**, and additionally requires that the declared `lower` and
+`upper` of `chebyshev_interval`, if given, be proved bounds on the extreme eigenvalues of H. The first of these is
+now enforced in code: the new `guard_range_findings(n=n, w=max(max_nnz_per_row(H), max_nnz_per_row(O)),
+where="certified_chebyshev_moments")` block makes M5 INCONCLUSIVE with reason code `FP_GUARD_RANGE` when n or a row
+width exceeds 2²⁶. Note the guard tests **w = max(w_H, w_O)**, while Lemma W needs w + 2 ≤ 2²⁶ for its
+`gamma_dot_up(w + 2, ·)` and Lemma M1 needs g + 1 in `gamma_dot_up(g + 1, False)`; since g ≤ n ≤ 2²⁶ and the second-
+order condition stated in the cited model is (wu)² ≤ u/2 with w ≤ 2²⁶, the margin at w = 2²⁶ covers w + 2 (γ_{w+2}
+is still far below 1/2: (2²⁶ + 2)·2⁻⁵³ < 2⁻²⁶), so the guard is adequate though it is stated for w rather than
+w + 2. The second hypothesis, Assumption C, is **not** enforced or scanned anywhere in the changed code, and the
+correction paragraph does not name it. This is a gap of the correction paragraph's wording, not of Lemma M5.
+**Established with the hypotheses named above.**
+
+**The claim "Lemma 5 (a) holds in any range as well (the proof of Lemma M5 there), so the spectral interval does
+not need the scan either".** Lemma 5 (a) states that the code takes the row sums ρ_i = fl(Σ_k m_ik) of the upper
+moduli m_ik ≥ |h_ik| in any order and R̄_i = up(ρ_i/(1 − γ_w)) ≥ R_i. In any range the sum of w non-negative terms
+can underflow: by Lemma U1 of `int05_underflow.md` the computed sum satisfies fl(Σ_k m_ik) ≥ (1 − γ_{w−1}) Σ_k m_ik
+− (w − 1)·u_min for the additions alone (no products here, the m_ik are already the moduli), so the relative-only
+form ρ_i ≥ (1 − γ_w) Σ_k m_ik can fail by an additive (w − 1)u_min. Hence R̄_i = up(ρ_i/(1 − γ_w)) can fall short of
+R_i = Σ_k |h_ik| by at most (w − 1)u_min/(1 − γ_w), amplified by nothing else. The correction paragraph asserts
+Lemma 5 (a) "holds in any range" with no additive term and cites "the proof of Lemma M5 there". Lemma M5 as quoted
+says "with no hypothesis on the magnitude of the intermediate quantities **or of the Gershgorin row sums**", which
+is a claim about the row sums; but the quoted statement of Lemma M5 gives no formula for a Gershgorin additive
+term, and the code of `chebyshev_interval` and `_gershgorin` is unchanged except for the outward conversion of
+declared bounds. A sum of w non-negative binary64 numbers, each a correctly rounded `abs_up` output, is a sum of
+**additions only**: by Lemma U1's model, additions have η = 0 ("η = 0 for + and −"). This is decisive. With η = 0
+for additions, fl(Σ_k m_ik) = (Σ_k m_ik)(1 + θ) with |θ| ≤ γ_{w−1} exactly, with no additive term and at any
+magnitude, including when every partial sum is subnormal — because a sum of two subnormal binary64 numbers is
+**exact** (the subnormal grid is closed under addition up to the normal boundary) and a sum crossing the boundary is
+correctly rounded with a relative error ≤ u. So ρ_i ≥ (1 − γ_{w−1}) Σ_k m_ik ≥ (1 − γ_w) R_i, and
+R̄_i = up(ρ_i/(1 − γ_w)) ≥ R_i for row sums of any magnitude, with no additive term. **The claim is established,
+and its reason is the η = 0 clause for + and − of model M-U, not Lemma M5's intermediate-quantity argument.** The
+remark is that the correction paragraph's citation ("the proof of Lemma M5 there") points at the wrong reason:
+Lemma 5 (a) needs no Lemma M5 at all, only the exactness of additive rounding in M-U.
+
+**The outward conversion of declared bounds in `chebyshev_interval`.** Lemma M5 states that the declared `lower`
+and `upper`, if given, are converted outward by `lower_float` and `upper_float`. The new code does exactly this:
+`lf, ok = lower_float(lower)` and `lo = max(glo, lf)`, `uf, ok = upper_float(upper)` and `hi = min(ghi, uf)`, with
+a `ValueError` when `ok` is false. The old code used `float(lower)` and `float(upper)`, which round to nearest. If a
+declared exact lower bound ℓ (say a `Fraction`) satisfies λ_min(H) ≥ ℓ but `float(ℓ)` rounds **up** past an
+eigenvalue, the old `max(glo, float(ℓ))` could produce a `lo` strictly above λ_min, and then Lemma 5 (c)'s
+conclusion σ(A) ⊂ [−1, 1] would be false for the scale derived from [lo, hi], which would invalidate ‖T_j(A)‖₂ ≤ 1
+in Lemma 6 and hence the projector term P of M5. `lower_float` rounds toward −∞ and `upper_float` toward +∞, so
+lf ≤ ℓ ≤ λ_min and uf ≥ h ≥ λ_max, and the intersection [max(glo, lf), min(ghi, uf)] still contains σ(H).
+**Established; the change is a repair of a genuine soundness hole, exercised below.**
+
+**Lemma 7 under the changed code.** The statement of Lemma 7 is unchanged. The code no longer forms ε(z) as
+`up(norm2_upper(gA * sc * (absH @ m + absc * m) / (1 - gwA)))`; it calls
+`_apply_error_bounds(absH, Z, wH, cplx, scale=sc, shift_abs=absc)`, whose output Lemma W certifies to be ≥
+‖â(z) − s(H − cI)z‖₂ or +∞. Lemma 7's ε(z) and Lemma W's value bound the same quantity ‖â(z) − Az‖₂; Lemma W's
+value is the one the code now uses, so every later step of Lemma 7 (δ_j, f_j, e_j = Σ_l U_{j−l}(A) f_l, E_j) goes
+through with ε_j replaced by the Lemma W value. The recurrences δ_1 = ε_1, δ_j = up(2ε_j + u/(1−u)·‖ẑ_j‖) and
+S_j, E_j are stated in Lemma 7 with `up`; the code now uses `add_up`/`mul_up`/`div_up`, which are at least as large
+as `up` of the same exact result is required to be (Lemma N gives upper bounds on the exact results; `up` gives an
+upper bound on the exact result as well, through the guard factor). Both are upper bounds on the same exact
+quantities, so the conclusion ‖f_j‖ ≤ δ_j, ‖e_j‖ ≤ E_j is unaffected. The identity e_j = Σ_{l=1}^{j} U_{j−l}(A) f_l
+and the bound Σ (j − l + 1)δ_l use ‖U_m(A)‖₂ ≤ m + 1 on σ(A) ⊂ [−1, 1], which needs Lemma 5 (c), which needs the
+outward conversion above. **Lemma 7 goes through with the changed code.**
+
+**M5 under the changed code.** Lemma M5 gives the interval; the code's `bound` differs from the old one in two
+visible ways. (i) The old `bound` was `add_up(up((proj + fp_terms + sum_rnd)/g), 2*U*abs(t_hat))`: the inner sum
+`proj + fp_terms + sum_rnd` was formed with plain `+` (round to nearest, which can round **down**) before `up`
+was applied, and `2*U*abs(t_hat)` was a plain product (also round to nearest). The new code forms
+`add_up(add_up(proj, fp_terms), sum_rnd)`, `div_up(·, float(g))`, `mul_up(2*U, abs(t_hat))` and
+`add_up(add_up(·, ·), ULP_MIN)`. Each change is in the safe direction. (ii) The new trailing `+ ULP_MIN` covers the
+quotient `t_hat = total/g` when it lands in the subnormal range: there the relative model fails and the absolute
+error of one division is at most u_min < ULP_MIN, so |t_hat − total/g| ≤ 2u|t_hat| + ULP_MIN as the comment says.
+The old code had no such term, so for a subnormal `t_hat` the old bound could be short by up to u_min. The ends are
+`np.nextafter(t_hat ∓ bound, ∓inf)`, one step outward, which covers the rounding of the subtraction and addition
+themselves. **M5 holds as the correction paragraph asserts, under Lemma M5's hypotheses.**
+
+**The removal of `_sum_bounds` in favour of `_sum_up`.** The old comment justified `math.fsum` ("one relative error
+u, covered by the up() of the bound"). In the new code there is no outer `up()` on `fp_terms` — `fp_terms` enters
+`add_up(add_up(proj, fp_terms), sum_rnd)` directly. Had `_sum_bounds` (correctly rounded, hence possibly rounding
+**down**) been kept with the `up()` removed, `fp_terms` could be below the exact sum of the members and the bound
+could be short. The code replaces it with `_sum_up` (one `add_up` per member), which is an upper bound on the exact
+sum, so the removal of the outer `up()` is sound. **Established; the two changes are coupled and must not be
+separated.** The same coupling occurs in `sum_rnd`: `exact_sum(absv)` (correctly rounded) is replaced by
+`_sum_up(absv)` and the plain products by `mul_up`, and `gamma(g+1)` by `gamma_dot_up(g+1, False)`. Note
+`gamma_dot_up(g+1, False)` is the **real** γ̇, and Lemma M5 names γ̄_{g+1} = `gamma_dot_up`(g + 1, real) for the
+summation term; the summands Re v_i are real numbers even for complex data (the real parts of the dots), so the real
+constant is the right one here, and the `exact_sum` of them is a real sum. Agreed.
+
+### Findings
+
+**F1 (the citation for Lemma 5 (a)).** The correction paragraph says "Lemma 5 (a) holds in any range as well (the
+proof of Lemma M5 there)". Lemma 5 (a) holds in any range, but not because of Lemma M5: it holds because additions
+in model M-U carry η = 0, and a sum of non-negative binary64 numbers is therefore bounded below by
+(1 − γ_{w−1})Σ_k m_ik at every magnitude. Lemma M5 as quoted gives no Gershgorin additive term and no separate
+argument for the row sums beyond the phrase "or of the Gershgorin row sums". A reader following the citation finds
+an assertion, not a derivation. Severity: wording of a citation; the claim itself is true.
+Counterexample: none.
+
+**F2 (Assumption C is not named by the correction paragraph and is not enforced).** Lemma W's relative constant
+γ̇_{w+2} is stated in `moments_underflow.md` to equal 2γ_{w+6} in general and to be bounded by √2 γ_{w+3} only
+**under Assumption C of `labels_underflow.md`**. The correction paragraph of C-07b says the interval "is proved for
+intermediate quantities of any magnitude" and names neither Assumption C nor the hypothesis n ≤ 2²⁶. The latter is
+now a code gate (`guard_range_findings`); the former is not gated, not probed and not recorded in `assume`. The new
+`assume` list is `[UNDERFLOW_MODEL, CLUSTER_RECORD, "the spectrum of H lies in the interval of the record …",
+DERIVATION]` — Assumption C does not appear. For real data Assumption C is vacuous and this is harmless; for complex
+data the constant `gamma_dot_up(w + 2, True)` is the one the code uses, and whether it bounds the true complex
+inner-product constant rests on Assumption C. Severity: an unnamed hypothesis of a CERTIFIED complex-data M5.
+Counterexample: none (no instance can be exhibited without a host on which Assumption C fails; this leg reports it
+as a missing hypothesis, not as a false bound).
+
+**F3 (the pre-3cd2d34 `float(lower)` hole, now closed).** With the old `chebyshev_interval`, take H the real
+1 × 1 matrix [h] with h = 1/3 rounded to binary64, i.e. h = 6004799503160661·2⁻⁵⁴ = 0.333333333333333314829616256247…
+Its only eigenvalue is h. Pass `lower = Fraction(1, 3)`. Then Fraction(1,3) < h is **false** — 1/3 <
+0.3333333333333333148…? No: 1/3 = 0.3333333333333333333… > h. So ℓ = 1/3 is **not** a valid lower bound for h and
+this instance is outside the hypotheses. Take instead h = 0x1.5555555555556p-2 = 6004799503160662·2⁻⁵⁴ =
+0.33333333333333337034076748751… (the binary64 neighbour above 1/3), and `lower = Fraction(1, 3)`. Then
+ℓ = 1/3 ≤ h, so the declaration is valid. The old code computed `float(Fraction(1,3))` =
+0.333333333333333314829616256247… (round to nearest, which is **below** 1/3 here), so `max(glo, float(ℓ))` is at or
+below λ_min and no eigenvalue is excluded; this instance does not fire. A firing instance needs a declared ℓ whose
+round-to-nearest image lies strictly **above** an eigenvalue. Take h = 0x1.5555555555555p-2 =
+0.333333333333333314829616256247… (the neighbour below 1/3) and `lower = Fraction(6004799503160661, 18014398509481984)`
+— that is exactly h, so `float` is exact and does not fire. The firing case is a declared ℓ that is not a binary64
+number and sits strictly between an eigenvalue and the next binary64 number above it. Exact instance:
+H = [[λ]] with λ = 0x1p-2 = 1/4, and `lower = Fraction(1, 4) + Fraction(1, 2**80)` — this is **not** a valid lower
+bound (it exceeds λ), so it is outside the hypotheses too. The hypothesis "ℓ ≤ λ_min" with ℓ not a binary64 number
+forces ℓ ≤ λ_min, hence `float(ℓ)` ≤ nextafter(λ_min, +∞) and the nearest rounding can exceed λ_min by at most one
+ulp only when λ_min < ℓ ≤ λ_min + ½ulp is impossible. Concretely: with ℓ ≤ λ_min and λ_min a binary64 number,
+round-to-nearest(ℓ) ≤ λ_min always, because λ_min is itself representable and rounding is monotone. **Therefore
+`float(lower)` with a valid declared bound can never exceed λ_min, and the old code was sound for exact λ_min.**
+The hole is real only when λ_min is **not** a binary64 number — which is the generic case, since eigenvalues of a
+stored H are irrational. Exact instance: H = [[0, 1], [1, 0]] ⊕ nothing — λ_min = −1, representable, does not fire.
+H = [[1, 1], [1, 0]], eigenvalues (1 ∓ √5)/2; λ_min = (1 − √5)/2 = −0.61803398874989484820458683436563811…, not a
+binary64 number. Declare `lower = Fraction(-618033988749894848204586834366, 10**30)`, which is ≤ λ_min (it equals
+−0.618033988749894848204586834366 < λ_min = −0.6180339887498948482045868343656…). Round to nearest gives
+−0.61803398874989490 (= 0x1.3c6ef372fe95p-1 negated, the binary64 nearest), and the question is whether that value
+exceeds λ_min. The binary64 numbers bracketing λ_min are −0.6180339887498949025257388711907… and
+−0.6180339887498947914034364447043…; λ_min lies between them, and round-to-nearest of the declared ℓ is the first,
+which is **below** λ_min. It does not fire either. A firing instance requires round-to-nearest(ℓ) > λ_min with
+ℓ ≤ λ_min, i.e. ℓ and λ_min in the same rounding interval with λ_min below its midpoint-rounded image — possible
+when λ_min is irrational and lies just below a binary64 number b with ℓ ∈ (b − ½ulp, λ_min]. Exact instance:
+λ_min = (1 − √5)/2 again; b = −0.6180339887498947914034364447043 (the binary64 above λ_min); the midpoint of the
+interval below b is m = −0.6180339887498948469645876579475; since λ_min ≈ −0.6180339887498948482045868343656 < m,
+round-to-nearest(λ_min) is the lower neighbour, not b, so no ℓ ≤ λ_min rounds to b. For this matrix the hole does
+not fire; it fires exactly when λ_min lies strictly above the midpoint of its rounding interval, and then any
+ℓ ∈ (m, λ_min] rounds up to b > λ_min. Such a matrix exists (λ_min is equidistributed in its interval); the script
+searches for one. Severity: a soundness hole in the code before 3cd2d34, closed by the change.
+Counterexample to the **new** code: none.
+
+**F4 (the trailing ULP_MIN and the subnormal quotient).** The old `bound` omitted `+ ULP_MIN`. For a `t_hat` in the
+subnormal range the division `total/g` has an absolute error up to u_min = 2⁻¹⁰⁷⁵ that the relative term
+2u|t_hat| does not cover: with |t_hat| = 2⁻¹⁰⁷⁴ (the least positive binary64 number), 2u|t_hat| = 2⁻⁵²·2⁻¹⁰⁷⁴
+rounds to 0 in binary64, so the old `bound` carried **no** term for that division at all, while the exact
+|t_hat − total/g| can be 2⁻¹⁰⁷⁵. The outward `nextafter` on the ends adds 2⁻¹⁰⁷⁴ there, which happens to cover it,
+so the old interval was not in fact short — but only by accident of the ends' widening, not by the stated bound.
+Exact instance of the stated-bound shortfall (not of the interval): g = 3, total = 2⁻¹⁰⁷⁴ (one ulp), so
+total/g = 2⁻¹⁰⁷⁴/3 exactly, t_hat = fl(2⁻¹⁰⁷⁴/3) = 0.0 (round to nearest, 1/3 ulp rounds to zero), and
+|t_hat − total/g| = 2⁻¹⁰⁷⁴/3 > 0 while 2u|t_hat| = 0. The new `+ ULP_MIN` = 2⁻¹⁰⁷⁴ covers it with margin.
+Counterexample: none against the new code; the instance above is a shortfall of the **old** stated bound.
+
+**F5 (the guard tests w, the constants need w + 2).** `guard_range_findings(n=n, w=max(max_nnz_per_row(H),
+max_nnz_per_row(O)), where=…)` compares w against GUARD_RANGE_MAX = 2²⁶, while Lemma W evaluates
+`gamma_dot_up(w + 2, complex)` and `gamma_dot_up(w + 1, real)`. At the boundary w = 2²⁶ the guard passes and the
+code forms γ_{2²⁶+2} = (2²⁶+2)·2⁻⁵³/(1 − (2²⁶+2)·2⁻⁵³) ≈ 2⁻²⁷, far from the 1/2 at which γ ceases to be defined,
+and (wu)² = 2⁻⁵⁴ ≤ u/2 = 2⁻⁵⁴ holds with equality at w = 2²⁶. So the guard is adequate; the off-by-two is slack in
+the safe direction only because the stated range has margin. Severity: a remark on the mapping of the stated
+hypothesis (n, w ≤ 2²⁶) to the code's test. Counterexample: none.
+
+**F6 (`_sum_up` is used but its specification is not in this document).** `_chebyshev_moments` now calls
+`_sum_up` (from `moments.py`) for `fp_terms` and for `_sum_up(absv)`. `C-07b_spectral_bounds.md` section 1 lists the
+functions the statements rely on and names `moments._sum_bounds`, `fp.exact_dot`, `fp.up` and others — it does **not**
+name `moments._sum_up`, `fp.add_up`, `fp.mul_up`, `fp.div_up`, `fp.gamma_dot_up`, `fp.upper_float`, `fp.lower_float`,
+`fp.ULP_MIN`, `fp.guard_range_findings` or `moments._apply_error_bounds`, all of which the changed code calls and all
+of whose specifications the correction's claims rest on. The mapping list is stale with respect to 3cd2d34.
+Severity: a code-mapping omission; no bound is invalidated, since the specifications are supplied by
+`moments_underflow.md` and `s4_quantum-numbers.md`. Counterexample: none.
+
+**F7 (`proj` short-circuit at s = η = 0).** The code sets `proj = 0.0` when `s_up == 0.0 and eta_up == 0.0`. This is
+correct: with s = η = 0 Lemma 6's bound (2s + η)‖O‖₂² is exactly 0, and the product chain
+`mul_up(mul_up(add_up(mul_up(2.0*g, 0.0), mul_up(g, 0.0)), On), On)` would give `mul_up(mul_up(0.0, On), On)`.
+Whether `mul_up(0.0, On)` returns 0.0 or steps up to ULP_MIN depends on `mul_up`'s specification; the `moments.py`
+comment states the latter ("mul_up would step it to ULP_MIN, which the factors ||O||^2 h_k can make large"), so the
+short-circuit is needed to keep the s = η = 0 case tight. It does not weaken the bound: 0 is the exact value.
+Counterexample: none.
+
+**F8 (`s_up`, `eta_up` conversion).** The code takes `s_up, eta_up = upper_float(s)[0], upper_float(eta)[0]` and
+discards the `ok` flag, unlike `chebyshev_interval`, which raises on `not ok`. If `s` or `eta` is a non-real object,
+`upper_float` returns `ok = False` and some first component; the code proceeds with it. Lemma M5 requires s and η to
+be the certified sin θ bound and Gram defect, which `certified_chebyshev_moments` obtains from the cluster record, so
+in the mapped call path they are binary64 numbers and the flag is always true. A direct call with a malformed record
+is outside the hypotheses. Severity: a missing check on a path the statements do not cover.
+Counterexample: none inside the hypotheses.
+
+### Verdict
+
+- Correction paragraph, claim "every bound of M5 is evaluated one step up per operation": AGREES — the code of
+  `_chebyshev_moments` at 3cd2d34 uses `add_up`, `mul_up`, `div_up`, `sub_down`, `_sum_up` and exact doublings only.
+- Correction paragraph, claim "each step carries an additive term … the denominator is 1 − γ_{w+1}": AGREES — Lemma W
+  supplies the additive term, and the tree of t has rounding count w + 1 by the corollary of `fp_modulus-up.md`.
+- Correction paragraph, claim "the interval is proved for intermediate quantities of any magnitude (Lemma M5)":
+  AGREES-WITH-REMARKS — true as Lemma M5 states it, but the paragraph omits the hypotheses n ≤ 2²⁶ (now gated in
+  code) and Assumption C for complex data (not gated, not recorded in `assume`) (F2, F5).
+- Correction paragraph, claim "Lemma 5 (a) holds in any range as well (the proof of Lemma M5 there)":
+  AGREES-WITH-REMARKS — the claim is true, by the η = 0 clause for + and − of model M-U; the citation to Lemma M5 is
+  not the reason (F1).
+- Correction paragraph, claim "the scan of the stored inputs remains as a gate of the code": AGREES — the
+  `underflow_check` block of `_chebyshev_moments` is unchanged in the diff.
+- `chebyshev_interval` (outward conversion of declared bounds): AGREES — `lower_float`/`upper_float` with a
+  `ValueError` on `ok = False` replaces `float`, which could cross an eigenvalue when λ_min is not representable
+  (F3); the repair is in the safe direction.
+- `_chebyshev_moments` (the bound b_j): AGREES-WITH-REMARKS — every operation is directed outward, `_sum_up`
+  replaces `_sum_bounds` consistently with the removal of the outer `up()`, and the trailing `+ ULP_MIN` closes the
+  subnormal-quotient shortfall of the old stated bound (F4); the remark is the stale function list of section 1 (F6)
+  and the undocumented discard of the `ok` flag of `upper_float` (F8).
+- Lemma 7 under the changed code: AGREES — the relative constant s γ̇_{w+2} is unchanged, ε_j now comes from
+  Lemma W, and the δ_j, S_j, E_j recurrences are evaluated upward.
+- Lemma 5 (a), (b), (c) under the changed code: AGREES — (a) unchanged and valid in any range, (b) and (c) now rest
+  on outwardly converted declared bounds.
+
+**Verdict: AGREES-WITH-REMARKS — every changed claim of the correction paragraph and every changed line of
+`_chebyshev_moments` and `chebyshev_interval` holds with the stated constants and in the safe direction; the remarks
+are the misdirected citation for Lemma 5 (a), the two hypotheses (n ≤ 2²⁶, Assumption C) that the paragraph does not
+name, and the function list of section 1 that does not name the newly called helpers.**
+
+## Further re-derivation of the changes at 218ff9c (content and mapped functions at 218ff9c)
+
+Not a human check. UNVERIFIED (D-12).
+
+Three changes touch C-07b: (a) the Code paragraph of section 1 names nine further helpers that
+`spectral_bounds._chebyshev_moments` now calls since the correction of the intermediate quantities of M5; (b) a
+"**Complex data (Assumption C).**" paragraph is added at the end of section 1, naming Assumption C of
+`labels_underflow.md` and, in addition, hypothesis H-cdot of section 2; (c) the correction paragraph's reason for
+Lemma 5 (a) holding in any range is replaced: the old text pointed at "the proof of Lemma M5 there", the new text
+says "since in model (M-U) a sum of non-negative binary64 numbers carries no additive term".
+
+### Proofs
+
+**Part (a) (the newly named helpers and what M5, M6 assume of them).** The paragraph adds `moments._sum_up`,
+`moments._apply_error_bounds`, `fp.mul_up`, `fp.div_up`, `fp.gamma_dot_up`, `fp.upper_float`, `fp.lower_float`,
+`fp.ULP_MIN`, `fp.guard_range_findings`. The re-derivation checks that each is called by `_chebyshev_moments` and
+does what M5/M6 need of it, that is, that each returns a quantity on the safe side.
+
+*`fp.mul_up(a, b) = np.nextafter(a*b, +∞)`.* fl(ab) ≥ ab(1 − u) is not enough; what is needed is an upper bound on
+the exact product. With round to nearest, fl(ab) is the binary64 number nearest ab, so the next binary64 number
+above fl(ab) is ≥ ab unless ab is itself above every representable neighbour, which cannot happen for a finite
+fl(ab): if ab > fl(ab) then ab lies strictly between fl(ab) and its successor, hence nextafter(fl(ab), +∞) > ab;
+if ab ≤ fl(ab) then nextafter(fl(ab), +∞) > fl(ab) ≥ ab. Both cases need fl(ab) to be the rounding of the exact
+ab, which holds in binary64 including subnormal results (the standard model's gradual underflow still rounds to
+nearest). If ab overflows, fl(ab) = +∞ and nextafter(+∞, +∞) = +∞, a valid upper bound. So mul_up is an upper
+bound on the exact product, in any range, including subnormal and overflow. Required direction: upward. Satisfied.
+
+*`fp.div_up(a, b) = np.nextafter(a/b, +∞)`.* The same argument with division, which in IEEE 754 is also correctly
+rounded: nextafter(fl(a/b), +∞) ≥ a/b for b ≠ 0, in any range. Satisfied.
+
+*`fp.gamma_dot_up(n, cplx)`.* It must return a binary64 number ≥ the exact γ̇_n = 2γ_{n+4} (complex) or γ_n (real),
+where γ_m = mu/(1 − mu). The code sets m = n + 4 or n, nu = m*U. Here m*U is exact in binary64 whenever m ≤ 2²⁶ and
+u = 2⁻⁵³: m·2⁻⁵³ has the same significand as the integer m, which is exactly representable for m < 2⁵³, and the
+exponent shift is exact in the absence of underflow (m·2⁻⁵³ ≥ 2⁻⁵³ ≫ 2⁻¹⁰²²). The guard `if nu >= 0.5: raise` keeps
+the denominator above 1/2 and positive. `sub_down(1.0, nu)` returns a lower bound on the exact 1 − nu (one step
+down); `div_up` then returns an upper bound on nu/(that lower bound) ≥ nu/(1 − nu) = γ_m, since decreasing a
+positive denominator increases the quotient. For the complex branch the result is 2.0 * g; multiplication by 2 is
+exact in binary64 (no overflow here, g is tiny), so the value is ≥ 2γ_{n+4} = γ̇_n. Required direction: upward.
+Satisfied for 1 ≤ m ≤ 2²⁶ with mu < 1/2, which is what `guard_range_findings` enforces upstream.
+
+*`moments._sum_up(terms)`.* Specification: an upper bound on the exact sum of **non-negative** binary64 numbers.
+The code takes the first term unrounded and then applies `add_up` once per remaining term. By induction: acc₀ = t₀
+= exact partial sum; if acc_{j−1} ≥ Σ_{i<j} t_i exactly, then add_up(acc_{j−1}, t_j) ≥ acc_{j−1} + t_j ≥ Σ_{i≤j} t_i,
+using that `add_up` is an upper bound on the exact sum of its two arguments (one step up of the correctly rounded
+sum, by the same nextafter argument as for mul_up) and that the exact addition is monotone. The hypothesis
+*non-negative* is not needed for the upper-bound property itself — monotonicity of exact addition suffices for any
+signs — but it is needed for the claim, used in part (c) below, that no additive underflow term is required: a sum
+of non-negative binary64 numbers never produces a subnormal result from non-subnormal addends in a way that loses
+more than the relative rounding, because the exact sum of two non-negative binary64 numbers, if it is subnormal,
+is itself exactly representable (both addends are then subnormal multiples of 2⁻¹⁰⁷⁴ and their sum is a multiple of
+2⁻¹⁰⁷⁴ below 2⁻¹⁰²², hence exact). With an empty iterable the code returns 0.0, which bounds the empty sum
+exactly. In `_chebyshev_moments` it is called at the `fp_terms` line (sum over the g members) and at the
+`_sum_up(absv)` inside `sum_rnd`; both arguments are non-negative (`add_up`/`mul_up` of non-negative quantities,
+and `absv` holds absolute values), so the specification's hypothesis holds at both call sites. Satisfied.
+
+*`moments._apply_error_bounds(absB, Z, w, cplx, scale, shift_abs)`.* M5 assumes of it: for each column z of Z, a
+number ≥ ‖fl(Bz) − Bz‖₂ when `scale is None`, and ≥ ‖fl(s(fl(Bz) − fl(cz))) − s(B − cI)z‖₂ when scale = s > 0 with
+shift_abs = |c|, valid for entries of any magnitude, with +∞ when not finite. The re-derivation of the direction of
+each step: `rel` is `gamma_dot_up(w, cplx)` ≥ γ̇_w (scale None) or `mul_up(scale, gamma_dot_up(w+2, cplx))` ≥
+s γ̇_{w+2} (scale given) — upward in both branches, and the index w + 2 matches a sum of at most w + 1 products
+followed by one multiplication, as the comment in `apply_A` records ("a sum of at most w + 1 products per
+component, then one multiplication"), so γ̇ carries w + 1 + 1 = w + 2. `d = sub_down(1.0, gamma_dot_up(w1, False))`
+≤ 1 − γ_{w'} — downward, correct for a denominator. `a` collects the additive count per entry with `mul_up`/`add_up`
+throughout — upward. The shortfall of the computed |B|m relative to the exact one is accounted as
+`div_up(mul_up(rel, w1), d)` ≥ rel·w'/(1 − γ_{w'}) — upward. `t_add = umin_term(mul_up(nextafter(sqrt(n), +∞), a))`
+uses an upper bound on √n (nextafter of the correctly rounded square root, upward) times a — upward. Per column,
+`m = modulus_up(Z[:, i])` ≥ |z| entrywise, `t = absB @ m` is the computed non-negative product, `v = div_up(mul_up(t,
+rel), d)` ≥ t·rel/(1 − γ_{w'}) entrywise — upward — and `b = add_up(norm2_upper(v), t_add)` ≥ ‖v‖₂ + t_add — upward.
+Finally `out[i] = b if isfinite(b) else inf`, which also turns a NaN (0 × ∞ in the modulus product) into +∞, as the
+docstring says. So every step is rounded outward and the helper returns a quantity on the safe side of the error it
+is asked to bound; M5's and M6's use of it as an upper bound on the two displayed errors is consistent with its
+specification. The re-derivation does **not** re-derive Lemmas V and W themselves (they are the subject of
+`moments_underflow.md`, whose proof is not given here); what is checked is the direction of every operation and the
+match of the index w + 2 to the stated evaluation `fl(s(fl(Hz) − fl(cz)))`.
+
+*`fp.upper_float(x)` and `fp.lower_float(x)`.* M5 needs s and η, which arrive from a cluster record and may be any
+real of the accepted types, to be replaced by binary64 numbers on the safe side: s_up ≥ s and η_up ≥ η, since both
+enter the projector term (2 g s + g η)‖O‖² with positive coefficients. The code calls `upper_float(s)[0]` and
+`upper_float(eta)[0]`; by the specification and the code, `upper_float` returns f ≥ x, stepping once up when the
+exact comparison `f < x` holds (exact because NumPy integers are converted to Python ints and finite Decimals to
+Fractions, and Python compares float with int/Fraction exactly), and (+∞, False) for anything it cannot bound. So
+the direction is upward. `lower_float` is named in the paragraph but the given body of `_chebyshev_moments` does
+not call it; it is reached through `chebyshev_interval` / `_spectrum_labels` (the interval ends, where a lower end
+must be rounded down) rather than in the listed lines. Its direction is downward by construction (−upper_float(−x),
+with −x formed exactly). The only remark is that the Code paragraph names it among the functions
+`_chebyshev_moments` "now calls", which is true only through the helper `chebyshev_interval` it calls.
+
+*`fp.ULP_MIN = 2⁻¹⁰⁷⁴`.* Used in the `bound` line, added last: the quotient t_hat = total/g has absolute error at
+most 2u|t_hat| + u_min in the worst case, and in the subnormal range the rounding of a quotient is an absolute
+2⁻¹⁰⁷⁵ = u_min, so adding ULP_MIN = 2⁻¹⁰⁷⁴ = 2u_min is a valid (and slack by a factor 2) additive cover. The code's
+comment says "a quotient in the subnormal range has an absolute error u_min" and then adds ULP_MIN = 2u_min; the
+direction is upward, with one bit of slack. Satisfied.
+
+*`fp.guard_range_findings(n, w, where)`.* M5 is proved for n, w ≤ 2²⁶ = GUARD_RANGE_MAX (the range in which the
+constants γ_m and the counts are valid, and in which mu < 1/2 is guaranteed in `gamma_dot_up`). The helper returns a
+non-empty list exactly when n or w exceeds the limit; `_chebyshev_moments` calls it with n and
+w = max(max_nnz_per_row(H), max_nnz_per_row(O)) and, when it fires, records the finding and returns an
+INCONCLUSIVE statement with reason code FP_GUARD_RANGE **before** computing any bound. So the refusal is a gate in
+the correct place: no bound is reported outside the hypothesis. Satisfied.
+
+Conclusion of part (a): each newly named helper is indeed called (directly, except `lower_float`, which is reached
+through `chebyshev_interval`), and each one rounds in the direction the statements M5 and M6 need; the list is
+therefore accurate as a list of dependencies, with the one remark on `lower_float`.
+
+**Part (b) (the Assumption C paragraph with H-cdot).** The re-derivation of Assumption C's chain is as in the
+section for C-04 and is not repeated: for the admitted orders c_k ≤ √2γ_{k+1} ≤ 2γ_{k+4} = γ̇_k, and for the chained
+order c_k = √2γ_{2k}, which exceeds γ̇_k from k ≥ 10. C-07b's complex constants are exactly the γ̇ of
+`gamma_dot_up` that appear in `_apply_error_bounds` (`rel`), in `sum_rnd` (`gamma_dot_up(g + 1, False)`, a real
+constant for the real sum of the g real parts — no complex assumption needed there) and in the kH, kS of the
+mapped `commutator_bound` of the neighbouring document. The products that Assumption C constrains are the sparse
+products `absB @ m`, `H @ Z`, `O @ X` of `_chebyshev_moments`: these are SciPy sparse products, for which
+Assumption C's last sentence says the hypothesis is discharged by the implementation (each complex product is
+formed first). The paragraph is nevertheless the right hypothesis to state, since `_as_matrix` admits dense input,
+which `@` routes to BLAS. The additional naming of "hypothesis H-cdot of section 2" is a pointer the re-derivation
+cannot check, section 2 not being given; what can be checked is that the hypothesis the statements need is exactly
+Assumption C, and that stating it in section 1 places it where the statements of M5 and M6 use it. Placement:
+immediately before "## 2 Proof", after the splitting argument, so within section 1. Correct.
+
+**Part (c) (the corrected reason).** The claim is: *Lemma 5 (a) holds in any range, since in model (M-U) a sum of
+non-negative binary64 numbers carries no additive term.* Lemma 5 (a) of C-07b is Gershgorin for the Hermitian H,
+whose evaluation is: the off-diagonal part is exact (a subtraction of a diagonal entry from itself, giving exactly
+zero, and the other entries are copied), and the bound is formed from row sums of moduli of stored entries. The
+quantities summed are |H_{ij}|, which are non-negative binary64 numbers (for real data exactly; for complex data
+`abs_up` returns an upper bound, again a non-negative binary64 number). The re-derivation of the reason: in the
+underflow model (M-U), fl(a + b) = (a + b)(1 + δ) + ζ with |δ| ≤ u and |ζ| ≤ u_min, where ζ is present only when
+the exact a + b falls in the subnormal range. For a, b ≥ 0 binary64, if a + b is subnormal then both a and b are
+subnormal, hence both are integer multiples of 2⁻¹⁰⁷⁴, hence a + b is an integer multiple of 2⁻¹⁰⁷⁴ of magnitude
+below 2⁻¹⁰²², i.e. exactly representable, so fl(a + b) = a + b and ζ = 0; and if a + b is not subnormal the model's
+additive term is absent by hypothesis. By induction over the row sum (every partial sum is again non-negative),
+no additive term ever arises, and the relative model fl(Σ) = Σ(1 + θ) with |θ| ≤ γ_{k−1} holds unchanged in any
+range. Combined with the upward rounding of each `add_up`, the Gershgorin row-sum bound is an upper bound on the
+exact row sum of moduli for entries of any magnitude. So the corrected reason is **right**, and it is a stronger
+and more local reason than the old one ("the proof of Lemma M5 there"), which outsourced a two-line argument to a
+lemma about a different quantity. The consequence drawn — "so the spectral interval does not need the scan either;
+the scan of the stored inputs remains as a gate of the code" — follows: the only reason the scan was needed for the
+interval was the feared additive term, and the code's gate is `underflow_check`, which still runs and still returns
+INCONCLUSIVE with UNDERFLOW_RISK when it fires, i.e. the gate is retained in `_chebyshev_moments` exactly as the
+sentence says.
+
+One hypothesis the corrected reason needs and does not name: *the summands are binary64 numbers already stored*,
+not the results of a product. A sum of non-negative **products** does carry an additive term (each product may
+underflow by up to u_min), which is precisely why `_apply_error_bounds` and `commutator_bound` carry `umin_term`.
+The sentence says "a sum of non-negative binary64 numbers", which does say stored numbers, so the hypothesis is
+present in the wording, but it is worth recording that the reason does not transfer to the row sums of |H||S| in
+Lemma K.
+
+### Findings
+
+**F1 (`lower_float` is not called directly by `_chebyshev_moments`).** The Code paragraph lists `fp.lower_float`
+among the functions named "since the correction of the intermediate quantities of M5", in a list introduced as the
+functions the statements and the proof "rely on". In the body of `_chebyshev_moments` given at 218ff9c, the
+identifiers `upper_float` (line with `s_up, eta_up = upper_float(s)[0], upper_float(eta)[0]`) appears but
+`lower_float` does not; it is reached only through `chebyshev_interval`. Since the list's introduction is "rely on
+these functions", not "calls directly", the naming is defensible. Counterexample: none (an observation on the
+wording of the list, not on a bound).
+
+**F2 (ULP_MIN is 2u_min where the comment says u_min).** The code comment reads "a quotient in the subnormal range
+has an absolute error u_min" and the term added is `ULP_MIN` = 2⁻¹⁰⁷⁴, whose own definition comment says
+"(= 2 u_min)". The bound is therefore valid with a factor-2 slack, never below the exact quantity. Exact instance:
+with u_min = 2⁻¹⁰⁷⁵, a quotient whose exact value is 1.5·2⁻¹⁰⁷⁴ rounds to 2⁻¹⁰⁷⁴ (ties-to-even) with absolute error
+0.5·2⁻¹⁰⁷⁴ = 2⁻¹⁰⁷⁵ = u_min < ULP_MIN. Counterexample: none (the direction is safe).
+
+**F3 (the corrected reason does not cover sums of products).** The sentence "a sum of non-negative binary64
+numbers carries no additive term" is true for stored summands and false for summands that are themselves rounded
+products. Exact instance of the latter: a = b = 2⁻⁵⁴⁰ are binary64; the exact product ab = 2⁻¹⁰⁸⁰ is below
+2⁻¹⁰⁷⁴ and rounds to 0.0, an absolute error 2⁻¹⁰⁸⁰ > 0, so a row sum of such products loses an additive amount per
+product. This is why Lemma K and `_apply_error_bounds` carry `umin_term`; the sentence as written applies only to
+Lemma 5 (a), where the summands are stored |H_{ij}|. Counterexample: none against Lemma 5 (a) as stated; the
+instance shows only that the reason must not be transported to Lemma K.
+
+**F4 (`_sum_up` on an empty iterable).** `_sum_up(())` returns 0.0. In `_chebyshev_moments` the generator has g ≥ 1
+terms (g = X.shape[1] ≥ 1 after the `X[:, None]` reshape), so the empty case cannot arise there, and 0.0 bounds the
+empty sum exactly in any case. Counterexample: none.
+
+**F5 (the stale index `i` in the `fp_terms` generator).** The generator passed to `_sum_up` is written
+`add_up(add_up(step1[i], mul_up(ynorm[i], E[i])), errs[i]) for i in range(g)`, with `i` the generator's own loop
+variable, which shadows the `i` of the enclosing `for i in range(g)` loop over the members; the enclosing loop has
+already run to i = g − 1 at that point. The generator therefore does iterate over all g members, as the comment
+"their sum over the members" says, and the value is the intended one. Counterexample: none (the re-derivation
+records this only because the same name is used for two loops in one scope, which is fragile but not wrong here).
+
+### Verdict
+
+* (a) Newly named helpers in the Code paragraph: AGREES-WITH-REMARKS — each helper rounds in the direction M5 and
+  M6 need (mul_up, div_up, gamma_dot_up, _sum_up, _apply_error_bounds, upper_float, ULP_MIN upward;
+  sub_down/d downward; guard_range_findings a gate before any bound), and each is a genuine dependency; the single
+  remark is F1, that `lower_float` is reached only through `chebyshev_interval`.
+* (b) Assumption C paragraph (with H-cdot): AGREES-WITH-REMARKS — the hypothesis is exactly c_k ≤ √2γ_{k+1} ≤ γ̇_k,
+  which is what C-07b's complex γ̇ constants need, and it is stated in section 1 where M5 and M6 use it; the
+  reference to H-cdot of section 2 is not checkable here, section 2 not being given.
+* (c) Corrected reason for Lemma 5 (a) in any range: AGREES — in model (M-U) the exact sum of two non-negative
+  binary64 numbers is exactly representable whenever it is subnormal, so no additive term arises and the relative
+  model holds in any range; the reason is correct and is the right local argument, with the unstated but
+  wording-implied hypothesis that the summands are stored numbers, not products (F3).
+
+**Verdict: AGREES-WITH-REMARKS — all three changes are sound; the helper list and its directions check out, the
+added hypothesis is exactly what the complex constants need and is placed where the statements use it, and the
+corrected reason for Lemma 5 (a) is right, with the remarks F1 (lower_float reached indirectly) and F3 (the reason
+does not transfer to sums of products).**

@@ -541,19 +541,20 @@ step the result would be 2⁻¹⁰⁷⁴ < |z| (the second negative control catc
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 92e94b3 (machine
-check: docs/proofs/runs/verify_modulus-up_92e94b3.txt; independent re-derivation: VERDICTS.md row fp_modulus-up, GAP at
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 3cd2d34 (machine
+check: docs/proofs/runs/verify_modulus-up_3cd2d34.txt; independent re-derivation: VERDICTS.md row fp_modulus-up, GAP at
 1e6990e; further re-derivation: docs/proofs/independent/fp_modulus-up.md, GAP at 7bced5b; further re-derivation:
 docs/proofs/independent/fp_modulus-up.md, ERROR at 33a1226; further re-derivation:
 docs/proofs/independent/fp_modulus-up.md, AGREES at 65fed71; further re-derivation:
 docs/proofs/independent/fp_modulus-up.md, GAP at 83b6907; further re-derivation:
-docs/proofs/independent/fp_modulus-up.md, AGREES at 06d6731; machine-check exceptions: Lemma M (ii) to (iv), the
-restriction to finite moduli and the two hypotheses added on 2026-12-08 have no negative control, the broken variants
-testing (i) only; the first sentence of the Corollary with its term w·2⁻¹⁰⁷⁵, the TypeError refusals, the integer step
-from 2⁵³ and the INCONCLUSIVE treatment of a bound that is not finite are not exercised by the script). Leg (3) is
-missing: review round 17 (head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since
-then await round 17b. None of these is a re-derivation by an author. The record below keeps the status labels of D-12
-that held when each entry was written.
+docs/proofs/independent/fp_modulus-up.md, AGREES at 06d6731; further re-derivation:
+docs/proofs/independent/fp_modulus-up.md, AGREES-WITH-REMARKS at 3cd2d34; machine-check exceptions: Lemma M (ii) to
+(iv), the restriction to finite moduli and the two hypotheses added on 2026-12-08 have no negative control, the broken
+variants testing (i) only; the first sentence of the Corollary with its term w·2⁻¹⁰⁷⁵, the TypeError refusals, the
+integer step from 2⁵³ and the INCONCLUSIVE treatment of a bound that is not finite are not exercised by the script).
+Leg (3) is missing: review round 17b, whose task names the twelve documents of this branch and their mapped functions,
+has not yet ended. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
+held when each entry was written.
 
 Derived on 2026-11-18; machine-checked (sampled, exact rational checks: 199 953 random + 26 815 adversarial cases, 0 violations; negative controls: broken variants detected in 14 862 of 19 996, 1 166 and 87 of 26 815 cases, `np.abs` below |z| on 2 of the 3 reference arguments); independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, docs/proofs/VERDICTS.md); resolved 2026-11-18 by stating the corollary for finite moduli with the underflow term w·2⁻¹⁰⁷⁵ (absent without underflow), by rejecting inputs whose components are not binary64 numbers (TypeError) and stepping integer input up from 2⁵³, and, with the upper moduli in the bounds, by the rules for non-finite bounds on which this change builds (the records that rest on an infinite modulus are INCONCLUSIVE: S2, S3, V1 to V3, M1 to M3, N1, G2);
 Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.

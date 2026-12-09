@@ -278,16 +278,19 @@ shape and missing-vector errors, and 20 planted rotations.
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 92e94b3 (machine
-check: docs/proofs/runs/verify_E-07_92e94b3.txt; independent re-derivation: VERDICTS.md row E-07_davis_kahan, GAP at
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 218ff9c (machine
+check: docs/proofs/runs/verify_E-07_218ff9c.txt; independent re-derivation: VERDICTS.md row E-07_davis_kahan, GAP at
 404ced2; further re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 036e388; further
 re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
-docs/proofs/independent/E-07_davis_kahan.md, AGREES at 92e94b3; machine-check exceptions: Lemma 1, Lemma 2 (i) and
-(ii), Lemma 3, Proposition 2 (b), Proposition 3 and Lemma 5 (a) and (c) have no negative control, because parts A, B,
-D, E and F check true instances only; Lemma 5 (b) is not exercised by the script). Leg (3) is missing: review round 17
-(head 65fed71) ended with one APPROVE and two REQUEST_CHANGES verdicts, and the changes since then await round 17b.
-None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each
-entry was written.
+docs/proofs/independent/E-07_davis_kahan.md, AGREES at 92e94b3; further re-derivation:
+docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 218ff9c; machine-check exceptions: Lemma 1, Lemma 2
+(i) and (ii), Lemma 3, Proposition 2 (b), Proposition 3 and Lemma 5 (a) and (c) have no negative control, because parts
+A, B, D, E and F check true instances only; Lemma 5 (b) is not exercised by the script). Leg (3) is missing: review
+round 17b, whose task names the twelve documents of this branch and their mapped functions, has not yet ended. None of
+these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was
+written.
 
 Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative
 controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

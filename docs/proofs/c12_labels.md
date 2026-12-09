@@ -254,10 +254,17 @@ normal range (call site 0 in 120 records), the subnormal case at 0 of 196, J wit
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Leg (2) of D-62 is missing: the re-derivation of the resolution of 2026-12-08 (VERDICTS.md
-row c12_labels) found the GAP on Corollary C12 only partly resolved, because the code checks the hypothesis INT-01 in
-part (machine check: docs/proofs/runs/verify_c12_labels_1e0fff0.txt). The record below keeps the status labels of D-12
-that held when each entry was written.
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 3cd2d34 (machine
+check: docs/proofs/runs/verify_c12_labels_3cd2d34.txt; independent re-derivation: VERDICTS.md row c12_labels, GAP at
+e19a1c9; further re-derivation: docs/proofs/independent/c12_labels.md, GAP at 074da9b; further re-derivation:
+docs/proofs/independent/c12_labels.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
+docs/proofs/independent/c12_labels.md, AGREES at b1e3e76; further re-derivation: docs/proofs/independent/c12_labels.md,
+AGREES-WITH-REMARKS at 3cd2d34; further re-derivation: docs/proofs/independent/c12_labels.md, AGREES-WITH-REMARKS at
+3cd2d34; machine-check exceptions: Corollary C12 is not exercised by the verify script and has no negative control
+there (its parts are Lemma D, which the script exercises with controls, and the checks of the code: the Hermitian test,
+the scan of S and the finiteness of M̂)). Leg (3) is missing: review round 17b, whose task names the twelve documents
+of this branch and their mapped functions, has not yet ended. The record below keeps the status labels of D-12 that
+held when each entry was written.
 
 Derived on 2026-12-02; machine-checked (sampled, exact rational checks: 37 701 + 55 000 cases, 0 violations; six
 negative controls detected, section 4); independent re-derivation: done 2026-12-02 (written before the original proof

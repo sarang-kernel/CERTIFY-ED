@@ -1110,3 +1110,511 @@ named — so the chain constant → consumer → statement is fully named in the
 rounds in the safe direction for every binary64 argument x ≥ 0, and no statement of c12_labels is weakened; the
 remarks concern the worst-case headroom (7u rather than 8u), the unreachable subnormal case, and the fact that
 the helper bodies through which the constant reaches Lemma G were not supplied for this leg.**
+
+## Further re-derivation of the merged changes: certify.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, for c12_labels.md, only the twelve changed module-level items of `certify_ed/certify.py`
+between 1e0fff0 and 3cd2d34, and every statement or step of the document that uses them. The document's mapping
+names `certify.py` (". . . called by `labels_hook` with the commutator bound of `commutator_bound` (plus the
+model-shift term when σ > 0), from the S4 loop of `certify.py` with J = [a − ε, b + ε] (`J_c`, exact ends as
+Fractions …) and `underflow_check=opts.underflow_check`"), so every function and constant in it counts as
+mapped.
+
+### Items the document uses
+
+Lemma L and Lemma D are statements about `fp.lower_float` and `symmetry_label_bound`; neither names a changed
+item. Corollary C12 is where `certify.py` enters: "`certify` passes J = [a − ε, b + ε] (the claimed values of
+the cluster widened by the bound of Theorem 4, which contains the cluster eigenvalues) with exact ends
+(Fractions) and the sep measured from that interval", and "from `labels_hook` it comes from
+`commutator_bound`, … plus the term 2σ‖S‖₂ when S1 adds a model shift σ > 0, Corollary C12′ there, since round
+15b". Of the twelve changed items, Corollary C12 uses:
+
+* `_certify` — the S4 loop that forms `J_c` and calls `labels_hook`, now with the new arguments `s4_ref` and
+  `model_shift=eps_s3`.
+* `_builder_shift` — the σ of the model-shift term 2σ‖S‖₂, through `eps_s3`.
+* `check_model_fidelity` / `_check_model_fidelity` — which decide whether S1 records a shift and whether it is
+  finite.
+
+The remaining items — `Claim.__post_init__`, `_NORMAL_MIN`, `_NOT_HERMITIAN_ACTION`,
+`_builder_underflow_terms`, `_declared_drop`, `_declared_model_crosses`, `_pair_record`, `_spec_not_hermitian`
+— are used by no statement and no step, with the qualification that `_NORMAL_MIN` and
+`_builder_underflow_terms` enter σ's value and that `_declared_model_crosses` sits in the same S4 loop but on
+the *exact*-symmetry path, which Corollary C12 does not concern (C-12 is about approximately conserved
+operators).
+
+## Proofs
+
+**Lemma D is untouched.** Lemma D's hypotheses are on s, η, S, S_r, c, J_L, J_U, sep, g, n, w_S and the complex
+flag; its conclusion is about `symmetry_label_bound`'s returned dict. `symmetry_label_bound` lives in
+`davis_kahan.py` and is not among the twelve changed items. The constants of
+
+    D := (2s + 2s²+ η)S + γ S_r(1 + η)g(1 + 4u) + 10g²u S_r(1 + η) + (c + S w/2)/γ₀
+
+are therefore unchanged, as are the refusal conditions (`t['valid']` False and bound +inf for a failed
+conversion, a negative s, η, S, S_r or c, an η outside [0, 1), or J_L above J_U). Lemma L is about
+`fp.lower_float`, also untouched.
+
+**Corollary C12's argument c, with the new `model_shift=eps_s3`.** Corollary C12's hypothesis is "‖[A, S]‖₂ ≤
+c", with A the operator the S4 statements concern, and the mapping says c comes from `commutator_bound` "plus
+the term 2σ‖S‖₂ when S1 adds a model shift σ > 0". At 1e0fff0 `certify.py`'s S4 loop called
+
+    labels_hook(ec, X, opts.approximate_symmetries, ref, J_c, underflow_check=opts.underflow_check)
+
+with `ref = Href if Href is not None else (op if is_matrix(op) else None)` and **no** `model_shift` argument.
+At 3cd2d34 it calls
+
+    labels_hook(ec, X, opts.approximate_symmetries, s4_ref, J_c, underflow_check=opts.underflow_check,
+                model_shift=eps_s3)
+
+So the model-shift term that the document's Corollary C12 names ("since round 15b") is supplied by the caller
+at 3cd2d34; at 1e0fff0 the argument was absent, so `labels_hook` would have used its default. The document's
+mapping sentence describes the 3cd2d34 behaviour. This leg checks the direction and the constant.
+
+*Why 2σ‖S‖₂ is the right term.* Let A = H_spec (the declared model) and H_ref the matrix on which
+`commutator_bound` measures. With E := H_spec − H_ref and ‖E‖₂ ≤ σ,
+
+    ‖[H_spec, S]‖₂ = ‖[H_ref + E, S]‖₂ ≤ ‖[H_ref, S]‖₂ + ‖[E, S]‖₂
+                   ≤ ‖[H_ref, S]‖₂ + ‖ES‖₂ + ‖SE‖₂ ≤ ‖[H_ref, S]‖₂ + 2‖E‖₂‖S‖₂
+                   ≤ c_measured + 2σ‖S‖₂,
+
+using submultiplicativity of the spectral norm. Hypotheses used: S Hermitian is not needed for this step, only
+‖·‖₂ submultiplicative; σ ≥ ‖H_spec − H_ref‖₂; c_measured ≥ ‖[H_ref, S]‖₂ (the content of `commutator_bound`,
+cited through `labels_underflow.md`'s Lemma K). The constant 2 is attained in the limit (take E and S with
+ES = −SE and ‖ES‖₂ = ‖E‖₂‖S‖₂, e.g. E = σ·X, S = ‖S‖₂·Z the Pauli matrices: [E, S] = σ‖S‖₂[X, Z] =
+−2iσ‖S‖₂Y, whose spectral norm is 2σ‖S‖₂), so the term cannot be lowered by this route. Feeding
+c = c_measured + 2σ‖S‖₂ into Lemma D widens the summand (c + S w/2)/γ₀ and hence t['bound'], the safe
+direction.
+
+*The clusters the statement concerns.* The new comment says "when `declared`, the clusters are those of the
+declared model, within eps_s3 of the Hermitian part of s4_ref". Corollary C12 requires "J contains the g
+cluster eigenvalues" and "sep is the distance from J itself to the rest of the spectrum", both for the operator
+A the statement concerns. `certify` passes J = [a − ε, b + ε] with ε the Theorem 4 bound; when S1 adds a model
+shift, the exported radii and the ε used already include it (`eps_shift`/`eps_s3`), so J contains the cluster
+eigenvalues of the *declared* model. This leg checks only that the shift entering ε and the shift entering c
+are the same quantity, which they are: both are `eps_s3`. Consistent.
+
+*A model shift that is not a non-negative number.* The comment adds "a model shift that is not a non-negative
+number is taken there as +inf". Then c = +inf, Lemma D's hypothesis "c is not negative" holds (+inf is not
+negative), and the computed sum is not finite, so Lemma D gives t['bound'] = +inf and
+`approximate_symmetry_label` records the bound as not finite, hence INCONCLUSIVE ("records an invalid argument,
+t['gamma_0'] ≤ 0 or a bound that is not finite as INCONCLUSIVE with its reason"). Conservative. Note that a nan
+model shift would, if passed through unchanged, make c nan, and Lemma D tests "c is negative … tested on the
+exact value", which a nan fails in the direction of *not* refusing; the comment's "taken there as +inf" closes
+that, and `_certify`'s own `if not math.isfinite(eps_shift): eps_shift = math.inf` normalises a nan to +inf
+before the S4 loop on the audit path. On the non-audit path `eps_shift = model_shift`, which is +inf (not nan)
+after the wrapper's conversion, since the wrapper writes `math.inf` into the evidence and `_certify` reads
+`float(...)` of it. So `eps_s3` reaching `labels_hook` is never nan. Recorded.
+
+**The matrix `labels_hook` measures on: `ref` → `s4_ref`.** Corollary C12's A is "the operator the statement
+refers to". At 1e0fff0 the argument was `Href if Href is not None else (op if is_matrix(op) else None)`, i.e.
+the spec build whenever one existed. At 3cd2d34,
+
+    declared = spec is not None and s1_status == "CERTIFIED" and audit is None
+    s4_ref = (Href if Href is not None else (op if is_matrix(op) else None)) if (declared or claim.operator is None) \
+             else (op if is_matrix(op) else None)
+
+When `declared`, S1 certified the producer's operator against the spec outside a sector, so the S4 statements
+concern the declared model, within `eps_s3` of the build; measuring on `Href` and adding 2·eps_s3·‖S‖₂ is
+exactly Corollary C12′'s route. When there is no producer operator, the build is the operator used; `Href` is
+again right. Otherwise (a producer operator that S1 did not certify against the spec, or a sector audit) the S4
+statements concern the producer's matrix, and `s4_ref = op` measures on it — which the old code did not do
+whenever a reference had been built. So the new dispatch brings the matrix of Corollary C12's hypothesis into
+agreement with the A of the S4 statements. The direction: measuring on the wrong matrix is not conservative in
+either direction (the commutator could be larger or smaller on the other matrix), so this is a correction, not
+a widening.
+
+**`J_c` and the sep.** The S4 loop's construction of `J_c` (exact Fraction ends a − ε, b + ε) and of the sep
+measured from that interval is unchanged by the diff: the comment above the `labels_hook` call is extended but
+the `J_c` computation is not in the diff. Corollary C12's sentence about J and sep therefore stands as written.
+
+**σ from the changed `_builder_shift`.** The σ in 2σ‖S‖₂ is `eps_s3`, which `_certify` derives from
+`model_shift` (and the audit's lift bound). The changed `_builder_shift` supplies `model_shift` with:
+the exact all-zero return 0.0; the bit-identical first branch plus a nan→+inf map; the upward second branch
+(`div_up(nu, 1−nu)` ≥ γ_W, `div_up(g_up, sub_down(1, g_up))` ≥ γ_W/(1−γ_W),
+`nextafter(√(add_up(row, X)), inf)` ≥ √(row+X), `mul_up`, `add_up`, nan→+inf); and the guard tested with
+`mul_down` slack, which is harder to pass. So σ ≥ ‖H_spec − H_ref‖₂ in every branch, which is what the
+inequality above needs.
+
+**Corollary C12's other hypotheses.** "S (the matrix) is Hermitian" is checked by
+`approximate_symmetry_label` ("checks that S equals S^H exactly"); "every nonzero entry of S has components 0
+or at least 2⁻⁹⁰⁰ in modulus" by `fp.underflow_scan` of S; "M̂ is finite" by the finiteness check. None of these
+is among the twelve changed items, and the `underflow_check=opts.underflow_check` argument is passed as before.
+The eigensolver allowance 10g²u(1 + η)S_r remains an assumption, as the document says.
+
+**The exact-symmetry path (`_declared_model_crosses`) is not Corollary C12's.** The new `crosses` /
+`exact_cache` / `_declared_model_crosses` block sits on the `certify_quantum_numbers` path (exact conserved
+quantities), above the `if opts.approximate_symmetries:` block that calls `labels_hook`. Corollary C12 is about
+approximately conserved operators and the recorded hypothesis ‖[A, S]‖₂ ≤ c; it does not use the exact path.
+So `_declared_model_crosses` and the `commutation_note` field are used by no statement of c12_labels.md.
+
+## Findings
+
+**F1 (the model-shift term is now supplied by the caller).** At 1e0fff0 the S4 loop called `labels_hook`
+without a `model_shift` argument; at 3cd2d34 it passes `model_shift=eps_s3`. The document's Corollary C12
+describes the term 2σ‖S‖₂ as present "since round 15b", so the mapping sentence matches 3cd2d34 and not
+1e0fff0. The term is in the safe direction (it widens c, hence Lemma D's (c + S w/2)/γ₀ and t['bound']) and its
+constant 2 is tight for ‖[E, S]‖₂ ≤ 2‖E‖₂‖S‖₂ (attained by E = σX, S = ‖S‖₂Z, giving ‖[E,S]‖₂ = 2σ‖S‖₂).
+Counterexample: none.
+
+**F2 (the matrix of the commutator hypothesis now matches the A of the statement).** At 1e0fff0,
+`ref = Href if Href is not None else …` measured the commutator on the spec build even when S1 had not
+certified the producer's operator against the spec, while the S4 bounds concerned the producer's operator.
+Corollary C12's hypothesis "‖[A, S]‖₂ ≤ c" with A the certified operator was then recorded against a different
+matrix.
+Exact instance of the old behaviour: a two-site spin-1/2 claim whose producer operator `op` differs from the
+spec build in a single entry by more than `product_tolerance`, so S1 is FAILED and S2–S4 run on `op`. At
+1e0fff0, `ref = Href` and `commutator_bound` measured ‖[Href, S]‖; at 3cd2d34 `declared` is False (S1 not
+CERTIFIED) and `claim.operator` is not None, so `s4_ref = op` and the commutator is measured on `op`, the A of
+the statement. Taking S = diag(1, 1, −1, −1) (a two-site S^z-like diagonal) and the differing entry off the
+S-blocks, ‖[Href, S]‖ and ‖[op, S]‖ differ by the size of that entry, so the recorded hypothesis differed from
+the one Corollary C12 needs.
+
+**F3 (a non-finite σ makes t['bound'] = +inf and the record INCONCLUSIVE).** With `eps_s3` = +inf (the wrapper
+plus `_certify`'s new branch), `labels_hook` forms c = +inf and Lemma D gives a bound that is not finite, which
+`approximate_symmetry_label` records as INCONCLUSIVE. This is exactly Lemma D's stated behaviour for a
+non-finite computed sum and is conservative. A nan never reaches `labels_hook` (the wrapper writes +inf into
+the evidence and `_certify` normalises a non-finite `eps_shift` to +inf).
+Counterexample: none.
+
+**F4 (`_declared_model_crosses` is on the exact path, not C-12's).** The new block affects
+`certify_quantum_numbers` (exact conserved quantities) and records a `commutation_note`; Corollary C12 and
+Lemma D concern `symmetry_label_bound` and `approximate_symmetry_label`, which it does not touch.
+Counterexample: none.
+
+**F5 (Lemma D and Lemma L are untouched).** `symmetry_label_bound` and `fp.lower_float` are not among the
+twelve changed items; every constant of Lemma D's D and every refusal condition is unchanged.
+Counterexample: none.
+
+**F6 (eight changed items used by no statement and no step).** `Claim.__post_init__`, `_NORMAL_MIN`,
+`_NOT_HERMITIAN_ACTION`, `_builder_underflow_terms`, `_declared_drop`, `_declared_model_crosses`,
+`_pair_record`, `_spec_not_hermitian` appear in no statement of c12_labels.md and in no step of its proof;
+`_NORMAL_MIN` and `_builder_underflow_terms` enter only σ's value.
+Counterexample: none.
+
+## Verdict
+
+* `_certify` (the S4 loop: `J_c`, `s4_ref`, `labels_hook(model_shift=eps_s3)`): **AGREES-WITH-REMARKS** — the
+  model-shift term 2σ‖S‖₂ that Corollary C12 names is now supplied by the caller (F1) with the tight constant
+  2, and the matrix on which the commutator is measured is brought into agreement with the A of the S4
+  statements (F2); `J_c` and the sep are unchanged.
+* `_builder_shift` (σ of the model-shift term): **AGREES** — upper bound on ‖H_spec − H_ref‖₂ in every branch,
+  every rounding upward, guard with downward-rounded slack, exact all-zero return, nan mapped to +inf.
+* `check_model_fidelity`, `_check_model_fidelity`: **AGREES** — they only make a non-finite shift INCONCLUSIVE
+  and +inf, which Lemma D handles as a non-finite bound (F3).
+* `Claim.__post_init__`, `_NORMAL_MIN`, `_NOT_HERMITIAN_ACTION`, `_builder_underflow_terms`, `_declared_drop`,
+  `_declared_model_crosses`, `_pair_record`, `_spec_not_hermitian`: **AGREES** — used by no statement and no
+  step of c12_labels.md.
+
+**Verdict: AGREES-WITH-REMARKS — Lemma L and Lemma D are untouched and keep every constant; Corollary C12's
+commutator hypothesis is now measured on the matrix the S4 statements concern and widened by the tight
+2σ‖S‖₂, both in the safe direction.**
+
+## Further re-derivation of the merged changes: the label code (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: the changed passages of Corollary C12 in section 1, of the quoted passage of section 2, of the
+"What is not claimed" paragraph, of the Corollary C12 row of section 3 and of the test paragraph, together with the
+changed code they map to, namely `davis_kahan.approximate_symmetry_label`, `davis_kahan.commutator_bound`,
+`davis_kahan.labels_hook`, `davis_kahan._infinite_commutator_reason` and the label-decision helpers of
+`eigenspace.py`, read against the cited statement of `docs/proofs/labels_underflow.md` (Lemmas X, A, I, K, F,
+Corollaries S4′ and C12′, Assumption C), taken as given. Lemmas L and D of section 1 are untouched by the diff.
+
+### Proofs
+
+**The hypothesis exchange in Corollary C12.** The old text required "the formation of M̂ meets the no-underflow
+hypothesis INT-01 (no product of the formation has a result in the subnormal range, where the relative bound of
+Lemma 5 (b) does not hold)". The new text requires "every nonzero entry of S has components 0 or at least 2⁻⁹⁰⁰ in
+modulus and M̂ is finite (Lemma F and Corollary C12′ of `docs/proofs/labels_underflow.md`, which replace the
+no-underflow hypothesis INT-01 of the formation of M̂ stated here until 2026-12-03; Assumption C there for complex
+data)".
+
+Checked against the cited Corollary C12′: it says exactly that, in Corollary C12, "the hypothesis on the formation
+of M̂ is replaced by that of Lemma F on S, checked by the scan of S alone and the finiteness of M̂ (with Assumption
+C for complex data)". The document's new wording is a faithful restatement. What Lemma D needs of the formation is
+the term γ S_r(1 + η)g(1 + 4u); Lemma F delivers ‖M̂ − X^H S X‖₂ ≤ γ S_r (1 + η) g with γ = γ_{w_S+n+4} (real) or
+2γ_{w_S+n+8} (complex), which is Lemma D's γ for w_S + n + 4 under Lemma G, and the cited Lemma F says it "is at
+most that of Lemma D of `c12_labels.md` (which carries a further factor 1 + 4u)". So Lemma D's rounding term
+dominates Lemma F's bound with a factor 1 + 4u of slack. The exchange is licensed and the constants match with
+slack in the safe direction.
+
+One point the new wording carries over from the cited corollary and that this leg flags: Assumption C is now a
+named hypothesis of Corollary C12 for complex data, where before it was unstated. The cited Corollary S4′ makes the
+same remark for S4 ("For complex data Assumption C is added, as it is (unstated until now) under Lemma E"). This is
+a hypothesis *added* to the corollary, not removed: the corollary as it stood was incomplete for complex data, and
+the change repairs that. Nothing in the code tests it; Assumption C's own wording says the library does not check
+which evaluation the BLAS uses.
+
+**The dropped sentence "No hypothesis s < 1 is needed".** The old Corollary C12 contained it; the new text does
+not. The justification of part (b) of Proposition 2 for s ≥ 1 survives in section 2 (the quoted passage keeps
+"Part (b) of Proposition 2 is proved in E-07 for s < 1 (Lemma 3 there); for s ≥ 1 it holds because |m̂_i − m_i| ≤
+‖X^H S X‖₂ + ‖Q^H S Q‖₂ ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂"). So the fact is still established; only its
+advertisement in the statement is gone. This leg re-derives the step to confirm nothing is lost: for s ≥ 1,
+2s + 2s² ≥ 4 > 2, and ‖X^H S X‖₂ ≤ ‖X‖₂²‖S‖₂ ≤ (1 + η)‖S‖₂ while ‖Q^H S Q‖₂ ≤ ‖S‖₂ (Q orthonormal), so
+|m̂_i − m_i| ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂ by Weyl's inequality applied to the two Hermitian compressions. The
+chain needs ‖X‖₂² ≤ 1 + η, which follows from η ≥ ‖X^H X − I‖₂. Valid; the removal is a wording change only.
+
+**The restriction of the scan to S and the finiteness of M̂, in the code.** In `approximate_symmetry_label` at
+3cd2d34:
+
+- `uf = underflow_scan([(name, S)]) if underflow_check and not (refused or gr) else []`. The cluster vectors are
+  removed. Corollary C12′ licenses exactly this.
+- `with np.errstate(over="ignore", invalid="ignore"): M = Xg.conj().T @ (S @ Xg); M = (M + M.conj().T) / 2`, then
+  `finite_M = bool(np.all(np.isfinite(M)))`, and `est = np.sort(np.linalg.eigvalsh(M)) if finite_M else
+  np.full(g, np.nan)`, with `"estimates": est.tolist() if finite_M else None`. Lemma F's hypothesis "let M̂ be
+  finite" is tested on the symmetrised M̂, which is the matrix the lemma names ("M̂ = fl((Z + Z^H)/2) entrywise").
+  The eigensolver is not called on a non-finite M̂. Match.
+- The branch `elif not finite_M: rec.update(status="INCONCLUSIVE", reason="the computed X^H S X is not finite (an
+  operation overflowed)")` sits after `gr` and `uf` and before every branch that can produce a label. Match with
+  "the finiteness of M̂ (INCONCLUSIVE otherwise)".
+- New: `gr = [] if refused else guard_range_findings(n=n, where="approximate_symmetry_label")` with the branch
+  `elif gr: INCONCLUSIVE, reason_code="FP_GUARD_RANGE"`. Lemma F's n ≤ 2²⁶. The changed Corollary C12 text does not
+  mention this check (Corollary S4′ mentions it for the S4 path); the code has it on both paths. An unmentioned
+  extra refusal can only move a record from CERTIFIED to INCONCLUSIVE, never the reverse. Remark, not a defect.
+- New: `elif not math.isfinite(c_up): rec.update(status="INCONCLUSIVE", reason=_infinite_commutator_reason(
+  c_record))`, with `rec["reason_code"] = "FP_GUARD_RANGE"` when the commutator record carries `guard_range`. With
+  c = +∞ the symmetry term (c + S w/2)/γ₀ of Lemma D is +∞, so t['bound'] = +∞ and the existing
+  "bound is not finite" handling would have given INCONCLUSIVE in any case; the new branch changes the reason
+  text and fires earlier. No status can change from INCONCLUSIVE to CERTIFIED. Safe.
+
+**The exact decision replacing the binary64 snap (Lemma X), in the code.** The old block:
+
+```
+av = ... np.sort(np.asarray(allowed_values, dtype=float))
+idx = np.argmin(np.abs(est[:, None] - av[None, :]), axis=1); snapped = av[idx]
+half_gap = np.min(np.diff(av)) / 2 if av.size > 1 else np.inf
+ok = D < half_gap and bool(np.all(np.abs(snapped - est) <= D))
+elif lattice: snapped = np.round(est / lattice) * lattice; ok = D < lattice / 2 and ...
+```
+
+The new block:
+
+```
+dec = None if allowed_values is None and not lattice else _label_decision(est, D, lattice=lattice,
+                                                                          allowed_values=allowed_values)
+if dec is not None and dec["ok"]: _record_labels(rec, dec); rec["status"] = "CERTIFIED"; ...
+elif dec is not None: rec["status"] = "INCONCLUSIVE"; rec["statement"] = dec["reason"]
+else: rec["status"] = "CERTIFIED-INTERVALS"
+```
+
+Checked against Lemma X, which this leg does not re-derive but checks the use of. The conditions Lemma X decides
+are "B < h and |ℓ_i − e_i| ≤ B for every i", in exact rational arithmetic, with h = L/2 or half the least gap of
+the sorted V; the old code decided `D < half_gap` and `|snapped − est| ≤ D` in binary64, with `av` converted by
+`dtype=float` (so a Fraction allowed value was rounded) and with `np.round(est/lattice)*lattice` computed in
+binary64. The new call passes `lattice` and `allowed_values` through to `_label_decision` unconverted, so
+`_exact_real` reads them as the exact numbers they are. The decision is strictly the one Lemma X specifies. The
+guard `None if allowed_values is None and not lattice` reproduces Lemma X's caller rule ("the callers decide with
+the values when `allowed_values` is given (also when a lattice is given too) and with the lattice when `lattice` is
+a true value (a lattice 0 means no lattice)") — and `_label_decision` itself prefers `allowed_values` when both are
+given, so the combined behaviour is as Lemma X states.
+
+The statement string on success is `f"... the eigenvalues of S closest to the computed labels are {dec['values']}
+(each computed label within {D:.3e} of an eigenvalue of S, below half the spacing)"`. `dec['values']` are the
+binary64 roundings of the exact labels; when a label is not a binary64 number the exact list is in
+`certified_values_exact` via `_record_labels`. So the statement text may display a rounded label while the record
+carries the exact one. That is a display matter; the decision used the exact value. Remark.
+
+On failure, `rec["statement"] = dec["reason"]`, which names which of the two conditions failed. The old text was
+always "deviation bound {D} not below half the spacing of the declared values", which was wrong whenever the
+failure was the distance condition rather than the spacing condition. The change repairs a misleading message.
+
+**The soundness chain for a CERTIFIED C-12 record.** Lemma D gives t['bound'] ≥ D (the exact expression);
+Corollary C12 (with the exchanged hypothesis) gives that every sorted eigenvalue of M̂ has an eigenvalue of S within
+t['bound']; Lemma X's Consequence then gives that, if the decision holds and the nearby eigenvalues of S lie on the
+declared lattice or in the declared values, those eigenvalues are the computed labels ℓ_i. The hypothesis "the
+eigenvalues of S near the computed labels lie on the declared lattice or in the declared values" is named by
+Corollary C12′ among "the remaining hypotheses" and is untestable in the code. The chain closes.
+
+**The commutator bound as a hypothesis (the changed last sentences of Corollary C12).** The old text: "that c bounds
+the commutator (it comes from `commutator_bound`, Lemma 5 (a) of E-07, which is not changed here)". The new text:
+"that a commutator bound given by the caller bounds the commutator (from `labels_hook` it comes from
+`commutator_bound`, which Lemma K of `docs/proofs/labels_underflow.md` bounds in any range since 2026-12-03, plus
+the term 2σ‖S‖₂ when S1 adds a model shift σ > 0, Corollary C12′ there, since round 15b)".
+
+Two things changed. First, the hypothesis is now correctly scoped to a bound *given by the caller*: through
+`labels_hook` the bound comes from `commutator_bound` and is established by Lemma K, so on that path it is not a
+hypothesis at all (given Lemma K and the identity of the matrix). A caller invoking `approximate_symmetry_label`
+directly with its own c keeps the hypothesis; the function checks only that c is a non-negative real number (the
+`ok_c` refusal). The new wording is the accurate one. Second, the model-shift term is named. Checking the code of
+`labels_hook` against Corollary C12′: it computes `s_up = max(float(inf_norm_upper(Sm)),
+float(inf_norm_upper(Sm.conj().T.tocsr())))`, `term = 0.0 if s_up == 0 else float(mul_up(2.0 * sigma, s_up))`,
+`c = float(add_up(c, term))`, which is Corollary C12′'s c′ = c ⊕↑ (2σ ⊗↑ s̄), s̄ = max(`inf_norm_upper`(S),
+`inf_norm_upper`(S^H)). The mathematical step is ‖[H, S]‖₂ ≤ ‖[A, S]‖₂ + ‖[H − A, S]‖₂ ≤ c + 2‖H − A‖₂‖S‖₂ ≤
+c + 2σ‖S‖₂, and ‖S‖₂ ≤ √(‖S‖₁‖S‖_∞) ≤ max(‖S‖₁, ‖S‖_∞) ≤ s̄ by Lemma I applied to S and to S^H. Each operation is
+one step up (Lemma N for `mul_up`, `add_up`; `2.0 * sigma` exact unless it overflows to +∞, which is upward). σ is
+`upper_float(model_shift, nonnegative=True)[0]`, +∞ when the argument is not a non-negative real number, as
+Corollary C12′ requires. The guard `term = 0.0 if s_up == 0` avoids nan from ∞·0 and is sound since the exact term
+is then 0. With σ = 0 the branch is skipped and c is passed unchanged, as the corollary says.
+
+Also changed in `labels_hook`: `cb = commutator_bound(hermitian_part(H_ref), Sm)` rather than
+`commutator_bound(H_ref, Sm)`. Corollary C12′ requires c to bound ‖[A, S]‖₂ for A = `construct.hermitian_part`
+(H_ref), and this is now what is computed. Before the change, a non-exactly-Hermitian H_ref gave c = +∞ from
+`commutator_bound`'s Hermiticity refusal and hence INCONCLUSIVE; the change makes the finite case reachable, and
+its soundness rests on the cited claim that A is the matrix `certify` certifies.
+
+**The changed "What is not claimed" paragraph.** Old: the comparison with half the spacing "uses binary64
+differences and np.round ... exact for the lattices 1/2 and 1 and the values the library passes, not for a general
+lattice", and "The commutator bound c of `commutator_bound` keeps its accounting ... in the subnormal range a
+product |H||S| can lose its relative accuracy, and this document does not change or re-derive it". New: both are
+described in the past tense ("Until 2026-12-03 ...") and both are said to be "now in `docs/proofs/
+labels_underflow.md` (the exact decision, Lemma X; the commutator bound in any range, Lemma K), which this document
+does not re-derive". Checked: the two limitations the old paragraph disclaimed are the two that Lemmas X and K
+remove, and the code at 3cd2d34 realises both (the exact decision through `_label_decision`, the any-range
+commutator bound through the rewritten `commutator_bound`). The paragraph is accurate at 3cd2d34. The disclaimer
+"which this document does not re-derive" correctly keeps the two results as cited, not proved here.
+
+**The changed section 3 row and the changed test paragraph.** The Corollary C12 row now reads "`fp.underflow_scan`
+of S (`underflow_check`; the cluster vectors are not scanned since 2026-12-03, Lemma F of `labels_underflow.md`)"
+and "called by `labels_hook` with the commutator bound of `commutator_bound` (plus the model-shift term when σ >
+0)". Both match the code. The row does not mention the new guard-range branch, the finiteness test on M̂, the
+infinite-c branch, or the exact decision through `_label_decision` — four behaviours of
+`approximate_symmetry_label` at 3cd2d34 that the mapping row does not name. The changed Corollary C12 text names
+the finiteness of M̂; the exact decision is named only in the other two documents and in the code docstring. This is
+an incompleteness of the mapping. The test paragraph's change ("since 2026-12-03, a subnormal entry of a cluster
+vector in both functions, which the rounding term covers (Lemma F ...: CERTIFIED with no underflow finding)")
+records the behavioural change the scan restriction produces, and is consistent with the code: with the vectors no
+longer scanned, a subnormal vector entry no longer raises UNDERFLOW_RISK, and Lemma F covers it.
+
+### Findings
+
+**F1 — the changed Corollary C12 does not name the n ≤ 2²⁶ guard that the code now applies on this path.** Lemma F
+requires w_S ≤ n ≤ 2²⁶ and the code tests it (`guard_range_findings(n=n, where="approximate_symmetry_label")`),
+with reason code FP_GUARD_RANGE. Corollary S4′ names the test for the S4 path; the C12 text does not.
+Exact instance: n = 2²⁶ + 1 = 67108865, S the zero sparse matrix of that size, any cluster. The record is
+INCONCLUSIVE with reason_code FP_GUARD_RANGE, which the changed Corollary C12 does not describe. The refusal is the
+conservative direction, so no bound is affected.
+
+**F2 — the changed section 3 row omits four behaviours of the mapped function.** The row names `_is_hermitian`,
+`_entry_bound_below`, the refusals, the scan of S, `S_round`, the complex flag and the record fields, but not the
+guard-range branch, the finiteness test on M̂, the infinite-c branch (`_infinite_commutator_reason`) or
+`_label_decision`. Exact instance of a behaviour not covered by the row: S = [[Ω, 0], [0, −Ω]] with X a 2 × 1
+cluster vector of [1, 1]/√2 scaled so that the product overflows — concretely S = [[1.7976931348623157e308, 0],
+[0, −1.7976931348623157e308]], X = [[1.0], [1.0]] (not normalised, η large but the function does not reject it):
+S @ X = [Ω, −Ω], X^H (S X) = Ω − Ω = 0, finite. To force a non-finite M̂, take X = [[2.0], [0.0]]: S @ X = [2Ω, 0]
+→ +∞, M̂ = [[+∞]], `finite_M` False, record INCONCLUSIVE with "the computed X^H S X is not finite (an operation
+overflowed)". That status and reason are produced by a branch the mapping row does not name.
+
+**F3 — the dropped sentence "No hypothesis s < 1 is needed" is still established in section 2 but no longer
+advertised in the statement.** A reader of section 1 alone may now wonder whether s ≥ 1 is admissible. It is: the
+section-2 passage (quoted in the diff) retains the argument, and this leg re-derived it above. Exact instance:
+s = 2, η = 0.5, S = 1, c = 0, J of width 0, sep = 1, g = n = w_S = 1, real. Then D = (2·2 + 2·4 + 0.5)·1 + ... =
+12.5 + the rounding and symmetry terms, and part (b)'s |m̂ − m| ≤ (2 + η)‖S‖₂ = 2.5 ≤ 12.5 holds with room. No
+violation. Counterexample: none.
+
+**F4 — the "statement" field on a CERTIFIED record displays the binary64 roundings of the labels.** `dec['values']`
+is a list of floats; when a label is not a binary64 number the exact value is in `certified_values_exact` but the
+statement string shows the rounding. Exact instance: lattice = Fraction(1, 3), est = [0.5], D small enough that
+|2/3 − fl(0.5)| = 1/6 ≤ D and D < 1/6 — these conflict (the decision needs both D ≥ 1/6 and D < (1/3)/2 = 1/6,
+impossible), so take est = [0.6666666666666666] (= fl(2/3)) and D = 1e-16: round(x/L) = round(3x) = 2, label = 2/3,
+|2/3 − fl(2/3)| = |2/3 − 6004799503160661/9007199254740992| = 1/27021597764222976 ≈ 3.70e-17 ≤ 1e-16 = D, and
+D = 1e-16 < 1/6, so ok. Then `certified_values = [0.6666666666666666]`, `certified_values_exact = ['2/3']`, and the
+statement string names `[0.6666666666666666]`. Both are recorded; only the prose shows the rounding.
+Counterexample: none.
+
+**F5 — Assumption C is now a hypothesis of Corollary C12 for complex data, unenforced.** The code sets the complex
+flag `k` from X and S and chooses the complex γ constant, but nothing tests which evaluation order the BLAS uses.
+Assumption C's own wording gives a case where it fails: "It fails when each component is evaluated as one chain of
+2k real products and sums (c_k = √2γ_{2k}, above the 2γ_{k+4} of `gamma_dot` for k ≥ 10)". Exact instance of the
+regime where the failure would bite: complex data with an inner product of k = 10 terms, i.e. w_S + n ≥ 10 with a
+BLAS that chains. The library cannot detect it; the hypothesis is recorded as assumed. Counterexample inside the
+hypotheses: none (a BLAS violating Assumption C is outside them).
+
+**F6 — a caller-supplied commutator bound is checked only for non-negativity and real-ness.** The new wording makes
+this explicit ("that a commutator bound given by the caller bounds the commutator"). Exact instance: call
+`approximate_symmetry_label(ec, X, S, name, c=0.0, J, lattice=1.0)` with S = [[0, 1], [1, 0]] and A a matrix that
+does not commute with S, so ‖[A, S]‖₂ > 0. The function accepts c = 0.0 (non-negative, real) and produces a record
+whose bound omits the true commutator contribution; the record states the hypothesis ‖[H, S]‖ ≤ 0.0, which is
+false for this A. This is a use outside the hypothesis, reported as an observation: the statement is conditional on
+the recorded hypothesis, and the record names it. Counterexample to the statement: none.
+
+**F7 — the infinite-c branch cannot change a status, only a reason.** With c = +∞, Lemma D's symmetry term is
+(c + S w/2)/γ₀ = +∞ (for γ₀ > 0 finite), so t['bound'] = +∞ and the record would be INCONCLUSIVE at the existing
+"bound is not finite" path. Exact instance: c = math.inf, s = η = 0, S = 1, J = [0, 0], sep = 1, g = n = w_S = 1.
+Old code: t['bound'] = +∞, status INCONCLUSIVE, reason naming the non-finite bound. New code: the `elif not
+math.isfinite(c_up)` branch fires first with the reason from `_infinite_commutator_reason`. Same status, different
+reason. Counterexample: none.
+
+**F8 — `_infinite_commutator_reason`'s model-shift branch.** It reads `c_record["model_shift"]["term"]` and
+`c_record["bound"]`. Since `labels_hook` writes `model_shift` into `cb` *and* overwrites nothing else, `cb["bound"]`
+is still `commutator_bound`'s value (finite when the commutator bound succeeded), while the c actually passed to
+`approximate_symmetry_label` is c′ = `add_up(cb["bound"], term)`. The branch condition
+`isinstance(c_record.get("model_shift"), dict) and math.isfinite(c_record.get("bound", math.inf))` is then True
+exactly when `commutator_bound` succeeded but c′ is +∞, and it distinguishes "the model-shift term is +∞" from
+"the sum overflows". Exact instance of the second: `cb["bound"]` = 1e308, σ = 1e308, s̄ = 1.0, so term =
+`mul_up(2e308, 1.0)` — but 2.0*1e308 overflows to +∞ in binary64, so term = +∞ and the first message fires. To get
+the second, take `cb["bound"]` = 1.7e308 and term = 1.7e308 (σ = 8.5e307, s̄ = 1.0, 2.0*σ = 1.7e308 exact, term =
+`mul_up(1.7e308, 1.0)` = 1.7e308): `add_up(1.7e308, 1.7e308)` = +∞, `cb["bound"]` finite, term finite, so the
+message is "the sum of the bound and the model-shift term overflows". Correct. Counterexample: none.
+
+**F9 — the scan restriction changes a previously INCONCLUSIVE case to CERTIFIED.** This is the intended effect and
+is what the changed test paragraph records. Exact instance: S = [[1, 0], [0, −1]] (components 1, far above 2⁻⁹⁰⁰),
+a cluster vector X with an entry 2⁻¹⁰⁰⁰ (subnormal) and the rest ordinary, c = 0, a lattice of 1. Old code:
+`underflow_scan([(name, S), ("eigenvectors", Xg)])` flags the vector entry, record INCONCLUSIVE with
+UNDERFLOW_RISK. New code: only S is scanned, S passes, and the record is CERTIFIED (given the other conditions).
+Lemma F covers it ("with no hypothesis on the magnitude of the entries of X"). The change is licensed by the cited
+lemma. Counterexample: none.
+
+**F10 — the scan is on components, the document's parenthetical on entries.** The changed Corollary C12 text says
+"every nonzero entry of S has components 0 or at least 2⁻⁹⁰⁰ in modulus" in the hypothesis (correct, on
+components) and then "(a nonzero entry below 2⁻⁹⁰⁰ makes the record INCONCLUSIVE ...)" in the description of the
+check (loose, on entries). The code's reason text is the precise one. Exact instance: S = [[0, 2⁻⁹⁵⁰ + 2⁻⁸⁰⁰i],
+[2⁻⁹⁵⁰ − 2⁻⁸⁰⁰i, 0]]. Every entry has modulus ≈ 2⁻⁸⁰⁰ > 2⁻⁹⁰⁰, so "a nonzero entry below 2⁻⁹⁰⁰" does not describe
+it, yet the real part 2⁻⁹⁵⁰ is below 2⁻⁹⁰⁰, Lemma F's hypothesis fails, and the component scan flags it. The code
+is correct and the parenthetical is loose. No bound affected.
+
+### Verdict
+
+- The hypothesis exchange in Corollary C12 (INT-01 → Lemma F's condition on S plus the finiteness of M̂, with
+  Assumption C for complex data): **AGREES** — the cited Corollary C12′ makes exactly this replacement, Lemma F's
+  bound γ S_r(1 + η)g is at most Lemma D's rounding term γ S_r(1 + η)g(1 + 4u), and the constants match through
+  Lemma G at index w_S + n + 4.
+- The removal of "No hypothesis s < 1 is needed" from the statement: **AGREES-WITH-REMARKS** — the fact survives in
+  section 2 and is re-derived above; only its advertisement in section 1 is lost (F3).
+- The rescoping of the commutator-bound hypothesis and the naming of the model-shift term: **AGREES** — on the
+  `labels_hook` path the bound is established by Lemma K and the model-shift addition realises Corollary C12′'s
+  c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ ≥ ‖S‖₂ and every step upward; as a caller-supplied argument it remains a hypothesis,
+  which the new wording states correctly (F6).
+- The changed "What is not claimed" paragraph: **AGREES** — the two disclaimed limitations are exactly those that
+  Lemmas X and K remove, and the code at 3cd2d34 realises both.
+- The changed section 3 row and test paragraph: **AGREES-WITH-REMARKS** — the scan restriction and the model-shift
+  term are named and match the code; the row omits the guard-range branch, the finiteness test on M̂, the
+  infinite-c branch and `_label_decision` (F2), and the Corollary C12 text omits the n ≤ 2²⁶ guard (F1).
+- The code of `approximate_symmetry_label`, `commutator_bound`, `labels_hook` and `_infinite_commutator_reason` at
+  3cd2d34 against these statements: **AGREES** — every new branch is a refusal placed before the label branches,
+  every arithmetic step of the model-shift term is one step outward, and the exact decision realises Lemma X.
+
+Hypotheses of this document's statements that the code does not enforce, or enforces only in part (the candidates
+for open conditions):
+
+1. ‖[A, S]‖₂ ≤ c when c is supplied directly to `approximate_symmetry_label` — only non-negativity and
+   real-ness are tested (F6); through `labels_hook` it is established by Lemma K.
+2. A norm of S given by the caller bounds ‖S‖₂ — only `_entry_bound_below` (a lower test); through `labels_hook` no
+   norm is given, so S = S_r = `inf_norm_upper`(S) and the hypothesis does not arise there (Corollary C12′ says so).
+3. The eigensolver allowance 10g²u(1 + η)S_r for LAPACK — assumed, never tested.
+4. Assumption C of `labels_underflow.md` for complex data — assumed, never tested (F5).
+5. That the eigenvalues of S near the computed labels lie on the declared lattice or in the declared values —
+   the hypothesis under which a CERTIFIED record is stated (Lemma X's Consequence); untestable in the code.
+6. That J contains the g cluster eigenvalues and that sep is the distance from J to the rest of the spectrum —
+   supplied by `certify` from Theorem 4 and S3; not re-checked in `approximate_symmetry_label`.
+7. That A = `construct.hermitian_part`(H_ref) is the matrix the cluster quantities s, η, sep refer to — a property
+   of `certify` asserted by Corollary C12′, not checked here.
+8. √(1 + η) + δ < 2.5 for the model-shift path — `certify` does not test it (Corollary C12′, an open item of round
+   16 with no derivation document).
+9. g < 2²⁴ of Lemma D and of Lemma F — not tested; n ≤ 2²⁶ is tested (new in this change).
+10. That `fp.underflow_scan` flags at least every nonzero S all of whose components are below 2⁻⁹⁰⁰ — a property of
+    a function outside this diff, asserted by Corollary S4′.
+11. (w_S + n + 8)u < 1/2 of Lemma D — implied by n ≤ 2²⁶ and w_S ≤ n once the guard-range check has passed.
+
+Statements this document takes from others: Lemmas X, A, I, K, F, Corollaries S4′ and C12′ and Assumption C of
+`docs/proofs/labels_underflow.md`; the model M-RN and Lemmas N, G and C of `docs/proofs/s4_quantum-numbers.md`;
+Proposition 2, Lemma 3 and Lemma 5 (a), (b) of `docs/proofs/E-07_davis_kahan.md`; Theorem 4 and the S3 window of
+`docs/theory.md`; Lemma M of `docs/proofs/fp_modulus-up.md` (through `abs_up` and `inf_norm_upper`); Lemmas A1′–A3′
+and Theorem A4 of `docs/proofs/appA_model-shift.md` (through Corollary C12′'s σ); the LAPACK eigensolver allowance.
+
+**Verdict: AGREES-WITH-REMARKS — the hypothesis exchange, the rescoped commutator-bound hypothesis, the model-shift
+term and the rewritten "What is not claimed" paragraph all match the cited Lemmas F, K and X and Corollary C12′
+with the constants intact and every new arithmetic step rounded outward; the remarks are that the changed Corollary
+C12 omits the n ≤ 2²⁶ guard the code now applies (F1), that the section 3 row omits four new behaviours of the
+mapped function (F2), and that the dropped "No hypothesis s < 1 is needed" survives only in section 2 (F3).**

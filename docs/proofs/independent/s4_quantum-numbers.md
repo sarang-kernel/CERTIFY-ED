@@ -875,3 +875,343 @@ Changed part 2d (`fp.underflow_scan`): AGREES — an empty list means exactly "e
 above its threshold", which is what Corollary S4 claims of it.
 Changed part 2e (`fp.up`): AGREES-WITH-REMARKS — upward for non-negative arguments only; every use here qualifies.
 **Verdict: AGREES.**
+
+## Further re-derivation of the merged changes: the label code (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: the changed passage of Corollary S4 in section 1 (the replacement of the no-underflow hypothesis
+INT-01 by the condition of Lemma F, the restriction of the scan to S, the finiteness test on M̂, and the sentence
+that the labels are decided in exact rational arithmetic), and the changed code it maps to, namely
+`eigenspace.certify_quantum_numbers`, `eigenspace._exact_real`, `eigenspace._label_decision`,
+`eigenspace._record_labels`, `eigenspace._sci` and `fp.umin_term`, read against the cited statement of
+`docs/proofs/labels_underflow.md` (Lemmas X, A, I, K, F, Corollaries S4′ and C12′, Assumption C), taken as given.
+Lemmas N, G, Q, C, E and V of section 1 are untouched by the diff.
+
+### Proofs
+
+**The hypothesis exchange in Corollary S4.** The old text: "the rounding term covers the formation of M only under
+the no-underflow hypothesis INT-01 ... `certify_quantum_numbers` checks the hypothesis in part by
+`fp.underflow_scan` of S and of the cluster vectors". The new text: it covers the formation "when every nonzero
+entry of S has components 0 or at least 2⁻⁹⁰⁰ in modulus and the computed M̂ is finite, for cluster vectors of any
+magnitude (Lemma F and Corollary S4′ ...)", checked by the scan of S and by the finiteness of M̂.
+
+Read against the cited Lemma F, the new text is a correct citation. Lemma F's hypotheses are: S stored Hermitian,
+finite after `precision.summed`, every entry with real and imaginary parts 0 or ≥ 2⁻⁹⁰⁰ in modulus; w_S the largest
+stored-entry count per row; X an n × g binary64 matrix; η ≥ ‖X^H X − I‖₂ with η < 1; S_r ≥ ‖S‖_∞; w_S ≤ n ≤ 2²⁶;
+g < 2²⁴; Assumption C for complex data; M̂ finite. Its conclusion is ‖M̂ − X^H S X‖₂ ≤ γ S_r (1 + η) g with
+γ = γ_{w_S+n+4} (real) or 2γ_{w_S+n+8} (complex), and the cited wording states explicitly that this "is the first
+part of the rounding term of Lemma E of `s4_quantum-numbers.md`". Lemma E's rounding term is γ S_r(1 + η)g +
+10g²u S_r(1 + η) with γ "the exact constant of Lemma G for w + n + 4 (γ_{w+n+4} for real arithmetic, 2γ_{w+n+8} for
+complex arithmetic)" — the same constant, with w of Lemma E being Lemma F's w_S. The match is exact, constant for
+constant. So the first part of the rounding term of Lemma E covers the formation of M̂ precisely under Lemma F's
+hypotheses, and "for cluster vectors of any magnitude" is the cited lemma's own phrase ("with no hypothesis on the
+magnitude of the entries of X, of Y or of the products"). The exchange is licensed.
+
+What the exchange *costs*: INT-01 was a hypothesis on the products of the formation; Lemma F's is a hypothesis on
+the entries of S plus finiteness of M̂. Neither implies the other, so this is a genuine replacement, not a
+weakening or a strengthening of one hypothesis by another. The cited Corollary S4′ makes the replacement; this leg
+takes it as given and checks only that the document's text and the code realise it.
+
+**What the code must now enforce, and does.** Corollary S4′ names three checks: the scan of S alone, the
+finiteness of M̂, and n ≤ 2²⁶ against `fp.GUARD_RANGE_MAX`. In `certify_quantum_numbers` at 3cd2d34:
+
+- `gr = [] if refused else guard_range_findings(n=n, where="certify_quantum_numbers")`, followed by the branch
+  `elif gr: INCONCLUSIVE, reason_code="FP_GUARD_RANGE"`. This is the n ≤ 2²⁶ check, new in this change and named by
+  Corollary S4′. It precedes the uf scan and every label branch.
+- `uf = underflow_scan([(name, S)]) if underflow_check and not (refused or gr) else []` — S only. The cluster
+  vectors are gone from the list, as Corollary S4′ says ("the cluster vectors are no longer scanned"). Corollary
+  S4′'s requirement on the scan — "the scan has to flag at least every nonzero S whose components are all below
+  2⁻⁹⁰⁰ (it flags more)" — is a property of `fp.underflow_scan`, which is not in the diff; the cited corollary
+  asserts it and this leg does not re-derive it. The code's reason text now says "a nonzero real or imaginary part
+  of an entry of S lies below 2⁻⁹⁰⁰", which matches Lemma F's hypothesis (on components, not on moduli of entries)
+  and is the stronger, safer reading.
+- `finite_M = bool(np.all(np.isfinite(M)))` computed after both the product and the symmetrisation, with the branch
+  `elif not finite_M: INCONCLUSIVE` placed before the three label branches. Corollary S4′: "and by the finiteness
+  of M̂ (INCONCLUSIVE otherwise)". Match.
+
+Three further points of the code that bear on soundness:
+
+- `bound = math.inf if refused or gr or uf else quantum_number_bound(...)`. The bound is +∞ in every refused or
+  flagged case, so even if a later branch were reached the comparison with half the spacing could not succeed:
+  `_label_decision` with B = +∞ fails `_exact_real` (not finite) and returns ok = False with a reason. Defence in
+  depth.
+- `est = np.sort(np.linalg.eigvalsh(M)) if finite_M else np.full(len(ec.members), np.nan)` and
+  `"estimates": est.tolist() if finite_M else None`. No estimate derived from a non-finite M̂ reaches the record
+  or the decision. Note that `np.linalg.eigvalsh` is not called at all when M̂ is not finite, which also avoids an
+  unspecified LAPACK result; the cited Lemma F requires M̂ finite before its conclusion applies, so calling the
+  eigensolver on a non-finite M̂ would be outside every hypothesis.
+- `with np.errstate(over="ignore", invalid="ignore")` around the formation of M. Suppressing the warning changes no
+  value; the test is on the values afterwards. Safe.
+
+**Lemma X and the exact decision (the new sentence "and decides the labels in exact rational arithmetic (Lemma X
+there)").** The code replaced two binary64 snap-and-compare blocks by one call to `_label_decision`. Checking the
+code against the cited Lemma X:
+
+- "the function reads `est` through `np.asarray(est, dtype=float)`, so a wider value is rounded first and is
+  outside the lemma": the code has `np.asarray(est, dtype=float).ravel()`. Match, including the consequence that a
+  binary128 input is rounded to nearest before the exact arithmetic begins — the lemma says so and excludes it.
+- "either L a lattice spacing or V a set of allowed values, each given as a Python int, float, Fraction or Decimal,
+  a NumPy integer or floating scalar or a 0-d array and read as the exact real number it is (`_exact_real`)":
+  `_exact_real` handles exactly those types. Checking it:
+  - 0-d array unwrapped by `x[()]` first. Match.
+  - `bool`/`np.bool_` → None (refused). Lemma X: a bool is not read. Match.
+  - `np.integer` → `Fraction(int(x))`, exact for any width. Match.
+  - `np.floating`: non-finite → None; itemsize ≤ 8 → `Fraction(float(x))`, exact for binary16/32/64 since each is
+    exactly representable in binary64; otherwise `Fraction(*x.as_integer_ratio())`, exact for longdouble. Match.
+  - `decimal.Decimal` → `Fraction(x)` when finite and (zero or −2000 ≤ adjusted() ≤ 2000), else None. Lemma X: "a
+    Decimal whose adjusted exponent lies outside [−2000, 2000] is not read: its Fraction would grow with the
+    exponent". Match, including the `is_zero()` exemption (a zero Decimal has adjusted() = exponent − 1, which can
+    be far outside the window for e.g. Decimal("0E-5000"); the exemption admits it, and 0 is exact).
+  - `float` → `Fraction(x)` when finite, else None. Note the ordering: `isinstance(x, float)` is tested *after*
+    `np.floating`, and `np.float64` is a subclass of `float`, so a `np.float64` takes the `np.floating` branch —
+    same result either way. Match.
+  - `numbers.Rational` → `Fraction(x.numerator, x.denominator)`. This covers Python `Fraction` and `int` (an `int`
+    is a `numbers.Rational` with numerator = itself, denominator = 1). Exact. Match.
+  - everything else → None. Match ("any other object").
+  One remark on the ordering: `bool` is a subclass of `int` and hence of `numbers.Rational`, so the explicit
+  `isinstance(x, (bool, np.bool_))` test must precede the Rational branch — it does (second test in the function).
+  Had it not, True would read as 1. The code is correct here.
+- "return ok = False with a reason when B, an e_i, L or an element of V is not a finite real number ..., when B < 0,
+  when L ≤ 0 and when V is empty": the code returns on `B is None or any(v is None for v in e)`, on `B < 0`, on
+  `not av or any(v is None for v in av)` (V empty or an unreadable element), and on `L is None or L <= 0`. Match,
+  each with a reason string.
+- "ℓ_i = k_i L with k_i the integer nearest to e_i/L (ties to even)": the code is `round(x / L) * L` with x and L
+  Fractions. Python's `round` on a `Fraction` returns the nearest integer with ties to even (Fraction implements
+  `__round__` with banker's rounding). The quotient x/L is an exact Fraction, so the rounding is on the exact
+  value, not on a binary64 approximation. Match. This is the substance of the change: the old `np.round(est /
+  lattice) * lattice` rounded the quotient in binary64 and then multiplied in binary64, so for a lattice such as
+  Fraction(1, 10) the product 3·(1/10) was fl(3·fl(0.1)) ≠ 3/10 and the comparison |snapped − est| ≤ bound was
+  made on perturbed quantities. The new code never leaves ℚ until the final `float(v)`.
+- "or ℓ_i an element of V nearest to e_i": `min(av, key=lambda a, x=x: abs(a - x))`. Exact Fraction arithmetic. Ties
+  go to the first element of the *sorted* list `av` (Python's `min` keeps the first minimiser), i.e. to the smaller
+  value. Lemma X says "an element of V nearest to e_i" without fixing the tie, so any choice is within the lemma;
+  the code's choice is deterministic. Remark only.
+- "h = L/2, or h = min_j (v_{j+1} − v_j)/2 over V sorted (no condition B < h when V has one element)": the code
+  sets `half = L / 2` or `half = min(b - a for a, b in zip(av, av[1:])) / 2 if len(av) > 1 else None`, and tests
+  `if half is not None and not B < half`. With one value `half` is None and the condition is skipped. Match. "V is
+  read as a list, so a repeated element gives h = 0 and ok = False": `av` is a list, `av.sort()` keeps duplicates,
+  a repeated element gives a zero difference, h = 0, and `not B < 0` holds for every B ≥ 0, so a failure is
+  recorded. Match. (With B = 0 and h = 0, `not 0 < 0` is True, so it fails — the lemma's "ok = False".)
+- "ok ⇔ B < h and |ℓ_i − e_i| ≤ B for every i, every quantity and comparison in exact rational arithmetic": the
+  code's `failed` list collects the two conditions and returns ok = True only when both hold. Comparisons are
+  between Fractions throughout. Match.
+- "When the condition holds but some ℓ_i lies beyond the binary64 range (its nearest binary64 number would be
+  infinite), ok = False with a reason": the code wraps `out.update(ok=True, values=[float(v) for v in labels])` in
+  `try/except OverflowError` and on overflow sets ok = False with "a label lies beyond the binary64 range". Match.
+  `float()` of a Fraction raises OverflowError when the value exceeds the binary64 range; for a value within the
+  range but rounding to ±∞ (above Ω but below the rounding boundary 2¹⁰²⁴ − 2⁹⁷⁰) Python's Fraction-to-float
+  conversion also raises OverflowError, so the lemma's phrasing "its nearest binary64 number would be infinite" is
+  matched. This is a property of CPython's `Fraction.__float__`, which this leg records as a dependency.
+- "an empty list e gives ok = (B < h) with no labels": with `est` empty, `e = []`, `labels = []`, `far = []`, and
+  the only possible failure is `not B < half`. The code then sets ok = True with `values = []`. Match.
+- "The labels are recorded as `certified_values`, each the binary64 number nearest to ℓ_i, and as
+  `certified_values_exact` (the strings of the Fractions ℓ_i) when some ℓ_i is not a binary64 number":
+  `_record_labels` sets `rec["certified_values"] = decision["values"]` and, when `any(Fraction(v) != x for v, x in
+  zip(decision["values"], decision["exact"]))`, sets `certified_values_exact = [str(x) for x in decision["exact"]]`.
+  The test `Fraction(v) != x` compares the recorded binary64 value, read back exactly as a Fraction, against the
+  exact label — true exactly when the label is not a binary64 number. Match.
+- "The callers decide with the values when `allowed_values` is given (also when a lattice is given too) and with
+  the lattice when `lattice` is a true value (a lattice 0 means no lattice, as in 3.3.1)": `_label_decision` tests
+  `if allowed_values is not None:` first, so values win; the caller guards with
+  `elif commutation_certified and (allowed_values is not None or lattice):`, so a lattice of 0 (falsy) with no
+  allowed values takes the `else` branch and the record is CERTIFIED-INTERVALS. Match. Note `lattice` falsy also
+  for `None`, `0.0`, `Fraction(0)` and an empty container — all meaning "no lattice", consistent.
+
+**The composition that makes the record sound.** The chain is: Lemma E gives B ≥ E; Corollary S4 (unchanged apart
+from the hypothesis exchange) gives E ≥ the Proposition 7 right-hand side at the exact quantities plus rnd, under
+s ≥ ‖Q̂Q̂^H − P‖₂, η ≥ ‖X^H X − I‖₂, S ≥ ‖S‖₂, S_r ≥ ‖S‖_∞, S Hermitian, the eigensolver allowance, and now Lemma F's
+condition in place of INT-01; the conclusion is that every computed eigenvalue of M̂ is within B of an eigenvalue
+q_j of S on the cluster. Lemma X's Consequence then closes it: "if ok and, for every i, some q_i in ℤL (or in V)
+satisfies |q_i − e_i| ≤ B, then q_i = ℓ_i for every i". The hypothesis of that Consequence — that the q_i lie on
+the declared lattice or in the declared values — is exactly the hypothesis Corollary S4′ names and that the code
+cannot test. So the CERTIFIED record states the labels under that hypothesis, which is what the new sentence says.
+The re-derivation of the Consequence itself is Lemma X's, not re-done here; the step from "within B of some lattice
+point" to "that lattice point is ℓ_i" needs B < h, which is the condition the code tests exactly.
+
+**`fp.umin_term` (Lemma A).** Lemma A: for a non-negative real c of one of Lemma C's types, `umin_term(c)` is +∞ or
+at least c·u_min; +∞ when c is negative, not a real number, or above Ω. Assumed: `math.ldexp` rounds faithfully.
+The code:
+
+```
+c, ok = upper_float(count, nonnegative=True)
+if not ok or not math.isfinite(c): return math.inf
+return math.ldexp(c, -1075) + ULP_MIN
+```
+
+By Lemma C, `upper_float(count, nonnegative=True)` returns (f, True) with f the least binary64 number ≥ count, and
+(+∞, False) for a negative value, a nan, a bool, a string, a complex value, or any other refused object; for a
+count above the binary64 range it returns (+∞, True), caught by `not math.isfinite(c)`. So the +∞ cases match Lemma
+A's list exactly. Otherwise c ≥ count, finite. The exact value c·2⁻¹⁰⁷⁵ is bounded by `ldexp(c, -1075)` as follows.
+If c·2⁻¹⁰⁷⁵ is a normal binary64 number (c ≥ 2⁻¹⁰⁷⁵·2¹⁰²² ⁻¹… i.e. c ≥ 2⁵³ roughly, precisely when the scaled value
+is ≥ 2⁻¹⁰²²), scaling by a power of two is exact and `ldexp` returns it exactly, so the result is ≥ c·u_min with
+equality. If the scaled value is subnormal or underflows, faithful rounding gives a result within one spacing of
+the exact value; in the subnormal range the spacing is ULP_MIN = 2⁻¹⁰⁷⁴ = 2u_min, so `ldexp(c, -1075)` ≥ c·u_min −
+ULP_MIN. Adding ULP_MIN restores the bound: `ldexp(c, -1075) + ULP_MIN` ≥ c·u_min. The addition is exact in the
+subnormal range (both operands are integer multiples of u_min = 2⁻¹⁰⁷⁵? — no: subnormals are multiples of 2⁻¹⁰⁷⁴ =
+ULP_MIN, and ULP_MIN is itself the smallest positive binary64, so the sum of a subnormal and ULP_MIN is a multiple
+of ULP_MIN and hence exact unless it crosses into the normal range, where the rounding is to nearest and the
+spacing is again 2⁻¹⁰⁷⁴, so the sum is exact there too). In the normal range the addition of ULP_MIN rounds to
+nearest and may return the first operand unchanged — but there the first operand already equals c·u_min exactly, so
+the bound holds. Hence in every case the return value is ≥ c·u_min ≥ count·u_min. Lemma A is established, with the
+stated assumption on `ldexp`.
+
+Two remarks. First, the assumption named in Lemma A — that `math.ldexp` rounds faithfully — is necessary and is not
+checked by the code; it rests on the C library's `ldexp` and on IEEE 754's scaleB being correctly rounded (correct
+rounding implies faithful rounding). Second, the result can overflow: for c near Ω the scaled value is near
+Ω·2⁻¹⁰⁷⁵, far from overflow, so no overflow is possible here — `ldexp(Ω, -1075)` ≈ 2⁻⁵² is finite, and adding
+ULP_MIN keeps it finite. So the function never returns +∞ through overflow of the final addition, only through the
+guard. Consistent with Lemma A's "is +∞ or at least c·u_min".
+
+In `commutator_bound` the argument is `2 * wH * wS * (8 if cplx else 3)`, a Python `int`. `upper_float` on an `int`
+is Lemma C's integer case; for wH = wS = 2²⁶ and complex the value is 2·2⁵²·8 = 2⁵⁶, exactly representable, so no
+rounding occurs at the realistic extreme. Above 2⁵³ an integer would be rounded up by `upper_float`, which is the
+safe direction. Match with Lemma K's `umin_term(2 w_H w_S (κ + 2))`.
+
+**`_sci`.** Formats a Fraction as `f"{float(x):.3e}"`, with `except OverflowError: return "beyond the binary64
+range"`. It appears only inside reason strings. No numeric consequence. The only remark is that the formatted value
+is a rounded display of an exact quantity, which a reader of a reason text should not take as the decision's
+input — the decision used the Fraction.
+
+### Findings
+
+**F1 — the changed Corollary S4 text names Lemma F's condition on "every nonzero entry of S" having "components 0
+or at least 2⁻⁹⁰⁰ in modulus", while the code's reason text and `underflow_scan` work on components.** These agree,
+but the document's phrase "a nonzero entry below 2⁻⁹⁰⁰" in the parenthetical is looser than the code's "a nonzero
+real or imaginary part of an entry of S lies below 2⁻⁹⁰⁰". The code is the stricter test, so the document
+understates what is checked. Exact instance: S = [[2⁻⁹⁵⁰ + 2⁻⁸⁰⁰i, 0], [0, 2⁻⁹⁵⁰ − 2⁻⁸⁰⁰i]] — wait, this S is
+Hermitian only if the diagonal is real, so take instead S = [[0, 2⁻⁹⁵⁰ + 2⁻⁸⁰⁰i], [2⁻⁹⁵⁰ − 2⁻⁸⁰⁰i, 0]]. The entry
+2⁻⁹⁵⁰ + 2⁻⁸⁰⁰i has modulus ≈ 2⁻⁸⁰⁰ > 2⁻⁹⁰⁰, so "a nonzero entry below 2⁻⁹⁰⁰" does not describe it, but its real
+part 2⁻⁹⁵⁰ is below 2⁻⁹⁰⁰, so Lemma F's hypothesis fails and the component scan flags it: INCONCLUSIVE with
+UNDERFLOW_RISK. The code is right and the document's parenthetical is the loose one. No bound is affected.
+
+**F2 — no test of g < 2²⁴.** Lemma F lists g < 2²⁴ among its hypotheses and then says "g < 2²⁴ is not used". Lemma E
+lists g < 2²⁴ and does use it (through the γ constants and the 10g²u term). `certify_quantum_numbers` tests n
+against 2²⁶ but never tests g = len(ec.members) against 2²⁴. Since g ≤ n ≤ 2²⁶ after the guard-range check, g can
+be as large as 2²⁶ > 2²⁴ while the code proceeds. Exact instance (inside the code's enforced hypotheses, outside
+Lemma E's): a cluster with g = 2²⁵ members in a space of n = 2²⁵ (such a matrix is not constructible in practice at
+this size, which is why this is recorded as a gap in the enforcement rather than as a realised counterexample —
+the smallest exhibit needs g > 2²⁴ = 16777216 columns of X). Within reachable sizes no violation can be exhibited;
+the finding is that the hypothesis g < 2²⁴ of Lemma E is not enforced and is not listed among the recorded
+hypotheses. Counterexample at reachable size: none.
+
+**F3 — the guard-range branch precedes the underflow scan, so a flagged S at n > 2²⁶ is reported as
+FP_GUARD_RANGE, not UNDERFLOW_RISK.** Both are INCONCLUSIVE, so no label is produced either way; only the reason
+code differs. Exact instance: n = 2²⁶ + 1 with S containing a nonzero entry of 2⁻¹⁰⁰⁰. The record carries
+reason_code FP_GUARD_RANGE and `guard_range`, and no `underflow` field, although both hypotheses fail.
+Counterexample to a bound: none.
+
+**F4 — ties in the nearest-allowed-value search resolve to the smaller value.** Lemma X leaves the tie free, so
+this is inside the statement. Exact instance: V = [0, 1] (as Fractions), est = [0.5]. Then |0 − 1/2| = |1 − 1/2| =
+1/2, `min` returns 0 (the first in the sorted list), h = 1/2, and ok requires B < 1/2 and |0 − 1/2| ≤ B, i.e.
+1/2 ≤ B < 1/2 — impossible, so ok = False with both conditions reported. The tie never produces a certified label
+in this configuration, because a tied est is at distance h from both, and B < h. Counterexample: none.
+
+**F5 — a lattice given as a float declares the float's lattice, not the decimal one.** Lemma X and Corollary S4′
+both say so explicitly ("the float 0.1 declares the lattice ℤ·fl(0.1), whose element 3·fl(0.1) is not 3/10; a
+lattice 1/10 is passed as Fraction(1, 10)"). The code realises this through `_exact_real(0.1) = Fraction(0.1) =
+3602879701896397/36028797018963968`. Exact instance: lattice = 0.1, est = [0.30000000000000004] (which is
+fl(3·fl(0.1))), B = 0. Then L = Fraction(0.1), x/L = 3 exactly? — x = Fraction(0.30000000000000004) =
+5404319552844597/18014398509481984 and 3L = 10808639105689191/36028797018963968 = 5404319552844595.5/
+18014398509481984, which is not equal to x; the quotient x/L is 3.0000000000000004…, round to 3, label = 3L,
+|3L − x| = 1/36028797018963968·… > 0 = B, so ok = False. With B = 0 and lattice = Fraction(1, 10) and est = [0.3],
+L = 1/10, x = Fraction(0.3) = 5404319552844595/18014398509481984, x/L = 10·x = 54043195528445950/
+18014398509481984 ≈ 3.0000000000000004, round to 3, label = 3/10, |3/10 − x| = |3/10 −
+5404319552844595/18014398509481984| = 1/180143985094819840 > 0 = B, so ok = False again — correctly, since the
+computed eigenvalue is not exactly 3/10 and B = 0 admits no error. These instances show the exact arithmetic
+behaving as the lemma describes; they are not violations. Counterexample: none.
+
+**F6 — `certified_values_exact` is emitted only when a label is not a binary64 number, and the comparison uses the
+recorded value.** `any(Fraction(v) != x ...)` with v the already-rounded float. If the rounding of some label to
+binary64 happens to be exact while another is not, the exact list is emitted for all (the test is `any`), which is
+the safe, informative direction. Exact instance: lattice = Fraction(1, 3), est = [1.0, 2.0] with a B large enough
+to admit labels 1 and 2 — here 1/3·round(3·1) = 1 exactly? round(1/(1/3)) = round(3) = 3, label = 3·(1/3) = 1,
+exactly a binary64 number; for est = [0.5] the label is round(3/2)·(1/3) = 2/3, not a binary64 number, so
+`certified_values_exact = ['2/3']` is written. Both behaviours match the lemma. Counterexample: none.
+
+**F7 — the bound is forced to +∞ in the refused, guard-range and underflow cases, and `_label_decision` would in
+any case refuse B = +∞.** This is redundancy, not a defect. Exact instance: `underflow_check=True` with S having a
+2⁻¹⁰⁰⁰ entry gives uf non-empty, bound = +∞, status INCONCLUSIVE at the `elif uf` branch; the decision is never
+reached. If the branch order were changed, `_exact_real(math.inf)` returns None and the decision reports "the bound
+or a computed eigenvalue is not a finite real number". Counterexample: none.
+
+**F8 — a Decimal zero with a huge exponent is admitted.** `_exact_real(Decimal("0E-100000"))` returns Fraction(0)
+through the `x.is_zero()` exemption, bypassing the adjusted-exponent window. Lemma X's reason for the window is the
+size of the Fraction, and a zero's Fraction is 0/1, so the exemption is sound. Exact instance:
+`_exact_real(Decimal("0E-100000"))` = Fraction(0, 1), as against `_exact_real(Decimal("1E-100000"))` = None.
+Counterexample: none.
+
+**F9 — `float(Fraction)` raising OverflowError is a CPython property the lemma relies on.** Lemma X requires ok =
+False when a label's nearest binary64 number would be infinite. The code detects this only through OverflowError
+from `float(v)`. For a label v with Ω < v < 2¹⁰²⁴ − 2⁹⁷⁰ (whose nearest binary64 number is Ω, finite),
+CPython's `Fraction.__float__` computes the true quotient and raises OverflowError for any v above the binary64
+maximum representable magnitude — so some labels whose *nearest* binary64 number is Ω are also refused. That is the
+conservative direction (ok = False where the lemma would allow a record). Exact instance: lattice = 2¹⁰²³, est =
+[1.5e308] with B large; the label is round(1.5e308/2¹⁰²³)·2¹⁰²³ = 1·2¹⁰²³ ≈ 8.99e307, representable, no overflow.
+To exhibit the refusal, take lattice = 2¹⁰²³ and est = [1.7e308] (finite, below Ω ≈ 1.7976931348623157e308): the
+quotient is ≈ 1.889, round to 2, label = 2¹⁰²⁴ ≈ 1.798e308 > Ω, `float()` raises OverflowError, ok = False with "a
+label lies beyond the binary64 range". Match with the lemma. Counterexample: none.
+
+**F10 — the old binary64 decision could certify a label the exact decision refuses, and conversely.** This is the
+point of the change. Exact instance in the first direction: lattice = 0.1 (float), est = [0.1 + 0.2] =
+[0.30000000000000004], B = 0.0. Old code: `np.round(est/0.1)*0.1` = `np.round(3.0000000000000004)*0.1` = `3.0*0.1`
+= 0.30000000000000004 (since fl(3·fl(0.1)) = 0.30000000000000004), so |snapped − est| = 0.0 ≤ 0.0 = B and
+B = 0 < 0.05 = lattice/2, giving CERTIFIED with label 0.30000000000000004. New code: L = Fraction(0.1) exactly,
+3L = 10808639105689191/36028797018963968, est = Fraction(0.30000000000000004) = 5404319552844597/
+18014398509481984 = 10808639105689194/36028797018963968, so |3L − est| = 3/36028797018963968 ≈ 8.3e-17 > 0 = B, and
+ok = False: INCONCLUSIVE with "computed value 0 lies farther than the bound 0.000e+00 from its label". The new
+behaviour is the correct one — the exact lattice point 3·fl(0.1) is *not* the binary64 number
+0.30000000000000004 — and the old behaviour certified a label that is not the lattice point. This is the error the
+change repairs; it is a finding against the *previous* code, recorded here because the changed passage claims the
+repair. Counterexample against the new code: none.
+
+### Verdict
+
+- The hypothesis exchange in Corollary S4 (INT-01 → Lemma F's condition on S, plus the finiteness of M̂, for
+  cluster vectors of any magnitude): **AGREES** — the constants of Lemma F (γ_{w_S+n+4} real, 2γ_{w_S+n+8} complex)
+  match Lemma E's γ for w + n + 4 exactly, and the cited Corollary S4′ makes the replacement.
+- "checks the condition by `fp.underflow_scan` of S ... and by the finiteness of M̂ (INCONCLUSIVE otherwise)" and
+  the corresponding code: **AGREES** — the scan list is S alone, the finiteness test is on M̂ after symmetrisation
+  and precedes every label branch, `est` and `estimates` are suppressed when M̂ is not finite, and the new
+  guard-range branch realises Corollary S4′'s n ≤ 2²⁶.
+- "and decides the labels in exact rational arithmetic (Lemma X there)" → `_label_decision`, `_exact_real`,
+  `_record_labels`, `_sci`: **AGREES** — every clause of Lemma X is realised (the binary64 reading of `est`, the
+  types of `_exact_real` with the Decimal window and the bool exclusion, ties to even through `round` on a
+  Fraction, the nearest allowed value, h and the one-element exemption, the duplicate giving h = 0, the two exact
+  conditions, the OverflowError refusal, the empty-list case, and the two record fields).
+- `fp.umin_term` (Lemma A): **AGREES-WITH-REMARKS** — the bound c·u_min is established in the normal, subnormal and
+  underflowing cases by the faithful-rounding assumption on `ldexp` plus the ULP_MIN addition, and the +∞ cases
+  match Lemma A's list; the remark is that the faithful rounding of `ldexp` is assumed and unchecked, as Lemma A
+  states.
+
+Hypotheses of this document's statements that the code does not enforce, or enforces only in part (the candidates
+for open conditions):
+
+1. That the eigenvalues q_j of S on the cluster lie on the declared lattice or in the declared values — the
+   hypothesis under which a CERTIFIED label record is stated; untestable in the code (Lemma X's Consequence).
+2. The eigensolver allowance 10g²u‖M‖ for LAPACK — assumed, never tested.
+3. Assumption C of `labels_underflow.md` for complex data — an assumption on the BLAS, never tested.
+4. g < 2²⁴ (Lemma E, and listed by Lemma F) — not tested at all; n ≤ 2²⁶ is tested (F2).
+5. A norm S given by the caller bounds ‖S‖₂ — only `_entry_bound_below` is checked, a lower test; recorded as
+   `S_norm_bound`, `S_norm_given`.
+6. (w + n + 8)u < 1/2 of Lemma E — implied by n ≤ 2²⁶ and w ≤ n once the guard-range check has passed, so
+   enforced indirectly rather than named.
+7. That `fp.underflow_scan` flags at least every nonzero S all of whose components are below 2⁻⁹⁰⁰ (Corollary
+   S4′'s requirement on the scan) — a property of a function outside this diff.
+8. η < 1 — `quantum_number_bound` returns +∞ for η outside [0, 1) (Lemma E), so enforced.
+9. S Hermitian — enforced exactly by `_is_hermitian`.
+10. That `math.ldexp` rounds faithfully (Lemma A) — assumed.
+11. That `float(Fraction)` raises OverflowError exactly beyond the binary64 range (F9) — a CPython property relied
+    on by the overflow clause of Lemma X.
+
+Statements this document takes from others: Lemmas X, A, I, K, F, Corollaries S4′ and C12′ and Assumption C of
+`docs/proofs/labels_underflow.md`; Theorem 1-fl of `docs/proofs/thm1_fp-accounting.md`; Lemma 5 of
+`docs/proofs/E-05_variational.md`; Lemma 5 (b) and Proposition 7's rounding account of
+`docs/proofs/E-07_davis_kahan.md`; Proposition 7 and Theorem 6 of `docs/theory.md`; Lemma M of
+`docs/proofs/fp_modulus-up.md` (through `inf_norm_upper` and `abs_up`); the LAPACK eigensolver allowance.
+
+**Verdict: AGREES-WITH-REMARKS — the hypothesis exchange cites Lemma F and Corollary S4′ with matching constants,
+the three checks Corollary S4′ names (scan of S, finiteness of M̂, n ≤ 2²⁶) are all realised and all precede every
+label branch, `_label_decision` realises every clause of Lemma X in exact rational arithmetic, and `umin_term`
+establishes Lemma A under its stated assumption on `ldexp`; the remarks are the untested g < 2²⁴ (F2) and the
+looser parenthetical wording of the scan condition in the document against the component test in the code (F1).**

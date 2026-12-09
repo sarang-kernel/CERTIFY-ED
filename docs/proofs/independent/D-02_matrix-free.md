@@ -620,3 +620,258 @@ a case Lemma M2's comparison does not exclude.
 **Verdict: AGREES-WITH-REMARKS — all six newly named items do what Theorem D-02, Lemma N and Lemma M2 assume of
 them; the remarks are the few-u slack of `fp.inf_norm_upper`'s guard, the two spare roundings in W, the unstated
 nonnegativity hypothesis of `fp.up`, and the ValueError of `certify._builder_shift` for a width at or above 2⁵².**
+
+## Further re-derivation of the merged changes: certify.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, for D-02, only the twelve changed module-level items of `certify_ed/certify.py` between
+1e0fff0 and 3cd2d34, and every statement or step of D-02 that uses them. The statements of
+`docs/proofs/appA_model-shift.md` (Lemmas A1′–A3′) are cited results of D-02's 'rests on' field and are not
+re-derived here; they are used only as stated: `_builder_shift` returns an upper bound on
+‖H_ref − H_spec‖₂ and on ‖hermitian_part(H_ref) − H_spec‖₂ for entries of any magnitude, provided its
+evaluation is upward-rounded in the sense of Lemma A3′, and Hypothesis H (the declared model is Hermitian)
+is tested by S1.
+
+### Items D-02 uses
+
+D-02 names `certify._builder_shift` in its 'rests on' field (section 1, closing list) and
+`certify.check_model_fidelity` in its code mapping (section 3, last row: "amplitude hypothesis in the record |
+`amplitude_hypothesis`; `certify.check_model_fidelity` (matrix-free branch, `Options(matrix_free=True)`)").
+Of the twelve changed items, D-02 uses exactly two in a statement or a step:
+
+* `_builder_shift` — used only in Lemma M2, as the 3.1 width T·2^L + 2L + 2 against which W is compared, and
+  as the shift that the matrix-free branch avoids (model_shift 0).
+* `check_model_fidelity` — used in the mapping of the amplitude hypothesis, through its matrix-free branch.
+
+The remaining ten changed items — `Claim.__post_init__`, `_NORMAL_MIN`, `_NOT_HERMITIAN_ACTION`,
+`_builder_underflow_terms`, `_certify`, `_check_model_fidelity`, `_declared_drop`, `_declared_model_crosses`,
+`_pair_record`, `_spec_not_hermitian` — are used by no statement and no step of D-02, with two qualifications
+recorded below: `_builder_underflow_terms` and `_NORMAL_MIN` enter `_builder_shift`'s value and so enter
+Lemma M2's comparison indirectly, and `_check_model_fidelity` carries the body that `check_model_fidelity`
+delegated to, so the matrix-free branch that D-02's mapping names now lies in `_check_model_fidelity`.
+
+## Proofs
+
+**Lemma M2 (w_row sharpness for q = 2), the width comparison.** The statement's second sentence compares W with
+"the 3.1 width T·2^L + 2L + 2 (`OperatorAdapter`, `certify._builder_shift`)". In the new body the width is
+unchanged: `m = spec.n_terms * (2 ** max_len)` and `width = m + 2 * max_len + 2`, i.e. T·2^L + 2L + 2 with
+L = max_len = max_t L_t. So the integer the comparison names is the same integer as before; the claim
+"exceeds W by about a factor 2^L for such specs (Heisenberg chain: 4T + 6 against T + 3)" is unaffected by the
+change. The identity holds verbatim for a spin-1/2 Heisenberg chain: L = 2, so T·2² + 2·2 + 2 = 4T + 6, and
+for q = 2, w_row = T (Lemma M2), ρ = 0, so W = T + 0 + 2 + 1 = T + 3. The change splits `width` into
+`m` and `width = m + 2*max_len + 2` and adds `_builder_underflow_terms`, but the width integer is untouched.
+Lemma M2 therefore still holds with the same constants.
+
+Two further points of the new `_builder_shift` touch Lemma M2 only through the *value* of the shift, not the
+width: the early return `0.0` is widened from `n == 0 or spec.n_terms == 0` to include
+`all(c == 0 for t in spec.terms for c, _ in t.couplings)`. For an all-zero spec the exact operator is the zero
+matrix, every contribution of the build is a product with a factor 0 and hence exactly 0, so H_ref = 0 = H_spec
+and the shift 0 is exact. This is sound and does not change the width. The two-branch evaluation
+(normal-product branch bit-identical to 3.3.1; otherwise `G·s_r·s_c + E` with every operation one step up) is
+Lemma A3′ of Appendix A and is cited, not re-derived; what this leg checks is only that D-02's use of
+`_builder_shift` — a width comparison — is unchanged, which it is.
+
+**The matrix-free branch of S1 (D-02's mapping row for `amplitude_hypothesis`).** The step D-02 relies on is:
+with `Options(matrix_free=True)` and `claim.operator is None`, S1 is CERTIFIED, `model_shift_bound` is 0.0,
+and the record carries `amplitude_hypothesis` (the exact letters, ρ, w_row, L, W). Under the change,
+`check_model_fidelity` is a wrapper:
+
+    stmt, H_ref, audit = _check_model_fidelity(claim, spec, opts, H_full_ref)
+    shift = stmt["evidence"].get("model_shift_bound")
+    if stmt["status"] == "CERTIFIED" and shift is not None and not math.isfinite(float(shift)):
+        … INCONCLUSIVE, shift +inf, reason_code NONFINITE_BOUND …
+    return stmt, H_ref, audit
+
+and the body moved verbatim into `_check_model_fidelity`. Comparing the moved matrix-free branch line by line
+with the branch at 1e0fff0, the diff shows no change inside it: the same `MatrixFreeOperator(spec, claim.states)`,
+the same `hyp = mf.amplitude_hypothesis`, the same `ev["model_shift_bound"] = 0.0`, the same
+`ev["amplitude_hypothesis"] = hyp`, the same CERTIFIED statement with the same summary and the same 'rests on'
+list. The wrapper's post-condition fires only when `shift` is not finite; here `shift = 0.0`, which is finite,
+so the branch is left untouched and the returned triple is identical to 1e0fff0's. Hence D-02's statement (b)
+("no model shift") and the amplitude hypothesis in the record are unaffected: `_certify` reads
+`model_shift_bound` = 0.0 from a CERTIFIED S1, `model_shift = 0.0`, and with `audit is None` also
+`eps_shift = 0.0`, so the exported radii equal `enc.radius` as before (`_shift == 0.0` branch:
+"adding zero is exact").
+
+One place in `_certify` could in principle reach the matrix-free path with a non-zero shift: the new branch
+
+    elif (spec is not None and statements and statements[0]["status"] == "INCONCLUSIVE"
+          and not math.isfinite(float(statements[0]["evidence"].get("model_shift_bound", 0.0)))):
+        model_shift = math.inf
+
+which sets an infinite shift when S1 is INCONCLUSIVE with a non-finite recorded shift. On the matrix-free path
+S1 is CERTIFIED with shift 0.0, so this branch cannot be taken there, and D-02's (b) keeps its hypothesis-free
+form. The branch is safe in direction in any case: replacing a non-finite recorded shift by +inf can only widen
+every downstream radius and can only remove CERTIFIED statuses; it never narrows a bound.
+
+**Hypothesis H and the matrix-free path.** `_check_model_fidelity` now calls `_spec_not_hermitian` on two
+paths: the sector-isometry path (when `audit_space` was recorded) and the stored-reference path (after
+`ev["model_shift_bound"] = _builder_shift(spec, states)`). The matrix-free branch and the
+`n_ref > opts.reference_max_dim` branch return before either call, so the matrix-free path of D-02 gets no
+Hermiticity test. D-02's own statements do not need one: Theorem D-02 (a) is an entrywise bound on
+fl(H x) − (H_spec x) that holds for any spec, Hermitian or not; Lemma N bounds ‖H_spec‖₂ by a triangle
+inequality on the terms, again with no Hermiticity hypothesis; and (b) is a residual statement
+‖H_spec x − μ x‖/‖x‖ ≤ rel, which is a statement about a possibly non-Hermitian H_spec. What *does* need a
+Hermitian operator is everything downstream in `certify` (S2's enclosure, S3, S4), and that is outside D-02's
+statements. This leg records the asymmetry as a finding, not as a defect of D-02: a matrix-free S1 is CERTIFIED
+without the test that the non-matrix-free paths now perform, so a non-Hermitian declared model can reach S2 by
+the matrix-free route and be stopped by the stored-reference route. Theorem D-02 itself remains true in that
+case; the downstream statements of `docs/theory.md` are the ones that would need H.
+
+**Direction of the changed roundings inside `_builder_shift` that D-02 touches.** D-02 uses no numerical value
+of `_builder_shift` — only the integer width — so no rounding direction of the changed body enters any D-02
+bound. For completeness: the second branch rounds every operation upward
+(`div_up(nu, 1.0 - nu)` ≥ γ_W; `div_up(g_up, sub_down(1.0, g_up))` ≥ γ_W/(1 − γ_W) since the denominator is
+rounded down; `np.nextafter(math.sqrt(add_up(·)), inf)` ≥ √(row + X); `mul_up`, `add_up`), and a nan is mapped
+to +inf. The guard conditions of the first branch use `mul_down`, i.e. the test "the additive parts fit inside
+the slack" is decided with a *lower* bound on the admissible slack, which is the safe direction: a borderline
+case is pushed into the explicitly-additive second branch rather than into the bit-identical-to-3.3.1 branch.
+`_NORMAL_MIN = 2.0 ** -1022` is the binary64 normal minimum, exactly representable, and is used only as the
+threshold `rc >= _NORMAL_MIN` of that guard.
+
+**`_builder_underflow_terms` as it enters Lemma M2.** The function returns (X, E) and is a cited part of
+Lemma A1′; this leg does not re-derive it. Its only contact with D-02 is that it is called inside
+`_builder_shift` before the width comparison, which it does not change: `m` and `max_len` are passed in and
+used only to size the geometric sum and the counts, never to alter `width`. One structural remark that does
+not invalidate any bound: `F` is taken as the maximum of `modulus_up` over the stored amplitudes of the
+letters that appear in the spec's terms (`sorted(set(term.op))`), which for D-02's families (spin, fermion,
+boson) is a finite maximum; if a spec's `local.shift_components(letter)` returned an empty list for every
+letter of every term, `F` stays 0.0, `geo` becomes max_len (the sum of max_len ones with p = 1 then
+p = mul_up(1, mul_up(0, 1+2u)) = 0 after the first step, so geo = 1), and X, E are small multiples of u_min —
+harmless, since an operator with no amplitudes is the zero operator.
+
+## Findings
+
+**F1 (matrix-free S1 performs no Hermiticity test).** `_check_model_fidelity` tests Hypothesis H of Appendix A
+(`_spec_not_hermitian`) on the sector path and on the stored-reference path only. The matrix-free branch
+(`opts.matrix_free and op is None`) returns CERTIFIED before any such test, and so does the
+`n_ref > opts.reference_max_dim` branch. D-02's own statements need no Hermiticity hypothesis, so this is not
+an error of D-02; it is an asymmetry between S1 routes that the downstream statements of `docs/theory.md`
+inherit.
+Counterexample (an instance, not a violation of a D-02 statement): a one-site spin-1/2 spec with the single
+term `'+'` and coupling 1 (i.e. H = σ⁺, not Hermitian). Under `Options(matrix_free=True)` with no producer
+operator, S1 returns CERTIFIED with `model_shift_bound` 0.0 and the amplitude hypothesis; the same spec with
+`Options(matrix_free=False)` and n = 2 ≤ `exact_max_dim` reaches `_spec_not_hermitian`, whose exact test
+(`checker.is_hermitian_exact`) reports the pair (0, 1) and makes S1 FAILED with `_NOT_HERMITIAN_ACTION`.
+Theorem D-02 (a) and (b) hold for this spec in both cases (they are statements about the exact spec operator,
+Hermitian or not); only `docs/theory.md`'s S2–S4 would need H.
+
+**F2 (D-02's mapping row names a function that is now a wrapper).** Section 3's last row maps the amplitude
+hypothesis to "`certify.check_model_fidelity` (matrix-free branch)". At 3cd2d34 that branch lives in
+`_check_model_fidelity`; `check_model_fidelity` delegates and only post-processes a non-finite shift. The
+behaviour on the matrix-free path is identical, so the mapping is still correct in substance and stale in
+wording.
+Counterexample: none.
+
+**F3 (the all-zero-couplings early return).** `all(c == 0 for t in spec.terms for c, _ in t.couplings)` returns
+the shift 0.0. This is exact (every build contribution has a factor 0, hence is exactly 0, so H_ref = H_spec =
+0) and is in the safe direction. It does not touch D-02's width comparison. One edge: a spec with
+`spec.terms` non-empty but every term having an empty `couplings` list makes `all(...)` vacuously True and
+returns 0.0; then `op.abs_matvec(ones)` would also be 0, so the 3.3.1 formula would return 0.0 as well
+(`g*0/(1-g)*(1+4u)` = 0). The two agree.
+Counterexample: none (no D-02 bound is below the exact quantity).
+
+**F4 (`model_shift = math.inf` cannot be reached on the matrix-free path).** The new INCONCLUSIVE branch of
+`_certify` requires `statements[0]["status"] == "INCONCLUSIVE"`; the matrix-free S1 is CERTIFIED with shift
+0.0. So D-02's statement (b) keeps the form "no model shift", with `eps_shift` 0.0 and the exported radii equal
+to `enc.radius`.
+Counterexample: none.
+
+**F5 (ten changed items unused by D-02).** `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`, `_declared_drop`,
+`_declared_model_crosses`, `_pair_record`, `_spec_not_hermitian` and the S3/S4/S7/S8 non-finite-shift branches
+of `_certify` appear in no statement and no step of D-02; `_NORMAL_MIN` and `_builder_underflow_terms` enter
+`_builder_shift`'s value but not the width that Lemma M2 names; `_check_model_fidelity` holds the body of the
+function D-02's mapping names.
+Counterexample: none.
+
+## Verdict
+
+* `_builder_shift` (Lemma M2's width comparison, the 'rests on' field): **AGREES** — `width = m + 2*max_len + 2`
+  with `m = n_terms·2^max_len` is the same integer T·2^L + 2L + 2 as at 1e0fff0; the Heisenberg identity
+  4T + 6 against T + 3 is unchanged, and the added early return and the second evaluation branch change only
+  the value, which no D-02 statement uses.
+* `check_model_fidelity` (mapping of `amplitude_hypothesis`, matrix-free branch): **AGREES-WITH-REMARKS** —
+  the matrix-free branch is moved verbatim into `_check_model_fidelity` and reached unchanged through the
+  wrapper, whose non-finite post-processing cannot fire at shift 0.0; the remark is that section 3's row now
+  names a wrapper (F2) and that the matrix-free route performs no Hypothesis-H test (F1), which D-02's own
+  statements do not require.
+* `_check_model_fidelity`, `_NORMAL_MIN`, `_builder_underflow_terms` (indirect, through `_builder_shift`'s
+  value only): **AGREES-WITH-REMARKS** — no D-02 statement or step uses the value.
+* `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`, `_certify`, `_declared_drop`, `_declared_model_crosses`,
+  `_pair_record`, `_spec_not_hermitian`: **AGREES** — used by no statement and no step of D-02.
+
+**Verdict: AGREES-WITH-REMARKS — every D-02 statement and step that uses a changed item (Lemma M2's width, the
+matrix-free S1 branch) is unchanged in constants and in behaviour; the remarks are the stale mapping wording
+and the absence of a Hypothesis-H test on the matrix-free route, neither of which invalidates a D-02 bound.**
+
+## Further re-derivation of the changes at 218ff9c (content and mapped functions at 218ff9c)
+
+Not a human check. UNVERIFIED (D-12).
+
+The change to D-02 is the same added paragraph at the end of section 1, "**Complex data (Assumption C).**", with
+the same wording as in C-04 and without the pointer to H-cdot. No statement, constant or code mapping of D-02 is
+changed.
+
+### Proofs
+
+**Part 1 (the added hypothesis is what D-02's complex constants need).** D-02 is the matrix-free document: the
+operator is applied letter by letter, and the statement S1 named in the changed context records that "every local
+amplitude of the letters … is exactly representable in binary64; the letters … have amplitudes rounded once each,
+counted in W". The constants that carry the rounding of the application are the γ̇ of `fp.gamma_dot` with an index
+counted in W (the number of rounded amplitudes per output entry) plus the per-entry term count of Lemma M1
+("contributions per output entry"). For complex amplitudes, each contribution to an output entry is a complex
+product amplitude × input component, and the output entry is the sum of the contributions.
+
+The re-derivation of the needed constant: an output entry is Σ_{j≤k} a_j z_j with k the number of monomials
+contributing to that entry; this is exactly a complex inner product of k terms in the sense of Assumption C, and
+the error is c_k Σ_j |a_j||z_j| with c_k depending on the kernel's evaluation order. The three orders and their
+constants are as re-derived in the C-04 section: (i) product-first, c_1 = √2γ₂ and c_k ≤ √2γ₂ + γ_{k−1} +
+√2γ₂γ_{k−1} ≤ γ_{k+2} ≤ √2γ_{k+1} for k ≥ 2; (ii) four separate real accumulations, c_k ≤ √2γ_{k+1}; (iii) one
+chained real evaluation per component, c_k = √2γ_{2k}. Since γ̇_k = 2γ_{k+4} and √2γ_{k+1} ≤ 2γ_{k+4} (√2 ≤ 2, γ
+increasing), orders (i) and (ii) give c_k ≤ γ̇_k, which is exactly what D-02's bounds assume; order (iii) gives
+√2γ_{2k} > γ̇_k for k ≥ 10 (√2·10 = 14.142… > 14 = 10 + 4, and 12.728… < 13 at k = 9), so the hypothesis is not
+vacuous. The added paragraph is therefore precisely the hypothesis D-02 needs for complex data, no more and no
+less, and for real data it is vacuous (c_k = γ_k = γ̇_k in any order, with or without FMA).
+
+One point specific to D-02: the matrix-free application is **not** always a BLAS or SciPy sparse product. The
+contributions to one output entry may be accumulated by the package's own loop over letters, in which case the
+evaluation order is the package's, not the kernel's. The paragraph names only "the sparse and BLAS kernels". For a
+loop that forms each complex contribution as a complex product and adds it to a complex accumulator, the order is
+order (i) and the constant is c_k ≤ √2γ_{k+1} ≤ γ̇_k, so the conclusion is unchanged; but the hypothesis as worded
+does not literally cover that path. The re-derivation records this as a finding on the scope of the wording, not
+as a failure of a bound: the package's own complex accumulation in NumPy is a complex add of a complex product,
+which is order (i).
+
+**Part 2 (placement).** D-02's γ̇ constants appear in its section-1 statements (the per-entry error of the
+matrix-free application, with its index counted in W), so the hypothesis belongs in section 1. It is placed at the
+end of section 1, immediately before "## 2 Proof", after the paragraph on S1's amplitudes — that is, next to the
+statement whose constants it qualifies. Correct placement. No constant changes, so no bound moves; the paragraph
+strengthens the hypotheses of the complex case and is vacuous for the real case.
+
+### Findings
+
+**F1 (the wording names only the sparse and BLAS kernels).** D-02's own application path may be a loop of the
+package over letters rather than a sparse or BLAS product; the paragraph names "the sparse and BLAS kernels". The
+re-derivation finds the constant unchanged on that path (a complex product formed and rounded, then added to a
+complex accumulator, is order (i), with c_k ≤ √2γ_{k+1} ≤ γ̇_k), so no bound is affected; the remark is that the
+sentence's subject is narrower than the set of evaluations D-02 relies on. Counterexample: none.
+
+**F2 (the threshold m ≥ 10 is not stated).** As in C-04, the clause "would need √2γ_{2m} for m terms instead" does
+not record that √2γ_{2m} exceeds γ̇_m only from m ≥ 10. Exact instance of the crossing: at m = 9, √2γ₁₈ =
+√2·18u/(1 − 18u) < 2·13u/(1 − 13u) = γ̇₉ (since √2·18 = 25.4558… < 26); at m = 10, √2γ₂₀ = √2·20u/(1 − 20u) >
+2·14u/(1 − 14u) = γ̇₁₀ (since √2·20 = 28.284… > 28 and the denominators differ by O(u)). The clause is true as a
+statement of the constant required; the comparison is in `labels_underflow.md`. Counterexample: none.
+
+### Verdict
+
+* Added hypothesis paragraph (Assumption C, end of section 1): AGREES-WITH-REMARKS — the hypothesis is exactly
+  c_k ≤ √2γ_{k+1} ≤ γ̇_k, which is what D-02's complex per-entry constants need, and it is placed in section 1 next
+  to the statement whose constants it qualifies; the remarks F1 (the wording names only sparse and BLAS kernels,
+  while the matrix-free path may be the package's own complex accumulation, which satisfies the same constant) and
+  F2 (the omitted threshold m ≥ 10) do not affect any bound.
+
+**Verdict: AGREES-WITH-REMARKS — the added hypothesis is exactly what D-02's complex γ̇ constants require and is
+correctly placed; the only remarks are that the wording names a narrower set of kernels than D-02's matrix-free
+path uses (the package's own complex accumulation satisfies the same constant) and that the threshold m ≥ 10 is
+not recorded.**

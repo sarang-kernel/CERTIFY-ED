@@ -1138,3 +1138,393 @@ Counterexample: none.
 constants that carry no bound, and the two newly available constants are exact, conservatively ranged and used
 by no bound of this document, their single use being the branch predicate of `modulus_up`, whose contract Lemma
 U4 takes from Lemma M of another document; the earlier GAP is closed.**
+
+## Further re-derivation of the merged changes: certify.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, for int05_underflow.md, only the twelve changed module-level items of
+`certify_ed/certify.py` between 1e0fff0 and 3cd2d34, and every statement or step of the document that uses
+them. The document's mapping names `certify.py` in two rows (`certify._subspace_shift`: `+ ULP_MIN`; and "the
+post-enclosure scan of `enclosure.radius`, `existence_radius`, `residual_bound`, `residual_norm` is removed;
+`_underflow_operands` unchanged (claimed values, vectors, operator entries or probe, model shift)"), so every
+function and constant in `certify.py` counts as mapped.
+
+### Items the document uses
+
+Model (M-U), Lemmas U1, U2, U2b, U3, U4, Theorems U5, U6 and Corollary U7 are statements about `fp`,
+`enclosure`, `compose` and `sectors`. Of the twelve changed items, the document's statements and steps use:
+
+* `_builder_shift` — Corollary U7's last clause: "the UNDERFLOW_RISK scan is reduced to the stored inputs and
+  the model shift", and the mapping row "`_underflow_operands` unchanged (claimed values, vectors, operator
+  entries or probe, model shift)". The *model shift* among the scanned operands is the value `_builder_shift`
+  returns (or the shift recorded by `_check_model_fidelity` when a producer matrix was compared).
+* `check_model_fidelity` / `_check_model_fidelity` / `_certify` — which decide what that recorded shift is and
+  what happens when it is not finite.
+
+`_NORMAL_MIN` and `_builder_underflow_terms` are the new constituents of `_builder_shift`'s value and are the
+one place in the twelve where the document's own subject — the additive underflow terms — appears directly.
+The remaining seven — `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`, `_declared_drop`,
+`_declared_model_crosses`, `_pair_record`, `_spec_not_hermitian` — are used by no statement and no step.
+
+## Proofs
+
+**Corollary U7's scan, with the changed model shift.** Corollary U7 states that, with the additive terms in
+place, the quantities η, ρ, ε*, D of Theorems 2, 2′ and 8 are upper bounds for inputs of any magnitude, and
+"the UNDERFLOW_RISK scan is reduced to the stored inputs and the model shift, on which the standard-model
+bounds of the remaining statements (inertia, Rayleigh quotients, Kato–Temple) rest". The step this leg checks
+is: the model shift that `_underflow_operands` scans is still a well-defined finite-or-infinite number, and the
+reduction of the scan is not weakened by the change.
+
+`_underflow_operands` is not among the twelve changed items, so the set of operands is unchanged. What changed
+is the *value* of the model shift operand:
+
+* The new early return `0.0` for an all-zero-coupling spec. The exact shift is 0 (every build contribution has
+  a binary64-zero factor, hence is exactly 0), and 0 is not below 2⁻⁹⁰⁰ in the sense the scan tests — the scan
+  looks for a *nonzero* operand below the threshold, and a zero operand is exactly representable with no
+  rounding. So the scan's verdict on that operand is unchanged (it was 0.0 at 1e0fff0 too, via
+  `up(g·√0/(1−g)·(1+4u))`).
+* The nan guard. At 1e0fff0 the model shift could be nan (`row*col` = inf·0, possible since the docstring
+  explicitly does not assume |H|_abs symmetric). A nan operand in `fp.underflow_scan` compares False against
+  every threshold, so the scan would pass it silently, and the nan would then flow into
+  `model_shift`, `eps_shift`, and — at 1e0fff0 — be exported with `_shift = 0.0` (nan is not finite), i.e.
+  discarded. At 3cd2d34 the shift is +inf, the wrapper makes S1 INCONCLUSIVE, `_certify` sets
+  `model_shift = inf`, and the export is +inf. Corollary U7's "the standard-model bounds of the remaining
+  statements rest on the model shift" is then honoured: a shift that bounds nothing produces statements that
+  state nothing, instead of statements that silently drop it.
+* The two branches. Both return upper bounds (see the directional checks below), so the scanned operand is an
+  upper bound on ‖H_ref − H_spec‖₂ whichever branch is taken.
+
+**`_builder_underflow_terms` as an instance of the document's own model.** This function is the one place where
+the twelve changed items implement the additive-underflow accounting that int05_underflow.md is about. Its
+statements of record (its docstring) are Lemma A1′ of Appendix A and are cited, not re-derived; but the
+document's Model (M-U) and Lemma U1 are exactly the tools such an accounting needs, so this leg checks the
+*shape* of the accounting against (M-U) and the *direction* of every rounding, and records what (M-U) would
+give.
+
+*Shape against (M-U).* A computed monomial is a product of at most L_max stored local amplitudes and a coupling.
+Under (M-U), fl(xy) = xy(1 + δ) + η with |δ| ≤ u, |η| ≤ u_min, δη = 0. Chaining L_max such products, the
+accumulated form is t·(1 + θ) + e where |θ| ≤ γ_{L_max} (the document's γ notation; the docstring writes
+θ_{2L}, which is the larger count that also covers the amplitudes' own roundings) and e is the sum of the η's,
+each scaled by the later factors. If every later factor has modulus at most F(1 + u) in the stored sense, the
+η introduced at step k is scaled by at most (F(1+u))^{L_max − 1 − k}, so
+|e| ≤ u_min·Σ_{k < L_max} (F(1+u))^k. The docstring's ê := √2·u_min·Σ_{k<L_max}(F(1+u))^k carries an extra √2:
+under (M-U) a *complex* product is four real products and two additions, each real component receiving at most
+u_min, so the modulus of the component-wise additive part is at most √2·u_min per step. This matches Lemma U1's
+treatment ("For complex data (each complex product four real products) the additive term is 4k(1 + γ_{k−1})u_min
+in each component, hence ≤ 4√2 k(1 + γ_{k−1})u_min ≤ 6k u_min in modulus"), though with a different count; the
+docstring's "each of the at most L_max products adds at most u_min to each component" is the per-component
+statement and √2 the component-to-modulus conversion. Consistent with (M-U) and Lemma U1 in shape. The
+constants belong to Lemma A1′ and are cited.
+
+*Direction of every rounding.*
+`F = max over the letters of max(modulus_up(a))` — `modulus_up` is ≥ the exact modulus (Lemma M of
+`fp_modulus-up.md`, cited by the other documents' 2026-11-18 corrections), so F ≥ the exact largest amplitude
+modulus. Upward.
+`Fu = mul_up(F, 1.0 + 2.0*U)` ≥ F(1 + u), since 1 + 2u > 1 + u exactly in binary64 (1 + 2u is representable,
+1 + u is not; the nearest representable above 1 is 1 + 2u) and `mul_up` rounds up. Upward, with one ulp of
+deliberate slack.
+`geo`: `geo = add_up(geo, p)`, `p = mul_up(p, Fu)`, starting at geo = 0, p = 1, run `max_len` times. After the
+loop geo ≥ Σ_{k=0}^{max_len−1} (F(1+u))^k, every partial sum and every power rounded up. Upward.
+`sqrt2 = nextafter(sqrt(2.0), inf)` > √2. Upward.
+`X = umin_term(mul_up(mul_up(m, sqrt2), geo))` with `umin_term(count) ≥ count·u_min` (Lemma A of
+`labels_underflow.md`, cited). So X ≥ m·√2·u_min·Σ_{k<L_max}(F(1+u))^k = m·ê. Upward.
+`nu = (m+1)*U` exact (for m + 1 < 2⁵³), `1 - nu` exact, `g1 = div_up(nu, 1 - nu)` ≥ γ_{m+1}. Upward.
+`E = add_up(mul_up(X, add_up(1.0, g1)), umin_term(mul_up(2.0*m, sqrt2)))` ≥ (1 + γ_{m+1})X + 2m√2·u_min.
+Upward.
+
+Every rounding is in the safe direction, and the counts (m monomials per row or column, 2m entries in a row for
+the halving of `construct.hermitian_part`) are the ones the docstring names. The document's own statements
+(U1–U7) are not changed by this function; it is a new consumer of the same model.
+
+*An edge the document's Lemma U1 makes visible.* The docstring says "sums never underflow". Under (M-U) this is
+exact for op ∈ {+, −}: η = 0 for addition and subtraction, which is the document's own Model (M-U) line
+("η = 0 for op ∈ {+, −}"). So the accounting's restriction of the additive part to the *products* is justified
+by (M-U) as stated. Recorded as agreement, not as a new hypothesis.
+
+*An edge where F is not attained.* If no letter of any term has a nonzero shift component array (`a.size` is
+0 for every component), `F` stays 0.0, `Fu = mul_up(0, 1 + 2u) = 0`, and the loop gives `geo = 1`
+(first iteration adds p = 1, then p becomes 0, and the remaining `max_len − 1` iterations add 0). Then
+X = `umin_term(m·√2·1)` and E = (1 + γ_{m+1})X + 2m√2 u_min, both small positive multiples of u_min. The
+operator is the zero operator in that case, for which the exact additive part is 0, so X and E are upper
+bounds with slack. No violation.
+
+**`_builder_shift`'s two branches against the document's model.** The guard
+
+    rc >= _NORMAL_MIN and X <= mul_down(U, min(row, col)) and E <= mul_down(U*U, nextafter(√(mul_down(row,col)), 0))
+
+is a test that the additive parts X and E are small relative to the multiplicative part, so that the slack of
+the 3.3.1 guards absorbs them. `_NORMAL_MIN = 2.0**-1022` is the smallest positive *normal* binary64 number,
+which is the threshold at which the document's (M-U) switches from relative to absolute error: the guard's
+first conjunct `rc >= _NORMAL_MIN` says exactly "the product of the row and column sums is a normal number",
+i.e. the regime in which the standard model applies to it. This is the document's own dividing line, used
+correctly. The slack terms are computed with `mul_down` (downward), so the admissible slack is under-stated and
+the guard is harder to pass; a borderline case takes the explicitly additive branch. Safe.
+
+The additive branch is upward throughout (`div_up`, `sub_down` in a denominator, `nextafter(√·, inf)`,
+`mul_up`, `add_up`), as checked above for the other documents.
+
+**Theorem U5 and the exported radii.** Theorem U5 states `rel_bound` ≥ ‖Ax − μx‖/‖x‖ with `rel_bound` = +∞
+when `xl` = 0 or when `upper` is not finite. The changed `_certify` line
+
+    _shift = eps_shift if np.isfinite(eps_shift) else math.inf        (was: else 0.0)
+
+concerns the *export* of the radii, not `rel_bound` itself, and is in the same spirit as U5's "+∞ when `upper`
+is not finite": a bound that is not finite is exported as +inf rather than silently replaced by 0. At 1e0fff0
+the export replaced a non-finite shift by 0, so the exported radii were `enc.radius` — a correct bound for the
+*stored* operator (Theorem U5 applies to it) but not for the declared model, which is what the shift was there
+to cover. The new line makes the exported radii +inf, consistent with U5's convention. No U5 constant changes.
+
+**Theorem U6.** U6 compares `rel_new` with the 3.2.0.dev0 reference `rel_old` for the same input to
+`enclosure.residuals` / `rel_bound`. None of the twelve changed items is in `enclosure.py`, so the comparison is
+untouched. The model shift is added *after* `rel`, not inside it, so a changed shift does not enter U6's D.
+No constant changes.
+
+**Lemmas U1–U4, U2b, U3.** These are statements about `fp.exact_dot`, `fp.exact_sum`, `fp._two_product`,
+`fp._wide_sum`, `norm2_upper`, `norm2_lower`, `residual_entry_count` and `enclosure.residuals`. None of the
+twelve changed items appears in them. The implementation hypotheses (H1), (H2) of U2b are about CPython and are
+untouched. No constant changes.
+
+## Findings
+
+**F1 (the nan model shift, which the scan could not see).** At 1e0fff0, `_builder_shift` could return nan, and
+`fp.underflow_scan` of the operands (which include the model shift, per the mapping row) would pass it: a nan
+is not below 2⁻⁹⁰⁰ under any comparison. The nan then reached `model_shift`, `eps_shift` and, at the export,
+`_shift = 0.0` (nan is not finite), so the radii were exported without any shift and the record carried no
+sign of the failure. At 3cd2d34 both branches map a nan to +inf, the wrapper makes S1 INCONCLUSIVE with
+NONFINITE_BOUND, and the export is +inf.
+Exact instance of the old behaviour: a spec whose `abs_matvec(ones)` overflows to +inf while
+`abs_rmatvec(ones)` is exactly 0 (an asymmetric |H|_abs, which the docstring explicitly does not exclude: a
+single letter with a huge amplitude in one shift direction and none reachable in the other). Then
+`row*col = inf*0 = nan`, and `up(g·√nan/(1−g)·(1+4u))` = nan.
+
+**F2 (`_NORMAL_MIN` is the document's own dividing line).** The guard's first conjunct `rc >= _NORMAL_MIN` with
+`_NORMAL_MIN = 2.0**-1022` is exactly the threshold at which Model (M-U) of this document switches from the
+relative to the absolute regime ("the standard model fl(z) = z(1 + δ) fails when the exact result z is below
+2⁻¹⁰²² in magnitude"). The constant is exactly representable and the comparison is exact, so the dispatch
+between the two evaluations is decided without rounding on that conjunct.
+Counterexample: none.
+
+**F3 (`_builder_underflow_terms` is consistent with (M-U) and Lemma U1 in shape and direction).** The additive
+part is attributed to the products only, which (M-U)'s "η = 0 for op ∈ {+, −}" licenses; the √2 is the
+component-to-modulus conversion that Lemma U1 uses for complex data; every rounding (`modulus_up`, `mul_up`,
+`add_up`, `div_up`, `umin_term`, `nextafter(√2, inf)`) is upward; `Fu = mul_up(F, 1 + 2u)` ≥ F(1 + u) with one
+ulp of deliberate slack. The counts belong to Lemma A1′ and are cited.
+Counterexample: none.
+
+**F4 (the export convention now matches Theorem U5's).** U5 sets `rel_bound` = +∞ when `upper` is not finite.
+The export of the shifted radii now follows the same convention (`_shift = math.inf` for a non-finite shift)
+instead of `0.0`.
+Exact instance of the old behaviour: the two-site spin-1/2 spec with term `'zz'` and coupling 2¹⁰²³, for which
+`row*col` overflows and the shift is +inf; at 1e0fff0 the exported radii were `enc.radius` (no shift), at
+3cd2d34 they are +inf.
+
+**F5 (the all-zero-couplings return is exact and changes no scan verdict).** σ = 0 is the exact shift and was
+the value at 1e0fff0 as well (via `up(0.0)`); the scan treats a zero operand as it did before.
+Counterexample: none.
+
+**F6 (seven changed items used by no statement and no step).** `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`,
+`_declared_drop`, `_declared_model_crosses`, `_pair_record`, `_spec_not_hermitian` and the S3/S4/S7/S8
+reason-code branches of `_certify` appear in no statement of (M-U), U1–U7 and in no step of their proofs. They
+are mapped only because the document's mapping names `certify.py` as a file.
+Counterexample: none.
+
+## Verdict
+
+* `_builder_shift` (the model shift among Corollary U7's scanned operands): **AGREES** — upper bound in every
+  branch, every rounding upward, the guard under-stating its slack, the all-zero return exact, and the new
+  nan→+inf map removing a nan operand that the scan could not detect (F1).
+* `_builder_underflow_terms`, `_NORMAL_MIN`: **AGREES** — the additive accounting is consistent in shape with
+  Model (M-U) and Lemma U1 and upward in every rounding (F3); `_NORMAL_MIN` is the document's own 2⁻¹⁰²²
+  dividing line, exactly representable (F2). The counts are Lemma A1′ of Appendix A, cited.
+* `check_model_fidelity`, `_check_model_fidelity`, `_certify`: **AGREES-WITH-REMARKS** — they change only what
+  is recorded and exported when the shift is not finite; the new `_shift = math.inf` matches Theorem U5's own
+  convention (F4) and no U1–U7 constant changes.
+* `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`, `_declared_drop`, `_declared_model_crosses`, `_pair_record`,
+  `_spec_not_hermitian`: **AGREES** — used by no statement and no step.
+
+**Verdict: AGREES-WITH-REMARKS — no statement of (M-U), U1–U7 changes; the new additive accounting of
+`_builder_underflow_terms` is upward in every rounding and consistent with (M-U), and the nan and non-finite
+conventions are brought into line with Theorem U5's.**
+
+## Further re-derivation of the merged changes: moments and fp.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+The only changed item mapped to this document is the new `fp.umin_term`, which counts as mapped because this
+document's mapping names `fp.py` as a file. No statement of section 1 calls it: Lemmas U1–U4, Theorems U5–U6 and
+Corollary U7 name `fp._two_product`, `fp.exact_dot`, `fp.exact_sum`, `fp._wide_sum`, `np.linalg.norm`,
+`norm_underflow_term`, `norm2_upper`, `norm2_lower`, `residual_entry_count`, `residual_additive_term`,
+`gram_additive_term` and the `+ k ULP_MIN` of four call sites — none of which is in the diff. This leg re-derives
+`umin_term` under model (M-U), and re-derives every statement of section 1 that an additive helper could touch, to
+settle whether any of them is changed. The authors' proofs (section 2) are not available to this leg.
+
+### Proofs
+
+**`fp.umin_term` under (M-U).** Model (M-U) is fl(z) = z(1 + δ) + η, |δ| ≤ u, |η| ≤ u_min = 2⁻¹⁰⁷⁵, δη = 0, with
+η = 0 for + and −. The function performs exactly one arithmetic operation, the final `+`, for which (M-U) gives
+η = 0, i.e. the addition is fl(a + b) = (a + b)(1 + δ). The other two steps are `upper_float` and `ldexp`, neither
+covered by (M-U); name their hypotheses:
+
+- (H-uf) `upper_float(v, nonnegative=True)` = (c, ok) with c ≥ v when ok, ok false for a non-real or negative v
+  (Lemma C of `s4_quantum-numbers.md`).
+- (H-ld) `ldexp(v, k)` = v·2^k exactly when representable, ∞ above Ω, a point of the subnormal grid within
+  2⁻¹⁰⁷⁴ of v·2^k when below 2⁻¹⁰²² (FP-M of `fp_modulus-up.md`; IEEE 754-2008 scaleB, §5.3.3).
+
+Claim: `umin_term(count) ≥ count·u_min` for every non-negative real `count`, and `inf` otherwise.
+
+The branch `not ok or not math.isfinite(c)` returns `inf`, which bounds anything. Otherwise c ≥ count ≥ 0, finite.
+Let q := c·2⁻¹⁰⁷⁵ = c·u_min, the exact quantity to be bounded. Since c ≤ Ω < 2¹⁰²⁴, q < 2⁻⁵¹, so the ∞ branch of
+(H-ld) cannot occur.
+
+*q representable.* `ldexp` returns q exactly. The result is fl(q + 2⁻¹⁰⁷⁴). If q + 2⁻¹⁰⁷⁴ is representable the
+addition is exact and the result is q + 2⁻¹⁰⁷⁴ > q. If not, (M-U) with η = 0 gives fl(q + 2⁻¹⁰⁷⁴) =
+(q + 2⁻¹⁰⁷⁴)(1 + δ); since rounding to nearest is monotone and q is representable with q < q + 2⁻¹⁰⁷⁴,
+fl(q + 2⁻¹⁰⁷⁴) ≥ q. So the result is ≥ q = c·u_min ≥ count·u_min.
+
+*q not representable.* Then q < 2⁻¹⁰²² (the only non-representable regime below Ω for a power-of-two scaling of a
+binary64 number: scaling by 2^k preserves the significand, so q fails to be representable only when the exponent
+underflows). (H-ld) gives a subnormal grid point p with |p − q| ≤ 2⁻¹⁰⁷⁴, hence p ≥ q − 2⁻¹⁰⁷⁴. The result is
+fl(p + 2⁻¹⁰⁷⁴). Both p and 2⁻¹⁰⁷⁴ are on the subnormal grid; their exact sum is at most 2⁻¹⁰²² + 2⁻¹⁰⁷⁴, which is a
+binary64 number, so the addition is **exact** and the result is p + 2⁻¹⁰⁷⁴ ≥ q = c·u_min ≥ count·u_min.
+
+**Established: `umin_term(count) ≥ count·u_min`, under (M-U) for the one addition, plus (H-uf) and (H-ld).** The
+constant ULP_MIN = 2 u_min is the least power of two that covers (H-ld)'s one-spacing slack; u_min alone would
+**not** suffice under (H-ld) as stated, since (H-ld) allows |p − q| up to a full 2⁻¹⁰⁷⁴. If `ldexp` rounds to
+nearest (the docstring's parenthetical), the slack is at most 2⁻¹⁰⁷⁵ and u_min would suffice; FP-M does not assume
+that, so the code's ULP_MIN is the right constant. **The constant is tight against the stated hypothesis.**
+
+**Lemma U1 (dot products).** Statement: |fl(Σ) − Σ| ≤ γ_k Σ_j |a_j b_j| + k(1 + γ_{k−1}) u_min, with 4k(1 + γ_{k−1})
+u_min per component for complex data, ≤ 4√2 k(1 + γ_{k−1}) u_min ≤ 6k u_min in modulus. Not in the diff; no call of
+`umin_term`. The additive constant κ = 1 (real) and κ = 6 (complex) is the one `commutator_bound`'s
+`umin_term(2 wH wS (8 if cplx else 3))` encodes as κ + 2 = 8 or 3, which is consistent with this lemma's κ.
+Checking the complex chain: 4√2 = 5.65685424949238019520675489683…, and 4√2 k(1 + γ_{k−1}) ≤ 6k requires
+(1 + γ_{k−1}) ≤ 6/(4√2) = 1.06066017177982128660126654316…, i.e. γ_{k−1} ≤ 0.06066017177982128660126654316…,
+i.e. (k−1)u/(1 − (k−1)u) ≤ 0.060660…, i.e. (k−1)u ≤ 0.05719095841793660… , i.e. k − 1 ≤ 5.151…·10¹⁴. With
+k ≤ 2²⁶ = 67108864 this holds with enormous margin. **The step 4√2 k(1 + γ_{k−1}) ≤ 6k is established under
+k ≤ 2²⁶.** Unchanged by the diff.
+
+**Lemma U2 and Lemma U2b.** Statements about `fp._two_product`, `fp.exact_dot`, `fp.exact_sum`, `fp._wide_sum`, the
+constants `HUGE_FACTOR` = 2⁹⁹⁵ and `HUGE_PRODUCT` = 2⁹⁹⁶, and hypotheses (H1), (H2) on CPython. None of these is in
+the diff. `umin_term` does not appear in them and could not: it produces an upper bound on a multiple of u_min,
+while U2/U2b are exactness statements about splittings and sums. **Unchanged.**
+
+**Lemma U3 (norms).** The two-sided bounds on s = `np.linalg.norm(v)`, the term T_N = `norm_underflow_term(N)` ≥
+√(N u_min)·√((1 + γ_N)/(1 − γ_N)), and `norm2_upper(v) ≥ ‖v‖`, `norm2_lower(v) ≤ ‖v‖` for every finite stored v of
+any magnitude. `norm_underflow_term` is **not** rewritten in terms of `umin_term`, and neither function is in the
+diff. Note that a rewrite would not be a straight substitution: T_N bounds √(N u_min)·(a factor), i.e. a **square
+root** of a multiple of u_min, whereas `umin_term` bounds a plain multiple. **Unchanged.**
+
+`norm2_upper` is however called by the changed code — by `_chebyshev_moments` (`ynorm`, `zn`) and, through Lemma V
+and Lemma W, by `_apply_error_bounds`. The property used there is exactly Lemma U3's magnitude-free
+`norm2_upper(v) ≥ ‖v‖` for every finite v, which is the form `moments_underflow.md` cites. The changed code calls it
+on `Y[:, i]`, `Zn[:, i]` and on the bound vector v of Lemmas V and W, all finite when the finiteness gate passes.
+**Lemma U3 is used within its hypotheses by the changed code.**
+
+**Lemma U4 (the residual entry).** |Rc_i − r_i| ≤ E_i + c_w u_min with c_w = `residual_entry_count(w, cplx)`. Not in
+the diff. The form "c_w u_min" is exactly what `umin_term(c_w)` would produce (and would produce soundly, since
+`umin_term(c_w) ≥ c_w u_min); the code does not do so. **Unchanged.**
+
+**Theorem U5 (Theorem 1-fl under (M-U)).** `upper = fl(fl(R_up + E_up) + A_{n,w})` with A_{n,w} =
+`residual_additive_term(n, w, cplx)` ≥ √n c_w u_min, and `rel = fl(fl(upper/xl)(1 + 4u)) + 2 ULP_MIN`. Neither
+`residual_additive_term` nor `rel_bound` is in the diff. **Unchanged.** A remark for a future change: if
+`residual_additive_term` were re-expressed as `umin_term(√n c_w)`, the argument √n must itself be an **upper** bound
+on the exact √n, since `upper_float` of an already-rounded-down √n cannot recover the deficit; `np.sqrt` is
+correctly rounded by FP-M, so fl(√n) can be below √n (example: n = 3, fl(√3) = 0x1.bb67ae8584caap+0 =
+1.73205080756887719317660412343684… < √3 = 1.73205080756887729352744634150587…). The present code does not make
+this substitution.
+
+**Theorem U6 (radii never shrink).** rel_new ≥ rel_old with the gap bound D. Compares this branch's `rel_bound`
+against the frozen 3.2.0.dev0 reference. Not in the diff; `enclosure` is untouched. **Unchanged.**
+
+**Corollary U7 (the other additive terms).** Names `gram_additive_term`, the `+ k ULP_MIN` of `_cluster_bound`,
+`compose.certify_low_energy`, `sectors.decomposition_shift` and `certify._subspace_shift`, and `norm2_upper` in place
+of `up(sqrt(sum of squares))`; concludes that η, ρ, ε*, D of Theorems 2, 2′ and 8 are upper bounds at any magnitude,
+and that "the UNDERFLOW_RISK scan is reduced to the stored inputs and the model shift". None of the four call sites
+is in the diff. The second clause is however **touched** by the change to `certified_moments`: that function's
+`underflow_check` block previously scanned, in addition to the stored inputs, the norm-power bounds h_k, and the
+diff removes that scan with the comment that the intermediate quantities of M1 are now bounded in any range. The
+corollary's sentence already describes the scan as reduced **to the stored inputs and the model shift**; removing a
+scan of a derived quantity (h_k) brings the code **closer** to the corollary's description, not further from it.
+**Corollary U7's statement is unchanged and is now more exactly realised by the code.**
+
+**The model shift `STANDARD_MODEL` → `UNDERFLOW_MODEL`.** Both changed moment functions move their recorded
+assumption for the statement whose intermediate quantities are now covered (M1 in `certified_moments` via
+`assume_m1`, M5 in `_chebyshev_moments` via the whole `assume` list) from `STANDARD_MODEL` to `UNDERFLOW_MODEL`,
+while M2, M3 and M4 keep `STANDARD_MODEL`. This is the honest direction: the new bounds are proved under (M-U) of
+this document, not under the relative-only standard model, and a record that claimed the standard model while
+relying on (M-U)'s additive terms would understate its hypotheses. In `_chebyshev_moments` the whole `assume` list
+moves, which is correct because the function records only M5. **Consistent with this document's model.**
+
+### Findings
+
+**F1 (the constant ULP_MIN in `umin_term` is forced by (H-ld), not by (M-U)).** Under (M-U) alone the final
+addition contributes nothing additive (η = 0 for +), and the whole need for the `+ ULP_MIN` comes from (H-ld)'s
+allowance of a full 2⁻¹⁰⁷⁴ of slack in `ldexp`. The docstring's parenthetical "(u_min with rounding to nearest)"
+asserts the sharper 2⁻¹⁰⁷⁵, which FP-M explicitly does not assume. With the sharper reading u_min would suffice and
+the function would be tight; with the stated reading ULP_MIN is required. The code uses ULP_MIN, the safe choice.
+Exact instance showing ULP_MIN cannot be lowered to u_min under (H-ld) **as stated**: let c = 3.0 and suppose a
+conforming `ldexp` returns p = 2⁻¹⁰⁷⁴ for q = 3·2⁻¹⁰⁷⁵ = 1.5·2⁻¹⁰⁷⁴ (|p − q| = 0.5·2⁻¹⁰⁷⁴ ≤ 2⁻¹⁰⁷⁴, conforming).
+Then p + u_min = 2⁻¹⁰⁷⁴ + 2⁻¹⁰⁷⁵, which is **not** representable, and fl of it is 2⁻¹⁰⁷⁴ or 2·2⁻¹⁰⁷⁴ by ties-to-even;
+ties-to-even on the subnormal grid at that magnitude gives 2⁻¹⁰⁷⁴ (even significand), which is **below**
+q = 1.5·2⁻¹⁰⁷⁴. So a `+ u_min` variant fails for c = 3 with a conforming but round-down `ldexp`. On a host whose
+`ldexp` rounds to nearest, p = 2⁻¹⁰⁷⁴ or 2·2⁻¹⁰⁷⁴ by ties-to-even for q = 1.5·2⁻¹⁰⁷⁴, again 2⁻¹⁰⁷⁴, and the same
+failure occurs — so **even the docstring's sharper reading does not rescue a `+ u_min` variant** at c = 3.
+The `+ ULP_MIN` of the code gives 2⁻¹⁰⁷⁴ + 2⁻¹⁰⁷⁴ = 2·2⁻¹⁰⁷⁴ = 9.88131291682493088353e-324 ≥ 1.5·2⁻¹⁰⁷⁴.
+Severity: none against the code; this instance is a negative control for the script.
+Counterexample to the code: none.
+
+**F2 (`umin_term` needs (H-uf) and (H-ld), which this document does not state).** This document's section 1 states
+(M-U) and, in Lemma U2b, the CPython hypotheses (H1) and (H2). It does not state a hypothesis on `ldexp` or on
+`upper_float`. The derivation of `umin_term` cannot be completed from this document alone. Both hypotheses are
+stated in `fp_modulus-up.md` (FP-M) and `s4_quantum-numbers.md` (Lemma C). Severity: an unnamed hypothesis of a
+function now mapped here. Counterexample: none.
+
+**F3 (`umin_term` is mapped but called by no statement of this document).** Lemmas U1–U4, Theorems U5–U6 and
+Corollary U7 name other helpers for their additive terms (`residual_entry_count`, `residual_additive_term`,
+`norm_underflow_term`, `gram_additive_term`, the literal `+ k ULP_MIN`). `umin_term` duplicates the role of the
+first two without replacing them. Severity: none; a note that `fp.py` now has two idioms for the same kind of term.
+Counterexample: none.
+
+**F4 (Corollary U7's scan sentence and the removed h_k scan).** The corollary says the UNDERFLOW_RISK scan "is
+reduced to the stored inputs and the model shift". At 92e94b3 `certified_moments` scanned, besides the stored
+inputs, the derived bounds h_k — a scan of a quantity that is neither a stored input nor the model shift, hence not
+described by the corollary. The diff removes it. Severity: the code at 92e94b3 scanned more than the corollary
+describes; at 3cd2d34 it matches. No bound is affected either way, since the scan only produced INCONCLUSIVE.
+Exact instance of the removed scan firing: H with `Hn = H_norm_upper` = 2⁻¹⁰ and K = 100. Then
+h_k ≈ 2⁻¹⁰ᵏ, and h_90 ≈ 2⁻⁹⁰⁰ = UNDERFLOW_THRESHOLD, so at k = 91 the old code appended a finding
+`{"where": "the bound on ||H||^k from k = 91", …}` and made M1, M2, M3 INCONCLUSIVE. At 3cd2d34 the same input is
+certified for M1 under Lemma P (h_k ≥ ‖H‖ᵏ in any range) and evaluated for M2, M3 under their own hypotheses.
+Counterexample: none (the change only lifts verdicts).
+
+**F5 (the complex additive constant 6 of Lemma U1 and the 8 of `commutator_bound`).** Lemma U1 gives κ = 6 for the
+complex modulus of the additive term; `commutator_bound` passes `2*wH*wS*(8 if cplx else 3)`, i.e. κ + 2 with
+κ = 6 complex, κ = 1 real. Lemma U1's real κ is 1 (the term k(1 + γ_{k−1}) u_min with the factor (1 + γ_{k−1})
+absorbed), and the complex κ is 6. The code's "+2" is the allowance for the absolute-product shortfall and the
+subtraction, which is Lemma K's accounting, not this document's. This leg confirms only that the κ values match
+Lemma U1. Severity: none for this document. Counterexample: none.
+
+### Verdict
+
+- Model (M-U): AGREES — unchanged; it supplies the η = 0 clause for the one addition of `umin_term`.
+- Lemma U1 (dot products): AGREES — unchanged; the step 4√2 k(1 + γ_{k−1}) ≤ 6k is established for k ≤ 2²⁶, and the
+  κ values 1 and 6 are the ones the changed `commutator_bound` encodes.
+- Lemma U2 (a tiny product): AGREES — unchanged; `_two_product`, `exact_dot` not in the diff.
+- Lemma U2b (the top of the range): AGREES — unchanged; `exact_sum`, `_wide_sum`, (H1), (H2) not in the diff.
+- Lemma U3 (norms): AGREES — unchanged, and used within its hypotheses by the changed code (`norm2_upper` on
+  finite vectors of any magnitude, the magnitude-free form).
+- Lemma U4 (the residual entry): AGREES — unchanged.
+- Theorem U5 (Theorem 1-fl under (M-U)): AGREES — unchanged; `residual_additive_term` is not re-expressed through
+  `umin_term`.
+- Theorem U6 (radii never shrink): AGREES — unchanged; `enclosure` not in the diff.
+- Corollary U7 (the other additive terms): AGREES-WITH-REMARKS — the statement is unchanged, and the removal of the
+  h_k scan from `certified_moments` brings the code into exact agreement with the corollary's sentence about the
+  scope of the scan (F4).
+- `fp.umin_term` (the new mapped function): AGREES-WITH-REMARKS — `umin_term(count) ≥ count·u_min` is established
+  under (M-U) plus (H-uf) and (H-ld), with ULP_MIN the tight constant against (H-ld) as stated (F1); the remarks are
+  the two hypotheses this document does not name (F2) and the duplication of an existing idiom (F3).
+
+**Verdict: AGREES-WITH-REMARKS — every statement of section 1 is unchanged and none calls `umin_term`; the new
+function is sound under (M-U) with the `ldexp` and `upper_float` hypotheses of two other documents, its ULP_MIN is
+the tight constant against the stated `ldexp` property, and the removal of the h_k scan brings the code into exact
+agreement with Corollary U7's description of the scan's scope.**

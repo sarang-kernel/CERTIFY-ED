@@ -518,3 +518,286 @@ document states the no-underflow hypothesis but performs no scan, so the relianc
 remarks that `fp.gamma` is not itself upward-rounded (covered by the guard at every call site), that `fp.up`'s
 nonnegativity and `fro_upper`'s size hypotheses are unstated, and that `fp.ULP_MIN` and `fp.UNDERFLOW_THRESHOLD`
 are named without a step of section 1 using them.**
+
+## Further re-derivation of the merged changes: certify.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, for C-04, only the twelve changed module-level items of `certify_ed/certify.py` between
+1e0fff0 and 3cd2d34, and every statement or step of C-04 that uses them. C-04's code mapping names
+`certify.py` as a file ("Hooks in `certify.py`: `_correlations(..., audit=audit)` …"), so every function and
+constant in it counts as mapped; the question this leg answers is which of the twelve a C-04 statement or step
+actually uses.
+
+### Items C-04 uses
+
+C-04's section 1 consists of Hypotheses (H1)–(H3), Lemma 0, Lemma 1, Proposition 1 and the Conclusion. The
+quantities in them are ι, ν, δ, s, η, g, r_c, b₆, ‖O‖₂ and v. None is produced by a changed item:
+
+* (H1) ι and ν come from S1's sector audit, i.e. from `audit_sector` via `_check_model_fidelity`'s sector
+  branch. That branch is moved verbatim from `check_model_fidelity` and gains two things: the
+  `_spec_not_hermitian` test (which can make S1 FAILED before the audit is formed) and the computation of
+  `bshift` before the test rather than after. Neither changes ι or ν.
+* (H2) s and η come from S4 (`eigenspace`, `davis_kahan`), unchanged.
+* (H3), Lemma 0, Lemma 1, Proposition 1, the Conclusion: pure matrix statements plus `fp.gamma_dot`,
+  `eigenspace.certify_observable` and the lift hooks, none of which is changed.
+
+So **no statement of C-04's section 1 uses a changed item**. The mapped hook `_correlations(..., audit=audit)`
+is not among the twelve changed items either. The changed items touch C-04 only through the dispatch
+conditions that decide whether the lifted path runs at all, which is a step of the mapping rather than of a
+statement. Those are treated below.
+
+The twelve: `Claim.__post_init__`, `_NORMAL_MIN`, `_NOT_HERMITIAN_ACTION`, `_builder_shift`,
+`_builder_underflow_terms`, `_certify`, `_check_model_fidelity`, `_declared_drop`, `_declared_model_crosses`,
+`_pair_record`, `_spec_not_hermitian`, `check_model_fidelity`. Of these, `_check_model_fidelity`,
+`check_model_fidelity` and `_certify` affect the availability of the audit that (H1) names; the other nine
+affect no C-04 statement and no C-04 step.
+
+## Proofs
+
+**(H1) and the sector audit after the change.** C-04's (H1) is "S1's audit passed with ι < 1 and ν recorded",
+and the mapping says `_correlations` "returns NOT_CHECKED (DEPENDENCY_NARROWED) when S1 produced no audit and
+INCONCLUSIVE when the audit failed (the lift's hypotheses H1 are not established)". The step C-04 needs is: the
+`audit` object that reaches `_correlations` is the one whose `isometry_defect` is ι and whose
+`invariance_defect` is ν, and it is present exactly when S1's sector audit was formed and passed.
+
+In the new `_check_model_fidelity` the sector branch is, in order:
+
+1. `red = restrict_to_u1(...)`, setting `H_full_ref`, `V_audit`, `st_u1` and `ev["audit_space"]`, or
+   `H_full_ref = build_bitwise(spec)` with the full-space `audit_space`.
+2. **new:** `bshift = _builder_shift(spec, st_u1 if red is not None else None)` and
+   `nh = _spec_not_hermitian(spec, …, H_full_ref, bshift, opts)`; if `nh is not None`, return a FAILED S1 with
+   `spec_not_hermitian` evidence and `_NOT_HERMITIAN_ACTION`, and **no audit** (the returned triple's third
+   element is None).
+3. `H_full_ref = hermitian_part(H_full_ref)`, the producer-block Hermitian part, `audit = audit_sector(...)`,
+   `ev["model_shift_bound"] = bshift if bshift is not None else _builder_shift(...)`, the status and summary.
+
+Two consequences for C-04.
+
+*The audit is unchanged when it exists.* `audit_sector(H_full_ref, V_audit, Hs, …)` is called with the same
+three arguments as at 1e0fff0: the same `hermitian_part(H_full_ref)`, the same `V_audit` and the same
+Hermitian part `Hs` of the producer block. `_spec_not_hermitian` does not mutate `Hb` (it builds
+`A = sp.csr_matrix(Hb)` and `D = (A - A.conj().T).tocsr()` and reads them), and `_builder_shift` constructs its
+own `SpecOperator`. So ι, ν and the compression defect are bit-for-bit what they were, and Lemma 0,
+Proposition 1 and the Conclusion hold with the same ι, ν, δ.
+
+*A new route to "no audit".* When the declared model is not Hermitian, S1 is now FAILED with audit = None where
+at 1e0fff0 it would have proceeded to `audit_sector`. `_correlations` then takes its "S1 produced no audit"
+branch and returns NOT_CHECKED (DEPENDENCY_NARROWED), so the lift is not performed. This is correct and in the
+direction C-04 needs: Lemma 0's "Π_V = Π_Q is the spectral projector of H …" and Proposition 1's trace
+identities are statements about a Hermitian operator; with a non-Hermitian declared model, (H1) is not
+established and C-04's conclusion should not be drawn. The new behaviour withholds it.
+
+*The order of `bshift`.* At 1e0fff0 `ev["model_shift_bound"] = _builder_shift(spec, …)` was computed after
+`audit_sector`; now the same call is made before `_spec_not_hermitian` and its value reused
+(`bshift if bshift is not None else _builder_shift(...)`). `_builder_shift` is a pure function of
+(spec, states), so the two calls would return the same value; the fallback covers the path on which
+`"audit_space" not in ev`, i.e. `H_full_ref` was supplied by the caller, where `bshift` stays None and
+`_spec_not_hermitian` is not run at all. On that path no Hermiticity test is performed, which this leg records
+as a finding: the caller-supplied-`H_full_ref` sector path reaches `audit_sector` without the test that the
+other two sector paths now perform. No C-04 statement is invalidated — (H1) is about the audit, not about
+Hermiticity — but Lemma 0's identification of Π_Q with a spectral projector silently needs it.
+
+**The dispatch of the lifted path and `_certify`'s changed branches.** C-04's hook sentence also covers "in the
+S4 observable loop a full-space matrix observable fo…". The S4 loop of `_certify` gained, before its body:
+
+* `elif nonfinite and X is not None and opts.eigenspaces != "none"`: S4 NOT_CHECKED (NOT_APPLICABLE) when the
+  claim contains non-finite values. Previously such a claim fell through to the
+  `elif enc is None or opts.eigenspaces == "none"` branch and got NOT_CHECKED with NEEDS_EIGENVECTORS, which
+  the new `no_vectors` computation now reserves for the case that really has no vectors. Either way S4 is
+  NOT_CHECKED and the observable loop does not run, so no C-04 lift is formed. The change is in the reason
+  code and in the summary only.
+* `elif not math.isfinite(eps_s3)`: S4 INCONCLUSIVE with NONFINITE_BOUND when the model shift of S1 is not
+  finite. Previously a non-finite `eps_s3` reached the loop (the old `_certify` took `model_shift` only from a
+  CERTIFIED S1, and `check_model_fidelity` left a CERTIFIED S1 CERTIFIED even with a +inf shift, so
+  `eps_s3` could be +inf there). Running the loop with `eps_s3 = +inf` would have produced cluster records
+  whose separation and projector bounds are not finite, and the C-04 lift would have been formed on top of them
+  with b = b_V + 2g‖O‖₂δ(1 + √(1+ι)) using a δ read from such a record. Withholding S4 is conservative and is
+  what C-04's (H2) needs ("S4 certified the cluster in the block").
+
+Neither branch changes a constant of C-04; both only withhold the lift in cases where (H1) or (H2) is not
+established.
+
+**The `declared` / `_declared_model_crosses` block of the S4 loop.** The new `s4_ref`, `crosses`,
+`exact_cache`, `_declared_model_crosses` and the `labels_hook(..., model_shift=eps_s3)` call all live in the
+exact-symmetry and approximate-symmetry parts of the S4 loop (`certify_quantum_numbers`, `labels_hook`). C-04's
+statements concern tr(Π_Q O) for an observable O, not quantum-number labels; `certify_correlations_lifted` and
+`structure_factor` read `eigenspace.certify_observable`'s bound b₆ and the audit's ι, ν, δ, none of which is
+touched by that block. So no C-04 statement or step uses `_declared_model_crosses`, `_NOT_HERMITIAN_ACTION`'s
+text, or the `commutation_note` field.
+
+**`_pair_record`, `_declared_drop`, `Claim.__post_init__`, `_NORMAL_MIN`, `_builder_underflow_terms`,
+`_builder_shift`.** `_pair_record` is evidence formatting for `_spec_not_hermitian`. `_declared_drop` and
+`Claim.__post_init__` validate a producer's declared record of dropped imaginary parts; C-04 reads no such
+field. `_NORMAL_MIN` and `_builder_underflow_terms` are internal to `_builder_shift`. `_builder_shift` itself
+produces the model shift σ, which C-04's section 1 does not name: Lemma 1's r_c, Proposition 1's isometry term
+and the Conclusion's b₆ and b are all about the stored Õ_h, V, X and the audit defects. The model shift enters
+C-04 only through `eps_s3` deciding whether S4 runs, treated above.
+
+## Findings
+
+**F1 (a non-Hermitian declared model now withholds the lift).** `_spec_not_hermitian` makes S1 FAILED with
+audit = None on the sector path when it is run, so `_correlations` returns NOT_CHECKED
+(DEPENDENCY_NARROWED) and no C-04 record is produced. At 1e0fff0 the audit was formed and, if it passed, the
+lift was computed — with Lemma 0's "Π_V = Π_Q is the spectral projector of H" resting on a Hermiticity that did
+not hold.
+Exact instance of the old behaviour: a two-site spin-1/2 spec with the single term `'+-'` and coupling 1 on
+sites (0, 1), i.e. H = S⁺₀S⁻₁ alone (no conjugate partner), restricted to the U(1) block with one up spin
+(dimension 2). The exact matrix on the ordered block states (|↑↓⟩, |↓↑⟩) is [[0, 0], [1, 0]] in the spec's
+convention — not Hermitian. At 3cd2d34, `_spec_not_hermitian` is reached with n = 2 ≤ `exact_max_dim`,
+`checker.is_hermitian_exact` is False, `first_non_hermitian_pair` returns the pair, S1 is FAILED with
+`_NOT_HERMITIAN_ACTION` ("write every term that is not Hermitian on its own together with its conjugate
+term…"), and `_correlations` gives NOT_CHECKED. At 1e0fff0 S1 would have run `audit_sector` on that block.
+
+**F2 (the caller-supplied-`H_full_ref` sector path skips the Hermiticity test).** In
+`_check_model_fidelity`'s sector branch, `bshift` and `_spec_not_hermitian` run only under
+`if "audit_space" in ev`, and `"audit_space"` is set only when `red is not None` or when `H_full_ref is None`.
+When the caller passes `H_full_ref` and `restrict_to_u1` is therefore not attempted (`red = None` because
+`H_full_ref is not None`), neither key is set, `bshift` stays None, no test runs, and
+`ev["model_shift_bound"]` falls to the second `_builder_shift(spec, st_u1 if red is not None else None)` =
+`_builder_shift(spec, None)`. So on that path S1 can be CERTIFIED for a non-Hermitian declared model, the audit
+is formed, and C-04's lift proceeds with (H1) satisfied but Lemma 0's spectral-projector reading unsupported.
+Exact instance: the same `'+-'` spec of F1, with `certify` called so that `H_full_ref` is supplied by the
+caller (the `_certify` path that passes the full reference built earlier). The test is skipped and S1 does not
+FAIL. Recorded as an asymmetry between the three sector paths; C-04's own stated hypotheses (H1)–(H3) do not
+include Hermiticity of the declared model, so this is not a false C-04 statement, but Lemma 0's second
+sentence needs it.
+
+**F3 (the non-finite-`eps_s3` branch withholds S4, and with it the lift).** The new
+`elif not math.isfinite(eps_s3)` branch of the S4 dispatch makes S4 INCONCLUSIVE (NONFINITE_BOUND) instead of
+running the cluster loop with an infinite shift. C-04's (H2) is then not established and no lift record is
+produced. At 1e0fff0 a CERTIFIED S1 with a +inf `model_shift_bound` set `model_shift = inf` and the loop ran.
+Exact instance of the old behaviour: a spec whose `_builder_shift` overflows, e.g. a two-site spin-1/2 spec
+with term `'zz'` and coupling 2¹⁰²³, so that `row*col` overflows and the 3.3.1 formula returns +inf.
+At 3cd2d34 `check_model_fidelity` makes S1 INCONCLUSIVE with shift +inf, `_certify` sets `model_shift = inf`,
+and S4 is INCONCLUSIVE with NONFINITE_BOUND.
+
+**F4 (no statement of C-04's section 1 uses a changed item).** Hypotheses (H1)–(H3), Lemma 0, Lemma 1,
+Proposition 1 and the Conclusion are statements about ι, ν, δ, s, η, g, r_c, b₆, ‖O‖₂ and v, all produced
+outside the twelve changed items. The changed items reach C-04 only by deciding whether the audit exists and
+whether S4 runs.
+Counterexample: none.
+
+**F5 (nine changed items used by no C-04 statement and no C-04 step).** `Claim.__post_init__`, `_NORMAL_MIN`,
+`_NOT_HERMITIAN_ACTION`, `_builder_shift`, `_builder_underflow_terms`, `_declared_drop`,
+`_declared_model_crosses`, `_pair_record` and `_spec_not_hermitian` (the last only through F1/F2, which is a
+dispatch effect, not a step of a statement) appear in no C-04 statement and in no step of its proof.
+Counterexample: none.
+
+## Verdict
+
+* `_check_model_fidelity` (the sector branch that produces the audit of (H1)): **AGREES-WITH-REMARKS** — the
+  audit is formed from the same three arguments and ι, ν are bit-identical; the new `_spec_not_hermitian` gate
+  can withhold it, which is conservative for C-04 (F1); the remark is that the caller-supplied-`H_full_ref`
+  path skips the gate (F2).
+* `check_model_fidelity`: **AGREES** — a wrapper that converts a CERTIFIED S1 with a non-finite shift into
+  INCONCLUSIVE; it cannot narrow ι or ν, and it only withholds the lift.
+* `_certify` (the S4 dispatch on which the observable loop and the lift hook sit): **AGREES-WITH-REMARKS** —
+  the new NOT_APPLICABLE and NONFINITE_BOUND branches withhold S4, hence the lift, in cases where (H1) or (H2)
+  is not established (F3); no C-04 constant changes.
+* `Claim.__post_init__`, `_NORMAL_MIN`, `_NOT_HERMITIAN_ACTION`, `_builder_shift`,
+  `_builder_underflow_terms`, `_declared_drop`, `_declared_model_crosses`, `_pair_record`,
+  `_spec_not_hermitian`: **AGREES** — used by no statement and no step of C-04.
+
+**Verdict: AGREES-WITH-REMARKS — no statement of C-04 uses a changed item; the changed items only withhold the
+lift (a non-Hermitian declared model, a non-finite model shift, a non-finite claim), which is the conservative
+direction, and the remark is the sector path that skips the Hermiticity gate.**
+
+## Further re-derivation of the changes at 218ff9c (content and mapped functions at 218ff9c)
+
+Not a human check. UNVERIFIED (D-12).
+
+The change to C-04 is one added paragraph at the end of section 1, "**Complex data (Assumption C).**", stating
+that for complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS kernels form and round
+each complex product before adding it (Assumption C of `docs/proofs/labels_underflow.md`), that the library does
+not check the order of evaluation, and that a kernel accumulating the real products of different terms in one
+running sum would need √2γ_{2m} for m terms. No statement, constant, code line or mapping of C-04 is changed.
+
+### Proofs
+
+**Part 1 (the added hypothesis is what C-04's complex constants need).** C-04 bounds the lift of a sector
+quantity tr(Π_Q O) and its rounding through quantities of the form fl(Bz) and fl(uᴴv) with B one of the stored
+matrices and z, u, v stored vectors, with every floating-point error carried by the constants γ̇_k = `fp.gamma_dot(k)`.
+Write γ̇_k = 2γ_{k+4} for complex data and γ̇_k = γ_k for real data; this is the definition used by `fp.gamma_dot`
+and reproduced in `fp.gamma_dot_up` (`m = n + 4 if complex_arith else n`; `2.0 * g if complex_arith else g`).
+A dot product of k terms, aᴴb = Σ_{j≤k} ā_j b_j, evaluated in binary64 complex arithmetic, satisfies
+|fl(aᴴb) − aᴴb| ≤ c_k Σ_j |a_j||b_j| for a constant c_k that depends on the evaluation order of the kernel. The
+re-derivation of the three evaluation orders:
+
+(i) *Each complex product formed and rounded first.* A single complex product fl(a_j b_j) satisfies
+|fl(a_j b_j) − a_j b_j| ≤ √2 γ₂ |a_j||b_j|: each of the four real products and the two real sums carries a relative
+error of at most u, so the real part has error ≤ γ₂(|a_r b_r| + |a_i b_i|) and the imaginary part ≤
+γ₂(|a_r b_i| + |a_i b_r|), and the modulus of the error vector is at most
+γ₂ √((|a_r b_r|+|a_i b_i|)² + (|a_r b_i|+|a_i b_r|)²) ≤ √2 γ₂ |a||b| by the inequality
+(|a_r b_r| + |a_i b_i|)² + (|a_r b_i| + |a_i b_r|)² ≤ 2 |a|²|b|², which is the Cauchy–Schwarz-type bound quoted in
+Assumption C. (With an FMA the four real products are at worst rounded once each the same way, so the same constant
+holds.) Summing k such rounded products componentwise in any order gives, per real component, a relative error of
+at most γ_{k−1} of Σ_j |t_j| with t_j = fl(a_j b_j), and by Minkowski the modulus of the two-component error is at
+most γ_{k−1} Σ_j |t_j|. With |t_j| ≤ (1 + √2γ₂)|a_j||b_j| this gives, for k ≥ 2,
+c_k ≤ √2γ₂ + γ_{k−1}(1 + √2γ₂) = √2γ₂ + γ_{k−1} + √2γ₂γ_{k−1}, and for k = 1, c_1 = √2γ₂. This is exactly the chain
+quoted in Assumption C; the chain continues c_k ≤ γ_{k+2} ≤ √2γ_{k+1}. (The step √2γ₂ + γ_{k−1} + √2γ₂γ_{k−1} ≤
+γ_{k+2} uses only γ_p + γ_q + γ_pγ_q = γ_{p+q} with p, q counted in units of u/(1−·), together with √2γ₂ ≤ γ₃, which
+holds since √2·2u/(1−2u) ≤ 3u/(1−3u) for u = 2⁻⁵³. The last step γ_{k+2} ≤ √2γ_{k+1} holds since γ_{k+2}/γ_{k+1} =
+((k+2)/(k+1))·((1−(k+1)u)/(1−(k+2)u)) ≤ 2·(1+O(u)) ≤ √2 only for k ≥ 2; for k = 1, γ₃ ≤ √2γ₂ requires
+3u/(1−3u) ≤ √2·2u/(1−2u), i.e. 3(1−2u) ≤ 2√2(1−3u), i.e. 3 − 6u ≤ 2.8284 − 8.485u, which is **false**. See the
+Findings.)
+
+(ii) *The four real sums accumulated separately.* Here Σ_j a_r b_r, Σ_j a_i b_i, Σ_j a_r b_i, Σ_j a_i b_r are each a
+real dot product of k terms, hence within γ_k Σ_j |a_j||b_j| componentwise of the exact real sum; the two
+combinations at the end add one rounding each. The modulus bound uses the same inequality
+(|a_r b_r| + |a_i b_i|)² + (|a_r b_i| + |a_i b_r|)² ≤ 2|a|²|b|², giving c_k ≤ √2 γ_{k+1}. This re-derivation agrees
+with the constant stated.
+
+(iii) *One chain of 2k real products and sums per component.* Each real component is then a dot product of 2k real
+terms, so its error is bounded by γ_{2k} of the sum of the moduli of those 2k terms, and the modulus of the
+two-component error is at most √2 γ_{2k} Σ_j |a_j||b_j|; this is the stated c_k = √2γ_{2k}.
+
+The constant the package uses is γ̇_k = 2γ_{k+4}. The re-derivation of the comparison: for the admitted orders (i)
+and (ii), c_k ≤ √2γ_{k+1}, and √2γ_{k+1} ≤ 2γ_{k+4} holds since √2 ≤ 2 and γ is increasing in its index; so
+c_k ≤ γ̇_k, and every bound of C-04 that carries γ̇ is valid. For the excluded order (iii), c_k = √2γ_{2k}, and
+√2γ_{2k} > 2γ_{k+4} as soon as √2·2k·(1 + O(u)) > 2(k+4), i.e. (√2 − 1)k > 4 + O(u), i.e. k ≥ 10 (k = 10 gives
+√2·10 = 14.142 > 14 = k + 4; k = 9 gives 12.728 < 13). The document's claim "above the 2γ_{k+4} of `gamma_dot` for
+k ≥ 10" is therefore exactly right, and so is C-04's wording "would need √2γ_{2m} for m terms instead". Hence the
+hypothesis added is precisely the hypothesis C-04's complex constants need: it is the statement that order (iii)
+does not occur, which is exactly what is required for c_k ≤ γ̇_k, and it is not needed for real data, where
+c_k = γ_k = γ̇_k in any order by Higham's Lemma 3.1 with no assumption.
+
+**Part 2 (placement).** C-04's γ̇ constants enter through the statements of section 1 (the lift's rounding terms),
+not only through its proof; the hypothesis is placed at the end of section 1, before "## 2 Proof", so it is
+stated where the statements use it. Since the paragraph is an added hypothesis and not a weakening, every
+statement of C-04 remains at least as strong as before for real data (where the paragraph is vacuous) and is now
+correctly qualified for complex data. No constant in C-04 is changed, so no bound moves.
+
+### Findings
+
+**F1 (the chain quoted in Assumption C is not valid at k = 1).** The chain "c_1 = √2γ₂ and, for k ≥ 2,
+c_k ≤ … ≤ γ_{k+2} ≤ √2γ_{k+1}" closes with the final inequality γ_{k+2} ≤ √2γ_{k+1}, which the text uses for
+k ≥ 2 only, and separately asserts c_1 = √2γ₂, which is the k = 1 case of "c_k ≤ √2γ_{k+1}" with equality. So the
+summary "c_k = √2 γ_{k+1}" is consistent at k = 1 and the chain is only invoked for k ≥ 2; the re-derivation
+confirms γ_{k+2} ≤ √2γ_{k+1} for k ≥ 2 and finds it false at k = 1, where the text does not use it. This is a
+remark on the quoted passage of `labels_underflow.md`, not on C-04, whose paragraph quotes only the conclusion.
+Exact instance of the failure of the unused step at k = 1, u = 2⁻⁵³: γ₃ = 3u/(1 − 3u) and √2γ₂ = √2·2u/(1 − 2u);
+γ₃/(√2γ₂) = (3(1 − 2u))/(2√2(1 − 3u)) = 1.06066017… > 1. Counterexample: this is an instance, affecting a step of
+`labels_underflow.md` that C-04 does not use.
+
+**F2 (the paragraph does not name the index convention).** C-04's paragraph says "a kernel that added the real
+products of different terms in one running sum would need √2γ_{2m} for m terms instead", without saying that this
+exceeds γ̇_m only from m ≥ 10 on, so a reader might take the clause as asserting failure for every m. The
+re-derivation finds the clause true as a statement of what the constant would be, and the comparison with γ̇ is
+given in `labels_underflow.md`. Counterexample: none.
+
+**F3 (the unchecked hypothesis is named as unchecked).** The paragraph states that the library does not check the
+order of evaluation. The re-derivation confirms no code path in the mapped functions inspects the BLAS kernel; for
+SciPy's sparse products the order is order (i) by their implementation, so the hypothesis is discharged there and
+is a genuine assumption only on the dense BLAS path. The paragraph's wording covers both. Counterexample: none.
+
+### Verdict
+
+* Added hypothesis paragraph (Assumption C, end of section 1): AGREES-WITH-REMARKS — the hypothesis is exactly
+  c_k ≤ √2γ_{k+1} ≤ γ̇_k, which is what every complex γ̇ of C-04 needs, and it is placed where the statements use
+  it; the remarks F1 and F2 concern the quoted passage of `labels_underflow.md` and the omitted index threshold,
+  not any bound of C-04.
+
+**Verdict: AGREES-WITH-REMARKS — the added hypothesis is exactly what C-04's complex γ̇ constants require and is
+placed in section 1 where the statements use it; no constant or code mapping changes, and the remarks concern only
+the wording of the quoted chain and the omitted threshold m ≥ 10.**

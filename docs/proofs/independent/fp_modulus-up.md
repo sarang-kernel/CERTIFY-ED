@@ -1364,3 +1364,270 @@ margin is ≥ 0.99u per letter uniformly in m.
 `inf_norm_upper` covers the stored-letter u and the m − 1 product roundings with ≥ 0.99u to spare per letter, so M2
 is resolved and the final (1 + 4u) and `up` are spare; the one remark is that the stated per-letter constant 1 + 6u
 is a small-d statement (1 + 7u at d = 2, 1 + 3u at d = 2²⁶), which does not affect the conclusion.**
+
+## Further re-derivation of the merged changes: moments and fp.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives the parts of `fp_modulus-up.md` that the changed mapped functions touch. The document's text is
+unchanged at 3cd2d34; what changed are three functions its mapping table names as users of upper moduli:
+`davis_kahan.commutator_bound`, `moments.certified_moments`, and the new `fp.umin_term`. The question this leg must
+settle is whether Lemma M, its corollary, and the "Duplicate entries" and "∞ and nan" items of *What is not claimed*
+and *Risks and limits* still hold of those functions as they now stand, and whether the corollary is used within its
+hypotheses. The authors' proofs (section 2) are not available to this leg.
+
+### Proofs
+
+**Lemma M and its corollary are unchanged.** No line of `modulus_up` or `abs_up` appears in the diff. Lemma M (i)–(iv)
+and the corollary are therefore established exactly as before this leg, and this leg does not re-derive them; it
+re-derives only their **use** by the three changed functions.
+
+**`fp.umin_term` (new).** The specification the callers need is Lemma A of `labels_underflow.md`:
+`umin_term(c) ≥ c·u_min`. Derive it from the code and from the FP-M hypotheses of this document.
+
+Let c be the argument. `c, ok = upper_float(count, nonnegative=True)`. By Lemma C of `s4_quantum-numbers.md`,
+`upper_float` returns an upper bound on the exact value of its argument (and `ok = False` for a non-real or negative
+argument), so c ≥ count when `ok`. If `not ok or not math.isfinite(c)` the function returns `math.inf`, which is
+≥ count·u_min vacuously. Otherwise it returns `math.ldexp(c, -1075) + ULP_MIN`.
+
+By the FP-M hypothesis on `np.ldexp` (and `math.ldexp`, which has the same IEEE 754 scaleB semantics): `ldexp(v, k)`
+returns v·2^k when that is a binary64 number, ∞ when it exceeds Ω, and **a point of the subnormal grid within
+2⁻¹⁰⁷⁴ of it** when it is below 2⁻¹⁰²². Three cases.
+
+*Case 1: c·2⁻¹⁰⁷⁵ is a binary64 number.* Then `ldexp(c, -1075)` = c·2⁻¹⁰⁷⁵ = c·u_min exactly, and the result is
+c·u_min + ULP_MIN > c·u_min ≥ count·u_min. The addition of ULP_MIN = 2⁻¹⁰⁷⁴ to a subnormal number is exact (both lie
+on the 2⁻¹⁰⁷⁴ grid), and to a normal number it is a correctly rounded addition which cannot decrease the value below
+c·u_min, since c·u_min is representable and rounding is monotone with the true sum ≥ c·u_min. Either way the result
+is ≥ c·u_min.
+
+*Case 2: c·2⁻¹⁰⁷⁵ exceeds Ω.* Impossible for finite c, since c ≤ Ω and Ω·2⁻¹⁰⁷⁵ < Ω.
+
+*Case 3: c·2⁻¹⁰⁷⁵ < 2⁻¹⁰²² and is not a binary64 number.* Then `ldexp` returns a subnormal grid point p with
+|p − c·u_min| ≤ 2⁻¹⁰⁷⁴ = ULP_MIN. Hence p + ULP_MIN ≥ c·u_min − ULP_MIN + ULP_MIN = c·u_min… **no**: p ≥
+c·u_min − ULP_MIN gives p + ULP_MIN ≥ c·u_min, which is what is needed. The addition p + ULP_MIN is exact (both on
+the subnormal grid, and the sum is at most 2⁻¹⁰²² + 2⁻¹⁰⁷⁴, which is normal and representable; if it crosses into
+the normal range the correctly rounded sum of two numbers whose exact sum is representable is exact). So the result
+is ≥ c·u_min ≥ count·u_min. The docstring's claim that `ldexp` is "within one spacing 2 u_min of the exact value
+otherwise (u_min with rounding to nearest)" is weaker than FP-M's "within 2⁻¹⁰⁷⁴", and ULP_MIN = 2 u_min = 2⁻¹⁰⁷⁴
+covers **either** reading: with the docstring's 2 u_min = 2⁻¹⁰⁷⁴, p ≥ c·u_min − 2⁻¹⁰⁷⁴ and p + 2⁻¹⁰⁷⁴ ≥ c·u_min.
+**Established: `umin_term(count) ≥ count·u_min` for every non-negative real count, with `inf` otherwise.** The
+hypotheses needed are FP-M's `ldexp` property and Lemma C for `upper_float`; the function needs **no** rounding
+hypothesis on multiplication, since it performs none. **Note that the function never returns 0:** `umin_term(0)` =
+`ldexp(0, -1075) + ULP_MIN` = ULP_MIN = 2⁻¹⁰⁷⁴ > 0 = 0·u_min. This is an upper bound, so it is sound, but a caller
+that adds `umin_term(0)` unconditionally pays 2⁻¹⁰⁷⁴ of slack even where no product can underflow.
+
+**`commutator_bound`: the use of upper moduli.** The mapping row names `commutator_bound` under "|H||S|, |C| + E;
+‖C‖_F² as Σ(Re² + Im²) — upper". The changed code takes `aH, aS = abs_up(H), abs_up(S)` after
+`summed(binary64(·))`, forms `E1 = (aH @ aS)`, `E2 = (aS @ aH)`, and `W = abs_up(C) + E` with
+`C = H @ S - S @ H`. Three uses of upper moduli: `abs_up(H)`, `abs_up(S)`, `abs_up(C)`. Each is an entrywise upper
+bound on the moduli of the summed matrix by Lemma M (i) applied entrywise (`abs_up` of a sparse matrix is
+`modulus_up` of its data, with the stored pattern preserved, by (F2) of `moments_underflow.md`). The products
+`aH @ aS` and `aS @ aH` are sums of non-negative products of upper moduli, so the **corollary** applies and gives
+fl((aH @ aS)_ij) ≥ (1 − γ_{w_H}) Σ_k |h_ik||s_kj| − w_H·2⁻¹⁰⁷⁵, i.e. the computed absolute product falls short of
+the exact one by a relative γ_{w_H} **and** an additive w_H·u_min per entry. The code's `kH = div_up(gamma_dot_up(wH
++ 1, cplx), sub_down(1.0, gamma_dot_up(wH, False)))` covers the relative part: the numerator is ≥ γ̇_{w_H+1}, the
+constant of Lemma U1 for the w_H-term product plus the one rounding of the subtraction, and the denominator
+1 − γ_{w_H} covers the shortfall of the computed absolute product. The docstring says exactly this. The additive
+part is covered by `t_u = umin_term(2 * wH * wS * (8 if cplx else 3))`. Check the count: the docstring says
+"2 w_H w_S (κ + 2), κ = 1 for real and 6 for complex", so the count is 2·w_H·w_S·3 real and 2·w_H·w_S·8 complex,
+which is what the code passes. **Whether 2 w_H w_S (κ + 2)·u_min suffices is a claim of Lemma K of
+`labels_underflow.md`, which this leg has not been given; it is used as a cited result.** What this leg can check is
+the structure: a row of fl(HS) has at most w_H w_S exact products (each of the w_H stored entries of a row of H
+multiplies a row of S with at most w_S entries), each contributing ≤ κ·u_min by Lemma U1's additive part; the same
+for fl(SH); the shortfall of each computed absolute product contributes a further w_H·u_min per entry; and the
+subtraction and the two `nextafter` steps are exact or upward. The factor 2 covers the two products HS and SH, and
+(κ + 2) the Lemma U1 additive constant κ plus two further u_min per product for the absolute-product shortfall and
+the subtraction. The arithmetic is consistent with the structure, but the precise allocation is Lemma K's.
+
+**`commutator_bound`: the directed roundings.** `E1.data, E2.data = mul_up(E1.data, kH), mul_up(E2.data, kS)` —
+upward. `E = (E1 + E2).tocsr()` followed by `E.data = np.nextafter(E.data, np.inf)` — the sparse addition rounds
+each coincident pair once to nearest, and one `nextafter` step strictly exceeds the correctly rounded sum of two
+non-negative numbers, hence the exact sum (a correctly rounded sum is within half an ulp of the exact sum, and one
+nextafter step is a full ulp at that magnitude, so nextafter(fl(a+b), ∞) > a + b whenever a + b is not itself
+representable; when it **is** representable, fl(a+b) = a+b and nextafter gives strictly more). Same for
+`W = (abs_up(C) + E)` and its `nextafter`. `inf_norm_upper(W)` ≥ ‖W‖_∞ by Lemma I of `labels_underflow.md`, in any
+range. `total = add_up(inf_norm_upper(W), t_u)` — upward. **Every step of the bound is in the safe direction.**
+
+**`commutator_bound`: the new gates.** `herm = _is_hermitian(H) and _is_hermitian(S)` — the step
+‖C‖₂ ≤ ‖C‖_∞ uses ‖C‖₂ ≤ √(‖C‖₁‖C‖_∞) and ‖C‖₁ = ‖C‖_∞ for an anti-Hermitian C, which requires H and S **exactly**
+Hermitian as stored; the old code asserted anti-Hermitian-ness in a comment without testing it. If H is not
+Hermitian, C = HS − SH is not anti-Hermitian, ‖C‖₁ ≠ ‖C‖_∞ in general, and the returned value was not a bound.
+Exact instance for the old code: H = [[0, 1], [0, 0]] (not Hermitian), S = [[1, 0], [0, 0]]. Then
+C = HS − SH = [[0, 0], [0, 0]] − [[0, 1], [0, 0]] = [[0, −1], [0, 0]]; ‖C‖_∞ = 1, ‖C‖₂ = 1, so this instance does
+not fire. Take H = [[0, 2], [0, 0]], S = [[0, 0], [1, 0]]: HS = [[2, 0], [0, 0]], SH = [[0, 0], [0, 2]],
+C = [[2, 0], [0, −2]], ‖C‖_∞ = 2 = ‖C‖₂. Still not firing. A firing instance needs ‖C‖₂ > ‖C‖_∞, which for a
+2 × 2 real matrix means a matrix with ‖C‖₂ > max row sum: C = [[1, 0], [1, 0]] has ‖C‖_∞ = 1 and ‖C‖₂ = √2 > 1.
+Realise it: C = HS − SH = [[1, 0], [1, 0]]. Take S = [[0, 0], [0, 1]] and H = [[0, 0], [−1, 0]]: HS = [[0,0],[0,0]],
+SH = [[0,0],[−1,0]], C = [[0,0],[1,0]], ‖C‖_∞ = 1 = ‖C‖₂. Take H = [[a, b],[c, d]] and S = diag(0, 1): then
+HS = [[0, b],[0, d]], SH = [[0,0],[c,d]], C = [[0, b],[−c, 0]]; ‖C‖_∞ = max(|b|, |c|), ‖C‖₂ = max(|b|, |c|). Not
+firing. With S = diag(0,1) and H arbitrary, C is always of that anti-diagonal shape. Take S non-diagonal:
+S = [[0,1],[0,0]], H = [[0,0],[1,0]]: HS = [[0,0],[0,1]], SH = [[1,0],[0,0]], C = [[−1,0],[0,1]],
+‖C‖_∞ = 1 = ‖C‖₂. **Instance that fires:** S = [[0,1],[0,0]] (not Hermitian), H = [[1,0],[0,0]] (Hermitian). Then
+HS = [[0,1],[0,0]], SH = [[0,0],[0,0]], C = [[0,1],[0,0]], ‖C‖_∞ = 1 = ‖C‖₂ — not firing. The shape
+C = [[1,0],[1,0]] requires a column of C to carry two entries while each row carries one; with
+C = HS − SH and 2 × 2 matrices this is achievable: H = [[0,0],[1,0]], S = [[1,0],[0,0]]: HS = [[0,0],[1,0]],
+SH = [[0,0],[0,0]], C = [[0,0],[1,0]] — ‖C‖_∞ = 1 = ‖C‖₂. Take 3 × 3: H = [[0,0,0],[1,0,0],[1,0,0]] (not
+Hermitian), S = diag(1,0,0). HS = [[0,0,0],[1,0,0],[1,0,0]], SH = [[0,0,0],[0,0,0],[0,0,0]],
+C = [[0,0,0],[1,0,0],[1,0,0]]. Then ‖C‖_∞ = 1 and ‖C‖₂ = √2 ≈ 1.41421356237309504880 > 1. The old code returned
+`up(inf_norm_upper(|C| + E))` ≈ 1 (E is zero here: the entries are exact integers and the products are exact, so
+E = kH·(aH@aS) + kS·(aS@aH) is a small positive matrix, with kH ≈ 2·2⁻⁵³ and (aH@aS) entries ≤ 1, giving
+E_ij ≤ 5·10⁻¹⁶), hence `bound` ≈ 1.0000000000000004 < √2 = ‖[H, S]‖₂. **The old code returned a value below the
+exact 2-norm.** The new code returns `inf` for this input, since `_is_hermitian(S)` is false (and
+`_is_hermitian(H)` is false too). **The gate repairs a genuine unsoundness.**
+
+The second gate, `guard_range_findings(n=H.shape[0], where="commutator_bound")`, enforces n ≤ 2²⁶, the range in
+which the corollary's hypothesis wu < 1/2 and the second-order bounds of Lemma U1 hold. The third gate, the
+finiteness of `C.data`, `E1.data`, `E2.data`, is required because the corollary says nothing when a modulus bound is
+∞ (the ∞·0 = nan clause of *Risks and limits*): the code returns `inf` rather than letting a nan propagate into
+`inf_norm_upper`. **All three gates are hypotheses of the corollary made into code.**
+
+**`commutator_bound`: `wH`, `wS` clamped to at least 1.** The old code had `wH = int(np.diff(H.indptr).max()) if
+H.shape[0] else 1`, which is 0 for a matrix with no stored entries. Then γ_0 = 0, `gamma_dot(0 + 1, ·)` is the
+w = 1 constant, and the old `E` was formed with it. The new code clamps with `max(·, 1)`. With w_H = 0 the matrix H
+is zero, C = 0, and the bound is 0 plus the additive term; the clamp changes nothing for the bound but makes
+`t_u = umin_term(2·1·1·3)` instead of `umin_term(0)`, i.e. the additive term is 6·u_min + ULP_MIN instead of
+ULP_MIN. Both are upper bounds on 0. **Harmless; it keeps γ_w defined for w ≥ 1 as the corollary states (wu < 1/2
+with w ≥ 1).**
+
+**`certified_moments`: the use of upper moduli.** The mapping row names `moments` under "|O||X|, |V|ᵀ|O||V|, the
+moment chains — upper". In the old code the moduli entered through `modulus_up(X[:, i])` and `_abs(O)`, `_abs(H)`
+directly inside `certified_moments`; in the new code the calls `_apply_error_bounds(absO, X, wO, cplx)` and
+`_apply_error_bounds(absH, Z, wH, cplx)` take `absO = _abs(O)`, `absH = _abs(H)` as arguments and form
+`modulus_up(Z[:, i])` internally (Lemma V of `moments_underflow.md`). The **uses** of upper moduli are therefore
+the same uses, relocated. By Lemma V the result is ≥ ‖fl(Bz) − Bz‖₂ or +∞, with no magnitude hypothesis; the
+corollary of this document supplies the step inside Lemma V that the computed t = fl(|B|↑ m) falls short of the
+exact Σ|b_ik||z_k| by at most a relative γ_w plus an additive part, which Lemma V's divisor
+d = `sub_down`(1, `gamma_dot_up`(w, real)) and additive a absorb. **The corollary is used within its hypotheses**:
+the arguments are the finite entries of `abs_up(B)` and `modulus_up(z)`, every product has an argument as one factor
+(the row sum tree), so the rounding count is the path count w, the guard `guard_range_findings(n=n, w=max(wH, wO))`
+makes wu < 1/2 (indeed wu ≤ 2⁻²⁷), and the finiteness gate at the end of `certified_moments` (`_finite`, and the
++∞-return of Lemma V) handles the ∞/nan case. **Established.**
+
+**`certified_moments`: the removal of the h_k scan.** The old code scanned the bounds `hk = up(hk*Hn) + ULP_MIN` and
+raised an `UNDERFLOW_RISK` finding when `hk < UNDERFLOW_THRESHOLD`. The scan is removed, with the comment that
+Lemma P bounds the norm power in any range. Lemma P states: r = `float(up(x*y)) + ULP_MIN` ≥ xy for finite
+non-negative x, y, hence h_k ≥ H̄ᵏ for every H̄ ∈ [0, +∞], needing G ≥ (1 + u)². Check the hypothesis: G = 1 + 2⁻⁵⁰ =
+1 + 8u by (F1), and (1 + u)² = 1 + 2u + u² < 1 + 3u < 1 + 8u. So the hypothesis holds with margin. The scan's
+removal therefore removes a gate whose purpose Lemma P now discharges. **It does not weaken any bound**: the scan
+only produced INCONCLUSIVE verdicts; removing it can only turn INCONCLUSIVE into CERTIFIED, and the certification
+now rests on Lemma P. The `moments_underflow.md` remark confirms that the removal also lifts M2 and M3, whose bounds
+do not use h_k at all. **Established.**
+
+**`certified_moments`: the `proj_norm1` short-circuit and `assume_m1`.** `proj_norm1` is 0.0 exactly when
+`s_up == 0.0 and eta_up == 0.0`; otherwise `add_up(mul_up(2.0*g, s_up), mul_up(float(g), eta_up))`. The comment
+states the reason: `mul_up` would step an exact zero to ULP_MIN, which `‖O‖²h_k` can then amplify. This is a
+tightening, not a weakening: with s = η = 0 the exact projector term is 0. The `assume_m1 = [UNDERFLOW_MODEL,
+CLUSTER_RECORD, DERIVATION]` list replaces `STANDARD_MODEL` by `UNDERFLOW_MODEL` **only for M1**; M2, M3 and M4 keep
+`assume`. This matches the remark of `moments_underflow.md` that M2 and M3 keep INT-01. **Consistent.**
+
+**The "Duplicate entries" item.** `commutator_bound` applies `summed(binary64(H, "operator"), "operator")` and
+likewise for S **before** any product, as the item requires; the diff shows the two lines unchanged. `abs_up` is
+then taken of the summed matrices, so the moduli and the products refer to the same matrix. The item's reproduced
+counterexample (the 2 × 2 CSR matrix with duplicate entries 2⁵³ and −2⁵³ + 2 at (0,1) and (1,0), S = diag(0,
+0.7481628719198741), old return 1.0000000000000024 < 1.4963257438397481) concerns the pre-3.3.0 code and is
+unaffected by this change. **Still satisfied.**
+
+**The "∞ and nan" item.** The item requires a caller to treat a non-finite bound as no bound. The new
+`commutator_bound` does so explicitly: it tests `np.all(np.isfinite(C.data))`, `np.all(np.isfinite(E1.data))`,
+`np.all(np.isfinite(E2.data))` and returns `{"bound": inf, …}` otherwise, and finally
+`"bound": total if math.isfinite(total) else math.inf` — so a nan `total` becomes `inf` rather than propagating.
+The old code returned `float(up(total))` with no such test, so a nan could be returned as the bound. **The new code
+satisfies the item strictly more than the old.** The item's sentence "`commutator_bound` and `matrix_affinity_defect`
+return a non-finite bound" for the 10³⁰⁰ + i entry remains true: `abs_up` of that entry is ∞ by Lemma M (iii), the
+products are non-finite, the finiteness gate fires, and `inf` is returned.
+
+### Findings
+
+**F1 (`umin_term(0)` is not 0).** `umin_term(0)` returns `ldexp(0.0, -1075) + ULP_MIN` = 0.0 + 2⁻¹⁰⁷⁴ = 2⁻¹⁰⁷⁴,
+while 0·u_min = 0. The returned value is an upper bound, so Lemma A holds; but a caller that always adds
+`umin_term(count)` pays an unconditional 2⁻¹⁰⁷⁴. In `commutator_bound` the count is 2·w_H·w_S·(κ+2) ≥ 6 > 0, so
+this never fires there; in `_apply_error_bounds` (Lemma V) the count `mul_up(√n̄, a)` is positive as well.
+Exact instance: `umin_term(0)` = 4.9406564584124654e-324 ≠ 0.0. Severity: slack only.
+Counterexample: none (no bound is violated).
+
+**F2 (the docstring of `umin_term` states a weaker `ldexp` property than FP-M).** The docstring says `ldexp` "lies
+within one spacing 2 u_min of the exact value otherwise (u_min with rounding to nearest)", while the FP-M hypothesis
+of this document states "a point of the subnormal grid within 2⁻¹⁰⁷⁴ of it", i.e. within 2 u_min — the same bound.
+The parenthetical "(u_min with rounding to nearest)" is the sharper statement that holds if `ldexp` rounds to
+nearest, which FP-M does **not** assume ("NumPy calls the C library's `ldexp`, for which no rounding is assumed
+beyond this property"). The added ULP_MIN = 2 u_min covers the weaker reading, so the function is correct under
+FP-M; the docstring's parenthetical is an unneeded and unestablished sharpening. Severity: wording.
+Counterexample: none.
+
+**F3 (`umin_term` uses `math.ldexp`, FP-M states the property for `np.ldexp`).** The FP-M hypothesis list is phrased
+for `np.ldexp`. `math.ldexp` is CPython's wrapper of the C library `ldexp`, as `np.ldexp` is; the property stated
+(exact for a representable result, ∞ above Ω, a subnormal grid point within 2⁻¹⁰⁷⁴ below 2⁻¹⁰²²) is a property of
+the C library routine and holds for either wrapper, but the document's hypothesis names only the NumPy one, and the
+`tests/test_modulus_up.py::test_fp_m_hypotheses_on_this_host` test is stated to check `np.ldexp`. Whether it also
+exercises `math.ldexp` is not stated. Severity: an unnamed hypothesis of a new function.
+Counterexample: none.
+
+**F4 (the pre-3cd2d34 `commutator_bound` had no Hermitian test; exact instance).** H = [[0,0,0],[1,0,0],[1,0,0]]
+(real, not Hermitian), S = diag(1, 0, 0) (real, Hermitian). Then HS = [[0,0,0],[1,0,0],[1,0,0]], SH = 0,
+C = [[0,0,0],[1,0,0],[1,0,0]]. All entries are exact integers, so the products are exact and
+‖C‖_∞ = max row sum of |C| = 1, while ‖C‖₂ = σ_max(C) = √2 = 1.41421356237309504880168872420969807857… . The old
+code returned `up(inf_norm_upper(abs_up(C) + E))` with E entrywise at most 2^-50 or so, hence a value of about
+1.0000000000000009, **below** the exact ‖[H, S]‖₂ = √2. The new code returns `bound = inf` with
+`"hermitian": False`. Severity: a soundness hole in the old code, closed. Counterexample to the **new** code: none.
+
+**F5 (the additive count 2 w_H w_S (κ + 2) rests on Lemma K, which is not given to this leg).** The code's
+`umin_term(2*wH*wS*(8 if cplx else 3))` encodes a count whose derivation is Lemma K of `labels_underflow.md`. This
+leg checked the structural consistency (two products, w_H w_S exact products per row of each, Lemma U1's κ per
+product, plus two further u_min per product for the absolute-product shortfall and the subtraction) but has not been
+given Lemma K and cannot re-derive the allocation. In particular, whether the shortfall of the computed **absolute**
+product (w_H·u_min per entry by the corollary, amplified by kH ≈ γ̇_{w_H+1}) is correctly folded into the "+2" is
+not established here. The relative amplification kH·w_H·u_min is far below u_min for any w_H ≤ 2²⁶, so the
+allocation is plausible; it is not proved by this leg. Severity: a cited result this leg does not hold.
+Counterexample: none found.
+
+**F6 (`E.data = np.nextafter(E.data, np.inf)` on a sum that may be exact).** The sparse addition `E1 + E2` adds
+coincident entries; where only one of E1, E2 has a stored entry the value is copied **exactly** and no rounding
+occurs, yet `nextafter` steps it up anyway. This is in the safe direction and costs one ulp of slack.
+Where both are stored, the one `nextafter` step strictly exceeds the correctly rounded sum of two non-negative
+numbers and hence the exact sum. Exact instance of the needed strictness: a = 1.0, b = 2⁻⁵³; a + b = 1 + 2⁻⁵³ is
+exactly the midpoint, fl(a+b) = 1.0 (ties to even), and nextafter(1.0, ∞) = 1 + 2⁻⁵² > 1 + 2⁻⁵³. Severity: slack.
+Counterexample: none.
+
+**F7 (`abs_up(C)` is taken of the **computed** commutator, and the corollary says nothing about it).** `W =
+abs_up(C) + E` uses `abs_up` of C = fl(HS) − fl(SH), a computed matrix. Lemma M (i) gives `abs_up(C)_ij ≥ |C_ij|`
+entrywise, which is all that is needed — the corollary (which concerns products of moduli bounds) is **not** invoked
+for `abs_up(C)`. The bound then reads: exact |[H,S]_ij| ≤ |C_ij| + (rounding of the two products and the
+subtraction) ≤ `abs_up(C)_ij` + E_ij + (additive), and the row sums of W plus `t_u` bound ‖[H,S]‖_∞ ≥ ‖[H,S]‖₂.
+This is sound. Severity: none; recorded because the mapping row's wording "|C| + E" could be read as a use of the
+corollary. Counterexample: none.
+
+**F8 (the `ok` flag of `upper_float` is discarded in `certified_moments`).** `s_up, eta_up = upper_float(s)[0],
+upper_float(eta)[0]` discards `ok`, unlike `umin_term`, which tests it. If s or η is not a real number the returned
+first component is used regardless. On the mapped call path s and η come from a certified cluster record and are
+binary64 numbers; a direct call with a malformed record is outside the hypotheses of Lemma M1.
+Counterexample: none inside the hypotheses.
+
+### Verdict
+
+- Lemma M (i)–(iv) and the *Remark*: AGREES — unchanged at 3cd2d34; no line of `modulus_up` is in the diff.
+- The corollary (no rounding count for moduli), as used by `commutator_bound`: AGREES-WITH-REMARKS — the products
+  `aH @ aS`, `aS @ aH` are within the corollary's hypotheses (finite arguments, wu < 1/2 by the new guard, every
+  product with an argument as a factor, finiteness gated), and the shortfall is covered by the divisor
+  1 − γ_{w} of kH, kS and by the additive `umin_term`; the remark is that the exact additive count rests on
+  Lemma K, which this leg does not hold (F5).
+- The corollary, as used by `certified_moments`: AGREES — the moduli now enter through `_apply_error_bounds`
+  (Lemma V), with the same tree, the same relative divisor and an additive term, and the new guard makes
+  wu < 1/2 explicit.
+- `fp.umin_term` (new): AGREES — `umin_term(count) ≥ count·u_min` follows from Lemma C for `upper_float` and the
+  FP-M `ldexp` property plus the exactness of adding ULP_MIN on the subnormal grid; the remarks are the
+  unnecessary sharpening in the docstring (F2), the naming of `np.ldexp` rather than `math.ldexp` in FP-M (F3), and
+  `umin_term(0) = 2⁻¹⁰⁷⁴ ≠ 0` (F1).
+- `davis_kahan.commutator_bound`: AGREES-WITH-REMARKS — every operation of the bound is directed outward, the three
+  new gates (Hermitian, guard range, finiteness) are hypotheses of the corollary and of the ‖C‖₂ ≤ ‖C‖_∞ step made
+  into code, and the Hermitian gate closes a soundness hole of the old code (F4); the remark is F5.
+- The *Duplicate entries* item of *What is not claimed*: AGREES — `summed(binary64(·))` is applied to H and S before
+  any product, unchanged by the diff.
+- The *∞ and nan* item of *Risks and limits*: AGREES — the new code tests finiteness of C, E1, E2 and maps a
+  non-finite `total` to `inf`, which is strictly more than the item requires of a caller.
+- `moments.certified_moments` (removal of the h_k scan): AGREES — Lemma P discharges the scan's purpose, and its
+  hypothesis G ≥ (1 + u)² holds since G = 1 + 8u by (F1) of `moments_underflow.md`.
+
+**Verdict: AGREES-WITH-REMARKS — Lemma M and its corollary are unchanged and are used within their hypotheses by all
+three changed functions; `umin_term` satisfies the specification its callers need; `commutator_bound` is outward at
+every step and its new gates close a real hole; the remarks are the cited Lemma K for the additive count, the
+`np.ldexp`/`math.ldexp` wording of FP-M, and the slack of `umin_term(0)`.**

@@ -723,3 +723,250 @@ the list; an edit to one would not follow to the other. Counterexample: none.
 newly available constants are exact, conservatively ranged and used by no bound of this document, and the
 earlier ERROR against (Λ5′) is withdrawn as an algebraic error of this leg: the inequality holds with
 first-order slack (k − w)u.**
+
+## Further re-derivation of the merged changes: moments and fp.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+The only changed item mapped to this document is the new `fp.umin_term`, which counts as mapped because this
+document's mapping names `fp.py` as a file. No statement of section 1 calls `umin_term`, and no line of
+`enclosure.residuals`, `rel_bound`, `norm2_upper` or `norm2_lower` is in the diff. This leg therefore re-derives
+(a) the specification of `umin_term` from this document's error model and hypotheses, and (b) each statement of
+section 1 that could be affected by a new additive helper in `fp.py`, to confirm that none is. The authors' proofs
+(section 2) are not available to this leg.
+
+### Proofs
+
+**The error model of this document and the new function.** This document's model is fl(z) = z(1 + δ), |δ| ≤ u, for
+every operation whose exact result is a normal binary64 number or zero, with the additive quantities of
+`int05_underflow.md` (A_{n,w}, T_n, ULP_MIN) entering "only as non-negative summands" and set to zero in this
+document's inequalities. `umin_term` produces exactly such a non-negative summand: by the re-derivation below it
+returns a value ≥ count·u_min ≥ 0, and `inf` otherwise. Under this document's convention of setting the additive
+quantities to zero, adding a non-negative summand to any of the right-hand sides of Theorem 1-fl leaves every
+inequality of section 1 valid (an upper bound stays an upper bound when a non-negative quantity is added to it).
+**No statement of section 1 is weakened by the existence of `umin_term`, and none is strengthened.**
+
+**`fp.umin_term` under this document's hypotheses.** The function is
+
+    c, ok = upper_float(count, nonnegative=True)
+    if not ok or not math.isfinite(c): return math.inf
+    return math.ldexp(c, -1075) + ULP_MIN
+
+This document's error model covers `+` (one rounding, relative) but says nothing about `ldexp` or `upper_float`;
+those are hypotheses of `fp_modulus-up.md` (FP-M) and `s4_quantum-numbers.md` (Lemma C) respectively. Naming them:
+
+- (H-uf) `upper_float(v, nonnegative=True)` returns (c, ok) with c ≥ v when ok, and ok = False when v is not a
+  non-negative real number (Lemma C of `s4_quantum-numbers.md`).
+- (H-ld) `ldexp(v, k)` returns v·2^k exactly when that is a binary64 number, ∞ above Ω, and a subnormal grid point
+  within 2⁻¹⁰⁷⁴ of it below 2⁻¹⁰²² (FP-M of `fp_modulus-up.md`).
+
+Under (H-uf) and (H-ld): if `ok` is false or c is infinite the return is `inf` ≥ count·u_min. Otherwise c ≥ count
+≥ 0 and c is finite. If c·2⁻¹⁰⁷⁵ is representable, `ldexp` is exact and the result is c·u_min + ULP_MIN ≥ count·u_min.
+If not, c·2⁻¹⁰⁷⁵ < 2⁻¹⁰²² and `ldexp` returns p with p ≥ c·u_min − 2⁻¹⁰⁷⁴, so p + ULP_MIN = p + 2⁻¹⁰⁷⁴ ≥ c·u_min.
+The addition p + 2⁻¹⁰⁷⁴ is exact when p is subnormal (both lie on the 2⁻¹⁰⁷⁴ grid and the sum is at most
+2⁻¹⁰²² + 2⁻¹⁰⁷⁴, representable); when p is normal the addition is one correctly rounded `+`, covered by this
+document's model, and monotone rounding of a true sum ≥ c·u_min gives a result ≥ c·u_min whenever c·u_min is
+representable — which it is in that branch, since there `ldexp` was exact. **Hence `umin_term(count) ≥ count·u_min`
+in every case.** The hypotheses used are (H-uf) and (H-ld); this document's own model supplies the one `+`.
+**Established, with the two hypotheses named, neither of which this document states.**
+
+**Theorem 1-fl, stage by stage, with `umin_term` in `fp.py`.** Each stage is re-derived to confirm that it neither
+calls nor is altered by the new function.
+
+*(S2) `absHX_up_i` ≥ a_i.* The quantity a_i = Σ_k |A_ik||x_k| is bounded by the computed row sum of `abs_up(A)`
+against `modulus_up(x)`, which is the corollary of `fp_modulus-up.md` applied as before. The diff does not touch
+`enclosure.residuals`. Under this document's model (results normal or zero, additive terms set to zero) the
+corollary's conclusion fl(Σ_j m_ij m_j) ≥ (1 − γ_w) Σ_j |a_ij||x_j| holds with the additive w·2⁻¹⁰⁷⁵ absent, and
+`absHX_up_i` is formed from it by an upward division by 1 − γ_w. **Unchanged.**
+
+*(S3) E_i ≥ |Rc_i − r_i|.* The entrywise residual bound, formed from `absHX_up_i`, |μ| and the moduli of x, with the
+rounding count of the residual entry. Not in the diff; under this document's model no additive term appears, and
+`int05_underflow.md`'s Lemma U4 supplies the c_w u_min when the model is widened. **Unchanged.**
+
+*(S4) `norm2_upper(v)` ≥ ‖v‖(1 + 3u) and `norm2_lower(v)` ≤ ‖v‖(1 − 3u) for 1 ≤ n ≤ 2²⁶.* Not in the diff. Note
+that `int05_underflow.md`'s Lemma U3 states the weaker, magnitude-free `norm2_upper(v) ≥ ‖v‖` for every finite
+stored v; this document's (S4) states the stronger relative form, which under this document's no-underflow
+convention is the one available. The two are consistent: (S4)'s form implies U3's. **Unchanged.**
+
+*(S5) `upper` ≥ ‖Rc‖ + ‖E‖ (plus the INT-05 term) and `rel` ≥ `upper`/‖x‖.* The parenthetical "(plus the INT-05
+term)" is exactly the slot into which a `umin_term`-produced summand would fit, and Theorem U5 of
+`int05_underflow.md` names that term as `residual_additive_term(n, w, cplx)` ≥ √n c_w u_min. `residual_additive_term`
+is **not** in the diff and is not rewritten in terms of `umin_term`. So (S5) is unchanged, and the hypothetical
+replacement of `residual_additive_term` by `umin_term(√n c_w)` would require √n to be bounded above — `umin_term`
+does bound its argument above by `upper_float`, so such a replacement would be sound, but it has not been made.
+**Unchanged.**
+
+*`rel = ∞ iff `xl` = 0`.* Not in the diff. **Unchanged.**
+
+**The hypotheses of this document and the new function.** This document's hypotheses are "A finite, x ≠ 0 stored, μ
+stored; n ≤ 2²⁶ and w ≤ 2²⁶". `umin_term` has no n or w; its argument is an arbitrary non-negative real count, and
+it is sound for counts of any size (returning `inf` above the binary64 range). **It imposes no new hypothesis on
+this document and inherits none of its restrictions.**
+
+### Findings
+
+**F1 (`umin_term` needs two hypotheses this document does not state).** The derivation above needs (H-uf) for
+`upper_float` and (H-ld) for `ldexp`. This document's "Error model (standard, this document)" names only the
+relative model for arithmetic operations, and its "Hypotheses" paragraph names only the magnitude and size
+conditions. A reader deriving `umin_term` from this document alone cannot complete the proof. The hypotheses are
+available in `fp_modulus-up.md` (FP-M, `ldexp`) and `s4_quantum-numbers.md` (Lemma C, `upper_float`), both of which
+this document's section 1 does not cite. Severity: a hypothesis not named by the document that now maps the
+function. Counterexample: none.
+
+**F2 (the function is mapped to this document but used by none of its statements).** `umin_term` counts as mapped
+because this document names `fp.py` as a file; no statement of section 1 calls it, and `residual_additive_term`
+(the function that would naturally use it, by Theorem U5) is unchanged. The mapping is formal.
+Severity: none. Counterexample: none.
+
+**F3 (the slot "(plus the INT-05 term)" of (S5) is not re-expressed).** Theorem U5's `residual_additive_term(n, w,
+cplx)` ≥ √n c_w u_min is a hand-written additive term; `umin_term` would supply the same guarantee for the count
+√n c_w, with `upper_float` handling the upward conversion of √n. The two coexist. If a later change replaces one by
+the other, (S5) must be re-checked that `upper_float(√n c_w)` is computed from an **upper** bound on √n (the exact
+√n is irrational for non-square n, and a round-to-nearest √n can be below the exact one). Severity: a note for a
+future change, not a defect of this one. Exact instance of the pitfall: n = 2, √2 = 1.4142135623730950488016887…,
+and fl(√2) = 1.4142135623730951454746218587388… — here fl(√2) > √2, so this n does not fire; n = 3,
+√3 = 1.7320508075688772935274463415059…, fl(√3) = 1.7320508075688772935274463415059 rounds to
+0x1.bb67ae8584caap+0 = 1.73205080756887719317660412343684… **below** √3. A term formed as
+`umin_term(fl(√3)·c_w)` would then be below √3·c_w·u_min unless `upper_float` or a step up is applied.
+Counterexample to the current code: none (the current code does not do this).
+
+### Verdict
+
+- Error model (standard, this document): AGREES — unchanged; `umin_term` produces a non-negative summand of the
+  kind the model already sets to zero, so no inequality of section 1 moves.
+- Hypotheses (A finite, x ≠ 0, μ stored, n ≤ 2²⁶, w ≤ 2²⁶): AGREES — unchanged; `umin_term` imposes none and
+  inherits none.
+- Theorem 1 (exact): AGREES — unchanged; no floating-point content.
+- Theorem 1-fl, (S2): AGREES — unchanged; `enclosure.residuals` is not in the diff.
+- Theorem 1-fl, (S3): AGREES — unchanged.
+- Theorem 1-fl, (S4): AGREES — unchanged; consistent with Lemma U3's weaker magnitude-free form.
+- Theorem 1-fl, (S5) and `rel`: AGREES — unchanged; `residual_additive_term` is not rewritten in terms of
+  `umin_term`, so the "(plus the INT-05 term)" slot is as before.
+- `fp.umin_term` (the new mapped function): AGREES-WITH-REMARKS — `umin_term(count) ≥ count·u_min` is established,
+  but from hypotheses (H-uf) and (H-ld) that this document does not state (F1), and the mapping to this document is
+  formal (F2).
+
+**Verdict: AGREES-WITH-REMARKS — no statement of this document changes, since `umin_term` is a non-negative
+additive helper that none of its statements calls; the single remark is that the new function's correctness rests
+on the `upper_float` and `ldexp` hypotheses of other documents, which this document does not name.**
+
+## Further re-derivation of the changes at 218ff9c (content and mapped functions at 218ff9c)
+
+Not a human check. UNVERIFIED (D-12).
+
+The change to thm1 is the added paragraph "**Complex data (Assumption C).**" at the end of section 1, in the same
+wording as in C-04 and D-02 (without the pointer to H-cdot): for complex data the constants γ̇ of `fp.gamma_dot`
+assume that the sparse and BLAS kernels form and round each complex product before adding it (Assumption C of
+`docs/proofs/labels_underflow.md`), the library does not check the order of evaluation, and a kernel that added
+the real products of different terms in one running sum would need √2γ_{2m} for m terms instead. No statement,
+constant, stage of the accounting or code mapping of thm1 is changed; the paragraph is inserted after the
+stage-by-stage list (S2) `absHX_up_i` ≥ a_i; (S3) E_i ≥ |Rc_i − r_i|; (S4) `norm2_lower(v)` ≤ ‖v‖(1 − 3u) for
+1 ≤ n ≤ 2²⁶; (S5) `upper` ≥ ‖Rc‖ + ‖E‖ (plus the INT-05 term) and `rel` ≥ `upper`/‖x‖, and before "## 2 Proof".
+
+### Proofs
+
+**Part 1 (the added hypothesis is what thm1's complex constants need).** thm1's accounting carries the residual
+of a stored pair (x, approximate eigenvalue) through the stages S2–S5, and the rounding of each matrix–vector
+application and of each shifted combination is carried by the constants γ̇ of `fp.gamma_dot`. Step 3 of the
+accounting uses `gamma_dot(w + 2, cplx)`, i.e. γ̇_{w+2} = 2γ_{w+6} for complex data and γ_{w+2} for real data,
+with w the largest row width of H; the index w + 2 counts a sum of at most w + 1 products per component followed
+by one multiplication, exactly the pattern `fl(s (fl(Hz) − fl(cz)))` recorded elsewhere in the package. The
+quantity to be bounded at that step is therefore the error of a complex inner product of k = w + 1 terms (plus
+one scaling rounding), and the constant it needs is a c_k with |fl(aᴴb) − aᴴb| ≤ c_k Σ_j |a_j||b_j|.
+
+The re-derivation of c_k in the three evaluation orders, from the standard model fl(a op b) = (a op b)(1 + δ),
+|δ| ≤ u, u = 2⁻⁵³, for results that do not underflow:
+
+(i) *Each complex product formed and rounded first.* A complex product a_j b_j is four real products and two real
+sums, so the real part has error ≤ γ₂(|a_r b_r| + |a_i b_i|) and the imaginary part ≤ γ₂(|a_r b_i| + |a_i b_r|),
+and the modulus of the error is at most γ₂·√((|a_r b_r|+|a_i b_i|)² + (|a_r b_i|+|a_i b_r|)²) ≤ √2 γ₂ |a_j||b_j|,
+using (|a_r b_r| + |a_i b_i|)² + (|a_r b_i| + |a_i b_r|)² ≤ 2|a|²|b|² (the inequality quoted in Assumption C; with
+an FMA the four real products are rounded at worst once each, so the constant is unchanged). Summing k such
+rounded products per component in any order, in blocks or not, adds a relative γ_{k−1} of Σ_j |t_j| per component,
+hence by Minkowski a modulus error ≤ γ_{k−1} Σ_j |t_j| with |t_j| ≤ (1 + √2γ₂)|a_j||b_j|. So c_1 = √2γ₂ and, for
+k ≥ 2, c_k ≤ √2γ₂ + γ_{k−1} + √2γ₂γ_{k−1} ≤ γ_{k+2} ≤ √2γ_{k+1}, the chain of Assumption C.
+
+(ii) *The four real sums accumulated separately and combined at the end.* Each of Σ a_r b_r, Σ a_i b_i,
+Σ a_r b_i, Σ a_i b_r is a real dot product of k terms, within γ_k of the exact value, and the two final
+combinations add one rounding each; the same inequality (|a_r b_r| + |a_i b_i|)² + (|a_r b_i| + |a_i b_r|)² ≤
+2|a|²|b|² gives c_k ≤ √2γ_{k+1}.
+
+(iii) *One chain of 2k real products and sums per component.* Each real component is a real dot product of 2k
+terms, error ≤ γ_{2k} of the sum of the moduli, so the modulus of the two-component error is ≤ √2γ_{2k} Σ_j
+|a_j||b_j|, i.e. c_k = √2γ_{2k}.
+
+The constant thm1 uses at Step 3 is γ̇_{w+2} = 2γ_{w+6} with k = w + 1, i.e. γ̇_k = 2γ_{k+5} in that indexing
+(one extra index for the final scaling rounding, which is a real multiplication of a complex number and raises the
+index by one, since γ_p + u + γ_p u ≤ γ_{p+1}). Under orders (i) and (ii) the needed constant for the inner
+product itself is c_k ≤ √2γ_{k+1}, and √2γ_{k+1} ≤ 2γ_{k+4} ≤ 2γ_{k+5} = γ̇_{w+2} holds because √2 ≤ 2 and γ_m is
+increasing in m (γ_m = mu/(1 − mu) with mu < 1/2); the extra index absorbs the scaling rounding with room to
+spare. So under Assumption C every γ̇ of thm1's Step 3 — and of every other stage that carries a complex γ̇ — is a
+valid constant. Under order (iii) it is not: √2γ_{2k} > 2γ_{k+4} as soon as √2·2k > 2(k + 4) up to O(u), i.e.
+(√2 − 1)k > 4, which first holds at k = 10 (√2·10 = 14.142… > 14 = 10 + 4, while at k = 9, √2·9·2 = 25.455… <
+26 = 2(9 + 4)). Hence the hypothesis added is not vacuous and is exactly what is required: it excludes precisely
+the evaluation order under which γ̇ would fail, and nothing more. For real data the paragraph is vacuous, since
+c_k = γ_k = γ̇_k in any order, with or without FMA (Higham, Lemma 3.1), and nothing is assumed.
+
+**Part 2 (the stages that use it, and placement).** The stages listed at the end of thm1's section 1 are the
+places where the hypothesis is used. (S2) `absHX_up_i` ≥ a_i bounds an entry of |H||x| from above; the summands
+are non-negative moduli, so this is a real computation and needs no complex hypothesis — only `abs_up` on complex
+entries, which returns an upper bound on each modulus. (S3) E_i ≥ |Rc_i − r_i| is the stage that carries the
+rounding of the complex application and therefore the Step-3 constant γ̇_{w+2}; this is where Assumption C is
+needed. (S4) `norm2_lower(v)` ≤ ‖v‖(1 − 3u) for 1 ≤ n ≤ 2²⁶ is a norm of a vector, i.e. a sum of the non-negative
+|v_j|², each |v_j|² = v_r² + v_i² being two real products and one real sum; this is real arithmetic throughout and
+needs no complex hypothesis, and its stated range 1 ≤ n ≤ 2²⁶ is the same guard range as elsewhere in the package.
+(S5) `upper` ≥ ‖Rc‖ + ‖E‖ (plus the INT-05 term) and `rel` ≥ `upper`/‖x‖ combine the previous stages with upward
+roundings only. So exactly one of the four stages invokes the hypothesis, and that stage lies in section 1; the
+paragraph is placed at the end of section 1, immediately after the stage list and before "## 2 Proof", that is,
+next to the statements whose constants it qualifies. Correct placement.
+
+**Part 3 (the hypothesis is not weakened or strengthened elsewhere).** The paragraph adds a hypothesis and changes
+no constant, no index and no code line, so every bound of thm1 that held before holds now with the same value; for
+real data the document is unchanged in content, and for complex data it is now correctly qualified rather than
+silently assuming the kernel's order. No refusal is added or removed by the change; the guard 1 ≤ n ≤ 2²⁶ of (S4)
+and the INT-05 term of (S5) are untouched.
+
+### Findings
+
+**F1 (the paragraph names the hypothesis but not the index at which it binds).** The clause "would need √2γ_{2m}
+for m terms instead" does not record that √2γ_{2m} exceeds γ̇_m only from m ≥ 10 on, so a reader could take it as
+asserting failure for every m. The re-derivation finds the clause true as a statement of the constant that would
+be required, with the comparison to γ̇ given in `labels_underflow.md`. Exact instance of the crossing, with
+u = 2⁻⁵³: at m = 9, √2γ₁₈ = √2·18u/(1 − 18u) and γ̇₉ = 2·13u/(1 − 13u); since √2·18 = 25.4558… < 26 and the
+denominators differ by O(u), √2γ₁₈ < γ̇₉. At m = 10, √2γ₂₀ = √2·20u/(1 − 20u) and γ̇₁₀ = 2·14u/(1 − 14u); since
+√2·20 = 28.2842… > 28, √2γ₂₀ > γ̇₁₀. Counterexample: none (the clause is true as written; only the threshold is
+omitted).
+
+**F2 (Step 3's index carries one more than the inner-product chain needs).** Step 3 uses γ̇_{w+2} = 2γ_{w+6} for a
+complex inner product of k = w + 1 terms followed by one scaling multiplication, for which the re-derivation needs
+only √2γ_{k+1} + u + √2γ_{k+1}u ≤ γ_{k+3} = γ_{w+4} ≤ 2γ_{w+6}. The code's constant is therefore above the needed
+one by a factor at least 2γ_{w+6}/γ_{w+4} > 2. The slack is in the safe direction and is the uniform convention of
+`fp.gamma_dot`, which adds 4 to the index and doubles. Exact instance of the slack at w = 1: the needed constant
+is at most γ₅ = 5u/(1 − 5u) and the used one is γ̇₃ = 2γ₇ = 14u/(1 − 7u), a ratio above 2.8. Counterexample: none
+(the direction is safe).
+
+**F3 (the paragraph names only the sparse and BLAS kernels).** thm1's accounting is stated for the stored matrix
+H and the stored vectors, whose products in the package go through SciPy's sparse products or, for dense input,
+through BLAS; the paragraph's subject therefore covers the evaluations thm1 relies on. For SciPy's sparse
+products Assumption C's final sentence says the hypothesis is discharged by the implementation (each complex
+product is formed first), so the assumption binds only on the dense BLAS path, as the paragraph says ("the
+library does not check the order of evaluation"). Counterexample: none.
+
+**F4 (the hypothesis is not needed by (S2) or (S4)).** Both stages are sums of non-negative real quantities
+(moduli and squared moduli), for which the real constant γ_k = γ̇_k holds in any order with no assumption. The
+paragraph does not claim otherwise; it is simply inert there, and its presence costs nothing. Counterexample:
+none.
+
+### Verdict
+
+* Added hypothesis paragraph (Assumption C, end of section 1): AGREES-WITH-REMARKS — the hypothesis is exactly
+  c_k ≤ √2γ_{k+1} ≤ 2γ_{k+4} ≤ γ̇ of the index actually used, which is what Step 3's complex constant
+  `gamma_dot(w + 2, cplx)` = 2γ_{w+6} and every other complex γ̇ of thm1 need; it is placed at the end of
+  section 1, immediately after the stage list (S2)–(S5) whose Step-3 constant it qualifies; the remarks F1 (the
+  omitted threshold m ≥ 10), F2 (slack of a factor above 2 in the index convention, safe direction) and F4 (the
+  hypothesis is inert for the real-arithmetic stages) affect no bound.
+
+**Verdict: AGREES-WITH-REMARKS — the added hypothesis is exactly what thm1's complex γ̇ constants require,
+including the γ̇_{w+2} = 2γ_{w+6} of Step 3, and it is placed in section 1 where the stage list uses it; no
+constant, stage or mapping moves, and the remarks concern only the omitted threshold m ≥ 10, safe slack in the
+index convention and stages where the hypothesis is inert.**

@@ -749,3 +749,278 @@ every complex branch, and the earlier GAP is resolved; the remarks are the unsta
 the step 1/(1 − γ_n) ≤ 1 + γ_{n+2} (exact threshold n = 2²⁷, unreachable under the code's size limits), the
 prose-only status of H-cdot as an assumption about the linked kernels (short by about a quarter at bond
 dimension 32 for a kernel outside it), and that `exact_dot` and Lemma 5 do not rest on H-cdot at all.**
+
+## Further re-derivation of the merged changes: certify.py (content and mapped functions at 3cd2d34)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, for E-05, only the twelve changed module-level items of `certify_ed/certify.py` between
+1e0fff0 and 3cd2d34, and every statement or step of E-05 that uses them. The statements of
+`docs/proofs/appA_model-shift.md` (Lemmas A1′–A3′) are cited results named in E-05's notation paragraph
+("σ ≥ ‖H_ref − H_spec‖₂ the model shift (`certify._builder_shift`, `docs/proofs/appA_model-shift.md`)") and are
+used only as stated.
+
+### Items E-05 uses
+
+E-05 names `certify._builder_shift` in its notation paragraph and at section 3 ("Model shift σ:
+`certify._builder_shift` at line 267"). Of the twelve changed items, E-05 uses exactly one in a statement or
+step:
+
+* `_builder_shift` — the value σ of Lemma 3's last paragraph, of V1's "+σ", of V2's
+  [θ_lo − r_stored − σ, θ_hi + r_stored + σ], and of V3's ρ_eff = ρ − σ and the final "− σ".
+
+`check_model_fidelity` is not named by E-05. The remaining items —
+`Claim.__post_init__`, `_NORMAL_MIN`, `_NOT_HERMITIAN_ACTION`, `_builder_underflow_terms`, `_certify`,
+`_check_model_fidelity`, `check_model_fidelity`, `_declared_drop`, `_declared_model_crosses`, `_pair_record`,
+`_spec_not_hermitian` — are used by no statement and no step of E-05, with two qualifications: `_NORMAL_MIN`
+and `_builder_underflow_terms` enter the value σ, and `_certify` produces the certificate from which
+`gap_from_certificate` reads ρ for V3's CERTIFIED status.
+
+## Proofs
+
+**σ from the changed `_builder_shift`.** E-05's statements use σ in four places, all of which require σ to be
+an upper bound on ‖H_ref − H_spec‖₂, and one of which (the Hermitian-part remark of Lemma 3) requires more:
+"For a spec (model shift σ) the stored H_ref need not be Hermitian (its floating-point build is Hermitian only
+up to rounding); θ above is then Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩ … The statements are about the Hermitian H_spec:
+λ₁(H_spec) ≤ θ_hi + σ; …". For that paragraph the quantity that must be bounded is the distance from the
+*non-Hermitian* stored H_ref to the Hermitian H_spec, since the Rayleigh quotient is taken with H_ref and the
+eigenvalue statement with H_spec. The old docstring promised only ‖H_ref − H_spec‖₂; the new one promises both
+that and ‖hermitian_part(H_ref) − H_spec‖₂. The first is what E-05 needs and it is still promised, so no E-05
+step loses its hypothesis; the second is extra and is used by other callers. Recorded as a strengthening.
+
+The body's correctness in direction, as needed for σ:
+
+* Early return `0.0` extended to `all(c == 0 …)`. Exact, as argued for the other documents: every build
+  contribution has a factor equal to the binary64 0 and is exactly 0, so H_ref = H_spec = 0 and σ = 0 is the
+  exact shift. V1 then reads λ₁(H_spec) ≤ θ_hi + 0, V2 the unshifted interval, V3 ρ_eff = ρ. All correct for
+  the zero operator (whose only eigenvalue is 0 with multiplicity n), and the `add_up`/`sub_down` steps of
+  variational.py with σ = 0 are exact.
+* First branch (normal `rc`, X and E inside the downward-rounded slack): bit-identical to 3.3.1's value
+  `up(g·√(row·col)/(1 − gamma(width))·(1 + 4U))`, now with a nan mapped to +inf. The nan map is a strict
+  improvement: at 1e0fff0 a nan σ would reach `add_up(r_stored, σ)` at variational.py 388 and
+  `sub_down(ρ, σ)` at 499, and nan comparisons are False, so `θ_hi < ρ_eff` at 502 would be False and V3
+  INCONCLUSIVE (safe by accident), but V1's `add_up(θ_hi, σ)` at 389–390 would produce a nan "upper bound",
+  which bounds nothing. At 3cd2d34 σ = +inf, V1's bound is +inf (true), V2's interval is the whole line (true),
+  and V3's check `θ_hi < ρ_eff = sub_down(ρ, inf) = −inf` is False, so V3 is INCONCLUSIVE and never a bound.
+  Every outcome is a true statement.
+* Second branch: `nu = width·U` exact and below 1/2 (for any width a spec can present, F4 of this leg's E-04
+  section records the implied hypothesis `width < 2⁵²`); `1 − nu` exact; `g_up = div_up(nu, 1 − nu)` ≥ γ_W;
+  `G = div_up(g_up, sub_down(1.0, g_up))` ≥ γ_W/(1 − γ_W), the denominator rounded down making the quotient
+  larger; `s_r = nextafter(√(add_up(row, X)), inf)` ≥ √(row + X) and likewise `s_c`;
+  `val = add_up(mul_up(G, mul_up(s_r, s_c)), E)` ≥ the quantity of Lemma A3′; a nan mapped to +inf. So σ is an
+  upper bound in every branch.
+* Guard tested with `mul_down`, i.e. with an under-stated admissible slack, so a borderline case takes the
+  explicitly additive branch. Safe direction.
+
+**V1 with the changed σ.** `λ₁(H_spec) ≤ θ_hi + σ` is proved from Lemma 1 applied to H_spec plus Weyl: for any
+Hermitian H_spec and any ψ ≠ 0, λ₁(H_spec) ≤ ⟨ψ, H_specψ⟩/⟨ψ, ψ⟩ ≤ Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩ + ‖H_spec − H_ref‖₂ ≤
+θ_hi + σ, where the middle step uses |⟨ψ, (H_spec − H_ref)ψ⟩| ≤ ‖H_spec − H_ref‖₂‖ψ‖² and that the real part of
+a complex number is at most its modulus. The hypotheses are: H_spec Hermitian, σ ≥ ‖H_ref − H_spec‖₂, θ_hi the
+upper end of the enclosure of Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩ (Lemma 3 (i)–(iv)). Both of the first two are unaffected by
+the change except that σ may now be +inf where it was nan, which makes the bound trivially true. The code path
+(line 389–390: `add_up` with σ, then one `nextafter` outward) is unchanged, and `add_up(θ_hi, inf) = inf`.
+Same constants.
+
+**V2.** "some eigenvalue of H_spec lies in [θ_lo − r_stored − σ, θ_hi + r_stored + σ]" follows from Lemma 2
+applied to H_spec with the trial vector ψ: some λ_j(H_spec) satisfies |λ_j(H_spec) − θ(H_spec)| ≤ r(H_spec),
+together with |θ(H_spec) − θ(H_ref)| ≤ σ and |r(H_spec) − r(H_ref)| ≤ σ (both from
+‖H_spec − H_ref‖₂ ≤ σ and ‖(H_spec − H_ref)ψ‖/‖ψ‖ ≤ σ). The code forms r = `add_up(r_stored, σ)` at 388 and the
+interval at 440 with `sub_down`/`add_up`. With σ = +inf the interval is (−inf, +inf), which contains an
+eigenvalue vacuously. Same constants.
+
+**V3 and ρ_eff.** The statement is: if θ_hi < ρ − σ with ρ ≤ λ₂(H_spec), then
+λ₁(H_spec) ≥ θ_lo − r²/(ρ − σ − θ_hi) − σ for any r ≥ r_stored + σ. The code computes
+`ρ_eff = sub_down(ρ, σ)` (499) ≤ ρ − σ, tests `θ_hi < ρ_eff` (502), forms r² upward (plus ULP_MIN for a
+subnormal product), the correction `div_up(r², sub_down(ρ_eff, θ_hi))` (508–509) — denominator rounded down,
+hence the correction larger — `lower = sub_down(θ_lo, correction)`, then `− σ` (511–512) and the relative 8u
+step away from zero (513). Every direction is as the statement requires. The change touches this only through
+σ: a +inf σ makes `ρ_eff = −inf`, the test False and the statement INCONCLUSIVE, never a bound; this is the
+safe outcome and replaces the 1e0fff0 behaviour in which a nan σ also made the test False but left V1's bound
+a nan. Same constants.
+
+**V3's CERTIFIED status and `_certify`.** `gap_from_certificate` (168–217) reads ρ from a certificate of a
+'lowest' claim on the same operator: the second smallest lower endpoint of its S2 enclosures when k ≥ 2, or
+S3's `next_eigenvalue_lower_bound` when k = 1. Three changed behaviours of `_certify` touch this reading.
+
+*(a) The exported radii.* `_shift = eps_shift if np.isfinite(eps_shift) else math.inf` (was `0.0`). The S2
+enclosure ends that `gap_from_certificate` reads are formed from these radii. Under the old line, a certificate
+whose S1 shift was not finite exported radii without any shift, so the "second smallest lower endpoint" was a
+lower bound for an eigenvalue of H_ref, not of H_spec — and V3 would then have been CERTIFIED with a ρ that
+need not satisfy ρ ≤ λ₂(H_spec), making the Temple bound unsound. Under the new line the radii are +inf, the
+lower endpoints are −inf, and ρ = −inf: `ρ_eff = −inf`, the check `θ_hi < ρ_eff` is False, and V3 is
+INCONCLUSIVE. This closes a genuine soundness hole on E-05's V3 route.
+
+*(b) `model_shift = math.inf` for an INCONCLUSIVE S1 with a non-finite shift*, together with
+`check_model_fidelity`'s conversion of a CERTIFIED S1 with a non-finite shift into exactly that record. These
+are what make (a) reachable, and they also mean that a certificate produced from such a spec has no CERTIFIED
+S2 accuracy statement (the new fail-safe at the S2 accuracy test rejects a non-finite shifted radius even
+against `target = +inf`) and no CERTIFIED S3 (the new NONFINITE_BOUND branch). `gap_from_certificate`'s k = 1
+path reads S3's `next_eigenvalue_lower_bound`; with S3 INCONCLUSIVE it finds no certified ρ and V3 falls to
+CERTIFIED_UNDER_HYPOTHESIS with `declared_gap`, whose named hypothesis is exactly "ρ ≤ λ₂". Conservative.
+
+*(c) `_builder_shift` called at variational.py 267 is the same function `_certify` uses*, so the σ E-05 forms
+and the σ inside a certificate it reads agree. No step of E-05 depends on them being equal, but the record is
+consistent.
+
+**Lemma 4 and Lemma 5.** `state_from_mps` (101–149) and lines 355–369 use `fp.gamma`, `fp.gamma_dot`,
+`norm2_upper`, `norm2_lower` and the adapter's norm bound; none is among the changed items. Lemma 4's constants
+(M at 140, γ_M at 145, the entrywise bound at 146, e at 147) and Lemma 5's `dth` at 363 are untouched.
+
+**The no-underflow scan.** `variational.py` 325–332 scans the state entries, the operator entries or norm bound
+and σ, and makes V1–V3 INCONCLUSIVE with UNDERFLOW_RISK before any bound is formed. σ is one of the scanned
+operands. With σ = +inf, `fp.underflow_scan` reports no entry below 2⁻⁹⁰⁰ for it (+inf is not small), so the
+scan does not fire and the bounds are formed with σ = +inf, which is the behaviour analysed above (every V1–V3
+outcome true, V3 INCONCLUSIVE). Recorded.
+
+## Findings
+
+**F1 (the export fix closes a soundness hole on V3).** At 1e0fff0, a certificate whose S1 model shift was not
+finite exported radii with `_shift = 0.0`. `gap_from_certificate` would then read ρ as the second smallest
+lower endpoint of unshifted S2 enclosures. Those endpoints bound eigenvalues of H_ref, not of H_spec, so the
+hypothesis ρ ≤ λ₂(H_spec) of Proposition 1 could fail by up to ‖H_ref − H_spec‖₂, and V3 would have been
+recorded CERTIFIED with a Temple bound λ₁(H_spec) ≥ θ_lo − r²/(ρ − σ − θ_hi) − σ that need not hold.
+Exact instance of the old behaviour: a spec on two sites whose single coupling is 2¹⁰²³ (term `'zz'`,
+spin-1/2). `_builder_shift` computes row = col = 2¹⁰²³·a with a > 0 the product of the stored |z| amplitudes,
+so `rc = row*col` overflows to +inf and the 3.3.1 formula returns +inf. At 1e0fff0 S1 stayed CERTIFIED with
+`model_shift_bound` = inf, `_certify` set `model_shift = inf`, `eps_shift = inf`, and
+`_shift = 0.0` exported the unshifted radii; the certificate's S2 enclosures then bound eigenvalues of the
+built H_ref only, while V3 would read ρ from them and apply it to H_spec. At 3cd2d34 the wrapper makes S1
+INCONCLUSIVE with shift +inf, `model_shift = inf`, the exported radii +inf, ρ = −inf, and V3 INCONCLUSIVE.
+
+**F2 (a nan σ became a nan V1 bound at 1e0fff0).** `_builder_shift` at 1e0fff0 returned
+`up(g·√(row·col)/(1 − gamma(width))·(1 + 4U))` with no nan guard. A nan arises when `row·col` is inf·0, i.e.
+when one of the two directional sums overflows while the other is 0 — possible for a non-symmetric |H|_abs,
+which the docstring explicitly does not assume to be symmetric. Then σ = nan, variational.py 389–390 forms
+`add_up(θ_hi, nan)` = nan and the V1 record holds a nan "upper bound on λ₁(H_spec)", which bounds nothing.
+At 3cd2d34 the trailing `math.inf if math.isnan(val) else val` of both branches makes σ = +inf and the V1 bound
++inf, a true statement.
+Exact instance (of the old behaviour): a one-site spec whose local space has a letter `o` with
+shift_components giving a[0] = 2¹⁰²³ for the shift δ = +1 and no nonzero amplitude reachable in the other
+direction, so that `abs_matvec(ones)` has max 0 at the row that `abs_rmatvec(ones)` overflows, or the mirror.
+Any such spec makes `row*col` = 0·inf = nan. The point of the finding is the missing guard, which 3cd2d34
+supplies.
+
+**F3 (σ = +inf passes the no-underflow scan).** `fp.underflow_scan` of the operands at variational.py 325–332
+includes σ; +inf is not below 2⁻⁹⁰⁰, so the scan does not fire and V1–V3 are formed with σ = +inf. The
+outcomes are true (V1 and V2 trivially, V3 INCONCLUSIVE), so this is not a violation, but the record then
+carries a CERTIFIED V1 whose numeric content is +inf. A reader who takes CERTIFIED as "informative" would be
+misled; the statement is true.
+Counterexample: none (no E-05 bound is below the exact quantity).
+
+**F4 (the all-zero-couplings early return gives the exact σ = 0).** A spec every one of whose couplings is 0
+yields H_ref = H_spec = 0; σ = 0 is exact, not merely an upper bound, and V1/V2/V3 then read the unshifted
+statements. The old code reached row = col = 0 and returned `up(0.0)` = 0.0 as well, so this is a shortcut,
+not a change in value.
+Counterexample: none.
+
+**F5 (ten changed items unused by E-05).** `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`,
+`_builder_underflow_terms` (except through σ), `_check_model_fidelity`, `check_model_fidelity` (except through
+(b) above), `_declared_drop`, `_declared_model_crosses`, `_pair_record`, `_spec_not_hermitian`, `_NORMAL_MIN`
+(except through σ) and the S4/S7/S8 branches of `_certify` appear in no statement and no step of E-05.
+In particular E-05's V1–V4 are about a trial state and a stored operator, not about quantum-number labels or
+degeneracy counts.
+Counterexample: none.
+
+**F6 (`_spec_not_hermitian` strengthens a hypothesis E-05 states but does not test).** E-05's statements about
+H_spec all presuppose H_spec Hermitian ("The statements are about the Hermitian H_spec"). At 1e0fff0 nothing in
+S1 tested it; at 3cd2d34 `_check_model_fidelity` calls `_spec_not_hermitian` on the sector path and the
+stored-reference path and makes S1 FAILED when the declared model is not Hermitian. `variational` calls
+`certify._builder_shift` directly (line 267) and does not run S1, so E-05's own path still does not test the
+hypothesis; it is recorded as a hypothesis of E-05, as the document states. The change improves the `certify`
+route only.
+Counterexample: none.
+
+## Verdict
+
+* `_builder_shift` (σ of the notation paragraph, of Lemma 3's last paragraph, of V1, V2 and V3; section 3,
+  variational.py line 267): **AGREES** — every branch returns an upper bound on ‖H_ref − H_spec‖₂ with upward
+  rounding throughout, the guard tested with downward-rounded slack, the new all-zero return exact, and the new
+  nan→+inf map removing a nan σ that at 1e0fff0 produced a nan V1 "bound" (F2); the strengthened post-condition
+  (Hermitian part as well) is extra for E-05.
+* `_certify` (the certificate from which `gap_from_certificate` reads ρ for V3's CERTIFIED status):
+  **AGREES-WITH-REMARKS** — the change from `_shift = 0.0` to `_shift = math.inf` for a non-finite shift closes
+  a path on which V3 could have been CERTIFIED with a ρ that does not bound λ₂(H_spec) (F1); the new
+  NONFINITE_BOUND statuses make `gap_from_certificate` find no certified ρ and V3 fall to
+  CERTIFIED_UNDER_HYPOTHESIS, which names its hypothesis.
+* `check_model_fidelity`, `_check_model_fidelity`: **AGREES-WITH-REMARKS** — not named by E-05, reached only
+  through the certificate V3 reads.
+* `_NORMAL_MIN`, `_builder_underflow_terms` (through σ): **AGREES** — upward-rounded constituents of σ.
+* `Claim.__post_init__`, `_NOT_HERMITIAN_ACTION`, `_declared_drop`, `_declared_model_crosses`, `_pair_record`,
+  `_spec_not_hermitian`: **AGREES** — used by no statement and no step of E-05.
+
+**Verdict: AGREES-WITH-REMARKS — σ remains an upper bound in every branch and no E-05 constant changes; the nan
+guard and the +inf export remove two paths on which a V1 bound was a nan and a V3 ρ was read from unshifted
+enclosures, and the remaining remarks concern records, not bounds.**
+
+## Further re-derivation of the changes at 218ff9c (content and mapped functions at 218ff9c)
+
+Not a human check. UNVERIFIED (D-12).
+
+The change to E-05 is the added paragraph "**Complex data (Assumption C).**" at the end of section 1, with the
+pointer to Assumption C of `labels_underflow.md` and, in addition, to hypothesis H-cdot of section 2. No
+statement, constant or code mapping of E-05 is changed.
+
+### Proofs
+
+**Part 1 (the added hypothesis is what E-05's complex constants need).** E-05 certifies variational bounds: a
+Rayleigh quotient θ = ψᴴHψ / ψᴴψ and the residual-based enclosures around it, with the producer-declared gap ρ or
+a proved next-eigenvalue bound. The floating-point quantities are ψᴴHψ, ψᴴψ and ‖Hψ − θψ‖, each of which is an
+inner product or a norm of complex vectors, and each of which carries a γ̇ of `fp.gamma_dot` with the index equal to
+the number of terms (n, or the row width w of H, as applicable).
+
+The re-derivation: for a complex inner product of k terms, the error in modulus is c_k Σ_j |a_j||b_j| with c_k
+determined by the kernel's evaluation order. Orders (i) (each complex product formed and rounded, then summed in
+any order, in blocks or not) and (ii) (four real accumulations combined at the end) give c_k ≤ √2γ_{k+1}; order
+(iii) (one chain of 2k real products and sums per component) gives c_k = √2γ_{2k}. The package's constant is
+γ̇_k = 2γ_{k+4} ≥ √2γ_{k+1}, so under orders (i) and (ii) every γ̇ of E-05 is a valid constant, and under order
+(iii) it is not for k ≥ 10. Hence the added paragraph states exactly the hypothesis E-05's complex constants
+require. For real data it is vacuous: c_k = γ_k = γ̇_k in any order, with or without FMA.
+
+Two refinements specific to E-05. First, ψᴴψ and ‖v‖² are inner products of a vector with itself (or its own
+conjugate), whose terms |ψ_j|² are **real** non-negative numbers; the complex-product hypothesis is needed only
+for the formation of each |ψ_j|² = ψ_r² + ψ_i², which is two real products and one real sum, i.e. a real
+computation, so Assumption C is not needed for the norms and the paragraph is harmless there. Second, θ itself is
+a real quantity (H Hermitian), but it is computed as the real part of ψᴴHψ; the imaginary part is discarded, and
+the error bound on the real part is at most the error bound on the modulus, so using the complex constant c_k is
+safe (a bound on the modulus bounds each component). The hypothesis is therefore sufficient for every complex γ̇
+in E-05 and is not needed for the real-arithmetic sub-computations.
+
+**Part 2 (placement).** The paragraph sits at the end of section 1, immediately after the paragraph describing the
+V1–V4 statuses and the producer-declared gap, and immediately before "## 2 Proof". E-05's γ̇ constants appear in
+the section-1 statements (the enclosures V1–V3 carry them), so the hypothesis is stated where the statements use
+it. The added reference "hypothesis H-cdot of section 2" asserts that section 2 carries a matching named
+hypothesis; section 2 is not given to this leg and the authors' proof must not be reconstructed, so the pointer is
+recorded as unchecked. What can be checked and is checked: the hypothesis needed by the section-1 statements is
+exactly Assumption C, and it is now stated in section 1.
+
+### Findings
+
+**F1 (Assumption C is not needed for the norms).** `ψᴴψ`, `‖ψ‖` and `‖Hψ − θψ‖` are sums of the real non-negative
+|ψ_j|², for which the real constant γ_k = γ̇_k applies in any evaluation order with no assumption (Higham, Lemma
+3.1). The paragraph, being a hypothesis that is only invoked where a complex product of two different complex
+numbers occurs, does not over-claim; it simply is not needed for those pieces. Counterexample: none.
+
+**F2 (the real part of a complex inner product).** θ is obtained as Re(ψᴴHψ). A bound c_k Σ|a_j||b_j| on the
+modulus of the error bounds its real part, so E-05's use of the complex constant for a real output is safe and
+slack by at most √2 in the worst case. Exact instance of the slack: with a_j, b_j purely real, the modulus bound
+carries the factor √2 that the two-component Minkowski step introduces, while the real-only computation would need
+only γ_k; the overestimate is bounded by γ̇_k/γ_k = 2γ_{k+4}/γ_k = 2(k+4)(1 − ku)/(k(1 − (k+4)u)) ≥ 2 for every
+k ≥ 1. Counterexample: none (the direction is safe).
+
+**F3 (the pointer to H-cdot of section 2 is not checkable here).** The paragraph names "hypothesis H-cdot of
+section 2". Section 2 is not given to this leg and must not be reconstructed from memory, so whether a hypothesis
+with that label exists in section 2 and whether it coincides with Assumption C cannot be decided here. What is
+decided: the hypothesis the section-1 statements require is Assumption C, exactly as quoted. Counterexample: none
+(an unchecked pointer, not a false statement).
+
+### Verdict
+
+* Added hypothesis paragraph (Assumption C, with H-cdot, end of section 1): AGREES-WITH-REMARKS — the hypothesis
+  is exactly c_k ≤ √2γ_{k+1} ≤ γ̇_k, which is what E-05's complex inner-product constants need, and it is placed
+  in section 1 where the statements V1–V3 use it; the remarks are F1 and F2 (the hypothesis is not needed for the
+  norms and is slack for a real output, both in the safe direction) and F3 (the pointer into section 2 is not
+  checkable by this leg).
+
+**Verdict: AGREES-WITH-REMARKS — the added hypothesis is exactly what E-05's complex γ̇ constants require and is
+placed in section 1 where the statements use it; the remarks concern slack in the safe direction and one pointer
+into a section not given to this leg.**

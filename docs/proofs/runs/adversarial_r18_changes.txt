@@ -1,0 +1,26 @@
+python docs/proofs/independent/adversarial_r18_changes.py --scale 1 (2026-12-09, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 218ff9c (commit 218ff9cded301c9bde27536095d6ee06a7fe1b0c, no tracked changes in certify_ed); exit status 0; standard output below, warnings of the probes not recorded; the script was corrected once for errors of its own checking code and of two controls, on a request that named the failing lines)
+adversarial_r18_changes.py - one leg of the further independent re-derivation (D-62)
+Not a human check. UNVERIFIED (D-12).
+certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; SciPy 1.17.1; mpmath 1.4.1
+seed 20261208; scale 1.0
+irrational reference value: ||[H, S]||_2 = sqrt(lambda_max(C^T C)), mpmath at 60 digits, lowered by the relative margin 1/10000000000000000000000000000000000000000 before any comparison
+all other comparisons are exact in fractions.Fraction
+
+umin_term              checked     423  observations     1  violations     0
+commutator             checked     135  observations     8  violations     0
+hermitian_gate         checked       1  observations     0  violations     0
+chebyshev_interval     checked     245  observations     0  violations     0
+norm_power             checked     470  observations     0  violations     0
+m1_interval            checked      70  observations     0  violations     0
+m5_interval            checked      36  observations    36  violations     0
+
+nc_umin_drop_ulpmin    detected 235 of 420
+nc_umin_down           detected 1 of 2
+nc_commutator_noterm   detected 9 of 127
+nc_commutator_nostep   detected 9 of 236
+nc_commutator_noherm   detected 1 of 1
+nc_interval_tonearest  cannot fire - no generated declared bound rounds to nearest on the unsafe side
+nc_bound_no_ulpmin     cannot fire - on every generated case, including the subnormal moments with O ~ 2^-537, the bound without the trailing ULP_MIN still encloses the exact moment
+nc_normpower_noulp     detected 196 of 204
+
+violations: 0; expectations not met: 0; wall time 5.4 s
