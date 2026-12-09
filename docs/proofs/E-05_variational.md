@@ -30,10 +30,10 @@ bounds e_N, e_D (|N̂ − ⟨ψ, ŷ⟩| ≤ e_N, |D̂ − ⟨ψ, ψ⟩| ≤ e_D)
 
     E_N = e_N + γ̇_{w+2} · fl(|ψ|ᵀ â) · (1 + γ_{n+2}) / (1 − γ_{w+1}),   E_D = e_D,
 
-both rounded up by the guard of `fp.up`. If D̂ − E_D > 0 then θ ∈ [θ_lo, θ_hi], where θ_lo, θ_hi are the minimum
-and maximum of the four quotients (N̂ ∓ E_N)/(D̂ ± E_D), each then moved outward by a relative 4u. With
-θ̂ = fl(N̂/D̂) and r̂ the Theorem 1 radius at θ̂ (`enclosure.residuals`, `docs/proofs/thm1_fp-accounting.md`:
-r̂ ≥ ‖Hψ − θ̂ψ‖/‖ψ‖),
+both rounded up by the guard of `fp.up`. If D̂ − E_D > 0 then θ ∈ [θ_lo, θ_hi], where θ_lo, θ_hi are the minimum and
+maximum of the four quotients (N̂ ∓ E_N)/(D̂ ± E_D), each then moved outward by a relative 8u (4u until review round
+17b). With θ̂ = fl(N̂/D̂) and r̂ the Theorem 1 radius at θ̂ (`enclosure.residuals`,
+`docs/proofs/thm1_fp-accounting.md`: r̂ ≥ ‖Hψ − θ̂ψ‖/‖ψ‖),
 
     r ≤ r_stored := up( r̂ + max(θ_hi − θ̂, θ̂ − θ_lo) ).
 
@@ -101,32 +101,41 @@ has non-negative entries, each an inner product of at most w non-negative terms,
 γ_{w+1}); the computed fl(|ψ|ᵀ â) of non-negative numbers satisfies |ψ|ᵀâ ≤ fl(|ψ|ᵀâ)/(1 − γ_n) ≤ fl(|ψ|ᵀâ)(1 +
 γ_{n+2}) (since 1/(1 − γ_n) = 1 + nu/(1 − 2nu) ≤ 1 + γ_{n+2}). γ̇_w ≤ γ̇_{w+2}. Together |⟨ψ, Hψ⟩ − N̂| ≤ e_N +
 γ̇_{w+2} fl(|ψ|ᵀâ)(1 + γ_{n+2})/(1 − γ_{w+1}) = E_N before the guard; the guard (1 + 8u) of `fp.up` covers the four
-roundings of forming this expression (product, product, division, sum; each ≤ u relative, (1 + u)⁴ ≤ 1 + 8u). (ii)
-*Denominator.* |⟨ψ, ψ⟩ − D̂| ≤ e_D by the contract of `exact_dot`. (iii) *Quotient.* θ = ⟨ψ, Hψ⟩/⟨ψ, ψ⟩ with numerator
-in [N̂ − E_N, N̂ + E_N] and denominator in [D̂ − E_D, D̂ + E_D] ⊂ (0, ∞) (when H is not Hermitian the code takes N̂ as
-the real part of the value of `exact_dot`, and |Re a − Re b| ≤ |a − b|, so the same intervals enclose Re⟨ψ, Hψ⟩): the
-quotient is monotone in each argument on these intervals (the numerator interval may contain 0, which is why both signs
-are tried), so its range is between the smallest and the largest of the four corner quotients. Each corner is formed
-with two roundings (the sum or difference, the division) and the exact corner lies within a relative (1 + u)² − 1 < 4u
-of the computed one; the outward step by a relative 4u covers it (for θ_lo < 0 the step is away from zero, as required
-by the sign of the correction). (iv) *Residual.* For the exact θ, ‖Hψ − θψ‖ ≤ ‖Hψ − θ̂ψ‖ + |θ − θ̂|‖ψ‖, so r ≤ r̂ + |θ
-− θ̂| ≤ r̂ + max(θ_hi − θ̂, θ̂ − θ_lo) because θ ∈ [θ_lo, θ_hi] and θ̂ ∈ [θ_lo, θ_hi] as well (θ̂ = fl(N̂/D̂) lies
-within a relative u of N̂/D̂, which lies between the corners); one addition and the guard of `up` cover the roundings.
-(v) *Model shift.* No eigenvalue statement is made about H_ref, which need not be Hermitian (the independent
-re-derivation found a boson chain with complex hopping whose build has an anti-Hermitian part of 1.1·10⁻¹⁶); the proof
-works with the Hermitian H_spec. Let Δ = H_spec − H_ref (‖Δ‖ ≤ σ), θ_r = Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩ ∈ [θ_lo, θ_hi] by
-(i)–(iii), and θ_s = ⟨ψ, H_specψ⟩/⟨ψ, ψ⟩, which is real. θ_s − θ_r = Re⟨ψ, Δψ⟩/⟨ψ, ψ⟩, so |θ_s − θ_r| ≤ σ and θ_s ∈
-[θ_lo − σ, θ_hi + σ]. V1: Lemma 1 for H_spec, λ₁(H_spec) ≤ θ_s ≤ θ_hi + σ. Residual: θ̂ ∈ [θ_lo, θ_hi] by (iv), and
-‖H_specψ − θ̂ψ‖ ≤ ‖H_refψ − θ̂ψ‖ + ‖Δψ‖ ≤ (r̂ + σ)‖ψ‖. V2: Theorem 1 for H_spec at μ = θ̂ gives an eigenvalue of H_spec
-within r̂ + σ of θ̂, hence in [θ_lo − r_stored − σ, θ_hi + r_stored + σ] (r̂ ≤ r_stored). V3: for Hermitian H_spec and
-real μ, ‖H_specψ − μψ‖² = ‖H_specψ − θ_sψ‖² + (μ − θ_s)²‖ψ‖², so the residual r_s := ‖H_specψ − θ_sψ‖/‖ψ‖ is at most
-the value at μ = θ̂: r_s ≤ r̂ + σ ≤ r_stored + σ ≤ r. If θ_hi < ρ − σ then θ_s ≤ θ_hi + σ < ρ ≤ λ₂(H_spec), and
-Proposition 1 for H_spec gives λ₁(H_spec) ≥ θ_s − r_s²/(ρ − θ_s) ≥ θ_s − r²/(ρ − θ_s). The function θ ↦ θ − r²/(ρ − θ)
-is concave on (−∞, ρ), so its minimum over [θ_lo − σ, θ_hi + σ] is at an endpoint, and both endpoint values are at
-least (θ_lo − σ) − r²/(ρ − θ_hi − σ) (the smallest first term with the largest subtracted term), which is θ_lo − r²/(ρ
-− σ − θ_hi) − σ. ∎ The earlier proof applied Weyl's inequality, Lemma 2 and Proposition 1 to H_ref, which presupposes
-that H_ref is Hermitian; it is valid for a Hermitian build and gave the statement with r ≥ r_stored. The recorded
-bounds are the same under both proofs, because the code uses r = r_stored + σ for V2 and V3.
+roundings of its last line (the two products, the rounding of 1 + γ_{n+2} and the sum; (1 + u)⁴ ≤ 1 + 8u). The other
+roundings of the line (the division of each entry of â by the rounded 1 − γ_{w+1}, two roundings, and the rounding to
+nearest of γ_{w+1} and of γ̇_{w+2} by `fp.gamma` and `fp.gamma_dot`) are carried by the spare indices: the error needs
+γ̇_w and |H||ψ| ≤ â/(1 − γ_w), where the code uses γ̇_{w+2} and 1 − γ_{w+1}, and γ̇_{w+2}/γ̇_w ≥ 1 + 2/(w + 6) ≥ 1 +
+2⁻²⁵ for w ≤ 2²⁶ (real and complex constants alike), far above the at most six further relative errors u (review round
+17b, reviewer C). (ii) *Denominator.* |⟨ψ, ψ⟩ − D̂| ≤ e_D by the contract of `exact_dot`. (iii) *Quotient.* θ = ⟨ψ,
+Hψ⟩/⟨ψ, ψ⟩ with numerator in [N̂ − E_N, N̂ + E_N] and denominator in [D̂ − E_D, D̂ + E_D] ⊂ (0, ∞) (when H is not
+Hermitian the code takes N̂ as the real part of the value of `exact_dot`, and |Re a − Re b| ≤ |a − b|, so the same
+intervals enclose Re⟨ψ, Hψ⟩): the quotient is monotone in each argument on these intervals (the numerator interval may
+contain 0, which is why both signs are tried), so its range is between the smallest and the largest of the four corner
+quotients. Each corner is formed with three roundings (the sum or difference in the numerator, the one in the
+denominator, and the division), so the exact corner q and the computed q̂ satisfy q = q̂(1 + β)/((1 + α)(1 + δ)) with
+|α|, |β|, |δ| ≤ u, |q − q̂| ≤ ((1 + u)/(1 − u)² − 1)|q̂| < 3.01u|q̂|. The outward step is a relative 8u (since review
+round 17b; 4u before, whose margin over the three roundings was of second order only, reviewer C): |lo|·8u is exact (a
+scaling by a power of two) and the subtraction rounds once, so the stepped end is at most (1 − 8u)(1 + u)lo < (1 −
+3.01u)lo for lo > 0 and at most (1 + 8u)(1 − u)lo < (1 + 3.01u)lo for lo < 0 (the step away from zero, as required by
+the sign of the correction), below every exact corner; the upper end likewise. (iv) *Residual.* For the exact θ, ‖Hψ −
+θψ‖ ≤ ‖Hψ − θ̂ψ‖ + |θ − θ̂|‖ψ‖, so r ≤ r̂ + |θ − θ̂| ≤ r̂ + max(θ_hi − θ̂, θ̂ − θ_lo) because θ ∈ [θ_lo, θ_hi] and θ̂ ∈
+[θ_lo, θ_hi] as well (θ̂ = fl(N̂/D̂) lies within a relative u of N̂/D̂, which lies between the corners); one addition
+and the guard of `up` cover the roundings. (v) *Model shift.* No eigenvalue statement is made about H_ref, which need
+not be Hermitian (the independent re-derivation found a boson chain with complex hopping whose build has an
+anti-Hermitian part of 1.1·10⁻¹⁶); the proof works with the Hermitian H_spec. Let Δ = H_spec − H_ref (‖Δ‖ ≤ σ), θ_r =
+Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩ ∈ [θ_lo, θ_hi] by (i)–(iii), and θ_s = ⟨ψ, H_specψ⟩/⟨ψ, ψ⟩, which is real. θ_s − θ_r = Re⟨ψ,
+Δψ⟩/⟨ψ, ψ⟩, so |θ_s − θ_r| ≤ σ and θ_s ∈ [θ_lo − σ, θ_hi + σ]. V1: Lemma 1 for H_spec, λ₁(H_spec) ≤ θ_s ≤ θ_hi + σ.
+Residual: θ̂ ∈ [θ_lo, θ_hi] by (iv), and ‖H_specψ − θ̂ψ‖ ≤ ‖H_refψ − θ̂ψ‖ + ‖Δψ‖ ≤ (r̂ + σ)‖ψ‖. V2: Theorem 1 for
+H_spec at μ = θ̂ gives an eigenvalue of H_spec within r̂ + σ of θ̂, hence in [θ_lo − r_stored − σ, θ_hi + r_stored + σ]
+(r̂ ≤ r_stored). V3: for Hermitian H_spec and real μ, ‖H_specψ − μψ‖² = ‖H_specψ − θ_sψ‖² + (μ − θ_s)²‖ψ‖², so the
+residual r_s := ‖H_specψ − θ_sψ‖/‖ψ‖ is at most the value at μ = θ̂: r_s ≤ r̂ + σ ≤ r_stored + σ ≤ r. If θ_hi < ρ − σ
+then θ_s ≤ θ_hi + σ < ρ ≤ λ₂(H_spec), and Proposition 1 for H_spec gives λ₁(H_spec) ≥ θ_s − r_s²/(ρ − θ_s) ≥ θ_s −
+r²/(ρ − θ_s). The function θ ↦ θ − r²/(ρ − θ) is concave on (−∞, ρ), so its minimum over [θ_lo − σ, θ_hi + σ] is at an
+endpoint, and both endpoint values are at least (θ_lo − σ) − r²/(ρ − θ_hi − σ) (the smallest first term with the
+largest subtracted term), which is θ_lo − r²/(ρ − σ − θ_hi) − σ. ∎ The earlier proof applied Weyl's inequality, Lemma 2
+and Proposition 1 to H_ref, which presupposes that H_ref is Hermitian; it is valid for a Hermitian build and gave the
+statement with r ≥ r_stored. The recorded bounds are the same under both proofs, because the code uses r = r_stored + σ
+for V2 and V3.
 
 **Lemma 4.** Induction on j with P_j := |A⁽¹⁾|⋯|A⁽ʲ⁾| (entrywise absolute values) and the claim |T̂_j − T_j| ≤ c_j P_j,
 c₁ = 0 (the first tensor is stored, not computed). Step: each entry of fl(T̂_{j−1}A⁽ʲ⁾) is an inner product of D_{j−1}
@@ -173,8 +182,8 @@ its spare count (γ_w ≤ γ_{w+1}).
 
 `certify_ed/variational.py` (branch `track/variational`):
 
-* Lemma 3 (i)–(iv): `enclosure.rayleigh_interval` (enclosure.py lines 660–695; E_N at 682, E_D at 683, the four
-  corners 687–688, the outward 4u at 690–691, r̂ from `residuals` at 693), called at variational.py line 334 (only
+* Lemma 3 (i)–(iv): `enclosure.rayleigh_interval` (enclosure.py lines 817–867; E_N at 847, E_D at 848, the four
+  corners 856–857, the outward 8u at 862–863, r̂ from `residuals` at 865), called at variational.py line 334 (only
   when the no-underflow scan at 325–332 found nothing); r_stored at 348 (`up`); r = r_stored + σ at 349 (`add_up`);
   the V1 upper bound at 350–351 (`add_up` with σ, then one `nextafter` outward); the V2 interval at 376
   (`sub_down`/`add_up` with r).
