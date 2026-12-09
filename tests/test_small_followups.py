@@ -360,6 +360,7 @@ def test_dropped_imaginary_parts_are_listed_under_not_verified():
     assert cert.body["claim"]["dropped_imaginary_parts"] == {"count": 2, "max_abs": 0.5}
     lines = [s for s in cert.body["not_verified"] if "imaginary parts" in s]
     assert len(lines) == 1 and "2 claimed value(s)" in lines[0] and "0.5" in lines[0], lines
+    assert "declares" not in lines[0]                         # computed from the values, not declared (3.4.0)
     assert lines[0] in cert.report()
     real = ce.certify(ce.Claim(eigenvalues=w[:3], eigenvectors=V[:, :3], operator=H, kind="lowest"), spec,
                       ce.Options(seed=1))

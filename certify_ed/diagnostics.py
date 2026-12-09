@@ -25,6 +25,9 @@ TIGHTEN = ("tighten the producer's convergence (smaller residuals ||H x - mu x||
            "producer achieves with Claim(accuracy_target=...)")
 NONFINITE = ("remove the non-finite eigenvalues / eigenvector columns listed in the evidence from the claim, or "
              "recompute them; NaN and inf cannot be enclosed")
+# the same action for S4, S7 and S8, whose evidence does not list the values: the lists are in the evidence of S2
+NONFINITE_DEPENDENT = ("remove the non-finite eigenvalues / eigenvector columns listed in the evidence of "
+                       "S2.eigenpairs from the claim, or recompute them; NaN and inf cannot be enclosed")
 FLINT = "install python-flint (pip install python-flint, or pip install 'certify-ed[exact]') for the exact statements"
 
 # reason code -> next action (statement-independent wording; refined per statement below)
@@ -169,7 +172,7 @@ def _not_checked(stmt: dict, ctx: dict) -> str:
     sid, text = stmt["id"], _text(stmt)
     code = classify_not_checked(stmt)
     if code == "NOT_APPLICABLE" and "non-finite" in text:      # 3.4.0: S4, S7, S8 of a claim with non-finite values
-        return NONFINITE
+        return NONFINITE_DEPENDENT
     m = re.search(r"(inertia_max_dim|exact_max_dim)\s+(\d+)", text)
     if code == "SIZE_LIMIT":
         if sid == "S6.exact_recheck" or "exact_max_dim" in text:

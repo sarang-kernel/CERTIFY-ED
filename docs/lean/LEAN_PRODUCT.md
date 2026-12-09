@@ -153,8 +153,9 @@ Euclidean norm of A x minus mu x. The main theorems are these.
 | `checkLowest_S2` | if `checkLowest c` holds, then for every symmetric H within the model shift every claimed pair has an eigenvalue of H within its exported radius, and every exported radius meets the accuracy target (until 3.3.1.dev0 with the hypothesis `vecOK c` and acceptance by the old `checkLowest`, which did not test symmetry; the premise now also contains `symmetricOK c.A`, so it is stronger for an asymmetric decoded matrix, which the checker now rejects, and the conclusion is unchanged) |
 | `matrixFree_theorem1`, `denseArrays_theorem1`, `npz_theorem1`, `matrixFree_S2`, `denseArrays_S2`, `npz_S2` | the last two for the three literal certificates (`CertifyMathlib/Refine/Small.lean`) |
 
-Two checks had to be added, because `checkLowest` does not make them. `symOK` tests exact symmetry of the decoded
-matrix; `cecheck` tests it as `H5.symmetric`, but `checkLowest` does not, and Theorem 1 needs it. `vecOK` tests that
+Two checks had to be added, because `checkLowest` of 3.3.1.dev0 did not make them (since 3.4.0 it does, see below).
+`symOK` tests exact symmetry of the decoded matrix; `cecheck` tests it as `H5.symmetric`, but `checkLowest` did
+not, and Theorem 1 needs it. `vecOK` tests that
 every vector has the matrix's length and is not zero; `pairOK` and the single-group check accept a zero vector,
 because then the residual is zero as well and the inequality r^2 <= ex^2 x^2 holds with nothing on either side,
 while `cecheck` rejects a zero vector in E2. Both are Boolean functions that the kernel evaluates, and both were
@@ -170,9 +171,11 @@ when the new one does); `checkLowest_S2` did not assume symmetry before and now 
 stronger premise only for an asymmetric decoded matrix, with the same conclusion. The six theorems
 `matrixFree_symOK` to `npz_vecOK` of `Refine/Small.lean` are now read off `checkLowest` instead of being evaluated a
 second time. `CertifyCore/Kernel/Controls.lean` holds the negative controls for `checkLowest`
-itself: an upper triangular 2 x 2 matrix with an exact eigenpair, and a diagonal 2 x 2 matrix with a zero vector,
-are accepted by a copy of the checks of 3.3.1.dev0 (`checkLowest33`) and rejected by `checkLowest`, and the diagonal
-matrix with a unit vector is accepted (positive control). The Lean project was built on the Linux host on 3 December
+itself: an upper triangular 2 x 2 matrix with an exact eigenpair, a diagonal 2 x 2 matrix with a zero vector, and the
+same matrix with the nonzero vector [1] of one entry (only the length test refuses it) are accepted by a copy of the
+checks of 3.3.1.dev0 (`checkLowest33`) and rejected by `checkLowest`, and the diagonal matrix with a unit vector is
+accepted (positive control). Each of the three tests, removed from `Defs.lean`, makes the build of `Controls.lean`
+fail at its control (checked with the core Lean 4.35.0 toolchain on the Windows machine on 9 December 2026). The Lean project was built on the Linux host on 3 December
 2026 at d0ff608 (`lake build CertifyCore CertifyMathlib CertifyApps cecheck`, exit 0, 2873 jobs; the base 8a60887
 built the same way before), and the axiom audit lists no axiom other than `propext`, `Classical.choice` and
 `Quot.sound` for any theorem. nanoda was not rerun on the changed theorems.

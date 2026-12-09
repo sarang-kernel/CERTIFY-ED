@@ -19,7 +19,7 @@ import scipy.sparse.linalg as spla
 
 import certify_ed as ce
 from certify_ed.certificate_v2 import CERT_SCHEMA, Certificate
-from certify_ed.diagnostics import NONFINITE, next_action
+from certify_ed.diagnostics import NONFINITE, NONFINITE_DEPENDENT, next_action
 from certify_ed.io import FormatError
 from certify_ed.io.bundle import read_bundle, write_bundle
 from certify_ed.schema import (CERTIFICATE_SCHEMA, SCHEMA_FILES, SchemaValidationError, have_jsonschema, render,
@@ -197,8 +197,9 @@ def test_claim_with_vectors_and_a_nonfinite_value_gets_true_reasons(heis6, kind)
         out = {x["quantity"]: x["reason_code"] for x in sc["out_of_scope"]}
         assert out["S4.eigenspaces"] == out["S8.degeneracy"] == "NOT_APPLICABLE"
         assert cert.verify_scope()["ok"]
-        for sid in ("S2.eigenpairs", "S3.completeness", "S4.eigenspaces", "S8.degeneracy"):
-            assert next_action(cert.statement(sid)) == NONFINITE, (kind, label, sid)
+        for sid in ("S2.eigenpairs", "S3.completeness", "S4.eigenspaces", "S8.degeneracy"):    # S4, S8: see S2's lists
+            want = NONFINITE if sid in ("S2.eigenpairs", "S3.completeness") else NONFINITE_DEPENDENT
+            assert next_action(cert.statement(sid)) == want, (kind, label, sid)
         if have_jsonschema():                      # 2.1 rejects at most the non-finite claimed values themselves
             errs = schema_errors(cert._finalize_body(None), CERTIFICATE_SCHEMA)
             assert all(e.startswith("claim/eigenvalues/") for e in errs), (kind, label, errs)
@@ -286,9 +287,10 @@ def test_next_action_of_not_applicable_follows_the_summary():
     stmt = {"id": "S8.degeneracy", "status": "NOT_CHECKED", "reason_code": "NOT_APPLICABLE",
             "summary": "claim contains non-finite values: no level enclosures to count against",
             "evidence": {"reason_code": "NOT_APPLICABLE"}}
-    assert next_action(stmt) == NONFINITE
+    assert next_action(stmt) == NONFINITE_DEPENDENT and "evidence of S2.eigenpairs" in NONFINITE_DEPENDENT
+    assert NONFINITE_DEPENDENT != NONFINITE                                     # S2 itself keeps 'the evidence'
     stmt["summary"] = "the statement does not apply"
-    assert next_action(stmt) != NONFINITE                                       # control
+    assert next_action(stmt) not in (NONFINITE, NONFINITE_DEPENDENT)            # control
 
 
 # ------------------------------------------------------------------------------------ stored 2.1 certificates
@@ -412,7 +414,8 @@ def test_write_bundle_records_the_dropped_parts_and_the_certificate_says_so(heis
     c, c_real = ce.certify(b.claim, b.spec), ce.certify(b_real.claim, b_real.spec)
     rec = c.body["claim"]["dropped_imaginary_parts"]
     assert (rec["count"], rec["max_abs"]) == (2, 0.25) and "declared" in rec["source"]
-    assert any("imaginary parts of 2 claimed value(s)" in x for x in c.body["not_verified"])
+    line = [x for x in c.body["not_verified"] if "imaginary parts of 2 claimed value(s)" in x]
+    assert len(line) == 1 and "which the producer declares as dropped" in line[0], line     # declared, not seen
     assert "dropped_imaginary_parts" not in c_real.body["claim"]
     assert [(s["id"], s["status"]) for s in c.statements] == [(s["id"], s["status"]) for s in c_real.statements]
     _save_load(c, tmp_path, "bundle_cert")
