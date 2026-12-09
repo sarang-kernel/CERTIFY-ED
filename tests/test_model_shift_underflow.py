@@ -381,8 +381,8 @@ def test_the_first_pair_of_a_spec_near_the_top_of_the_float_range_is_reported(co
                                                       ("-", 1e308, 1.4142135623730951e308)])
 def test_the_reported_entry_carries_the_weight_factor(term, coupling, reported):
     """A one-site spin-1 term written without its conjugate joins states of weights 1 and 2: the entry of the declared
-    model is K_rc sqrt(w_r / w_c), rounded once, also where K_rc alone exceeds the binary64 range (reviewer B, F31f-1 and
-    F31f-2)."""
+    model is K_rc sqrt(w_r / w_c), rounded once, also where K_rc alone exceeds the binary64 range (reviewer B, F31f-1
+    and F31f-2)."""
     spec = ce.ModelSpec.from_static(1, LS.spin_space("1", "spin"), [[term, [[coupling, 0]]]], name="one_site")
     claim = ce.Claim(np.array([0.0, 1.0]), np.eye(3)[:, :2], kind="lowest")
     stmt, _, _ = check_model_fidelity(claim, spec, Options())
