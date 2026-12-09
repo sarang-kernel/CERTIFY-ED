@@ -93,7 +93,10 @@ def test_two_openblas_pools_listed_in_another_order_by_the_workers_compare_equal
     loading, which differs between this process and a worker; the record sorts them."""
     (tmp_path / "threadpoolctl.py").write_text(_FAKE_THREADPOOLCTL)
     monkeypatch.syspath_prepend(str(tmp_path))                    # the workers inherit sys.path (_worker_env)
-    monkeypatch.delitem(sys.modules, "threadpoolctl", raising=False)
+    # setitem records the entry (or its absence), so that the undo removes the fake module that the test imports
+    # (reviewer C, F36-19); delitem then makes the import find the fake one
+    monkeypatch.setitem(sys.modules, "threadpoolctl", None)
+    monkeypatch.delitem(sys.modules, "threadpoolctl")
     spec = ce.heisenberg_chain(6)
     jobs = [(d04.sector_claim(spec, nup, 2)[0], spec, ce.Options()) for nup in (2, 3)]
     one, two = par.certify_many(jobs, workers=1), par.certify_many(jobs, workers=2)

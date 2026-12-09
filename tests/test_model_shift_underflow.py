@@ -154,6 +154,11 @@ def test_a_spec_that_is_not_hermitian_fails_s1():
         assert pair["entry"][1] == pair["transposed_entry"][1] == 0.0
         assert pair["entry"][0] < 0.0 == pair["transposed_entry"][0] and pair["row_state"] != pair["column_state"]
         assert "conjugate term" in stmt["evidence"]["next_action"]
+        # the states are named in the spec encoding (site 0 the leading base-4 digit; reviewer C, F31c-C-5): 59 is
+        # (3, 2, 3) and 62 is (3, 3, 2), b_1^+ b_2 takes 59 to 62 with entry -0.8 * sqrt(3) * sqrt(3) = -2.4, and no
+        # term takes 62 to 59
+        assert (pair["row_state"], pair["column_state"]) == (62, 59)
+        assert math.isclose(pair["entry"][0], -2.4, rel_tol=1e-15)
     # with a producer matrix equal to the build, S1 fails as well
     P = build_bitwise(spec)
     stmt, _, _ = check_model_fidelity(_claim_for(spec, operator=P), spec, Options())

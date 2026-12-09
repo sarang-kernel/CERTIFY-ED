@@ -73,10 +73,10 @@ baseline. Each run passed all five tests.
 | chain N=16 k0 | 2.54 | 0.29, 0.28, 0.27 | 0.56 (0.22) | 0.27 (5.96) |
 | chain N=18 k0 | 5.37 | 1.80, 1.74, 1.72 | 3.70 (0.69) | 1.75 (11.93) |
 
-The idle runs are at most 1.08 times the baseline. With a busy loop beside them they take 2.0 to 2.2 times the
-baseline and still pass, with N=14 at 0.80 of its limit. The peak memory of every run lies between 80 and 197 MB,
-against limits of 185 to 356 MB. The limits were checked against this run but not re-derived from its spread: they
-stay the round margins of 3.3.0 (time factor 2 plus 2 s, memory factor 1.5 plus 64 MB), and at the small points the
-2 s dominates (2.44 s for a baseline of 0.22 s). The first repeat at N=12 (0.566 s against 0.220 s) shows why the
-baseline takes the smallest of five runs. The baseline of the Linux host is thus recorded, and the item of
-`docs/project/failures/05_open_items.md` is closed.
+The idle runs are at most 1.08 times the baseline. With a busy loop beside them they take 2.0 to 2.2 times the baseline
+and still pass, with N=14 at 0.80 of its limit. The peak memory of every run lies between 80 and 197 MB, against limits
+of 185 to 356 MB (164 to 320 MB in the run against the Windows baseline). The limits were checked against this run but
+not re-derived from its spread: they stay the round margins of 3.3.0 (time factor 2 plus 2 s, memory factor 1.5 plus 64
+MB), and at the small points the 2 s dominates (2.44 s for a baseline of 0.22 s). The first repeat at N=12 (0.566 s
+against 0.220 s) shows why the baseline takes the smallest of five runs. The baseline of the Linux host is thus
+recorded, and the item of `docs/project/failures/05_open_items.md` is closed.
