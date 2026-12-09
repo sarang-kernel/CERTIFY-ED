@@ -271,8 +271,8 @@ def first_non_hermitian_pair(ex: ExactMatrix):
             def h(i, j):
                 ai, bi = ent.get((i, j), (0, 0))       # w_i K_ij, and H_ij = K_ij sqrt(w_i / w_j)
                 d = int(ex.den) * int(w[i])
-                s = math.sqrt(fl(Fraction(int(w[i]), int(w[j]))))
-                return complex(fl(Fraction(int(ai), d)) * s, fl(Fraction(int(bi), d)) * s)
+                s = Fraction(math.sqrt(fl(Fraction(int(w[i]), int(w[j])))))     # the factor, applied exactly
+                return complex(fl(Fraction(int(ai), d) * s), fl(Fraction(int(bi), d) * s))
             return r, c, h(r, c), h(c, r)
     return None
 

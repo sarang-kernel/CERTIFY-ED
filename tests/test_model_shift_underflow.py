@@ -375,6 +375,23 @@ def test_the_first_pair_of_a_spec_near_the_top_of_the_float_range_is_reported(co
     assert reported in values and 0.0 in values, pair
 
 
+@pytest.mark.parametrize("term, coupling, reported", [("+", 1e300, 1.4142135623730952e300),
+                                                      ("+", 1e308, 1.4142135623730951e308),
+                                                      ("+", -1.2e308, -1.697056274847714e308),
+                                                      ("-", 1e308, 1.4142135623730951e308)])
+def test_the_reported_entry_carries_the_weight_factor(term, coupling, reported):
+    """A one-site spin-1 term written without its conjugate joins states of weights 1 and 2: the entry of the declared
+    model is K_rc sqrt(w_r / w_c), rounded once, also where K_rc alone exceeds the binary64 range (reviewer B, F31f-1 and
+    F31f-2)."""
+    spec = ce.ModelSpec.from_static(1, LS.spin_space("1", "spin"), [[term, [[coupling, 0]]]], name="one_site")
+    claim = ce.Claim(np.array([0.0, 1.0]), np.eye(3)[:, :2], kind="lowest")
+    stmt, _, _ = check_model_fidelity(claim, spec, Options())
+    assert stmt["status"] == "FAILED" and "not Hermitian" in stmt["summary"]
+    pair = stmt["evidence"]["spec_not_hermitian"]["first_pair"]
+    values = [pair["entry"][0], pair["transposed_entry"][0]]
+    assert reported in values and 0.0 in values, pair
+
+
 def test_an_entry_beyond_the_float_range_is_reported_as_infinite():
     """An entry of the declared model beyond the binary64 range (coupling 1e308, entry 2e308) is reported as +inf by
     checker.first_non_hermitian_pair (S1 of this spec is INCONCLUSIVE before the report is reached)."""
