@@ -67,9 +67,10 @@ checked exactly over n, w ∈ {1, …, 2·10⁴} ∪ {2^j : 15 ≤ j ≤ 26} by 
   `lambda6_fails_at_boundary`, docs/lean/CORE.md section 8).* The closing condition
   (w + 2)u ≤ 1/3 admits exactly one value, w + 2 = 3002399751580330 = ⌊2⁵³/3⌋, at which Λ6 fails; a correct closing
   condition is (w + 2)u ≤ (1 − 5u)/3. Λ6 as stated, for 1 ≤ w ≤ 2²⁶, holds (kernel-checked). Likewise the upper
-  norm guard Λ4 with N = 2n holds for n ≤ 2²⁶ as stated and fails from n = 84886744 (exact computation). The code
-  (`enclosure.py` `_rounding_bound`, `fp.py` norm guards) does not check w ≤ 2²⁶ or n ≤ 2²⁶; no stored operator comes
-  near these sizes (largest dimension in the run records 1116229), and enforcing the range is a candidate for 3.2.2.
+  norm guard Λ4 with N = 2n holds for n ≤ 2²⁶ as stated and fails from n = 84886744 (exact computation). Since 3.2.2 the code
+  checks the range: `enclosure._rounding_bound`, `enclosure.rayleigh_interval`, `fp.norm2_upper` and `fp.norm2_lower`
+  call `fp.check_guard_range` and raise `GuardRangeError` outside it, which `certify` reports as FP_GUARD_RANGE (until
+  review round 17b this sentence said that the range was not checked).
 
 **Step 1: the residual vector** (`enclosure.py` lines 343–346: `HX = adapter.matvec(Xb)`, `Rb = HX − Xb * mub`).
 Real data. fl(Ax)_i is a sum of at most w exact products a_{ij}x_j in some order with w products and ≤ w − 1
@@ -143,16 +144,18 @@ by the triangle inequality and Step 3, ‖r‖ ≤ ‖Rc‖ + ‖Rc − r‖ ≤
     rel ≥ (‖Rc‖ + ‖E‖)/‖x‖ ≥ ‖Ax − μx‖/‖x‖.  ∎
 
 **Remarks.** (1) The model shift is added afterwards with `add_up` (`docs/proofs/appA_model-shift.md`, Theorem A5);
-nothing here depends on it. (2) The 3.1 manuscript appendix ("k ≤ 6 roundings, factor 1 + 8u, shift multiplied
-in") does not correspond to these lines; the scaffold `docs/proofs/appendixA_scaffold.tex` states the chain
-above. (3) For a spec operator (`OperatorAdapter.kind == "spec"`), Ax is applied matrix-free: each entry of the
-result is a sum of at most m = n_terms 2^{L_max} monomial contributions, each a product of the coupling, ≤ L_max
-local amplitudes (one rounding each where irrational) and x_j (one more product): ≤ 2L_max + 1 roundings per
-contribution and m − 1 in the sum, i.e. (1 + θ_{m+2L_max}); with w := m + 2L_max + 2 (`enclosure.OperatorAdapter`,
-changed on this branch from m + L_max + 2, which was short for L_max ≥ 5) the Step 1 bound γ_w a_i holds with
-a_i the row sums of the exact |H|_abs, and `abs_matvec` returns ≥ a_i(1 − γ_w) as in Step 2. (4) Real data with
-an exactly zero residual (an exact eigenpair of a dyadic matrix) gives Rc = 0 and rel = ‖E‖/xl·(1 + 4u) > 0:
-the radius is never zero for a nonzero x (E_i ≥ g q_i > 0 unless μx = 0 and Ax = 0).
+nothing here depends on it. (2) The 3.1 manuscript appendix ("k ≤ 6 roundings, factor 1 + 8u, shift multiplied in")
+does not correspond to these lines; the scaffold `docs/proofs/appendixA_scaffold.tex` states the chain above. (3) For a
+spec operator (`OperatorAdapter.kind == "spec"`), Ax is applied matrix-free: each entry of the result is a sum of at
+most m = n_terms 2^{L_max} monomial contributions, each a product of the coupling, ≤ L_max local amplitudes (one
+rounding each where irrational) and x_j (one more product): ≤ 2L_max + 1 roundings per contribution and m − 1 in the
+sum, i.e. (1 + θ_{m+2L_max}); with w := m + 2L_max + 2 (`enclosure.OperatorAdapter`; m + L_max + 2 before
+track/backlog-proofs, which was short for L_max ≥ 5; the count assumes at most two shift components per letter,
+`localops.LocalSpace.shift_components`, which holds for the letters of the spin, fermion and boson spaces; a
+matrix-free operator uses the width W − 2 of `D-02_matrix-free.md` instead) the Step 1 bound γ_w a_i holds with a_i the
+row sums of the exact |H|_abs, and `abs_matvec` returns ≥ a_i(1 − γ_w) as in Step 2. (4) Real data with an exactly zero
+residual (an exact eigenpair of a dyadic matrix) gives Rc = 0 and rel = ‖E‖/xl·(1 + 4u) > 0: the radius is never zero
+for a nonzero x (E_i ≥ g q_i > 0 unless μx = 0 and Ax = 0).
 
 ## 3 Where the code implements it
 
@@ -163,10 +166,10 @@ the radius is never zero for a nonzero x (E_i ≥ g q_i > 0 unless μx = 0 and A
 | 1 | 343, 346 | `HX = adapter.matvec(Xb)`; `Rb = HX - Xb * mub[None, :]` | e_i ≤ g(a_i + q_i) |
 | 2 | 414–423 (8a60887) | `E = adapter.abs_matvec(X, aX)` (upper moduli); `E /= (1.0 - gw)`; `E *= (1 + 4 * U)`; `gw = gamma(w + 1)`, complex `gamma(w + 3)` | (Λ5), (Λ5′): absHX_up ≥ a_i |
 | 3 | 415, 424–427 (8a60887) | `aX = modulus_up(X) * abs(mu)`; `E += aX`; `E *= g`; `E *= (1 + 4 * U)`; `g = gamma_dot(w + 2, cplx)` | (Λ6): E_i ≥ e_i |
-| 4 | 149–162 (fp), 351–352, 356 | `norm2_upper(v) = s (1 + gamma(n + 2)) _GUARD + norm_underflow_term(n)`; `norm2_lower(v) = max(0, s (1 - gamma(n + 2)) / _GUARD - norm_underflow_term(n))` | (Λ4): ≥ ‖v‖(1 + 3u), ≤ ‖v‖(1 − 3u) |
+| 4 | 149–162 (fp), 351–352, 356 | `norm2_upper(v) = s (1 + gamma(n + 2)) _GUARD + norm_underflow_term(N)`; `norm2_lower(v) = max(0, s (1 - gamma(n + 2)) / _GUARD - norm_underflow_term(N))` with N = `_real_components(v)` (n, or 2n for complex data; Lemma U3 of `int05_underflow.md`) | (Λ4): ≥ ‖v‖(1 + 3u), ≤ ‖v‖(1 − 3u) |
 | 5 | 368, 375 | `upper = (R_up + E_up) + residual_additive_term(n, w, cplx)`; `rel = where(xl > 0, upper / xl, inf) * (1 + 4 * U) + 2 * ULP_MIN` | four roundings: (1 + 4u) and the 3u slack |
 | constants | fp 30, 50, 58, 93 | `_GUARD = 1 + 8u`; `gamma(k) = ku/(1 - ku)`; `gamma_dot(k, cplx) = 2 gamma(k + 4)` or `gamma(k)`; `up(x) = x _GUARD` | (Λ3) |
-| spec width | enclosure `OperatorAdapter.__init__` (spec branch) | `width = n_terms 2^max_len + 2 max_len + 2` | Remark 3 |
+| spec width | enclosure `OperatorAdapter.__init__` (spec branch) | `width = n_terms 2^max_len + 2 max_len + 2`; for a matrix-free operator `width = rounding_width` = W − 2 of `D-02_matrix-free.md` (since review round 17b in every case; before, the minimum of the two) | Remark 3 |
 
 Rounding direction: every quantity is an upper bound on what it stands for (absHX_up on a_i, E on the entrywise
 error, norm2_upper on the norm, rel on the radius) and `xl` a lower bound on ‖x‖. The test
@@ -194,6 +197,9 @@ constant (w + 3 for complex data) and the upper moduli, requires its replica of 
 bit, checks (Λ5′) at k = w + 3 on the grid, and adds complex cases whose entries are the arguments on which `np.abs`
 is too small: run of 2026-11-18 (`--cases 200`, `docs/proofs/runs/thm1_fp-accounting_2026-11-18.txt`): Λ 20 000 grid
 points + 12 powers of two; R 200 random + 606 adversarial cases; S 400 random + 1 200 adversarial checks; 0 violations.
+
+The count of Remark 3 also relies on `localops.LocalSpace.shift_components` (at most two shift components per
+letter, since review round 17b named here).
 
 The module-level constants of `certify_ed/fp.py` count as named with the file, whether a bound of this document uses
 them or not: `fp.EXACT_SUM_MIN_TERMS`, `fp.GUARD_RANGE_MAX`, `fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp.TINY_BOUND`,
