@@ -282,6 +282,18 @@ def test_the_full_status_line_needs_a_listed_round_with_three_approvals_covering
     assert RR.check_document(E04, text=final, record=record, rounds=three)[1] == []
     other = three.replace("| E-04_parameter_intervals |", "| E-05_variational |")
     assert any("among the documents" in p for p in RR.check_document(E04, text=final, record=record, rounds=other)[1])
+    # the cell is a list of names, not a string to search (review round 17c, reviewer B): a longer name that contains
+    # the document's name does not count, a list with the document does
+    longer = three.replace("| E-04_parameter_intervals |", "| E-04_parameter_intervals_appendix, E-05_variational |")
+    assert any("among the documents" in p for p in RR.check_document(E04, text=final, record=record, rounds=longer)[1])
+    listed = three.replace("| E-04_parameter_intervals |", "| E-05_variational.md, E-04_parameter_intervals.md |")
+    assert RR.check_document(E04, text=final, record=record, rounds=listed)[1] == []
+
+
+def test_the_documents_cell_of_a_round_is_split_into_names():
+    assert RR.round_documents("C-04_correlation_lift, D-02_matrix-free.md and s4_quantum-numbers") == [
+        "C-04_correlation_lift", "D-02_matrix-free", "s4_quantum-numbers"]
+    assert RR.round_documents("E-04_parameter_intervals") == ["E-04_parameter_intervals"]
 
 
 def test_the_rests_on_field_is_checked():

@@ -453,6 +453,14 @@ def _verdicts_row(root: str, doc: str) -> Optional[List[str]]:
     return None
 
 
+def round_documents(cell: str) -> List[str]:
+    """The document names of the 'Documents covered' cell of a round, split on commas and 'and' (a name, not a
+    substring of the cell: review round 17c, reviewer B), each without '.md'."""
+    names = re.split(r",\s*(?:and\s+)?|\s+and\s+", cell)
+    return [n.strip().strip("`")[:-3] if n.strip().strip("`").endswith(".md") else n.strip().strip("`")
+            for n in names if n.strip()]
+
+
 def review_round(root: str, n: str, table: Optional[str] = None) -> Optional[Dict[str, str]]:
     """The row of round n in docs/proofs/REVIEW_ROUNDS.md (or in table): round, branch, head, documents, A, B, C,
     date."""
@@ -696,13 +704,14 @@ def check_document(document: str, root: str = ROOT, text: Optional[str] = None, 
             problems.append(f"round {fields['round']} is not listed in docs/proofs/REVIEW_ROUNDS.md")
         elif not all(rnd[k] == "APPROVE" for k in "ABC"):
             problems.append(f"round {fields['round']} did not end with three APPROVE verdicts")
-        elif doc not in rnd["documents"]:
+        elif doc not in round_documents(rnd["documents"]):
             problems.append(f"round {fields['round']} does not list {doc} among the documents it covered")
         elif current:
             problems += _same_at(root, rnd["head"], current, "the approved head")
         if fields["earlier"]:
             earlier = review_round(root, str(fields["earlier"]), rounds)
-            if earlier is None or not all(earlier[k] == "APPROVE" for k in "ABC") or doc not in earlier["documents"]:
+            if earlier is None or not all(earlier[k] == "APPROVE" for k in "ABC") \
+                    or doc not in round_documents(earlier["documents"]):
                 problems.append(f"round {fields['earlier']} is not listed with three APPROVE verdicts for {doc}")
         problems += check_rests_on(document, fields, text, root, documents)
     return form, problems
