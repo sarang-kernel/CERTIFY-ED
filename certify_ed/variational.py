@@ -180,8 +180,8 @@ def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int, operator: Opti
     (since review round 17c; `operator` is the record's operator entry, which certify_variational passes): a stored
     matrix is compared by matrix_sha256, and when the certificate's radii refer to the declared model its model shift
     is subtracted (rounded down) so that rho bounds lambda_2 of the stored matrix; an operator built from a spec needs
-    the same spec hash, the whole space (dimension spec.dim, so no other block of the spec qualifies) and radii that
-    refer to the declared model. A certificate of a sector block, or without an operator to compare with, is refused.
+    the same spec hash, the whole space (a recorded dimension equal to spec.dim) and radii that refer to the declared
+    model. A certificate of a sector block, or without an operator to compare with, is refused.
     Returns {'ok': bool, 'rho': float | None, 'reason': str, ...}."""
     body = cert.body
     subj = body.get("subject", {})
@@ -218,9 +218,11 @@ def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int, operator: Opti
                 out["reason"] = "the certificate's model shift is not a finite non-negative number"
                 return out
     elif operator.get("kind") == "spec":
-        if spec is None or not declared or int(n) != int(spec.dim):
-            out["reason"] = ("for an operator built from a spec the certificate must concern the whole space of "
-                             "the same spec with radii that refer to the declared model")
+        # the certificate's own dimension, recorded and equal to spec.dim, not only the record's (an independent
+        # re-derivation of round 17c: a certificate that omits it skipped the check above)
+        if spec is None or not declared or dim is None or int(dim) != int(spec.dim) or int(n) != int(spec.dim):
+            out["reason"] = ("for an operator built from a spec the certificate must record the dimension of the "
+                             "whole space of the same spec and radii that refer to the declared model")
             return out
     else:
         out["reason"] = f"unknown operator kind {operator.get('kind')!r}"

@@ -261,6 +261,26 @@ def test_a_gap_certificate_of_another_matrix_is_refused(A, B, psi):
     assert g["ok"] and g["rho"] <= np.linalg.eigvalsh(A)[1]
 
 
+def test_a_spec_gap_certificate_needs_its_own_dimension_of_the_whole_space(heis):
+    """For an operator built from a spec the certificate must record the dimension of the whole space of the spec: a
+    certificate whose subject omits it is refused (an independent re-derivation of round 17c), one that records it is
+    accepted."""
+    import copy
+    spec, H, w, V = heis
+    cert = certify(Claim(w[:1], V[:, :1], kind="lowest"), spec, Options())          # k = 1: S3's gap bound
+    assert cert.status_of("S2.eigenpairs") == "CERTIFIED" and cert.status_of("S3.completeness") == "CERTIFIED"
+    rng = np.random.default_rng(5)
+    psi = V[:, 0] + 1e-4 * rng.standard_normal(256)
+    rec = certify_variational(None, psi, spec=spec, gap_certificate=cert)
+    g = stmt(rec, "V3.temple_lower")["evidence"]["gap_certificate"]
+    assert g["ok"] and g["rho"] <= w[1]
+    bare = copy.deepcopy(cert)
+    del bare.body["subject"]["operator"]["dimension"]
+    rec = certify_variational(None, psi, spec=spec, gap_certificate=bare)
+    g = stmt(rec, "V3.temple_lower")["evidence"]["gap_certificate"]
+    assert g["ok"] is False and "dimension" in g["reason"]
+
+
 def test_the_rayleigh_interval_takes_a_relative_8u_step_outward(heis, monkeypatch):
     """E-05 Lemma 3 (iii): the corners of the Rayleigh interval are widened by a relative 8u (4u until review round
     17b); the step is pinned by comparing with the corners themselves (U = 0 in the module)."""
