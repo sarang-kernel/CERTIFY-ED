@@ -249,3 +249,47 @@ def test_matrix_affinity_defect_covers_subnormal_blocks():
     h1 = sp.csr_matrix(np.array([[0.0, 2.0 ** -1074], [2.0 ** -1074, 0.0]]))
     assert Fraction(sweep.matrix_affinity_defect(zero, zero, 0.25, h1)) >= Fraction(1, 2 ** 1076)
     assert sweep.matrix_affinity_defect(zero, zero, 1.0, zero) == 0.0
+
+
+def test_the_affinity_defect_uses_the_exact_spacing():
+    """Reviewer A, round 17c (F17c-A-1): on the grid [-0.1, 1.0] the spacing 1.1000000000000000055... is not a binary64
+    number; with fl(c_1 - c_0) the defect of H(c) = (c - 1.0) S^z_0 + 1e-3 S^z_1 came out as 0 and the tubes missed the
+    eigenvalues of F_0 by 4e-17. The exact spacing gives the defect of the interpolant the tubes describe."""
+    from fractions import Fraction
+    from certify_ed.localops import LocalSpace
+    from certify_ed.spec import ModelSpec
+
+    def fam(c):
+        return ModelSpec.from_static(2, LocalSpace.spin_space("1/2"), [["z", [[c - 1.0, 0], [1e-3, 1]]]])
+    c0, c1 = -0.1, 1.0
+    h1 = ModelSpec.from_static(2, LocalSpace.spin_space("1/2"), [["z", [[1.0, 0], [0.0, 1]]]])
+    dc = Fraction(c1) - Fraction(c0)
+    assert Fraction(c1 - c0) != dc
+    d = sweep.affinity_defect(fam(c0), fam(c1), dc, h1)
+    e = abs(Fraction(fam(c1).terms[0].couplings[0][0].real) - Fraction(fam(c0).terms[0].couplings[0][0].real) - dc)
+    assert e > 0 and Fraction(d) >= e / 2          # ||S^z||_2 = 1/2
+    res = sweep.certified_sweep(fam, [c0, c1], k=2)
+    assert res["affinity_defects"][0] > 0 and res["exactly_affine"] is False
+
+
+def test_the_block_defect_covers_the_rounding_of_the_spacing():
+    """F17c-A-1 for the block family: dc = fl(dc) + err exactly, and |err| times the row-sum bound of |H1| is added."""
+    from fractions import Fraction
+    import numpy as np
+    H1 = sp.csr_matrix(np.diag([1.0, -1.0]))
+    dc = Fraction(1.0) - Fraction(-0.1)
+    Ha = sp.csr_matrix(np.diag([-0.1, 0.1]))
+    Hb = sp.csr_matrix(np.diag([1.0, -1.0]))
+    exact = max(abs(Fraction(1.0) - Fraction(-0.1) - dc), abs(Fraction(-1.0) - Fraction(0.1) + dc))
+    assert Fraction(sweep.matrix_affinity_defect(Ha, Hb, dc, H1)) >= exact
+    assert sweep.matrix_affinity_defect(Ha, Hb, dc, H1) > sweep.matrix_affinity_defect(Ha, Hb, float(dc), H1) - 1e-300
+
+
+def test_the_block_defect_refuses_a_block_that_is_not_hermitian():
+    """Reviewer B, round 17c (F17c-2): the row-sum bound needs Hermitian blocks; the function checks it."""
+    import numpy as np
+    import pytest
+    A = sp.csr_matrix(np.array([[0.0, 1.0], [0.0, 0.0]]))
+    Z = sp.csr_matrix((2, 2))
+    with pytest.raises(ValueError, match="Hermitian"):
+        sweep.matrix_affinity_defect(Z, A, 1.0, Z)

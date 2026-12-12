@@ -26,6 +26,7 @@ margin, so no point of the interval is missed.
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -103,15 +104,28 @@ def h1_norm_bound(h1: ModelSpec, H1_matrix=None, builder_shift: float = 0.0) -> 
         (tri, "triangle inequality over the terms")
 
 
-def matrix_affinity_defect(Ha, Hb, dc: float, H1) -> float:
+def matrix_affinity_defect(Ha, Hb, dc, H1) -> float:
     """Upper bound on ||H_b - H_a - dc H1||_2 for stored Hermitian matrices (a sector block family): the row-sum
     bound of the computed difference plus the rounding of its three operations per entry, gamma_3 (|H_b| + |H_a| +
     |dc||H1|) entrywise, plus 3 u_min per stored entry of a row for the products that underflow (model (M-U) of
     docs/proofs/int05_underflow.md: the products dc H1 and |dc| |H1| and the scaling by gamma_3 each lose at most u_min
-    per real component, sums lose nothing; since review round 17b). Data in a narrower format than binary64 are
-    converted exactly first, before the conversion to CSR (precision.py)."""
+    per real component, sums lose nothing; since review round 17b). dc is the exact spacing c_b - c_a (a Fraction, or
+    a float when the spacing is one): the difference is formed with fl(dc) and |dc - fl(dc)| times the row-sum bound
+    of |H1| (>= ||H1||_2 for Hermitian H1) is added upward (since review round 17c). The three matrices must be exactly
+    Hermitian (ValueError otherwise). Data in a narrower format than binary64 are converted exactly first, before the
+    conversion to CSR (precision.py)."""
+    from fractions import Fraction
     Ha, Hb, H1 = (sp.csr_matrix(summed(binary64(M if sp.issparse(M) else np.asarray(M), name), name))
                   for M, name in ((Ha, "Ha"), (Hb, "Hb"), (H1, "H1")))
+    for M, name in ((Ha, "Ha"), (Hb, "Hb"), (H1, "H1")):
+        D = (M - M.conj().T).tocsr()
+        D.eliminate_zeros()
+        if D.nnz:
+            raise ValueError(f"{name} is not exactly Hermitian; pass its Hermitian part (construct.hermitian_part)")
+    dcx = Fraction(dc)
+    dcf = float(dcx)                                   # fl(dc); the remainder dc - fl(dc) is exact as a Fraction
+    err = abs(dcx - Fraction(dcf))
+    dc = dcf
     g3 = 3 * U / (1 - 3 * U)
     diff = (Hb - Ha - dc * H1).tocsr()
     rnd = (abs_up(Hb) + abs_up(Ha) + abs(dc) * abs_up(H1)).tocsr() * (g3 * (1 + 4 * U))   # upper moduli (fp.abs_up)
@@ -121,12 +135,16 @@ def matrix_affinity_defect(Ha, Hb, dc: float, H1) -> float:
     pattern = (Ha.astype(bool) + Hb.astype(bool) + H1.astype(bool)).tocsr()
     if pattern.nnz == 0:
         return 0.0
-    return float(add_up(up(inf_norm_upper(tot)), umin_term(3 * max_nnz_per_row(pattern))))
+    bound = add_up(up(inf_norm_upper(tot)), umin_term(3 * max_nnz_per_row(pattern)))
+    if err:
+        bound = add_up(bound, mul_up(upper_float(err)[0], inf_norm_upper(H1)))
+    return float(bound)
 
 
-def affinity_defect(spec_a: ModelSpec, spec_b: ModelSpec, dc: float, h1: ModelSpec) -> float:
+def affinity_defect(spec_a: ModelSpec, spec_b: ModelSpec, dc, h1: ModelSpec) -> float:
     """Upper bound on ||H(c_b) - H(c_a) - dc H1||_2 from the coefficients: sum_t |e_t| ||O_t||_2 with
-    e_t = coef_t(c_b) - coef_t(c_a) - dc b_t computed exactly in rationals (binary64 coefficients and dc are dyadic),
+    e_t = coef_t(c_b) - coef_t(c_a) - dc b_t computed exactly in rationals (binary64 coefficients are dyadic; dc is the
+    exact spacing c_b - c_a, a Fraction, or a float when the spacing is one; since review round 17c),
     |e_t| bounded from above without a square in binary64 (since review round 17b; the square of an |e_t| below about
     2^-537 underflowed and |e_t| came out as 0): |e_t| itself when e_t is real or imaginary, otherwise the rational
     (isqrt(a b 4^t) + 1) / (b 2^t) >= sqrt(a / b) = |e_t| with a / b = |e_t|^2 exactly; that rational is converted
@@ -137,7 +155,7 @@ def affinity_defect(spec_a: ModelSpec, spec_b: ModelSpec, dc: float, h1: ModelSp
     _check_same_structure(spec_a, spec_b)
     _check_same_structure(spec_a, h1)
     tot = 0.0
-    dcf = Fraction(float(dc))
+    dcf = Fraction(dc)                                    # the exact spacing
     for ta, tb, th in zip(spec_a.terms, spec_b.terms, h1.terms):
         nb = term_norm_bound(spec_a, ta.op)
         for (ca, _), (cb, _), (bt, _) in zip(ta.couplings, tb.couplings, th.couplings):
@@ -246,7 +264,9 @@ def certified_sweep(spec_fn: Callable[[float], ModelSpec], couplings: Sequence[f
     else:
         B, B_source = h1_norm_bound(h1, H1, _builder_shift(h1, states))
     if V0 is None:
-        defects = [affinity_defect(specs[i], specs[i + 1], cs[i + 1] - cs[i], h1) for i in range(len(cs) - 1)]
+        # the exact spacing c_{k+1} - c_k (a dyadic rational), not fl(c_{k+1} - c_k): F_k uses the exact one
+        defects = [affinity_defect(specs[i], specs[i + 1], Fraction(cs[i + 1]) - Fraction(cs[i]), h1)
+                   for i in range(len(cs) - 1)]
     points: List[Dict[str, Any]] = []
     certs: List[Certificate] = []
     blocks: List[Any] = []
@@ -294,7 +314,8 @@ def certified_sweep(spec_fn: Callable[[float], ModelSpec], couplings: Sequence[f
             pt["rank_scope"] = "full operator" if states is None else f"U(1) block {getattr(states, 'label', '')}"
         points.append(pt)
     if V0 is not None:
-        defects = [matrix_affinity_defect(blocks[i], blocks[i + 1], cs[i + 1] - cs[i], H1_s) for i in range(len(cs) - 1)]
+        defects = [matrix_affinity_defect(blocks[i], blocks[i + 1], Fraction(cs[i + 1]) - Fraction(cs[i]), H1_s)
+                   for i in range(len(cs) - 1)]
     rec = {"schema": SWEEP_SCHEMA, "parameter": parameter_name, "couplings": cs, "k": int(k), "kind": kind,
            "family": (("F_k(c) = H(c_k) + (c - c_k) H1 on each segment [c_k, c_{k+1}]; H1 "
                        + ("declared by the user" if h1_spec is not None else "inferred from the coefficients at the first two couplings"))
