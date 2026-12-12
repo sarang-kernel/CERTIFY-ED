@@ -177,10 +177,16 @@ def content_fingerprint(text: str) -> str:
 
 
 # ------------------------------------------------------------------------------------------------ mapped functions
+@functools.lru_cache(maxsize=64)
+def _parse(source: str) -> ast.Module:
+    """The syntax tree of a source text (cached: the fingerprints of a record parse each file once per text)."""
+    return ast.parse(source)
+
+
 def _module_definitions(source: str) -> List[Tuple[str, str]]:
     """(qualified name, kind) for the functions, methods, classes and module-level constants of a module."""
     out = []
-    for node in ast.parse(source).body:
+    for node in _parse(source).body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             out.append((node.name, "function"))
         elif isinstance(node, ast.ClassDef):
@@ -256,7 +262,7 @@ def mapped_functions(text: str, root: str = ROOT) -> List[str]:
 def definition_source(source: str, qualname: str) -> Optional[str]:
     """The source of a function, method or module-level constant (for a function from its first decorator)."""
     lines = source.split("\n")
-    nodes = ast.parse(source).body
+    nodes = _parse(source).body
     *outer, name = qualname.split(".")
     for cls in outer:
         nodes = next((n.body for n in nodes if isinstance(n, ast.ClassDef) and n.name == cls), [])
@@ -284,6 +290,19 @@ def _git(root: str, *args: str) -> Optional[str]:
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout if out.returncode == 0 else None
+
+
+@functools.lru_cache(maxsize=None)
+def _show(root: str, commit: str, path: str) -> Optional[str]:
+    """The text of a file at a commit, None without git, without the commit or without the file (cached: the commits
+    named in Status lines are hashes, whose files do not change)."""
+    old = _git(root, "show", f"{commit}:{path}")
+    return None if old is None else old.replace("\r\n", "\n")
+
+
+@functools.lru_cache(maxsize=None)
+def _has_commit(root: str, commit: str) -> bool:
+    return _git(root, "cat-file", "-e", commit + "^{commit}") is not None
 
 
 def fingerprints(document: str, script: str, root: str = ROOT, text: Optional[str] = None) -> Dict[str, str]:
@@ -487,30 +506,87 @@ def check_record(document: str, run: str, commit: Optional[str] = None, root: st
 _REST = re.compile(r"([A-Za-z0-9_.-]+)\.md at ([0-9a-f]{7,40})")
 
 
-def named_documents(text: str, root: str = ROOT, own: str = "") -> List[str]:
-    """The derivation documents of docs/proofs named in the content of a document (sections 1 to 3, or for another form
-    the Code paragraph and the preamble paragraphs that count as content), without the document itself."""
+# statements cited by label in the content and their derivation documents: a cited label counts like the named file
+# (review round 17b); the statements of docs/theory.md without a derivation document are named under 'rests on' as
+# '<label> of docs/theory.md'
+LABEL_DOCUMENTS = {"Theorem 1": "thm1_fp-accounting", "Theorem 2": "thm2_polar-factor",
+                   "Theorem 2′": "thm2prime_eps-star", "Theorem 8": "thm8_rho", "Corollary 5": "cor5_pairing",
+                   "Proposition 14": "P14_degeneracy_bracketing", "Proposition 15": "P15_summed_bounds",
+                   "Proposition 16": "P16_thermo_intervals", "Proposition 16′": "C06_truncated_thermodynamics",
+                   "Lemma 17": "L17_dyadic_exp_ln"}
+THEORY_ONLY = ("Theorem 4", "Theorem 6", "Proposition 7")
+_CITED = re.compile(r"\b(Theorem|Corollar|Proposition|Lemma)(?:s|y|ies)? (\d+[′']?(?:(?:, and |, | and )\d+[′']?)*)"
+                    r"(?![\d′']|\.\d)")
+# documents that the content names only as users of the document (call sites, places that cite it), declared in the
+# 'rests on' field as '(X.md, Y.md and Z.md are named in the content as users of this document only)'; the round
+# checks the declaration (review round 17b, reviewer A)
+_USERS = re.compile(r"\(([^()]*)\bnamed in the content as users of this document only\)")
+_OWN = re.compile(r"\*\*(Theorem|Corollary|Proposition|Lemma) (\d+[′']?)")
+
+
+def _without_user_tables(part: str) -> str:
+    """A part of the content without the rows of a table whose last column is headed 'document, place': such a table
+    lists the call sites of the document and the documents that use it, not documents it uses (fp_modulus-up)."""
+    out, skip = [], False
+    for line in part.split("\n"):
+        if line.startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if not skip and cells and cells[-1].startswith("document, place"):
+                skip = True
+            if skip:
+                continue
+        else:
+            skip = False
+        out.append(line)
+    return "\n".join(out)
+
+
+def _content_parts(text: str) -> str:
     sections = _sections(text)
     parts = [_code_paragraph(text)] if not any(_is_mapping(heading) for heading, _ in sections) else []
     if parts:
         parts += [p for p in "\n".join(sections[0][1]).split("\n\n")
                   if p.strip() and not re.match(r"\s*(#|Status:|Derived on|Independent re-derivation|Re-derivation)", p)]
     parts += ["\n".join(lines) for heading, lines in sections if re.match(r"## [123]\.? ", heading)]
-    names = set(re.findall(r"(?<![\w-])([A-Za-z0-9][A-Za-z0-9_.-]*)\.md\b", "\n".join(parts)))
+    return _without_user_tables("\n".join(parts))
+
+
+def cited_labels(text: str) -> List[str]:
+    """The statements of LABEL_DOCUMENTS and THEORY_ONLY that the content cites by label and does not state itself."""
+    own = {f"{kind} {num.replace(chr(39), '′')}" for kind, num in _OWN.findall(text)}
+    found = set()
+    for kind, nums in _CITED.findall(_content_parts(text)):
+        kind = "Corollary" if kind == "Corollar" else kind
+        for num in re.split(r", and |, | and ", nums):
+            label = f"{kind} {num.replace(chr(39), '′')}"
+            if label not in own and (label in LABEL_DOCUMENTS or label in THEORY_ONLY):
+                found.add(label)
+    return sorted(found)
+
+
+def named_documents(text: str, root: str = ROOT, own: str = "") -> List[str]:
+    """The derivation documents of docs/proofs named in the content of a document (sections 1 to 3, or for another form
+    the Code paragraph and the preamble paragraphs that count as content), by file or by a label of LABEL_DOCUMENTS,
+    without the document itself and without the documents of a call-site table (_without_user_tables)."""
+    names = set(re.findall(r"(?<![\w-])([A-Za-z0-9][A-Za-z0-9_.-]*)\.md\b", _content_parts(text)))
+    names |= {LABEL_DOCUMENTS[label] for label in cited_labels(text) if label in LABEL_DOCUMENTS}
     return sorted(n for n in names if n not in (own, "VERDICTS", "REVIEW_ROUNDS")
                   and os.path.exists(os.path.join(root, "docs/proofs", n + ".md")))
 
 
 def _content_at(root: str, name: str, commit: str) -> Optional[str]:
-    old = _git(root, "show", f"{commit}:docs/proofs/{name}.md")
-    return None if old is None else content_fingerprint(old.replace("\r\n", "\n"))
+    old = _show(root, commit, f"docs/proofs/{name}.md")
+    return None if old is None else content_fingerprint(old)
 
 
 def check_rests_on(document: str, fields: Dict[str, object], text: str, root: str = ROOT,
                    documents: Optional[Dict[str, str]] = None) -> List[str]:
-    """The 'rests on' field of a full Status line: every derivation document named in the content either has the
-    status in the tree or is named in the field; each commit of the field is the evidence commit; the content of each
-    named document is the same as at that commit. documents stands in for the text of other documents (tests)."""
+    """The 'rests on' field of a full Status line: every derivation document named in the content (by file or by a
+    label of LABEL_DOCUMENTS) either has the status in the tree, is named in the field or is declared there as a user
+    only (_USERS); every label of THEORY_ONLY
+    cited in the content is named in the field as '<label> of docs/theory.md'; each commit of the field is the evidence
+    commit; the content of each named document is the same as at that commit (not checked without git or without the
+    commit: a problem). documents stands in for the text of other documents (tests)."""
     doc = os.path.splitext(os.path.basename(document))[0]
     documents = documents or {}
     def read(name):
@@ -525,15 +601,28 @@ def check_rests_on(document: str, fields: Dict[str, object], text: str, root: st
             problems.append(f"'rests on' names {name}.md, which is not a document of docs/proofs")
             continue
         then = _content_at(root, name, commit)
-        if then is not None and then != content_fingerprint(read(name).replace("\r\n", "\n")):
+        if then is None:
+            problems.append(f"the content of {name}.md at {commit} not checked: git is unavailable, the commit is "
+                            f"not in the repository or the document did not exist then")
+        elif then != content_fingerprint(read(name).replace("\r\n", "\n")):
             problems.append(f"the content of {name}.md, named under 'rests on', changed after {commit}")
+    labels = cited_labels(text)
+    users = {n for part in _USERS.findall(str(fields.get("rests") or ""))
+             for n in re.findall(r"([A-Za-z0-9][A-Za-z0-9_.-]*)\.md\b", part)}
+    by_file = set(re.findall(r"(?<![\w-])([A-Za-z0-9][A-Za-z0-9_.-]*)\.md\b", _content_parts(text)))
     for name in named_documents(text, root, doc):
-        if name in rested:
+        if name in rested or name in users:
             continue
         other = parse_status(status_paragraph(read(name)) or "")
         if not (other and other["form"] == "final"):
-            problems.append(f"{name}.md is named in the content but neither has the status nor is named under "
+            via = [label for label in labels if LABEL_DOCUMENTS.get(label) == name]
+            how = "" if name in by_file or not via else f" (as {', '.join(via)})"
+            problems.append(f"{name}.md is named in the content{how} but neither has the status nor is named under "
                             f"'rests on'")
+    for label in labels:
+        if label in THEORY_ONLY and f"{label} of docs/theory.md" not in str(fields.get("rests") or ""):
+            problems.append(f"{label} of docs/theory.md is cited in the content but not named under 'rests on' (it has "
+                            f"no derivation document)")
     return problems
 
 
@@ -620,20 +709,19 @@ def check_document(document: str, root: str = ROOT, text: Optional[str] = None, 
 
 
 def _same_at(root: str, commit: str, current: Dict[str, str], what: str) -> List[str]:
-    """The content and the mapped functions at a commit equal those of the tree (not checked without git or without
-    the commit in the repository)."""
-    if _git(root, "cat-file", "-e", commit + "^{commit}") is None:
-        return []
+    """The content and the mapped functions at a commit equal those of the tree; without git or without the commit in
+    the repository (a shallow clone) the comparison is reported as not made, which is a problem of the check."""
+    if not _has_commit(root, commit):
+        return [f"{what} {commit} not checked: git is unavailable or the commit is not in the repository"]
     problems = []
     for key, value in current.items():
         kind, _, target = key.partition(" ")
         if kind == "script":
             continue
         path, _, qual = target.partition("::")
-        old = _git(root, "show", f"{commit}:{path}")
+        old = _show(root, commit, path)
         then = None
         if old is not None:
-            old = old.replace("\r\n", "\n")
             then = content_fingerprint(old) if kind == "content" else str(function_fingerprint(old, qual))
         if then != value:
             problems.append(f"{target} differs at {what} {commit}")
