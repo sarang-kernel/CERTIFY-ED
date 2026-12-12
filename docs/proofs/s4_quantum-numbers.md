@@ -276,13 +276,13 @@ words were put in after the run (the script prints the commit since 96502f1).
 Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 3cd2d34 (machine
 check: docs/proofs/runs/verify_s4_quantum-numbers_3cd2d34.txt; independent re-derivation: VERDICTS.md row
 s4_quantum-numbers, GAP at 34eaf64; further re-derivation: docs/proofs/independent/s4_quantum-numbers.md,
-AGREES-WITH-REMARKS at 7bced5b; further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES at
-83b6907; further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS at 3cd2d34;
-machine-check exceptions: Lemma G and Lemma C have no negative control (the controls (a) to (d) cover Lemmas N, Q, E
-and V); (M-RN), Corollary S4 with its INT-01 term and the refusals of Lemma V for nan and float32 values are not
-exercised by the script). Leg (3) is missing: review round 17b, whose task names the twelve documents of this branch
-and their mapped functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps
-the status labels of D-12 that held when each entry was written.
+AGREES-WITH-REMARKS at 7bced5b; further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES at 83b6907;
+further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS at 3cd2d34; machine-check
+exceptions: Lemma G and Lemma C have no negative control (the controls (a) to (d) cover Lemmas N, Q, E and V); (M-RN),
+Corollary S4 with its INT-01 term and the refusals of Lemma V for nan and float32 values are not exercised by the
+script). Leg (3) is missing: review round 17b ended without three APPROVE verdicts for any document, and round 17c,
+whose task names the twelve documents of this branch and their mapped functions, has not yet ended. None of these is a
+re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-12-01; machine-checked (sampled, exact rational checks:
 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100 + 38 980 cases, 0 violations; four negative controls detected, section 4);

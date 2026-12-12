@@ -1,0 +1,31 @@
+python docs/proofs/independent/adversarial_r19_rayleigh.py --scale 1 (2026-12-12, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at e716491 (commit e71649145983daf9953b9bbd86996d6b8ce447aa; certify_ed equals that of 24b72fa, no tracked changes in certify_ed); exit status 0; standard output below, warnings of the probes not recorded; the script was corrected three times, on requests that named the failing lines: a stand-in adapter replaced by `enclosure.OperatorAdapter`, the non-finite branch of the reimplementation, and controls that cannot fire printed as such; no change of what the code computes)
+
+adversarial_r19_rayleigh.py - one leg of the independent re-derivation, UNVERIFIED (D-12), not a human check
+certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; mpmath 1.4.1
+SciPy 1.17.1
+seed 20261217; scale 1.0
+exact arithmetic: fractions.Fraction throughout; irrational reference values (the two norms of C6) at 60 significant decimal digits with relative margin 1.0e-40
+operator wrapped in certify_ed.enclosure.OperatorAdapter; the interval checked is the one returned by certify_ed.enclosure.rayleigh_interval
+
+cases generated: 187 (plus 164 extra cases for the negative controls)
+
+C0 reimplementation reproduces the package bit for bit: checked 187, observations 11, violations 0
+C1 enclosure of exact theta: checked 172, observations 11, violations 0
+C2 enclosure of every exact corner: checked 172, observations 11, violations 0
+C3 |q - q_hat| < 3.01u|q_hat| per corner: checked 172, observations 11, violations 0
+C4 realised outward step >= 3.01u: checked 172, observations 11, violations 0
+C5 E_N and E_D are upper bounds: checked 172, observations 11, violations 0
+C6 theta_hat inside and r_stored >= exact residual: checked 172, observations 11, violations 0
+C7 gamma_dot(w+2)/gamma_dot(w) >= 1 + 2/(w+6) and 2/(w+6) > 2^-26: checked 33, observations 0, violations 0
+
+negative controls:
+  control 'step removed (0u instead of 8u)': detected 1 of 1  (first: [random] an exact corner lies outside [-0.07008456666441519, -0.07008456666441001])
+  control 'step lowered to 1u': detected 1 of 1  (first: [random] lo step rel=1.980149e-16 < 3.01u)
+  control 'step direction flipped (inward)': detected 1 of 1  (first: [random] lo step not outward (-0.07008456666441513 > -0.07008456666441519))
+  control 'up-guard removed on E_N and E_D': cannot fire - on every case generated, including the Hadamard cases built for it, the exact error |<psi,Hpsi> - N| stays below the weakened E_N; the smallest relative slack observed is 5.000e-01, far above the relative 8u (guard) or 2/(w+6) (spare index) that the variant removes, because the floating-point error of exact_dot's compensated summation is many orders below gamma_dot(w)|psi|^T|H||psi|
+  control 'spare index removed: gamma_dot(w) instead of gamma_dot(w+2)': cannot fire - on every case generated, including the Hadamard cases built for it, the exact error |<psi,Hpsi> - N| stays below the weakened E_N; the smallest relative slack observed is 5.000e-01, far above the relative 8u (guard) or 2/(w+6) (spare index) that the variant removes, because the floating-point error of exact_dot's compensated summation is many orders below gamma_dot(w)|psi|^T|H||psi|
+  control 'denominator index lowered: gamma(w) instead of gamma(w+1)': cannot fire - on every case generated, including the Hadamard cases built for it, the exact error |<psi,Hpsi> - N| stays below the weakened E_N; the smallest relative slack observed is 5.000e-01, far above the relative 8u (guard) or 2/(w+6) (spare index) that the variant removes, because the floating-point error of exact_dot's compensated summation is many orders below gamma_dot(w)|psi|^T|H||psi|
+  control 'step lowered to the pre-17b 4u': cannot fire - the realised relative step 4u(1 +- u) is above 3.01u for every binary64 endpoint, so C4 holds for this variant; the shortfall of the 4u step is of order u^2 against the 3.01u accounting and no binary64 rounding grid realises it
+  counted controls detected: 3 of 3
+
+violations: 0; expectations not met: 0; wall time 61.8 s

@@ -1631,3 +1631,316 @@ Counterexample: none inside the hypotheses.
 three changed functions; `umin_term` satisfies the specification its callers need; `commutator_bound` is outward at
 every step and its new gates close a real hole; the remarks are the cited Lemma K for the additive count, the
 `np.ldexp`/`math.ldexp` wording of FP-M, and the slack of `umin_term(0)`.**
+
+## Further re-derivation of the changes of review round 17b: the abs_up row (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: the one changed passage of `fp_modulus-up.md` named for round 17b — the `abs_up` row of
+section 3, rewritten to describe the current code (lines 370–397; the summed copy via `precision.summed`; COO
+reconstructed from `coords`), together with the sentence added above the table that the row "gives the lines and
+the behaviour of the evidence commit of section 6". Every statement and step that uses the row is re-derived: the
+Corollary of section 1 where it names `abs_up` as a source of the m_ij, the "Duplicate entries" item of "What is
+not claimed", and the uses of `abs_up` in `davis_kahan.commutator_bound` (Lemma 5 (a) of E-07) and in the audit.
+Lemma M itself is not changed by the round and is used as a cited fact about `modulus_up`.
+
+### Proofs
+
+**What the row must support.** The row is a mapping entry, not a statement; what the surrounding statements need
+from `abs_up` is exactly: (R1) for every input it accepts, the returned object has entries m_ij ≥ |A'_ij| where
+A' is the matrix the rest of the call uses; (R2) A' is well defined and is the matrix the caller's products,
+norms and hashes also refer to; (R3) the returned object is finite wherever a finite upper modulus exists, and
+non-finite otherwise, so that the caller's non-finite rules fire; (R4) the input A is not mutated. The old row
+asserted `A.sum_duplicates()` **in place**, which contradicts (R4) and makes (R2) depend on the caller's order of
+operations. The new row asserts a summed **copy** and that "A itself [is] unchanged". The re-derivation checks the
+new row against the quoted body.
+
+**(R4), no mutation.** The body is
+`if needs_summing(A): A = summed(binary64(A, "fp.abs_up") if is_narrow_float(A.dtype) else A, "fp.abs_up")`. The
+name `A` is rebound to the result of `summed`; the caller's object is reached only through `needs_summing`,
+`binary64` and `summed`, each of which is assumed (named hypothesis) to be non-mutating and to return a new object
+when it changes anything. Under that hypothesis the caller's matrix is untouched, so (R4) holds. The earlier
+`A = A.tocsr()` for formats outside ("csr","csc","bsr","coo","dia") likewise rebinds to a copy. Note the
+hypothesis is load-bearing: were `summed` to sum in place, (R4) would fail and the row would be wrong. The row
+states "A itself unchanged", which is the claim this hypothesis delivers; the re-derivation records that it rests
+on `precision.summed`, whose body is not in this round's material (F-M1).
+
+**(R2), which matrix the result refers to.** The row says "the result refers to the summed matrix" and the
+surrounding text of section 1 says the entry points apply `precision.summed` right after `binary64`, before any
+product, so that every product, norm and modulus of a call refers to one and the same summed matrix. The
+re-derivation checks the internal consistency of this: `abs_up` sums only when `needs_summing(A)` is true
+(unsorted or repeated indices); when it is false, A is canonical and the summed matrix equals A entry for entry,
+so A' = A and (R2) is trivial. When it is true, A' = summed(A), whose entry at each position is the correctly
+rounded exact sum of the stored entries there (for floating data; the exact sum for integers) — the property
+section 1 states and that the re-derivation takes as the specification of `precision.summed`. The caller's
+obligation is then to use the same A'. `commutator_bound` discharges it explicitly:
+`H = sp.csr_matrix(summed(binary64(H, "operator"), "operator"))` and likewise for S, **before**
+`C = (H @ S - S @ H)` and before `aH, aS = abs_up(H), abs_up(S)`. So by the time `abs_up` is called, its argument
+is already canonical, `needs_summing` is false, and A' = A: the two moduli and the product refer to the same
+matrix. (R2) holds for this caller. The row's description is therefore consistent with the one mapped caller whose
+body is given.
+
+**(R1), the modulus is an upper bound.** Branch by branch of the body.
+*Real floating sparse data:* `if A.data.dtype.kind == "f": return abs(A)` — the absolute value of a binary64
+number is exact (sign bit cleared, no rounding), so m_ij = |A'_ij| exactly and (R1) holds with equality. This
+branch is reached only after the summing, so the entries are those of A'.
+*Complex, integer, boolean sparse data:* `data = modulus_up(A.data)` applies Lemma M (cited) entrywise to the
+stored data array, giving m ≥ |z| for every stored entry, including subnormal components and integers at and above
+2⁵³ (the `np.nextafter` step up named in the Inputs paragraph). The result is then reassembled with the **same**
+index arrays, copied: for CSR, CSC, BSR, `type(A)((data, A.indices.copy(), A.indptr.copy()), shape=A.shape)`; for
+COO, `type(A)((data, tuple(c.copy() for c in coords)), shape=A.shape)`; for DIA,
+`type(A)((data, A.offsets.copy()), shape=A.shape)`. Since the index structure is unchanged and the data array is
+replaced entrywise by upper moduli, the reassembled matrix has, at every position, the modulus-upper-bound of the
+entry A' has there — provided the structure is canonical, i.e. no two stored entries share a position. That is
+exactly what the summing guarantees, and it is why the summing must precede the modulus: if two entries shared a
+position, the reassembled matrix would hold the **sum of the upper moduli** at that position, i.e. Σ_l m_l, while
+|A'_ij| = |Σ_l z_l| ≤ Σ_l |z_l| ≤ Σ_l m_l — so (R1) would still hold, by the triangle inequality, but (R2) would
+fail against a product formed with the stored (unsummed) entries. The old counterexample quoted in section 1 (the
+2 × 2 CSR matrix with stored 2⁵³ and −2⁵³ + 2 at positions (0,1) and (1,0), S = diag(0, 0.7481628719198741),
+`commutator_bound` returning 1.0000000000000024 below the exact ‖[H,S]‖₂ = 1.4963257438397481) is a failure of
+(R2), not of (R1): the product was formed from the stored entries while the moduli came from the summed ones. The
+re-derivation confirms the diagnosis and that the current body, by summing first and by the callers summing
+before any product, removes it.
+*Dense:* `return modulus_up(A)`, Lemma M directly.
+
+**The COO reconstruction, the one behavioural detail the row adds.** The body reads
+`coords = getattr(A, "coords", None)`; `if coords is None: coords = (A.row, A.col)`; then
+`type(A)((data, tuple(c.copy() for c in coords)), shape=A.shape)`. The row describes this as "COO from `coords`,
+or from `row` and `col` before SciPy 1.13". The comment in the body gives the reason: "coords (scipy >= 1.13) also
+serves a 1-D coo_array, whose row/col do not index it". The re-derivation verifies the mathematical content of
+that reason: for a 1-D `coo_array` of shape (n,) the stored positions form a single index array, and the
+attributes `row`/`col` either do not exist or do not address the stored entries; reconstructing with `(row, col)`
+would then either raise or produce a matrix of the wrong shape, and in the latter case (R1) would be vacuous
+because the returned object would not be the entrywise modulus of A' at all. Using `coords`, which is the tuple of
+index arrays of the actual dimensionality, reconstructs the same structure in every dimension. So the change from
+`(row, col)` to `coords` is necessary for 1-D COO and harmless for 2-D (where `coords == (row, col)`). The
+fallback keeps the old path for SciPy below 1.13. The environment named for this round is SciPy 1.17.1, so the
+`coords` path is the live one. (R1), (R2) hold on both paths for 2-D input; for 1-D input only the `coords` path
+is correct, which is what the code takes.
+
+**DIA.** The row adds "DIA keeps its diagonals". The body's final `return type(A)((data, A.offsets.copy()),
+shape=A.shape)` reconstructs from the data-by-diagonal array and the offsets. (R1) holds entrywise on the stored
+diagonal array. A DIA matrix has distinct offsets by construction, so no two stored slots map to the same
+position and (R2) is immediate; this is why DIA is in the accepted-format list alongside the canonical-able
+formats and why `needs_summing` need not fire for it. Note that a DIA array stores padding entries outside the
+matrix; their moduli are likewise upper bounds and are ignored by the shape, so they cannot lower any bound.
+
+**(R3), non-finite results.** `modulus_up` returns +∞ for a finite z when |z|(1 + 12u) > Ω (Lemma M (iii)), so an
+entry near overflow yields an infinite modulus where `np.abs` would yield a finite one. The row does not mention
+this and does not need to: it is the "∞ and nan" item of section 1, unchanged. For `abs_up` the consequence is
+that `aH` or `aS` may contain +∞ while `H`, `S` are finite; `commutator_bound` then finds `np.all(np.isfinite(
+E1.data))` false and returns the +∞ record, which is the safe direction. Confirmed against the quoted body.
+
+**The added sentence above the table.** "the `abs_up` row, rewritten in review round 17b, gives the lines and the
+behaviour of the evidence commit of section 6" scopes the row to one commit, which is the honest reading given
+that the rest of the table is dated to branch `fix/upper-moduli` while `abs_up` has since moved (269–291 →
+370–397, a shift of +101 lines). The re-derivation notes that the table now mixes two commits' line numbers and
+that the sentence says so; this is a wording improvement, not a mathematical change. The shift +101 is consistent
+with the other `fp.py` functions named in this round at their current lines (`norm_underflow_term` 400,
+`residual_additive_term` 430, `gram_additive_term` 440, `norm2_upper` 464, `norm2_lower` 477), all of which lie
+after 397 and in the order the file would have them.
+
+**Effect on the statements that use the row.** The Corollary of section 1 ("no rounding count for moduli") takes
+m_ij ≥ |a_ij| "from `modulus_up` or `abs_up`" as a hypothesis and derives a bound on the computed sum of w
+products m_ij m_j. The row's rewrite changes which matrix the m_ij belong to when the input is non-canonical
+(the summed copy rather than the in-place-summed original) but not the inequality m_ij ≥ |a_ij| for that matrix.
+So the Corollary is unaffected in content; its hypothesis now reads against A'. Lemma 5 (a) of E-07, which calls
+`abs_up(H)` and `abs_up(S)` inside `commutator_bound`, needs |H| and |S| to be entrywise upper bounds of the same
+H and S from which C = fl(HS) − fl(SH) was formed; as shown under (R2), the caller sums both before forming
+either, so the requirement is met. The "Duplicate entries" item of "What is not claimed" states the open problem
+("an `abs_up` that bounds the stored entries without summing them, valid for the unsummed matrix as well"); the
+rewritten row does not close it and does not claim to.
+
+### Code
+
+**`certify_ed/fp.py::abs_up` (370–397).** Mapping of the row's clauses to the body, clause by clause:
+"sparse data that are not canonical (unsorted or repeated indices): replaced first by the summed copy
+`precision.summed`" → `if needs_summing(A): A = summed(..., "fp.abs_up")`;
+"(after an exact binary64 conversion of narrower data)" → `binary64(A, "fp.abs_up") if is_narrow_float(A.dtype)
+else A`, with the parenthetical of the docstring "narrower data widened exactly first (summed refuses them)";
+"A itself unchanged" → the rebinding of the local name, under the non-mutation hypothesis on `summed`;
+"real floating data: `abs(A)`" → `if A.data.dtype.kind == "f": return abs(A)`;
+"complex, integer and boolean sparse data: data `modulus_up(A.data)`" → `data = modulus_up(A.data)`;
+"result in the format of the summed matrix and A's class" → `type(A)(...)` in each branch, with `A` the summed
+object, so the format is that of the summed matrix and the class (sparse matrix vs sparse array) is A's;
+"COO from `coords`, or from `row` and `col` before SciPy 1.13" → the `getattr(A, "coords", None)` fallback;
+"DIA keeps its diagonals" → the final `type(A)((data, A.offsets.copy()), shape=A.shape)`;
+"LIL, DOK and others converted to CSR" → `if A.format not in ("csr","csc","bsr","coo","dia"): A = A.tocsr()`;
+"dense: `modulus_up(A)`" → the final `return modulus_up(A)` outside the `sp.issparse` branch.
+Every clause of the row maps to a line of the body and no line of the body is unaccounted for except the
+`.copy()` calls on the index arrays, which the row does not mention and which only strengthen (R4) (the result
+shares no index array with the input). Rounding direction: the only arithmetic is inside `modulus_up`, which is
+upward by Lemma M; `abs` on binary64 is exact; the index copies carry no arithmetic.
+
+**`certify_ed/davis_kahan.py::commutator_bound` (from 85), the two `abs_up` calls.** `aH, aS = abs_up(H), abs_up(S)`
+follow `H = sp.csr_matrix(summed(binary64(H, "operator"), "operator"))` and the matching line for S, and precede
+`E1, E2 = (aH @ aS).tocsr(), (aS @ aH).tocsr()`. `abs_up(C)` is taken on the already-formed commutator inside
+`W = (abs_up(C) + E).tocsr()`; C is the result of a sparse product and sum and is canonical, so no summing fires
+there. The finiteness guard `np.all(np.isfinite(E1.data)) and np.all(np.isfinite(E2.data))` catches an infinite
+modulus propagated from `abs_up`. Directions: `mul_up` on E1, E2; `np.nextafter(·, inf)` after each sparse
+addition; `inf_norm_upper(W)`; `add_up` with `t_u`. All outward.
+
+**Functions named but not given.** `fp.modulus_up` (Lemma M, cited), `fp.needs_summing`, `fp.is_narrow_float`,
+`precision.summed`, `precision.binary64`, `fp.inf_norm_upper`, `fp.umin_term`, `scipy.sparse` constructors.
+Assumed: `needs_summing(A)` is true whenever A has unsorted or repeated indices and false only when A is
+canonical; `summed(A)` returns a new object whose entry at each position is the correctly rounded exact sum of the
+stored entries of A there, in the same format, without mutating A; `is_narrow_float` is true exactly for float16
+and float32 (and the corresponding complex) dtypes; `binary64` converts exactly; `modulus_up` satisfies Lemma M;
+the SciPy constructors accept the (data, indices, indptr) / (data, coords) / (data, offsets) triples and build the
+matrix those triples describe. None of these is established here.
+
+### Findings
+
+**F-M1 (the row's claim "A itself unchanged" rests on an unexamined hypothesis).** The body rebinds the local
+name, so no mutation occurs inside `abs_up`; but `summed` and `binary64` are called on the caller's object, and
+the claim holds only if neither mutates it. The docstring of `abs_up` repeats the claim ("so A itself is not
+changed") and section 1 contrasts it with the superseded in-place `A.sum_duplicates()`, which did mutate. The
+bodies of `summed` and `binary64` are not in this round's material. Exact instance of what would go wrong were
+the hypothesis false: for the 2 × 2 CSR matrix of section 1 with stored entries 2⁵³ and −2⁵³ + 2 at (0,1) and at
+(1,0), an in-place summing would leave the caller holding the matrix with the single entry
+fl(2⁵³ + (−2⁵³ + 2)) = 2 at each of those positions, so a product formed by the caller *after* the `abs_up` call
+would use 2 while one formed *before* would use the pair — the two differing by the whole of the cancellation,
+2⁵³ against 2. The current code and the current callers form every product after the summing, so the ordering
+hazard does not arise; the hypothesis is nevertheless load-bearing for the row's wording.
+Counterexample: none.
+
+**F-M2 (the COO path: `coords` is necessary, and the row says why only implicitly).** For a 1-D `coo_array` the
+attributes `row`/`col` do not index the stored entries, so the superseded reconstruction from `(A.row, A.col)`
+would not return the entrywise modulus of A'. The row names the `coords` path and the pre-1.13 fallback but
+states the reason only through the code comment. Exact instance: a 1-D `coo_array` of shape (3,) with
+coords = (array([0, 2]),) and data = [1 + 2i, 3 − 4i]; the `coords` path returns a 1-D `coo_array` of shape (3,)
+with the same coords and data = [modulus_up(1 + 2i), modulus_up(3 − 4i)], each ≥ √5 = 2.2360679774997896… and
+≥ 5 respectively; the `(row, col)` path has no two index arrays to supply and cannot reconstruct the object.
+With SciPy 1.17.1, the environment of this round, the `coords` attribute exists, so the live path is the correct
+one. Counterexample: none.
+
+**F-M3 (an upper bound survives even without summing; the hazard is (R2), not (R1)).** If `abs_up` were applied
+to a non-canonical matrix without summing, the reassembled result would hold Σ_l m_l at a repeated position,
+which is ≥ |Σ_l z_l| by the triangle inequality — so the returned object would still be an entrywise upper
+modulus of the summed matrix. The defect the summing repairs is the mismatch between the matrix the moduli
+describe and the matrix a product describes. Exact instance, the one section 1 records: H the 2 × 2 real CSR
+matrix with stored entries 2⁵³ and −2⁵³ + 2 at (0,1) and at (1,0) (summed value 2 at each), and
+S = diag(0, 0.7481628719198741). Before 3.3.0.dev0, `commutator_bound(H, S)` returned 1.0000000000000024, below
+the exact ‖[H, S]‖₂ = 1.4963257438397481; since the change it returns 1.4963257438397513 ≥ 1.4963257438397481.
+The ratio of the old return to the exact value is 0.66831…, i.e. the old bound was low by a third. This is the
+counterexample the rewritten row's behaviour excludes. Counterexample: none against the current code.
+
+**F-M4 (the table now mixes two commits, and the added sentence says so).** The other rows carry line numbers of
+branch `fix/upper-moduli` (constants 29–30, 143–145; `modulus_up` 191–242; `_modulus_up_block` 248–266;
+`_modulus_up_scaled` 151–164) while the `abs_up` row carries 370–397 of the evidence commit of section 6. The
+sentence added above the table states this scoping explicitly. A reader reconstructing the file from the table
+alone would find `_modulus_up_scaled` at 151–164 and `modulus_up` at 191–242 but `abs_up` at 370–397, a gap of
+128 lines unaccounted for by the other rows; the sentence is what resolves it. Exact instance of the
+inconsistency the sentence covers: the old `abs_up` row read 269–291 (23 lines) and the new reads 370–397 (28
+lines), so both the position (+101) and the length (+5) changed, which no single-commit reading of the table
+explains. Counterexample: none (a documentation remark).
+
+### Verdict
+
+The `abs_up` row of section 3, the summed copy via `precision.summed`: **AGREES** — the body rebinds the local
+name after `needs_summing`/`summed`, so A is unchanged and the result refers to the summed matrix, which is what
+the Corollary and Lemma 5 (a) of E-07 require of it (F-M1, F-M3).
+
+The `abs_up` row, the COO reconstruction from `coords`: **AGREES** — `coords` addresses the stored entries in
+every dimension where `(row, col)` does not, and the pre-1.13 fallback preserves the old path; the live path
+under SciPy 1.17.1 is `coords` (F-M2).
+
+The `abs_up` row, the remaining clauses (real floating `abs(A)`; complex/integer/boolean `modulus_up(A.data)`;
+format of the summed matrix and A's class; DIA diagonals; LIL/DOK to CSR; dense `modulus_up(A)`):
+**AGREES** — every clause maps to a line of the quoted body and no line is unaccounted for.
+
+The sentence scoping the row to the evidence commit of section 6: **AGREES-WITH-REMARKS** — it is necessary,
+since the table now carries line numbers from two commits, and it is the only thing that reconciles them (F-M4).
+
+**Verdict: AGREES — the rewritten row describes the current body clause by clause, the summed copy and the
+`coords` reconstruction are each necessary for the statements that use `abs_up`, and the one remark is that the
+non-mutation of the caller's matrix rests on `precision.summed`, whose body was not available to this leg.**
+
+## Further re-derivation of the changes of review round 17b: the adapter width (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+No statement or step of `fp_modulus-up.md` among the passages given uses a changed part of review round 17b. The
+document's table assigns to each named function the quantity whose modulus it forms and the direction in which
+that modulus is rounded. Its first row names `enclosure.OperatorAdapter` (`__init__`, `abs_matvec`),
+`_rounding_bound` and `rayleigh_interval` for |A|, |X|, |x_i| in q_i = |x_i||μ_i| and |x| in the error of the
+Rayleigh quotient, with direction "upper". The width change alters only `self.width` in `__init__`; it does not
+touch how any modulus is formed, and the direction column is a statement about `fp.abs_up` / `fp.modulus_up`
+returning values ≥ the exact moduli (Lemma M of this document, assumed here and not re-derived). The row naming
+`construct.SpecOperator._apply` and `matrixfree` (`_apply`, `local_norm_bound`, the couplings |c_t| of Lemma N)
+is likewise a direction statement; D-02's Correction of 2026-11-18 relies on it (no rounding counted for the
+moduli), and that reliance is unchanged by this round. The erratum, step 4 and Remark 3 changes of
+`thm1_fp-accounting.md` are about γ indices and additive-term arguments, not about moduli.
+
+The one contact point worth recording: D-02's second pass takes the moduli of complex amplitudes and of x_j from
+`fp.modulus_up`, and the count W − 1 for that pass — which the new adapter width must cover through
+`gamma(width + 1)` = γ_{W−1} — is valid precisely because this document's Lemma M lets those moduli carry no
+rounding count. If Lemma M failed, the width change would not repair the resulting shortfall; the two are
+independent and both are needed.
+
+### Findings
+
+**F1.** No row of the table and no direction claim of `fp_modulus-up` relies on the adapter width being the
+smaller of the two counts, or on H-uf, or on the step-4 argument N. Counterexample: none.
+
+### Verdict
+
+- The table rows and direction claims of `fp_modulus-up` under the changes of round 17b: **AGREES** — none uses a
+  changed part; the width change does not touch how any modulus is formed or rounded.
+
+**Verdict: AGREES — no statement or step of fp_modulus-up uses a changed part; the width change leaves every modulus and its direction untouched.**
+
+## Further re-derivation of the changes of review round 17b: the outward step of the Rayleigh corners (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: whether the row of the `fp_modulus-up` table that names `rayleigh_interval` relies on the
+corners of the Rayleigh-quotient interval in a way the widening from 4u to 8u affects.
+
+**The passage.**
+
+    | `enclosure.OperatorAdapter` (`__init__`, `abs_matvec`), `_rounding_bound`, `rayleigh_interval` |
+    | |A|, |X|, |x_i| in q_i = |x_i||μ_i|, |x| in the error of the Rayleigh quotient (the moduli of X formed once
+    | per block and passed to `abs_matvec`) | upper | `thm1_fp-accounting.md`, Steps 2–3; `E-05_variational.md`,
+    | Lemma 3 (i) |
+
+**Proof.** The row records a *direction* claim: the moduli used by these functions are upper bounds. For
+`rayleigh_interval` the quantity at issue is "|x| in the error of the Rayleigh quotient", i.e. the vector
+xa = `modulus_up(x)` that enters E_N at the line `num_err = up(num_e + gdw * float(xa @ absAx) * (1 + gamma(x.size
++ 2)))`, together with the moduli |A||x| supplied by `abs_matvec`. The claim is that xa ≥ |ψ| entrywise and that
+the adapter's product is an upper bound after the division by 1 − γ_{w+1}. This leg re-derives only the
+dependence, not `modulus_up` itself (cited): the direction claim concerns the inputs to E_N and is logically prior
+to the formation of the corner quotients. The change of round 17b alters only the two lines
+
+    lo -= abs(lo) * 8 * U
+    hi += abs(hi) * 8 * U
+
+(previously `4 * U`), which act on lo and hi *after* the four quotients have been formed from N̂, E_N, D̂, E_D.
+Neither the value of xa, nor its direction, nor the place where it is consumed, changes. Consequently the row's
+claim — "upper", with the place `E-05_variational.md`, Lemma 3 (i) — is exactly as true after the change as
+before, and with the same constants.
+
+The one thing worth recording is that Lemma 3 (i) itself was re-worded by the change (the guard-and-spare-index
+sentence). That rewording *strengthens* the demands on the upper-bound property of the moduli: the spare-index
+argument needs xa ≥ |ψ| and â ≥ (1 − γ_w)|H||ψ| entrywise exactly as before, and additionally relies on
+γ̇_{w+2} ≥ γ̇_w and 1/(1 − γ_{w+1}) ≥ 1/(1 − γ_w) to absorb the roundings of `gamma`, `gamma_dot` and the entrywise
+division. None of these is a property of `modulus_up`; the row therefore needs no amendment. The citation
+"Lemma 3 (i)" remains the right place, since the re-worded (i) is still where |ψ| and |H||ψ| enter as upper
+bounds.
+
+## Findings
+
+**F1 — the row is unaffected by the widening of the corners.** The corner step is applied after E_N is formed and
+after the quotients; the moduli feeding E_N are untouched. Counterexample: none.
+
+**F2 — the cited place stays valid under the rewording of Lemma 3 (i).** The re-worded (i) still uses
+xa ≥ |ψ| and the adapter's â as upper bounds; it adds only the spare-index accounting for γ_{w+1}, γ̇_{w+2} and the
+entrywise division, which are not `modulus_up` quantities. Counterexample: none.
+
+## Verdict
+
+* The `fp_modulus-up` row naming `rayleigh_interval`: **AGREES** — it records the direction of the moduli entering
+  E_N, which the change does not touch; the citation to Lemma 3 (i) remains correct after the rewording.
+
+**Verdict: AGREES — the row does not rely on the corners of `rayleigh_interval`, so the widening from 4u to 8u
+leaves it unchanged.**

@@ -1618,3 +1618,47 @@ term and the rewritten "What is not claimed" paragraph all match the cited Lemma
 with the constants intact and every new arithmetic step rounded outward; the remarks are that the changed Corollary
 C12 omits the n ≤ 2²⁶ guard the code now applies (F1), that the section 3 row omits four new behaviours of the
 mapped function (F2), and that the dropped "No hypothesis s < 1 is needed" survives only in section 2 (F3).**
+
+## Further re-derivation of the changes of review round 17b: the adapter width and the S1 string (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+No statement or step of `c12_labels.md` among the passages given uses a changed part of review round 17b.
+Lemma D is a statement about `symmetry_label_bound(s, η, S, c, J_L, J_U, sep, g, n, w_S, k, S_round=S_r)`: its
+hypotheses are on the real numbers s, η, S, S_r, c, on J_L ≤ J_U, on the integers g < 2²⁴, n, w_S ≥ 1 with
+(w_S + n + 8)u < 1/2, and on the complex flag k; its conclusions are the refusals (t['valid'] False, bound +∞)
+and the inequalities t['width'] ≥ w, t['gamma_0'] ≤ γ₀ and the bound. The adapter width appears in none of them;
+the symbol w_S is the width argument of Lemma G's constant γ (γ_{w_S+n+4} real, 2γ_{w_S+n+8} complex) and is a
+caller-supplied integer, not `adapter.width`. Corollary C12 combines Proposition 2 of E-07 with Lemma 5 (b) and
+Lemma D, and names Lemma F of `labels_underflow.md` for the formation of M̂; this leg assumes those cited results
+and does not re-derive them. The assumption string of `certify._check_model_fidelity` is not read anywhere in
+Lemma D, Corollary C12 or the test inventory: `tests/test_c12_labels_fp.py` pins numerical terms bit for bit
+against a `numpy.nextafter` replica, checks conversions, refusals, and record fields; none of it inspects an
+assumptions list's text. The H-uf hypothesis of D-02 does not enter: Corollary C12's underflow condition is Lemma
+F of `labels_underflow.md` (since 2026-12-03 replacing the earlier no-underflow hypothesis), which is a condition
+on S and a finite M̂, not on the products of the matrix-free passes.
+
+Effect of the width change, for the record: Corollary C12 states that its expression is non-decreasing in ‖S‖₂
+and decreasing in γ_true, and bounds it by D at S ≥ ‖S‖₂ and γ₀ ≤ γ_true. Any upstream enlargement of the
+arguments — which is all a larger adapter width can cause, through wider S2 enclosures and hence a wider J and a
+smaller sep — enlarges t['width'] and can only decrease t['gamma_0'], so t['bound'] grows. A larger bound can
+turn a CERTIFIED label into an INCONCLUSIVE one (the bound no longer below half the lattice spacing), never a
+wrong label into a right one or a right one into a wrong one.
+
+### Findings
+
+**F1.** No statement or step of c12 uses the adapter width, H-uf, the step-4 argument N or Remark 3.
+Counterexample: none.
+
+**F2.** No statement or step of c12 uses the text of the assumption string of `certify._check_model_fidelity`;
+every field that Lemma D and Corollary C12 constrain is numerical or a validity flag. Counterexample: none.
+
+**F3 (notation).** The symbol w of Lemma D is J_U − J_L and w_S is the caller's width argument to Lemma G;
+neither is `adapter.width`. Counterexample: none.
+
+### Verdict
+
+- Lemma D, Corollary C12 and the passages of c12 given, under the changes of round 17b: **AGREES** — none uses a
+  changed part; a larger upstream width only enlarges t['bound'], which can lose a label but not mislabel one.
+
+**Verdict: AGREES — no statement or step of c12 uses a changed part, and in particular none uses the text of the assumption string.**

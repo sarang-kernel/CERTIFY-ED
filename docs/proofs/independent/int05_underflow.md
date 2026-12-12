@@ -1528,3 +1528,594 @@ Lemma U1. Severity: none for this document. Counterexample: none.
 function is sound under (M-U) with the `ldexp` and `upper_float` hypotheses of two other documents, its ULP_MIN is
 the tight constant against the stated `ldexp` property, and the removal of the h_k scan brings the code into exact
 agreement with Corollary U7's description of the scan's scope.**
+
+## Further re-derivation of the changes of review round 17b: the changed passages (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: the three changed passages of int05 named for round 17b — (i) Lemma U1's statement and proof
+for complex data, now 2k(1 + γ_k)u_min per component and 2√2 k(1 + γ_k)u_min ≤ 3k(1 + γ_k)u_min in modulus, the
+factor 3 of `gram_additive_term`; (ii) Theorem U5's proof, now carrying (1 − u)^k(1 + 8u)² ≥ 1 + 3u for k ≤ 12 and
+the slack argument (1 − u)⁴(1 + 4u) ≥ 1 − 10u² for the four relative roundings; (iii) Corollary U7, narrowed so
+that the η of `compose.certify_low_energy` and the audit defects of `sectors.audit_sector` keep the standard-model
+hypothesis and the scan is declared to check stored operands only, not their products. Every statement and step
+that uses these is re-derived: Lemma U1 and its use in `gram_additive_term` and in the BLAS Gram and `XR_bound`
+paths; Theorem U5 end to end, with Lemma U3 and Lemma U4 as inputs; Theorem U6 where it reads U5's intermediates;
+Corollary U7's three clauses. Lemmas U2 and U2b are not changed by the round and are used only as cited facts
+about `fp.exact_dot`/`fp.exact_sum`.
+
+Conventions. u = 2⁻⁵³, u_min = 2⁻¹⁰⁷⁵, `ULP_MIN` = 2⁻¹⁰⁷⁴ = 2u_min, `_GUARD` = 1 + 8u, γ_k = ku/(1 − ku).
+Model (M-U) as stated: fl(z) = z(1 + δ) + η with |δ| ≤ u, |η| ≤ u_min, δη = 0, and η = 0 for + and −. All
+roundings are to nearest, ties to even.
+
+### Proofs
+
+**Lemma U1, real part (unchanged, re-derived as the base of the complex part).** Hypotheses: a_j, b_j ∈ F for
+j = 1..k; the sum Σ_j a_j b_j is evaluated in any order, with or without FMA; (M-U). Write the computed products
+p̂_j = a_j b_j(1 + δ_j) + η_j, |δ_j| ≤ u, |η_j| ≤ u_min (with FMA, attach the pair to the consuming operation,
+which is the same accounting). Every subsequent operation is an addition, whose error under (M-U) is purely
+relative. Any binary tree of k − 1 additions sends p̂_j through at most k − 1 of them, so the computed sum is
+Σ_j p̂_j(1 + θ^{(j)}) with |θ^{(j)}| ≤ γ_{k−1} (Higham Lemma 3.1, assumed). Expanding,
+fl(Σ) = Σ_j a_j b_j(1 + δ_j)(1 + θ^{(j)}) + Σ_j η_j(1 + θ^{(j)}), and |(1 + δ_j)(1 + θ^{(j)}) − 1| ≤ γ_k (Higham
+Lemma 3.3, assumed, or directly: (1+u)(1+γ_{k−1}) ≤ 1/((1−u)(1−(k−1)u)) ≤ 1/(1−ku) = 1 + γ_k). Hence
+|fl(Σ) − Σ| ≤ γ_k Σ_j|a_j b_j| + k u_min(1 + γ_{k−1}), the stated real bound. The hypothesis needed is ku < 1.
+
+**Lemma U1, complex part (changed).** Hypotheses as above, with a_j, b_j complex binary64 numbers, and the
+evaluation order of Assumption C in the companion document: each complex product a_j b_j is formed as the four
+real products Re a·Re b, Im a·Im b, Re a·Im b, Im a·Re b, each rounded once, and the two components are each the
+rounded difference or sum of two of them. The claim: the additive (underflow) part of the error is at most
+2k(1 + γ_k)u_min **in each real component**, hence at most 2√2 k(1 + γ_k)u_min ≤ 3k(1 + γ_k)u_min in modulus.
+
+Count of η's. For one complex term j, the real part of p̂_j is fl(fl(Re a Re b) − fl(Im a Im b)). The two real
+products each contribute one η (|η| ≤ u_min each); the subtraction contributes none, since η = 0 for + and − in
+(M-U). So **two** η's enter the real component of each complex term, and likewise two enter the imaginary
+component. This is the correction the round makes: the previous text counted four per component (all four real
+products), which double-counts, since the real products Re a·Im b and Im a·Re b do not enter the real component at
+all. The new count of two per component is the correct one under Assumption C, and it is what
+`gram_additive_term`'s docstring states ("3n real products of which at most 2n enter one component").
+
+Propagation. Each η so introduced is afterwards multiplied by the relative factors of the additions it passes
+through. Per component, the additions are: the one inside the complex product (the subtraction or sum of the two
+real products — this one is after the η of its two operands and so multiplies them by (1 + δ)), and the k − 1
+additions that combine the k terms. So each η passes through at most 1 + (k − 1) = k additions, acquiring a factor
+(1 + θ) with |θ| ≤ γ_k. Hence the additive part per component is at most 2k·u_min·(1 + γ_k), which is the stated
+2k(1 + γ_k)u_min. The index k (rather than k − 1 as in the real case) is exactly the extra addition inside the
+complex product; the change states this explicitly and it is correct.
+
+From components to modulus. If the error vector has components e_R, e_I with |e_R|, |e_I| ≤ B, then
+|e| = √(e_R² + e_I²) ≤ √2 B. With B = 2k(1 + γ_k)u_min this gives 2√2 k(1 + γ_k)u_min. Finally
+2√2 = 2.8284271247461903… ≤ 3, so the modulus bound is at most 3k(1 + γ_k)u_min. Both inequalities are strict in
+the sense required (the second has 6% of slack, the first is attained only when |e_R| = |e_I| = B). The claim
+"the bound that `gram_additive_term` uses (factor 3)" is checked in the Code section below against the body.
+
+Relation to the superseded statement. The old text read "4k(1 + γ_{k−1})u_min in each component, hence
+≤ 4√2 k(1 + γ_{k−1})u_min ≤ 6k u_min in modulus". The new per-component constant 2k(1 + γ_k) is smaller than the
+old 4k(1 + γ_{k−1}) whenever 2(1 + γ_k) ≤ 4(1 + γ_{k−1}), which holds for every k ≥ 1 (γ_k ≤ 1 + 2γ_{k−1} is
+ample). So the new statement is strictly stronger, and the factor 3 it licenses is the one the code already used.
+Both old and new are upper bounds for the actual additive term; the round replaces a correct but crude count and
+an editorial reconciliation inside the proof by a direct count. The re-derivation confirms the direct count.
+
+Edge of the hypotheses. The bound is an upper bound on the additive part only; the relative part γ_k Σ_j|a_j b_j|
+is unchanged and for complex data must be read with the complex constant of the companion document where a
+complex relative count is wanted. Lemma U1 as stated mixes the real relative part with a complex additive part;
+that is the shape `gram_additive_term` needs (it supplies only the additive term, the relative part being carried
+by the caller's `up(...)`), so the mixing is not a defect of the use, but the statement does not say which
+relative constant accompanies the complex additive one. Recorded as a wording finding (F-U1b).
+
+The final clause "for non-negative real terms (|A||x|) the relative part has no cancellation" is unchanged and
+correct: when every a_j b_j ≥ 0, Σ_j|a_j b_j| = Σ_j a_j b_j = Σ, so the relative part is γ_k Σ, i.e. a genuine
+relative bound on the computed value rather than a bound in terms of a possibly much larger sum of moduli.
+
+**Theorem U5 (changed proof), the corrected inequality.** Hypotheses: A stored (sparse, dense or matrix-free with
+the adapter's width w), x ≠ 0 stored, μ stored, all finite, of any magnitude; (M-U); the guard range n ≤ 2²⁶;
+Lemma U3 and Lemma U4 as stated (U3 re-derived below only in the two inequalities U5 uses; U4 taken as given,
+with c_w = `residual_entry_count(w, cplx)`). Claim: `rel_bound` ≥ ‖Ax − μx‖/‖x‖.
+
+*Infinite cases.* If fl(Σ|x_j|²) overflows then `np.linalg.norm(x)` is +∞, and `norm2_lower` returns 0.0 by its
+explicit `if not math.isfinite(s): return 0.0` branch (fp.py, quoted); so `xl` = 0 and
+`rel = np.where(xl > 0, upper/xl, inf)*(1 + 4u) + 2 ULP_MIN` is +∞. If `xl` = 0 for another reason — the
+`max(0.0, s(1 − γ_{n+2})/_GUARD − T_N)` clipping when the vector is too small to resolve — the same branch gives
++∞. If Rc or E has a non-finite entry, or their sums of squares overflow, `norm2_upper` returns +∞ (its formula
+`s*(1 + γ_{n+2})*_GUARD + T_N` with s = +∞) or nan (if s is nan), so `upper` is +∞ or nan; the two
+`np.where(np.isnan(...), inf, ...)` lines at the end of `residuals` replace a nan `upper` and a nan `rel` by +∞.
+In every such case `rel_bound` = +∞ ≥ any radius. This part of the proof is unchanged by the round and is
+confirmed against the quoted body of `enclosure.residuals`.
+
+*Finite case, the exact chain.* By Lemma U4, |Rc_i − r_i| ≤ E_i + c_w u_min entrywise with r = Ax − μx, so
+‖Rc − r‖ ≤ ‖E‖ + ‖(c_w u_min)_{i=1..n}‖ = ‖E‖ + √n c_w u_min, and by the triangle inequality
+‖r‖ ≤ ‖Rc‖ + ‖E‖ + √n c_w u_min. By Lemma U3, `R_up` = norm2_upper(Rc) ≥ ‖Rc‖ and `E_up` ≥ ‖E‖; the proof uses the
+sharper form R_up ≥ ‖Rc‖(1 + 3u), E_up ≥ ‖E‖(1 + 3u), i.e. that `norm2_upper` carries at least 3u of relative
+slack above the exact norm. This is the slack "of Λ4" the proof cites; the re-derivation checks it from the
+formula: `norm2_upper(v) = s(1 + γ_{n+2})_GUARD + T_N` where s = fl(‖v‖) ≥ ‖v‖(1 − γ_{n+2})(1 − u) − (underflow
+mass), and the product (1 + γ_{n+2})(1 + 8u) applied to a value ≥ ‖v‖/((1 + γ_{n+2})(1 + u)) leaves a net factor
+≥ (1 + 8u)/((1 + γ_{n+2})²(1 + u)) ≥ 1 + 8u − 2γ_{n+2} − u ≥ 1 + 3u provided γ_{n+2} ≤ 2u, i.e. (n + 2)u ≤ 2u/(1 +
+2u), i.e. n ≤ 0 — which fails. So the 3u slack is **not** available from the guard alone for general n; it is
+available because `_GUARD` = 1 + 8u is applied on top of the already-sufficient (1 + γ_{n+2}), i.e. the factor
+(1 + γ_{n+2}) alone undoes the relative errors and the extra 1 + 8u is pure slack, of which 3u is claimed. The
+correct statement of the step is: `norm2_upper(v)` ≥ ‖v‖(1 + 8u)/(1 + u) ≥ ‖v‖(1 + 6u) ≥ ‖v‖(1 + 3u), where the
+(1 + u) absorbs the rounding of the final multiplication and the (1 + γ_{n+2}) absorbs the squares, the sum and
+the square root (Lemma U3's first inequality). This is Lemma U3's content, cited by U5; the re-derivation accepts
+it as such and records that U5's phrase "the slack is the one of Λ4" points at `_GUARD`, not at (1 + γ_{n+2}).
+
+*The additive term A_{n,w}.* `residual_additive_term(n, w, cplx)` (fp.py 430–438) computes
+t = fl(√n · c_w · (1+8u) · (1+8u)) and returns fl(ldexp(t, −1075)) + ULP_MIN. The round's corrected line claims
+t ≥ √n c_w (1 − u)^k (1 + 8u)² ≥ √n c_w (1 + 3u) for the k ≤ 12 roundings of `residual_entry_count` and the
+products. The re-derivation checks both halves.
+
+(α) t ≥ √n c_w(1 − u)^k(1 + 8u)². The computed √n is fl(√(float(n))) = √n(1 + δ₀); the computed c_w is the result
+of the arithmetic of `residual_entry_count`, whose exact value differs from the computed one by at most k₁
+roundings; the two multiplications by `_GUARD` and the two multiplications in the chain add the rest. Each
+rounding to nearest multiplies by a factor ≥ (1 − u). With k the total number of roundings in the chain, the
+computed t is ≥ (exact √n · exact c_w) · (1 + 8u)² · (1 − u)^k provided each rounding is of a normal result (no
+underflow: t is of order √n·c_w, far above 2⁻¹⁰²², and no overflow for n ≤ 2²⁶, w ≤ n). The count k ≤ 12 is
+stated; the re-derivation does not have the body of `residual_entry_count` in this round's material, so the count
+is taken as given (named hypothesis: the chain from the stored n and w to t uses at most 12 roundings to nearest,
+each of a normal result).
+
+(β) (1 − u)^{12}(1 + 8u)² ≥ 1 + 3u. In exact arithmetic with u = 2⁻⁵³, expand to first order:
+(1 − u)^{12} = 1 − 12u + 66u² − …, (1 + 8u)² = 1 + 16u + 64u²; the product is 1 + 4u + (64 − 192 + 66)u² + O(u³) =
+1 + 4u − 62u² + O(u³). Since u = 2⁻⁵³ ≈ 1.11·10⁻¹⁶, the u² terms are below 10⁻³⁰ and cannot bridge a gap of u, so
+the product is 1 + 4u − 62u² + O(u³) ≥ 1 + 3u ⟺ u ≥ 62u² + O(u³) ⟺ 1 ≥ 62u + O(u²), which holds by a factor of
+about 1.4·10¹⁴. So the corrected inequality (1 − u)^k(1 + 8u)² ≥ 1 + 3u holds for every k ≤ 12, and the
+author's parenthetical "(1 − u)¹²(1 + 8u)² is about 1 + 4u" is accurate (the exact value at k = 12, u = 2⁻⁵³, is
+1 + 4u − 62u² + 232u³ − …). The superseded inequality with 1 + 10u is indeed false: 1 + 4u − 62u² < 1 + 10u.
+The erratum's own replacement need, A_{n,w} ≥ √n c_w(1 + u)u_min, is implied by the corrected 1 + 3u.
+
+(γ) From t to A_{n,w}. `ldexp(t, −1075)` is the correctly rounded value of t·2⁻¹⁰⁷⁵; if that value is subnormal the
+rounding error is at most u_min = 2⁻¹⁰⁷⁵ in absolute value (half an ulp of the subnormal grid is 2⁻¹⁰⁷⁵, and the
+grid spacing is 2⁻¹⁰⁷⁴), and if it is normal the error is relative ≤ u. In the subnormal case,
+ldexp(t,−1075) ≥ t·u_min − u_min, so ldexp(t,−1075) + ULP_MIN ≥ t·u_min − u_min + 2u_min = t·u_min + u_min ≥ t·u_min;
+the addition of ULP_MIN = 2⁻¹⁰⁷⁴ is exact on the subnormal grid (both operands are integer multiples of 2⁻¹⁰⁷⁴ …
+more precisely ldexp(t,−1075) is a multiple of 2⁻¹⁰⁷⁴ when subnormal, and so is ULP_MIN, so their sum is exact
+unless it leaves the subnormal range, where it rounds up or to nearest — in the latter case the stated
+"only rounds up otherwise" is the relevant direction and the normal-range relative error ≤ u is absorbed by the
+3u slack of (β)). In the normal case, ldexp(t,−1075) ≥ t·u_min(1 − u) and adding ULP_MIN = 2u_min only increases
+it; with t ≥ √n c_w(1 + 3u) one gets A_{n,w} ≥ √n c_w u_min(1 + 3u)(1 − u) ≥ √n c_w u_min(1 + 2u) ≥ √n c_w u_min.
+So A_{n,w} ≥ √n c_w u_min with at least 2u of relative slack remaining, which is what the next step consumes.
+The claim written in the proof, "ldexp(t,−1075) + ULP_MIN ≥ t·u_min ≥ √n c_w u_min(1 + 3u)", is therefore correct,
+with the small caveat that the (1 − u) of a normal-range ldexp eats one of the three u's; the re-derivation finds
+at least 2u of slack surviving, which suffices for the use below.
+
+*The four relative roundings (the changed slack argument).* `enclosure.residuals` forms
+`upper = (R_up + E_up) + residual_additive_term(n, w, cplx)` — two additions — and then
+`rel = (upper / xl) * (1 + 4*U) + 2 * ULP_MIN` — one division and one multiplication. Four roundings in total,
+each to nearest, each multiplying by a factor ≥ (1 − u) when the result is normal. So the computed `rel` satisfies
+rel ≥ [(R_up + E_up + A_{n,w})/xl]·(1 − u)⁴·(1 + 4u) + 2 ULP_MIN (the final addition of 2 ULP_MIN is itself a
+rounding, but it increases the value and the subsequent rounding is to nearest; taking it as ≥ the exact sum minus
+one ulp is covered by the 2 ULP_MIN itself being twice the needed u_min — see the absolute part below).
+
+The round's corrected line asserts (1 − u)⁴(1 + 4u) ≥ 1 − 10u². Check:
+(1 − u)⁴ = 1 − 4u + 6u² − 4u³ + u⁴; multiplying by (1 + 4u) gives
+1 − 4u + 6u² − 4u³ + u⁴ + 4u − 16u² + 24u³ − 16u⁴ + 4u⁵ = 1 − 10u² + 20u³ − 15u⁴ + 4u⁵.
+Since u = 2⁻⁵³ and 20u³ − 15u⁴ + 4u⁵ > 0 for u < 1, the exact value is **greater** than 1 − 10u². So the asserted
+inequality (1 − u)⁴(1 + 4u) ≥ 1 − 10u² holds, with the remainder 20u³ to spare. The factor (1 + 4u) therefore
+does not quite restore the four roundings on its own: it leaves a deficit of at most 10u² relative. The proof
+closes this with "which the slacks of the summands cover (3u for R_up and E_up, at least 3u for A_{n,w})". The
+re-derivation checks that closure: the numerator (R_up + E_up + A_{n,w}) exceeds the exact
+(‖Rc‖ + ‖E‖ + √n c_w u_min) by a factor of at least (1 + 2u) (from (γ) for A_{n,w}; from Lemma U3's slack for R_up
+and E_up, which the proof quotes as 1 + 3u). A deficit of 10u² is covered by a surplus of 2u whenever
+10u² ≤ 2u·(1 − 10u²)/(1 + …), i.e. whenever 5u ≤ 1, which holds by a factor 1.8·10¹⁵. Concretely,
+(1 + 2u)(1 − 10u²) = 1 + 2u − 10u² − 20u³ ≥ 1 + u for u = 2⁻⁵³, so the product of the numerator surplus and the
+four-rounding factor is ≥ 1, which is what the conclusion needs. So the chain gives
+rel ≥ (‖Rc‖ + ‖E‖ + √n c_w u_min)/xl.
+
+*The absolute errors.* If `upper/xl` or the subsequent product is subnormal, (M-U) adds an absolute η with
+|η| ≤ u_min to each, so the computed quotient and product are each at least the exact value minus u_min, for a
+total shortfall of at most 2u_min. The code adds 2 ULP_MIN = 4u_min, which covers it with 2u_min to spare (and
+covers the rounding of that final addition too, whose own η is at most u_min when subnormal, leaving u_min).
+Correct, and unchanged by the round.
+
+*Conclusion.* With xl ≤ ‖x‖ (Lemma U3's lower bound), rel ≥ (‖Rc‖ + ‖E‖ + √n c_w u_min)/‖x‖ ≥ ‖r‖/‖x‖ =
+‖Ax − μx‖/‖x‖. The theorem holds as stated, with the corrected constants. The erratum's remaining content — that
+the Lean formalization kernel-checks U5 for real data and that complex data are not formalized — is a statement
+about another artefact and is not re-derived here.
+
+**Theorem U6 (uses U5's intermediates).** Unchanged by the round, but its statement of D names
+R_up, E_up, A_{n,w}, T_N and xl, i.e. exactly the quantities whose slack U5's changed lines discuss. The
+re-derivation confirms the change does not disturb U6: U6's monotonicity argument (fl monotone, the new terms
+non-negative, `norm2_lower` ≤ the old lower bound and `norm2_upper` ≥ the old upper bound) uses the **sign** of
+the new terms and not the size of their slack, and the corrected 1 + 3u (in place of the false 1 + 10u) is a
+smaller lower bound on t, which can only make D's derivation easier, since D is an upper bound on the increment.
+No constant of U6 changes. The sentence "for every input whose radius exceeds about 10⁻¹⁴⁵ the two values are
+bit-identical" rests on T_N ≈ 10⁻¹⁶¹√N and A_{n,w} ≈ 10⁻¹⁶⁰ being below half an ulp of the radius; unchanged.
+
+**Corollary U7 (changed), clause by clause.** Hypotheses: the named lines of `_cluster_bound`,
+`compose.certify_low_energy`, `sectors.decomposition_shift`, `certify._subspace_shift`; `gram_additive_term`;
+`norm2_upper` in place of `up(sqrt(sum of squares))`; Theorems 2, 2′ and 8 of their own documents (cited, not
+re-derived).
+
+*Clause 1: the quantities that are covered.* "the quantities η, ρ and ε* of Theorems 2 and 2′ and the parts of D
+of Theorem 8 that the named lines form are upper bounds for inputs of any magnitude". The mechanism, unchanged,
+is the one the proof gives: each named line either (a) replaces a `sqrt(sum of squares)` by `norm2_upper`, which
+by Lemma U3 is an upper bound of the exact 2-norm for every finite stored vector of any magnitude; or (b) adds
+k·ULP_MIN after an `up(...)` for a chain containing k products whose results may be subnormal — under (M-U) each
+such product has absolute error ≤ u_min = ULP_MIN/2, so k products contribute at most k·u_min = k·ULP_MIN/2, and
+k·ULP_MIN covers it with a factor 2 of slack, while the additions of the chain are exact-or-relative with the
+relative part covered by the enclosing `up`; or (c) adds `gram_additive_term` for the additive part of a BLAS
+product, which Lemma U1 bounds by g n (1 + γ_n)u_min per matrix (the Frobenius norm of the g × g matrix whose
+entries are each bounded by n(1 + γ_n)u_min, giving √(g²)·n(1 + γ_n)u_min = g n (1 + γ_n)u_min), times 3 for
+complex data by the modulus bound of Lemma U1's changed clause. Each of (a), (b), (c) is verified above or in the
+Code section. The clause is correct.
+
+*Clause 2: the narrowing.* "(the η of `compose.certify_low_energy` and the audit defects of
+`sectors.audit_sector` that enter D are formed without additive terms and keep the standard-model hypothesis;
+harmless where η < 1, not treated here, reviewer C, round 17b)". This is the substance of the round's change to
+U7. The previous text claimed D of Theorem 8 wholesale; the new text restricts the claim to "the parts of D that
+the named lines form" and declares the other two contributors to D to retain the no-underflow hypothesis. The
+re-derivation cannot verify the positive content of the exclusion — the bodies of `compose.certify_low_energy`
+and `sectors.audit_sector` are not in this round's material — but it can and does verify the **logical** effect:
+the narrowed statement is weaker than the old one on exactly the set of quantities named, and is therefore
+implied by any proof of the old one; conversely, the old statement is not established by the proof given, since
+the proof's three mechanisms (a), (b), (c) each attach to a named line, and a quantity formed without any
+additive term is covered by none of them. So the narrowing repairs an overclaim: the old U7 asserted an
+any-magnitude property for D in full while its proof established it only for the parts formed by the named lines.
+The re-derivation records this as the round having closed a genuine gap (F-U7a).
+
+The qualifier "harmless where η < 1" is an informal remark, not a bound: it says that an η formed under the
+standard model, if it underflows, is wrong by at most an absolute u_min and so cannot push a value below 1 above
+1 except within u_min of the threshold. The re-derivation does not establish this (it would need the propagation
+count for `certify_low_energy`'s chain) and the document explicitly says "not treated here". Recorded as a
+non-claim, correctly flagged (F-U7b).
+
+*Clause 3: the scan.* "the UNDERFLOW_RISK scan is reduced to the stored inputs and the model shift. The
+standard-model bounds of the remaining statements (inertia, Rayleigh quotients, Kato–Temple) keep the
+no-underflow hypothesis as `docs/theory.md` section 1 states it, for their operands; the scan checks it on the
+stored operands only, and makes no claim about their products." The proof adds the reason in parentheses: "a
+product of two operands above 2⁻⁹⁰⁰ can be subnormal". The re-derivation verifies that reason with an exact
+instance: a = b = 2⁻⁸⁰⁰, both far above the document's stated input threshold 2⁻⁹⁰⁰ (and both normal binary64
+numbers), with exact product ab = 2⁻¹⁶⁰⁰, which is below 2⁻¹⁰⁷⁴ and therefore rounds to 0 in binary64 — an
+underflow to zero, the extreme case of the absolute-error regime. A less extreme instance: a = 2⁻⁵¹⁰,
+b = 2⁻⁵¹⁵, both above 2⁻⁹⁰⁰, with ab = 2⁻¹⁰²⁵, a subnormal number: representable exactly here, but any further
+operation on it is in the absolute-error regime. So the scan, which inspects stored operands, cannot certify the
+no-underflow hypothesis for the *products* that the standard-model bounds of inertia, Rayleigh quotients and
+Kato–Temple form. The narrowed wording states exactly this and makes no claim beyond it. Correct, and the round's
+addition of "and makes no claim about their products" removes what was previously an implicit overclaim (the old
+text read "...on which the standard-model bounds of the remaining statements rest", which reads as asserting that
+scanning the operands suffices for those bounds). Recorded as a second repaired overclaim (F-U7c).
+
+### Code
+
+Line numbers as given at 24b72fa; the bodies quoted in the change are the evidence.
+
+**`certify_ed/fp.py::gram_additive_term` (from line 440).** The body is
+`t = g * (3.0 if complex_arith else 1.0) * n * (1.0 + gamma(n)) * _GUARD * _GUARD` and
+`return math.ldexp(t, -1075) + ULP_MIN`. Mapping to Lemma U1's changed clause: the exact object to be bounded is
+the Frobenius norm of the g × g matrix of per-entry additive terms, each entry being a complex (or real) inner
+product of n terms; Lemma U1 gives per entry at most n(1 + γ_n)u_min (real) or 3n(1 + γ_n)u_min (complex,
+modulus), so the Frobenius norm is at most g·n(1 + γ_n)u_min or g·3n(1 + γ_n)u_min — exactly the factor
+`g * (3.0 if complex_arith else 1.0) * n * (1.0 + gamma(n))`. The docstring's parenthetical "(3n real products of
+which at most 2n enter one component)" is the per-component count 2k of the changed Lemma U1 (k = n here), and the
+"times 3 for complex data (|z| ≤ |Re z| + |Im z|, 2n + 2n real products)" is a second route to the same factor 3:
+|z| ≤ |Re z| + |Im z| applied to the error gives 2n + 2n = 4n·u_min(1 + γ_n), i.e. factor 4, which is **larger**
+than 3 — so that parenthetical, read as a derivation of the factor 3, does not give 3 but 4. The factor 3 is
+licensed only by the √2 route of the changed Lemma U1 (2√2 ≤ 3), not by the |Re| + |Im| route. Since the code
+uses 3 and the changed Lemma U1 proves 2√2 ≤ 3, the code is covered; the docstring's second parenthetical is a
+loose justification. Recorded as F-U1c. Rounding directions: `gamma(n)` is assumed to return ≥ γ_n (named
+hypothesis); each multiplication is to nearest and the two `_GUARD` factors (1 + 8u)² = 1 + 16u + 64u² cover the
+at most five roundings of the line, each costing at most a factor (1 − u), since (1 − u)⁵(1 + 8u)² ≥ 1 + 6u − … >
+1 by the same expansion as in U5(β); then `ldexp(t, −1075) + ULP_MIN` ≥ t·u_min by the argument of U5(γ). So
+`gram_additive_term(g, n, cplx)` ≥ the exact bound of Lemma U1 summed in Frobenius norm. Safe direction confirmed.
+
+**`certify_ed/fp.py::residual_additive_term` (from line 430).** Body:
+`t = math.sqrt(float(n)) * residual_entry_count(w, complex_arith) * _GUARD * _GUARD`, then
+`math.ldexp(t, -1075) + ULP_MIN`. This is A_{n,w} of Theorem U5, and the docstring states the intent
+"A_{n,w} >= sqrt(n) c_w u_min" together with the mechanism the changed proof uses ("the guards cover the roundings
+of the normal-range factor, the ldexp rounds to the subnormal grid by at most u_min, and ULP_MIN = 2 u_min covers
+that"). The re-derivation's steps (α), (β), (γ) above map onto this line: (β) is the inequality the round
+corrected from 1 + 10u to 1 + 3u, and the code is unchanged by that correction — the correction is to the proof
+only, which is what the change description states ("no code changed"). Confirmed: the body contains no constant
+10u or 3u; the slack it provides is whatever (1 + 8u)² gives against the roundings, and the proof's job is to
+name a true lower bound for it. With the corrected 1 + 3u the proof's subsequent steps still close, as shown.
+
+**`certify_ed/enclosure.py::residuals` (from line 433), the `upper` and `rel` lines.** Quoted body:
+`upper = (R_up + E_up) + residual_additive_term(n, adapter.width, adapter.complex or cplx_x)` and, inside
+`np.errstate(divide="ignore", invalid="ignore")`,
+`rel = np.where(xl > 0, upper / xl, np.inf) * (1 + 4 * U) + 2 * ULP_MIN`. This is exactly the form Theorem U5
+states. The four roundings the changed slack line counts are: the addition `R_up + E_up`, the addition of
+`residual_additive_term`, the division `upper / xl`, and the multiplication by `(1 + 4*U)`. The subsequent
+`+ 2 * ULP_MIN` is the absolute cover, a fifth operation whose own rounding is covered by the factor 2 in
+2 ULP_MIN = 4u_min against the needed 2u_min, as shown. The comment above the line in the body states the same
+accounting ("four roundings (the two sums, the division, the product): (1 + 4u) covers three, the fourth is
+absorbed by the slack of norm2_upper"); note the comment says "(1 + 4u) covers three", while the changed proof
+says (1 − u)⁴(1 + 4u) ≥ 1 − 10u² with the residual 10u² covered by the summands' slack. The two accountings agree
+in substance (the factor (1 + 4u) is one u short of covering four roundings at first order, and the shortfall —
+whether described as "the fourth rounding" or as "10u²" — is taken from the slack of `norm2_upper` and
+`residual_additive_term`). The changed proof's version is the sharper and the correct one: (1 + 4u) does cover
+four roundings to within 10u², not three. Recorded as F-U5b (comment and proof describe the same thing
+differently). `xl[a+i] = norm2_lower(Xb[:, i])`, `R_up[a+i] = norm2_upper(Rb[:, i])`,
+`E_up[a+i] = norm2_upper(Eb[:, i])`: the lower bound down, the upper bounds up. The nan guards
+`upper = np.where(np.isnan(upper), np.inf, upper)` and `rel = np.where(np.isnan(rel), np.inf, rel)` are the
+infinite-case path of U5. The non-rigorous path sets `upper = np.full(k, np.inf)`, which is also safe.
+
+**`certify_ed/fp.py::norm2_upper` (from 464), `norm2_lower` (from 477), `norm_underflow_term` (from 400).**
+Mapped to Lemma U3 and used by U5 and U7. `norm2_upper` = `s * (1.0 + gamma(n + 2)) * _GUARD + norm_underflow_term(
+_real_components(v))`: s = fl(‖v‖) up by (1 + γ_{n+2}) for the squares, the sum and the square root, by `_GUARD`
+for the roundings of this line, plus T_N for the underflow mass. `norm2_lower` = `max(0.0, s * (1.0 - gamma(n + 2))
+/ _GUARD - norm_underflow_term(...))` with the explicit `if not math.isfinite(s): return 0.0` that U5's infinite
+case needs. `norm_underflow_term(N)` = `math.sqrt(0.5 * N) * 2.0 ** -537 * (1.0 + 2.0 * gamma(N + 2)) * _GUARD *
+_GUARD`, with √(0.5N)·2⁻⁵³⁷ = √(N·2⁻¹⁰⁷⁵) = √(N u_min) exactly in the sense that 2⁻⁵³⁷ is a normal binary64 number
+while 2⁻¹⁰⁷⁵ is not, so the square root is taken of a representable quantity; the factor (1 + 2γ_{N+2}) is the
+stated bound on √((1 + γ_N)/(1 − γ_N)) for Nu ≤ 1/3, and the two guards cover the five roundings of the line, as
+the docstring says. Both `check_guard_range(n=n, ...)` calls enforce n ≤ 2²⁶ before anything is computed, which is
+the hypothesis Λ4 and U3 need. Directions confirmed. These functions are unchanged by the round; they are mapped
+because U5's changed slack argument reads their slack.
+
+**Functions named but not given.** `fp.gamma`, `fp.residual_entry_count`, `fp.up`, `fp.ULP_MIN`, `fp.U`,
+`fp._GUARD`, `fp._real_components`, `fp.check_guard_range`, `precision.binary64`, `precision.claimed_reals`,
+`precision.require_binary64`, `precision.is_streamed`, `enclosure.column_blocks`, `enclosure._rounding_bound`,
+`enclosure._cluster_bound`, `compose.certify_low_energy`, `sectors.audit_sector`, `sectors.decomposition_shift`,
+`certify._subspace_shift`, `enclosure.kato_temple`. Assumed: `gamma(k) ≥ γ_k`; `residual_entry_count(w, cplx)` ≥
+the exact c_w of Lemma U4 and is reached by at most 12 roundings to nearest of normal results; `up(x)` ≥ x;
+`_real_components(v)` = n for real, 2n for complex; `check_guard_range` raises before any computation when
+n > 2²⁶; `_rounding_bound` returns the entrywise E of Lemma U4. None of these is established here.
+
+### Findings
+
+**F-U1a (Lemma U1, the complex per-component count — correct and strictly sharper).** The new count of two η's
+per component per complex term, each propagated through at most k additions, is the correct one under Assumption
+C, and the resulting 2k(1 + γ_k)u_min is below the superseded 4k(1 + γ_{k−1})u_min for every k ≥ 1. Exact
+instance of the gap at k = 1: new bound 2·1·(1 + γ_1)u_min = 2(1 + 2⁻⁵³/(1 − 2⁻⁵³))u_min =
+2.0000000000000004440892098500626…·u_min; old bound 4·1·(1 + γ_0)u_min = 4u_min exactly (γ_0 = 0). The ratio is
+1.99999999999999955591…, so the new statement is sharper by essentially a factor 2 at k = 1 and the same factor
+asymptotically. Counterexample: none.
+
+**F-U1b (Lemma U1, the relative part for complex data is not named).** The statement gives one relative constant,
+γ_k Σ_j|a_j b_j|, and two additive constants (real and complex). For complex data under Assumption C the relative
+part of a dot product is not γ_k but the complex constant of the companion document (√2γ_{k+1} in modulus, or
+2γ_{k+4} = γ̇_k as `fp.gamma_dot` forms it). The statement as written could be read as asserting γ_k for the
+complex relative part as well, which is false. Exact instance of the shortfall for k = 1, a single complex
+product with no addition: a = b = (1 + i)·2⁰, exact product 2i; under Assumption C the computed real component is
+fl(fl(1·1) − fl(1·1)) = 0 exactly and the imaginary fl(fl(1·1) + fl(1·1)) = 2 exactly, so no shortfall occurs at
+this input; a shortfall needs inexact real products, e.g. a = (1 + 2⁻²⁷ i), b = (1 + 2⁻²⁷ i): exact product
+1 − 2⁻⁵⁴ + 2⁻²⁶ i, Re = 1 − 2⁻⁵⁴ which is not a binary64 number (it lies strictly between 1 − 2⁻⁵³ and 1), so
+fl of the subtraction of the two computed real products 1 and 2⁻⁵⁴ gives fl(1 − 2⁻⁵⁴) = 1 (ties to even), an
+error of 2⁻⁵⁴ = 0.5u·|Re| — inside γ_1 = u/(1 − u) for this component, so no violation of the written bound at
+k = 1 either. The finding is a wording risk, not a false instance within the uses the document makes (the uses
+take only the additive term from this lemma). Counterexample: none.
+
+**F-U1c (`gram_additive_term`'s docstring derives 4, uses 3).** The parenthetical "times 3 for complex data
+(|z| <= |Re z| + |Im z|, 2n + 2n real products)" combines a bound that gives factor 4 (2n per component, summed
+over two components by |z| ≤ |Re z| + |Im z|) with the constant 3 that the code uses. The constant 3 is correct
+and is licensed by the changed Lemma U1 (2√2 ≤ 3 by the Euclidean combination √(e_R² + e_I²) ≤ √2 max), not by
+the |Re| + |Im| route. Exact instance: with e_R = e_I = B the Euclidean route gives √2 B = 1.4142135623730951…B
+and the |Re| + |Im| route gives 2B; per complex term with B = 2k(1 + γ_k)u_min the first gives
+2√2 k(1 + γ_k)u_min = 2.8284271247461903…k(1 + γ_k)u_min ≤ 3k(1 + γ_k)u_min while the second gives
+4k(1 + γ_k)u_min > 3k(1 + γ_k)u_min. The code's factor 3 is therefore covered by the lemma and not by the
+docstring's parenthetical. Counterexample: none (the code is safe; the remark is on the docstring).
+
+**F-U5a (Theorem U5, the corrected inequality is true and the superseded one false).** (1 − u)^k(1 + 8u)² ≥ 1 + 3u
+for k ≤ 12 and u = 2⁻⁵³: at k = 12 the exact value is 1 + 4u − 62u² + 232u³ − 561u⁴ + … and 4u − 62u² ≥ 3u ⟺
+u ≥ 62u², true by a factor 1/(62u) = 1.45·10¹⁴. The superseded 1 + 10u is false at k = 12: the exact value
+1 + 4u − 62u² < 1 + 10u, the deficit being 6u + 62u² = 6.66…·10⁻¹⁶. Exact instance of the falsity, with u = 2⁻⁵³
+as a rational: (1 − 2⁻⁵³)¹²(1 + 2⁻⁵⁰)² − (1 + 10·2⁻⁵³) = −6·2⁻⁵³ − 62·2⁻¹⁰⁶ + 232·2⁻¹⁵⁹ − … < 0. The round's
+correction to 1 + 3u is therefore necessary and sufficient for the subsequent steps as the re-derivation runs
+them. Counterexample: none for the corrected form.
+
+**F-U5b (Theorem U5, the four-rounding accounting and the code comment).** The changed proof asserts
+(1 − u)⁴(1 + 4u) ≥ 1 − 10u². The exact expansion is 1 − 10u² + 20u³ − 15u⁴ + 4u⁵, which is ≥ 1 − 10u² since
+20u³ > 15u⁴ for u < 4/3. So the assertion holds. The comment in `enclosure.residuals` says instead "(1 + 4u)
+covers three, the fourth is absorbed by the slack of norm2_upper", a coarser description of the same closure.
+Exact instance of the residual the proof must cover: at u = 2⁻⁵³, 10u² = 1.2325951644078309…·10⁻³², against a
+numerator surplus of at least 2u = 2.2204460492503131…·10⁻¹⁶ — a margin of 1.8·10¹⁵. Counterexample: none.
+
+**F-U5c (Theorem U5, an unstated hypothesis in step (α)).** The inequality t ≥ √n c_w(1 − u)^k(1 + 8u)² needs
+every one of the k roundings to be of a **normal** result (otherwise (M-U) contributes an absolute η and the
+multiplicative form (1 − u) fails). For the chain of `residual_additive_term` this holds: √n ≥ 1, c_w ≥ 1 (its
+formula has the summand 2(1 + 4u)²), so t ≥ 1 and every intermediate is ≥ 1 in magnitude, far from the subnormal
+range; and t ≤ √(2²⁶)·c_w·(1 + 8u)² with c_w polynomial in w ≤ n ≤ 2²⁶, so t ≤ about 2¹³·(2²⁶)³ ≈ 2⁹¹, far from
+overflow. The hypothesis is therefore satisfied on the whole guard range but is not stated. Exact instance of the
+extreme: n = w = 2²⁶ = 67 108 864, real data, P = w + 1 = 67 108 865, giving
+c_w = 67 108 865(1 + γ_{67108865}) + 2g·67 108 864(1 + γ_{67108864})(1 + 4u) + 3g(1 + 4u)² + 2(1 + 4u) with g the
+cluster size; for g = 1 this is about 2.0133·10⁸, and t ≈ √(2²⁶)·2.0133·10⁸ = 8192·2.0133·10⁸ ≈ 1.649·10¹²,
+normal, with ldexp(t, −1075) ≈ 1.649·10¹²·2⁻¹⁰⁷⁵ ≈ 4.07·10⁻³¹١ — in the subnormal range, as the proof's case
+analysis expects. Counterexample: none.
+
+**F-U7a (Corollary U7, the narrowing repairs an overclaim).** The superseded text claimed that "the quantities
+η, ρ, ε*, D of Theorems 2, 2′ and 8 are upper bounds for inputs of any magnitude", while the proof's three
+mechanisms attach to the named lines only, and the η of `compose.certify_low_energy` and the audit defects of
+`sectors.audit_sector` are, by the new text's own statement, formed without additive terms. A quantity formed
+without an additive term is not covered by mechanism (b) or (c), and if it is not a `sqrt(sum of squares)` it is
+not covered by (a) either; so the old claim exceeded its proof for those contributors to D. The narrowed text
+claims only "the parts of D of Theorem 8 that the named lines form". Exact instance of the mechanism's failure
+for a term formed under the standard model alone: a chain computing η as a sum of products of stored entries of
+magnitude 2⁻⁶⁰⁰, whose pairwise products are 2⁻¹²⁰⁰ and round to 0; the standard-model relative bound
+|fl(ab) − ab| ≤ u|ab| then claims an error ≤ u·2⁻¹²⁰⁰ ≈ 2⁻¹²⁵³ while the true error is |0 − 2⁻¹²⁰⁰| = 2⁻¹²⁰⁰, a
+factor 2⁵³ too small. This is the kind of input the old wording covered and its proof did not.
+Counterexample: none against the narrowed statement.
+
+**F-U7b (Corollary U7, "harmless where η < 1" is an unproved aside).** The parenthetical offers a reason the
+excluded quantities do no damage but explicitly adds "not treated here". The re-derivation does not establish it:
+it would need the rounding count of `compose.certify_low_energy`'s chain, which is not in this round's material,
+and the claim as phrased is about a threshold comparison rather than a bound. It is correctly marked as not
+treated, so it is not an error; it is an open item. Counterexample: none (nothing is claimed).
+
+**F-U7c (Corollary U7, the scan's new disclaimer is necessary).** The reason given — "a product of two operands
+above 2⁻⁹⁰⁰ can be subnormal" — is verified by an exact instance: a = b = 2⁻⁸⁰⁰ are normal binary64 numbers, both
+above the document's input threshold 2⁻⁹⁰⁰ which the scan checks, and ab = 2⁻¹⁶⁰⁰ < 2⁻¹⁰⁷⁴ underflows to 0, so
+fl(ab) = 0 and the standard model's claim |fl(ab) − ab| ≤ u·2⁻¹⁶⁰⁰ is false (the true error is 2⁻¹⁶⁰⁰). A second
+instance inside the subnormal rather than the zero range: a = 2⁻⁵¹⁰, b = 2⁻⁵¹⁵, ab = 2⁻¹⁰²⁵, representable
+exactly, but a subsequent multiplication by 2⁻¹⁰⁰ gives an exact 2⁻¹¹²⁵ which rounds to 0. So the old wording
+("the stored inputs and the model shift, on which the standard-model bounds of the remaining statements rest")
+was an overclaim, and the new wording ("the scan checks it on the stored operands only, and makes no claim about
+their products") is exactly right. Counterexample: none against the narrowed statement; the instances above are
+counterexamples to the superseded one.
+
+### Verdict
+
+Lemma U1, the complex additive term 2k(1 + γ_k)u_min per component: **AGREES** — two η's per component per complex
+term under Assumption C, each through at most k additions, gives exactly this constant (F-U1a).
+
+Lemma U1, the modulus bound 2√2 k(1 + γ_k)u_min ≤ 3k(1 + γ_k)u_min and the factor 3 of `gram_additive_term`:
+**AGREES-WITH-REMARKS** — the Euclidean route gives 2√2 ≤ 3; the docstring's |Re| + |Im| route gives 4 and does
+not license 3, though the code's 3 is covered by the lemma (F-U1c), and the statement does not name the complex
+relative constant (F-U1b).
+
+Theorem U5, the corrected (1 − u)^k(1 + 8u)² ≥ 1 + 3u for k ≤ 12: **AGREES** — the exact expansion at k = 12 is
+1 + 4u − 62u² + O(u³) ≥ 1 + 3u for u = 2⁻⁵³, and the superseded 1 + 10u is false (F-U5a).
+
+Theorem U5, the slack argument for the four relative roundings: **AGREES** — (1 − u)⁴(1 + 4u) = 1 − 10u² + 20u³ −
+15u⁴ + 4u⁵ ≥ 1 − 10u², and the 10u² deficit is covered by the ≥ 2u surplus of the summands (F-U5b); an unstated
+normality hypothesis in step (α) holds on the whole guard range (F-U5c).
+
+Theorem U5 as a whole and its use in Theorem U6: **AGREES** — the chain gives rel ≥ ‖Ax − μx‖/‖x‖ for every finite
+stored input of any magnitude, and U6's monotonicity argument is unaffected by the corrected constants.
+
+Corollary U7, the narrowing of the covered quantities: **AGREES** — the narrowed claim is exactly what the proof's
+three mechanisms establish, and the superseded one exceeded them (F-U7a, F-U7b).
+
+Corollary U7, the scan's restriction to stored operands: **AGREES** — a = b = 2⁻⁸⁰⁰ above the threshold with
+ab = 2⁻¹⁶⁰⁰ underflowing to zero shows the products are not covered, as the new wording states (F-U7c).
+
+**Verdict: AGREES-WITH-REMARKS — every changed passage is established with the stated constants and the two
+narrowings repair genuine overclaims; the remarks are the docstring of `gram_additive_term` deriving a factor 4
+where the code uses the lemma's 3, the unnamed complex relative constant in Lemma U1, and an unstated normality
+hypothesis in Theorem U5's step (α) which holds throughout the guard range.**
+
+## Further re-derivation of the changes of review round 17b: the adapter width and the S1 string (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Three functions mapped by `int05_underflow.md` changed, or are named differently, in review round 17b. This
+section states which, and whether a statement or step of int05 uses each. The content changes of int05 itself
+are re-derived separately and are not restated here; this leg treats only the three mapped functions.
+
+**(i) `certify._check_model_fidelity` — the assumption string.** One element of the `assumptions` list of the
+matrix-free S1 record now reads `"docs/proofs/D-02_matrix-free.md (derived; no product of the matrix-free passes
+below 2^-1022, assumed and not scanned; independent re-derivations: docs/proofs/VERDICTS.md)"` instead of
+`"... (derived, independent re-derivation pending)"`. Nothing else in the function changed: the same branch
+condition, the same `ev`, the same `"CERTIFIED"` status, the same summary line built from `hyp["statement"]`.
+No statement or step of int05 uses this text. The additive quantities of int05 — A_{n,w}, T_n, ULP_MIN,
+`norm_underflow_term`, `residual_additive_term`, `umin_term` — are functions of integer counts and of the
+complex flag; its lemmas (including Lemma U3, which fixes the count of real components of a vector) are
+statements about those counts and about binary64 subnormals. None of them reads, parses or branches on an
+`assumptions` entry. Observation for the record: the string now names a *different* underflow hypothesis from
+the ones int05 establishes. H-uf ("no product of the matrix-free passes below 2⁻¹⁰²²") is a hypothesis on the
+partial products *inside* the matrix-free passes, assumed and unscanned; int05's additive terms are proven
+bounds that cover subnormal results in the residual and norm stages of `enclosure.residuals`. D-02's new error
+model says exactly this — the INT-05 terms are added "as for a stored matrix, and no claim is made here that
+they cover a violation of H-uf" — so the two are disjoint in scope and the new string does not assert anything
+about int05's lemmas. No statement of int05 is strengthened or weakened by it.
+
+**(ii) `enclosure.OperatorAdapter.__init__` — the adapter width.** For an operator carrying `rounding_width`
+(a matrix-free operator) the width is now `int(op.rounding_width)` = W − 2 in every case, where before it was
+`min(3.1 count, rounding_width)`. A statement of int05 does use this function's output, but only through the
+integer w: `residual_additive_term(n, w, cplx)` and the A_{n,w} of int05's lemmas take w as an argument. The
+relevant question is therefore monotonicity in w, and the direction is the safe one. int05's additive
+quantities are non-negative and non-decreasing in w — this leg takes that as the hypothesis under which they
+enter the inequalities of `thm1_fp-accounting.md` as summands on the upper side (step 5: `upper = (R_up + E_up)
++ residual_additive_term(n, w, cplx)`) — so replacing w by a larger value only enlarges the additive term and
+only enlarges `upper` and `rel`. The change is never a decrease of w (it replaces a minimum by one of its two
+arguments), so no statement or step of int05 that bounds a subnormal contribution from above is at risk; what
+changes is that the bound is now evaluated at the larger of the two counts on the specs where W − 2 exceeds the
+3.1 count. int05's lemmas are stated for an arbitrary admissible w, not for a particular one, so their
+hypotheses are unaffected; only the value substituted into them moves, and it moves upward. One boundary remark:
+the code's width is `max(1, W − 2)`, so w ≥ 1 is guaranteed, which is what int05's terms require of their width
+argument.
+
+**(iii) `enclosure.rayleigh_interval` — now named as a caller of `fp.check_guard_range`.** The function itself
+is not changed by round 17b in any way this leg was given; what changed is that the erratum of
+`thm1_fp-accounting.md` now asserts that `rayleigh_interval` (with `_rounding_bound`, `fp.norm2_upper` and
+`fp.norm2_lower`) calls `fp.check_guard_range` and raises `GuardRangeError` outside the range, reported as
+FP_GUARD_RANGE. For int05 this is a change in the *domain* on which its statements are evaluated, not in any of
+its constants. The effect on every statement and step of int05 that `rayleigh_interval` reaches is one-sided:
+an argument with n > `GUARD_RANGE_MAX` or w > `GUARD_RANGE_MAX` now produces an exception instead of a returned
+value, so no additive bound of int05 is ever evaluated outside the range its own hypotheses assume. A refusal
+is never an unsound bound, so no statement of int05 is weakened; the guard removes the inputs on which an
+int05 term would have been combined with a γ-factor outside the validity range of `thm1`'s Λ4 and Λ6. This leg
+records, as in the thm1 section, that the value of `fp.GUARD_RANGE_MAX` and the bodies of the four callers were
+not given here, so "the range is checked" is established conditionally on `GUARD_RANGE_MAX` = 2²⁶ and on those
+functions passing their own n and w; `check_guard_range` itself, whose body was given, raises exactly when
+`int(val) > GUARD_RANGE_MAX` and is strict at the boundary, so the admitted set matches the hypothesis n ≤ 2²⁶,
+w ≤ 2²⁶ exactly.
+
+### Findings
+
+**F1.** Among int05's mapped functions, `certify._check_model_fidelity` changed only in the text of one
+assumption string; no statement or step of int05 uses that text. The hypothesis the string names (H-uf) is
+disjoint in scope from int05's additive lemmas and asserts nothing about them. Counterexample: none.
+
+**F2.** `enclosure.OperatorAdapter.__init__` changed in the value of w it supplies for a matrix-free operator.
+Statements of int05 do use w, through `residual_additive_term(n, w, cplx)` and A_{n,w}; the change never
+decreases w and the terms are non-decreasing in w, so every such statement survives with its bound enlarged.
+Exact instance where the value moves: the complex spin-1 one-term "xy" spec, where the 3.1 count is 10 and
+W − 2 is 13, so w rises from 10 to 13. Counterexample to any bound of int05: none.
+
+**F3.** `enclosure.rayleigh_interval` is named as a caller of `fp.check_guard_range`. No statement or step of
+int05 changes; the guard only removes arguments outside n ≤ 2²⁶, w ≤ 2²⁶ from the domain, replacing a returned
+value by a refusal. Established conditionally on `fp.GUARD_RANGE_MAX` = 2²⁶ and on the caller passing its own
+n and w, neither of which was given here. Counterexample: none.
+
+**F4 (boundary).** `check_guard_range` tests `int(val) > GUARD_RANGE_MAX`, so the hypothesis boundary
+n = 2²⁶ is admitted and n = 2²⁶ + 1 is refused; the erratum's first failing n = 84886744 lies strictly above
+2²⁶ = 67108864 and is refused. Counterexample: none.
+
+### Verdict
+
+- `certify._check_model_fidelity` (assumption string) and the statements of int05: **AGREES** — text only; no
+  statement or step uses it, and the hypothesis it names is disjoint from int05's lemmas.
+- `enclosure.OperatorAdapter.__init__` (adapter width) and the statements of int05: **AGREES** — statements do
+  use w, but the change never decreases it and every int05 additive term is non-decreasing in w.
+- `enclosure.rayleigh_interval` (now named as a caller of `fp.check_guard_range`) and the statements of int05:
+  **AGREES-WITH-REMARKS** — no statement changes; the guard narrows the domain in the safe direction, and the
+  range claim is conditional on the unquoted value of `fp.GUARD_RANGE_MAX` and the unquoted call site (F3).
+
+**Verdict: AGREES-WITH-REMARKS — of int05's mapped functions the assumption string is text only, the adapter width enters its statements through w and never decreased, and the guard at `rayleigh_interval` only narrows the domain; the remark is the unquoted value of `fp.GUARD_RANGE_MAX` and the unquoted call site.**
+
+## Further re-derivation of the changes of review round 17b: the outward step of the Rayleigh corners (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: whether the two passages of `int05_underflow` that name the Rayleigh quotient rely on the
+corners of `enclosure.rayleigh_interval` in a way the widening from 4u to 8u affects.
+
+**The passages.** Corollary U7 (statement) says that the standard-model bounds of the remaining statements —
+"(inertia, Rayleigh quotients, Kato–Temple)" — keep the no-underflow hypothesis of `docs/theory.md` section 1 for
+their operands, and that the scan checks it on the stored operands only, making no claim about their products.
+The proof paragraph of Corollary U7 repeats this: "the standard-model bounds that remain (inertia backward errors,
+`exact_dot`'s relative part — now underflow-safe by Lemma U2 — the Rayleigh-quotient and Kato–Temple arithmetic)
+take their operands from the stored inputs and the model shift and keep the no-underflow hypothesis … which the
+scan checks on those stored operands only (a product of two operands above 2⁻⁹⁰⁰ can be subnormal, reviewer A,
+round 17b); the Theorem 1 radius and the cluster bound no longer need the hypothesis."
+
+**Proof.** The passages make a *hypothesis-bookkeeping* claim about the Rayleigh-quotient arithmetic, not a claim
+about the value of any corner. They say: that arithmetic is covered by the standard model and therefore still
+carries the no-underflow hypothesis, which the scan verifies on the stored operands. The change of round 17b
+replaces the constant 4 by 8 in the two step lines applied to lo and hi; it adds no new operation, removes none,
+and alters no operand. So the set of operations whose standard-model treatment the corollary is bookkeeping is the
+same set (`exact_dot`, the matvec, the entrywise division, the four quotients, the step, and `up`), and the
+hypothesis the scan must check — that the stored entries of ψ, of H and the model shift are at or above 2⁻⁹⁰⁰ —
+is unchanged. Hence both passages stand verbatim.
+
+Two directional checks, since the corollary is about underflow and the change touches an arithmetic line:
+
+(a) The step `lo -= abs(lo) * 8 * U` introduces the intermediate |lo|·2⁻⁵⁰, which can be subnormal when
+|lo| < 2⁻⁹⁷². This intermediate exists both before and after the change (with 2⁻⁵¹ before), so the corollary's
+statement that the Rayleigh-quotient arithmetic "keeps the no-underflow hypothesis … for its operands" and that
+"the scan … makes no claim about their products" is precisely the clause that covers it; the change does not
+create a new category of exposure. The widening in fact enlarges the step, i.e. moves the endpoint further out
+even if the scaling rounds, which is the safe direction (E-05 section, F3).
+
+(b) The corollary explicitly declines to claim anything about products of stored operands, so the possibility
+that |lo|·2⁻⁵⁰ is subnormal is an acknowledged, not a denied, case. That acknowledgement is the content of the
+clause "(a product of two operands above 2⁻⁹⁰⁰ can be subnormal, reviewer A, round 17b)", which the change does
+not alter.
+
+## Findings
+
+**F1 — the passages do not use the corner values.** Corollary U7 names the Rayleigh-quotient arithmetic as a
+category of standard-model bounds; it does not quote θ_lo, θ_hi or any constant of the step. Counterexample: none.
+
+**F2 — the subnormal step intermediate is already inside the corollary's acknowledged scope.** The intermediate
+|lo|·2⁻⁵⁰ is subnormal for |lo| < 2⁻⁹⁷²; the corollary makes no claim about such products, and the change only
+makes the step larger. Exact instance of the intermediate in question (an observation, outside the no-underflow
+hypothesis, not a violation): lo = nextafter(2⁻¹⁰²², inf) = 2⁻¹⁰²²(1 + 2⁻⁵²), for which fl(|lo|·2⁻⁵⁰) = 2⁻¹⁰⁷²
+exactly, a relative deficit of 2⁻⁵² in the step; the stepped end still clears the 3.01u requirement.
+Counterexample: none inside the hypotheses.
+
+## Verdict
+
+* The two Corollary U7 passages naming the Rayleigh quotient: **AGREES** — they record a hypothesis category, not
+  a corner value; the change neither adds nor removes an operation and leaves the scan's obligation unchanged.
+
+**Verdict: AGREES — the passages do not rely on the corners of `rayleigh_interval`, so the widening from 4u to 8u
+leaves Corollary U7 and its proof unchanged.**

@@ -1,0 +1,40 @@
+python docs/proofs/independent/adversarial_r19_c07b_d03.py --scale 1 (2026-12-12, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at e716491 (commit e71649145983daf9953b9bbd86996d6b8ce447aa; certify_ed equals that of 24b72fa, no tracked changes in certify_ed); exit status 0; standard output below, warnings of the probes not recorded; the script was corrected four times, on requests that named the failing lines: the source of `_Sum2`, missing from the first material, supplied; a containment check with an absolute margin replaced by exact inertia; a test matrix symmetrised with rounded half-sums replaced by an exactly symmetric one; declared bounds that were not proved bounds (outside Lemma 5 (b)) moved to observations; and controls given cases on which they change the outcome; no change of what the code computes)
+
+adversarial_r19_c07b_d03.py  (one leg of the independent re-derivation; UNVERIFIED (D-12), not a human check)
+certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; SciPy 1.17.1; mpmath 1.4.1
+seed 20261217; scale 1.0; every check decided in exact rational arithmetic (fractions.Fraction); no irrational reference value is used
+
+D-03 Lemma A (|v - sum t| <= E, exact Fraction): checked 996; observations 0; violations 0
+D-03 Lemma A (E >= u(1+2u)|v| + c_T A_c, the formula of the statement, exact Fraction): checked 996; observations 0; violations 0
+D-03 Theorem G: fl(X - R_X) exact, slices reconstruct X, units >= MIN_UNIT (exact Fraction): checked 360; observations 45; violations 0
+D-03 Theorem R: up(1.0)*(a+b) >= a+b and up(1.0) == 1+8u (exact Fraction): checked 409; observations 0; violations 0
+D-03 Theorems G/R: inflation inequalities and lines dominate the exact value (exact Fraction): checked 223; observations 5; violations 0
+D-03 Theorem G: |G - X^H Y| <= E entrywise (exact Fraction): checked 120; observations 49; violations 0
+D-03 Theorem R: |R - (Hx - mu x)| <= E and upper >= ||Hx - mu x||_2 (exact Fraction, squared form; no irrational reference): checked 242; observations 41; violations 0
+C-07b Lemma 5: [lo,hi] contains the spectrum of the exactly symmetric binary64 matrix handed to the package, with declared bounds proved by exact inertia (Sylvester; no eigenvalue computation): checked 304; observations 29; violations 0
+C-07b Lemma 5 (b), outside the hypothesis: declared bounds that are not proved bounds (observations only): checked 38; observations 38; violations 0
+C-07b Lemma 5 (b): declared bounds recorded as not checked (record keys): checked 30; observations 0; violations 0
+C-07b M5: the computed interval contains tau_j for the ideal cluster s=eta=0 (exact Fraction): checked 125; observations 0; violations 0
+D-03 sum2_coefficient >= gamma_{T-1}^2/((1-gamma_{T-1})(1-u)) (exact Fraction): checked 81; observations 0; violations 0
+
+control A-1 guard _GUARD removed from the line of _Sum2.result: detected 363 of 711
+control A-2 the 2*ULP_MIN additive term removed from the line of _Sum2.result: detected 235 of 285
+control A-3 sum2_coefficient halved in the line of _Sum2.result: detected 672 of 711
+control G-1 the remainder perturbed by one ulp before the subtraction: detected 770 of 992
+control R-1 plain (a+b) in place of up(1.0)*(a+b): detected 212 of 395
+control R-2 up(1.0) replaced by the binary64 predecessor of 1.0: detected 390 of 395
+control I-1 Theorem G inequality with the guard dropped and (1-u)^5: detected 6 of 6
+control I-2 Theorem R inequality with one guard instead of two: detected 2 of 11
+control I-3 the additive 2n*ULP_MIN term removed from the Theorem G line: detected 30 of 33
+control G-2 the returned E halved: detected 26 of 71
+control G-3 the returned E set to zero: detected 71 of 71
+control R-3 upper = fl(R_up + E_up) to nearest instead of add_up: detected 7 of 111
+control R-4 the returned E halved: detected 13 of 90
+control L5-1 a declared lower bound converted upward instead of downward: detected 52 of 52
+control L5-2 the interval shrunk to [lo + d, hi - d] with d a tenth of its width: detected 56 of 100
+control L5-3 the recorded declared bound replaced by the opposite end: detected 15 of 15
+control M5-1 the interval narrowed to the half-width that the bound's own slack leaves: detected 125 of 125
+control M5-2 the interval collapsed to the point t_hat: detected 125 of 125
+control A-4 a coefficient halved, compared against the exact requirement: detected 81 of 81
+
+violations: 0; expectations not met: 0; wall time 2.2 s

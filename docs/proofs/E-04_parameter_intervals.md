@@ -336,17 +336,18 @@ rank condition; relations from unranked tubes written for λ_a (eight mutants, e
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 3cd2d34 (machine
-check: docs/proofs/runs/verify_E-04_3cd2d34.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals,
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 24b72fa (machine
+check: docs/proofs/runs/verify_E-04_24b72fa.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals,
 ERROR at e4948e7; further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at
 036e388; further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 83b6907;
 further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 92e94b3; further
-re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 3cd2d34; machine-check
-exceptions: Proposition 2 in count form and the sector family of Hermitian parts have no negative control (parts B and
-E check true instances); the defect of scan B has no control of its own beyond the control that removes the defect
-slack of both scans). Leg (3) is missing: review round 17b, whose task names the twelve documents of this branch and
-their mapped functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps the
-status labels of D-12 that held when each entry was written.
+re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 3cd2d34; further
+re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 24b72fa; machine-check
+exceptions: Proposition 2 in count form and the sector family of Hermitian parts have no negative control (parts B and E
+check true instances); the defect of scan B has no control of its own beyond the control that removes the defect slack
+of both scans). Leg (3) is missing: review round 17b ended without three APPROVE verdicts for any document, and round
+17c, whose task names the twelve documents of this branch and their mapped functions, has not yet ended. None of these
+is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative
 controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

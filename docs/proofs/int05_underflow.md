@@ -428,18 +428,20 @@ of x matters, not of the residual: x = (10¹⁵⁴, 0) has ‖x‖² = 10³⁰�
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 3cd2d34 (machine
-check: docs/proofs/runs/verify_int05_underflow_3cd2d34.txt; independent re-derivation: VERDICTS.md row int05_underflow,
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 24b72fa (machine
+check: docs/proofs/runs/verify_int05_underflow_24b72fa.txt; independent re-derivation: VERDICTS.md row int05_underflow,
 ERROR at 90730ad; further re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 036e388;
 further re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 33a1226; further
 re-derivation: docs/proofs/independent/int05_underflow.md, GAP at 83b6907; further re-derivation:
 docs/proofs/independent/int05_underflow.md, AGREES at 06d6731; further re-derivation:
 docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
-docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 3cd2d34; machine-check exceptions: (M-U), Lemmas U1,
-U2, U2b and U4, Theorem U6 and the corrected slack of Theorem U5 have no negative control in this script, whose
-controls cover U3 and U5; Corollary U7 is not exercised by the script). Leg (3) is missing: review round 17b, whose
-task names the twelve documents of this branch and their mapped functions, has not yet ended. None of these is a
-re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
+docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: (M-U), Lemmas U1,
+U2, U2b and U4, Theorem U6 and the corrected slack of Theorem U5 have no negative control in this script, whose controls
+cover U3 and U5; Corollary U7 is not exercised by the script). Leg (3) is missing: review round 17b ended without three
+APPROVE verdicts for any document, and round 17c, whose task names the twelve documents of this branch and their mapped
+functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps the status labels of
+D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).

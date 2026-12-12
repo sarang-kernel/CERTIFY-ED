@@ -801,3 +801,55 @@ is a genuine assumption only on the dense BLAS path. The paragraph's wording cov
 **Verdict: AGREES-WITH-REMARKS — the added hypothesis is exactly what C-04's complex γ̇ constants require and is
 placed in section 1 where the statements use it; no constant or code mapping changes, and the remarks concern only
 the wording of the quoted chain and the omitted threshold m ≥ 10.**
+
+## Further re-derivation of the changes of review round 17b: the S1 string (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Of the functions that `C-04_correlation_lift.md` maps, exactly one changed in review round 17b:
+`certify._check_model_fidelity`, and in it only the text of one element of the `assumptions` list of the S1
+matrix-free record — the entry `"docs/proofs/D-02_matrix-free.md (derived, independent re-derivation pending)"`
+is replaced by `"docs/proofs/D-02_matrix-free.md (derived; no product of the matrix-free passes below 2^-1022,
+assumed and not scanned; independent re-derivations: docs/proofs/VERDICTS.md)"`. The change is confined to the
+string literal: the branch condition (`opts.matrix_free and op is None`), the evidence dictionary `ev`, the
+status `"CERTIFIED"`, the summary line (which concatenates `hyp["statement"]`, unchanged), the elapsed time and
+the three returned values are all identical before and after. The other changed functions of round 17b —
+`enclosure.OperatorAdapter.__init__`, `localops.LocalSpace.shift_components`, `localops.LocalSpace.matrix` and
+the content of D-02, thm1 and `certify._NOT_HERMITIAN_ACTION` — are not among this document's mapped functions;
+no statement of C-04 names them.
+
+Does a statement or step of C-04 use the changed function? Only through its record, and only through numerical
+and status fields. The passage of C-04 that the material gives is its appearance in the `fp_modulus-up` table:
+`correlations.compress_operator` (Lemma 1) forms |O||X| and |V|ᵀ|O||V| with upper moduli. That is a rounding-
+direction statement about moduli and does not touch `certify._check_model_fidelity` at all. Lemma 1 and the lift
+it supports take as data the compressed operator, the isometry defect and the S2/S3 enclosures; they read
+statuses and numbers from the certificate, never the text of an `assumptions` entry. This leg finds no statement
+and no step of C-04 whose hypothesis, conclusion or constant depends on the wording of that entry, and none
+whose value could change: the string is not parsed, compared, hashed into any bound, or branched on anywhere a
+C-04 quantity is formed. The change is therefore inert for this document. For the record, the new wording is
+also the accurate one with respect to D-02 as it now stands: "no product of the matrix-free passes below
+2^-1022" is hypothesis H-uf verbatim, and "assumed and not scanned" is D-02's own statement that the code does
+not check it, so a reader of a C-04 certificate now sees the hypothesis under which the matrix-free S1 record
+was issued, where before the entry said only that a re-derivation was pending.
+
+### Findings
+
+**F1.** `certify._check_model_fidelity` is the only mapped function of C-04 that changed in round 17b, and only
+in the text of one assumption string; every numerical field, status and return value of the matrix-free branch
+is unchanged. Counterexample: none.
+
+**F2.** No statement or step of C-04 uses the text of that string: Lemma 1 and the correlation lift consume
+numerical quantities (moduli, defects, enclosures) and statuses, never an `assumptions` entry. Counterexample:
+none.
+
+**F3 (observation, not a violation).** The string is part of the certificate record, so a consumer comparing two
+certificates byte for byte across versions would see a difference in the `assumptions` list of a matrix-free S1
+statement. That is a record-format observation; no bound, status or numerical field of C-04 changes.
+Counterexample: none.
+
+### Verdict
+
+- All statements and steps of C-04 under the changes of round 17b: **AGREES** — the one changed mapped function
+  changed only in the text of an assumption string, which no statement or step of C-04 uses.
+
+**Verdict: AGREES — only `certify._check_model_fidelity` changed among C-04's mapped functions, and only in the text of an assumption string that no statement or step of C-04 uses.**

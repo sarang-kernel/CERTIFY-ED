@@ -1118,3 +1118,573 @@ part in them. Counterexample: none.
 **Verdict: AGREES — `certify._NORMAL_MIN = 2⁻¹⁰²²` is the constant `_builder_shift` uses in its branch test and is
 exactly the condition fl(r̂ĉ) normal that branch (a) of the shift bound needs, with no other change to E-05's
 mapping.**
+
+## Further re-derivation of the changes of review round 17b: Lemma 3 and the outward step of the Rayleigh corners (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, from the statement of E-05 (section 1), the code mapping (section 3), the quoted changed
+passages of section 2 and the code of `enclosure.rayleigh_interval`, `fp.gamma`, `fp.gamma_dot` given with the
+change: (1) the outward step of each corner of the Rayleigh-quotient interval by a relative 8u (4u before), and (2)
+the changed content of Lemma 3 — the guard-and-spare-index argument of (i), the three-rounding count of (iii) with
+|q − q̂| < 3.01u|q̂| and the 8u step — together with every statement and step of E-05 that uses them: Lemma 3
+(ii)–(v), r_stored, V1, V2, V3 (Proposition 1 as used), and the places in section 3 that carry the corners
+onwards. The author's proof (section 2) is not read; only the passages quoted in the diff are used, and they are
+re-proved here rather than taken on their word.
+
+Notation. u = 2⁻⁵³; binary64, round to nearest, ties to even; the standard model fl(a ∘ b) = (a ∘ b)(1 + δ),
+|δ| ≤ u, for results that neither underflow nor overflow. γ_n = nu/(1 − nu) (as `fp.gamma` computes it, with the
+guard nu < 1/2), γ̇_n = γ_n for real data and 2γ_{n+4} for complex data (as `fp.gamma_dot` computes it). w is the
+operator width (the maximum number of nonzeros used in one output entry of the matrix–vector product), n = x.size.
+`up` is the outward guard of `fp.up`; the statement records it as the relative guard (1 + 8u) applied once to a
+nonnegative value.
+
+Hypotheses used throughout and named where they are needed:
+
+* H-model: the standard model above for every binary64 operation whose result is in the normal range.
+* H-nounderflow: no entry of ψ or H, and no intermediate of the products named below, lies in the subnormal range;
+  recorded by the statement and enforced upstream by `fp.underflow_scan` (entries below 2⁻⁹⁰⁰ ⇒ UNDERFLOW_RISK).
+* H-guardrange: w ≤ 2²⁶ and n ≤ 2²⁶, checked by `check_guard_range` at the head of `rayleigh_interval`
+  (`GuardRangeError` otherwise). This is what makes γ_{w+1}, γ_{n+2}, γ̇_{w+2} well defined and small.
+* H-matvec: `adapter.matvec(x)` returns ŷ with |ŷ − Hψ| ≤ γ̇_w |H||ψ| entrywise (the componentwise matvec bound
+  named in the docstring of `rayleigh_interval` and in Theorem 1's accounting). Assumed, not re-derived.
+* H-absmatvec: `adapter.abs_matvec(x, xa)` returns â with â ≥ (1 − γ_w)·(|H||ψ|) entrywise, i.e.
+  |H||ψ| ≤ â/(1 − γ_w) entrywise; it is a floating-point product of nonnegative data, so each entry carries at most
+  the relative error γ_w downward. Assumed from the adapter's contract, not re-derived.
+* H-modulus: `fp.modulus_up(x)` returns xa ≥ |ψ| entrywise (upper bounds on the moduli, also for complex data).
+  Assumed from `fp_modulus-up`.
+* H-exactdot: `fp.exact_dot(a, b)` returns (ŝ, e) with |ŝ − ⟨a, b⟩| ≤ e, e ≥ 0, e finite when ŝ is finite.
+  Assumed from its contract as the statement quotes it.
+* H-cdot (Assumption C of `labels_underflow.md`): for complex data each complex product is formed and rounded
+  before it is added, so γ̇ of `fp.gamma_dot` applies. Named, not re-derived.
+* H-residuals: `enclosure.residuals` returns rel_bound[0] = r̂ ≥ ‖Hψ − θ̂ψ‖/‖ψ‖ (`thm1_fp-accounting.md`).
+  Assumed, not re-derived.
+
+**Change (1): the outward step of 8u in `enclosure.rayleigh_interval`.** The code forms the four corner quotients
+in binary64 from the four endpoint pairs and then steps the extremes outward:
+
+    cands = [(num - num_err) / (den + den_err), (num - num_err) / den_lo,
+             (num + num_err) / (den + den_err), (num + num_err) / den_lo]
+    lo, hi = min(cands), max(cands)
+    lo -= abs(lo) * 8 * U
+    hi += abs(hi) * 8 * U
+
+Write N̂ = num, E_N = num_err, D̂ = den, E_D = den_err, D̂_lo = den_lo = fl(D̂ − E_D) and let q be one of the four
+exact corner values (N̂ ∓ E_N)/(D̂ ± E_D) and q̂ the corresponding computed candidate. Three operations stand
+between them: the numerator sum or difference, the denominator sum (for the two corners with D̂ + E_D; for the two
+with D̂_lo the denominator rounding has already happened when `den_lo` was formed, so it is the same count), and the
+division. Under H-model and H-nounderflow each carries one relative error of modulus at most u:
+
+    q̂ = ( (N̂ ∓ E_N)(1 + β) / ((D̂ ± E_D)(1 + α)) )(1 + δ),   |α|, |β|, |δ| ≤ u,
+
+hence q = q̂(1 + α)/((1 + β)(1 + δ)) and also q̂ = q(1 + β)(1 + δ)/(1 + α). Therefore
+
+    |q − q̂| ≤ ( (1 + u)/(1 − u)² − 1 )·|q̂|    and    |q − q̂| ≤ ( (1 + u)²/(1 − u) − 1 )·|q̂| ,
+
+whichever orientation is taken; both factors are bounded by 3u/(1 − u)² < 3.0000000000000007u, so certainly
+|q − q̂| < 3.01u|q̂|, which is the constant the changed text states. (The quoted sentence writes the relation with
+the roles of α and β as above; the bound is symmetric to first order and both orientations give < 3.01u, so the
+re-derivation does not depend on which of the two is meant.) The same bound therefore applies to lo = min q̂ and
+hi = max q̂ relative to the corresponding exact corners: for every exact corner q there is a computed q̂ with
+|q − q̂| < 3.01u|q̂|, and min over the computed values is at most min over the (3.01u-relatively close) exact
+values pulled in by at most that factor; concretely, if q* is the smallest exact corner and q̂* its computed
+partner, then lo ≤ q̂* and q* ≥ q̂*(1 − 3.01u) if q̂* > 0, q* ≥ q̂*(1 + 3.01u) if q̂* < 0. So it suffices to show
+that the stepped value lo_step satisfies lo_step ≤ q̂(1 − 3.01u) when q̂ = lo > 0 and lo_step ≤ q̂(1 + 3.01u) when
+q̂ = lo < 0, and symmetrically for hi.
+
+Take lo > 0. The multiplication `abs(lo) * 8 * U` is exact: 8U = 2⁻⁵⁰ is a power of two, |lo| = lo, and scaling a
+finite binary64 by a power of two is exact unless it underflows or overflows. Under H-nounderflow for this
+intermediate (lo·2⁻⁵⁰ normal; see Finding F3 for the subnormal edge) the product is exactly 8u·lo. The subtraction
+rounds once, so
+
+    lo_step = fl(lo − 8u·lo) = lo(1 − 8u)(1 + ε),   |ε| ≤ u,
+
+hence lo_step ≤ lo(1 − 8u)(1 + u) = lo(1 − 7u − 8u²) < lo(1 − 3.01u), because 7u + 8u² > 3.01u. The same algebra
+with the opposite sign gives, for lo < 0, lo_step = lo(1 + 8u)(1 + ε) ≤ lo(1 + 8u)(1 − u) = lo(1 + 7u − 8u²)
+< lo(1 + 3.01u) (recall lo < 0, so multiplying by a factor larger than 1 moves it down), i.e. the step is away
+from zero as the statement requires. For lo = 0 the step leaves 0, and 0 is then both the computed and the exact
+smallest corner only if the exact corner is 0 as well; if the exact corner is not 0 it has |q| ≤ 3.01u·0 = 0 by
+the relation above, a contradiction, so q = 0 and the bound holds with equality. The upper end is symmetric:
+hi_step = fl(hi + 8u|hi|) ≥ hi(1 + 8u)(1 − u) > hi(1 + 3.01u) for hi > 0 and ≥ hi(1 − 8u)(1 + u) < hi(1 − 3.01u)
+in the sense of being larger than every exact corner for hi < 0.
+
+So the stepped interval [lo_step, hi_step] contains every exact corner value, hence (by the monotonicity argument
+of (iii) below) the whole exact range. The change from 4u to 8u is sound and, by the same computation with 4u,
+the old constant gave lo(1 − 4u)(1 + u) = lo(1 − 3u − 4u²), which is below lo(1 − 3.01u) only by the second-order
+term 4u² − 0.01u·… ; precisely, 3u + 4u² > 3.01u requires 4u² > 0.01u, i.e. u > 1/400, which is false. Hence with
+4u the chain lo(1 − 4u)(1 + u) < lo(1 − 3.01u) fails: 1 − 3u − 4u² > 1 − 3.01u. The old step therefore did **not**
+dominate the stated 3.01u margin, although it still dominated the exact first-order requirement 3u/(1 − u)² when
+one keeps the exact factors — see Finding F1, where the old constant is examined and found to be sufficient only
+under the sharper accounting, which is the content of the reviewer's remark that its margin "was of second order
+only". The new constant 8u has margin 4u (first order) over 3.01u + u and is unconditionally safe.
+
+**Change (2a): Lemma 3 (i), the numerator bound E_N, guard and spare indices.** The claim is
+
+    |⟨ψ, Hψ⟩ − N̂| ≤ E_N = e_N + γ̇_{w+2}·fl(|ψ|ᵀâ)·(1 + γ_{n+2})/(1 − γ_{w+1}),  rounded up by the guard of `up`.
+
+Exactly: ⟨ψ, Hψ⟩ − N̂ = (⟨ψ, Hψ⟩ − ⟨ψ, ŷ⟩) + (⟨ψ, ŷ⟩ − N̂) with ŷ = fl(Hψ). The second term is at most e_N by
+H-exactdot. The first is |⟨ψ, Hψ − ŷ⟩| ≤ |ψ|ᵀ|Hψ − ŷ| ≤ γ̇_w·|ψ|ᵀ(|H||ψ|) by H-matvec and H-cdot. Now the code
+does not have |H||ψ|; it has absAx_raw = â with |H||ψ| ≤ â/(1 − γ_w) by H-absmatvec, and it does not have |ψ|
+either but xa ≥ |ψ| by H-modulus. Hence
+
+    γ̇_w·|ψ|ᵀ(|H||ψ|) ≤ γ̇_w·xaᵀ(â/(1 − γ_w)) = γ̇_w/(1 − γ_w) · (xaᵀâ),
+
+where xaᵀâ is the exact real inner product of two nonnegative vectors of length n. The code computes it in
+floating point as `float(xa @ absAx)` with absAx = fl(â/(1 − γ_w computed as gw = γ_{w+1})); a float dot of n
+nonnegative terms satisfies fl(s) ≥ s(1 − γ_n) — equivalently s ≤ fl(s)/(1 − γ_n) ≤ fl(s)(1 + γ_{n+2}), using
+1/(1 − γ_n) = 1 + nu/(1 − 2nu) ≤ 1 + γ_{n+2} (valid whenever 2nu < 1, i.e. under H-guardrange). So
+
+    |⟨ψ, Hψ⟩ − N̂| ≤ e_N + γ̇_w/(1 − γ_w)·fl(xaᵀ absAx)·(1 + γ_{n+2}).
+
+The code uses γ̇_{w+2} in place of γ̇_w and divides by (1 − γ_{w+1}) in place of (1 − γ_w) — both are the spare
+indices the changed text invokes. Monotonicity: γ is increasing in n on its domain, so γ_{w+1} ≥ γ_w, hence
+1/(1 − γ_{w+1}) ≥ 1/(1 − γ_w); and γ̇_{w+2} ≥ γ̇_w for both the real branch (γ increasing) and the complex branch
+(2γ_{(w+2)+4} ≥ 2γ_{w+4}). So the quantity the code forms dominates the required one **before** rounding.
+
+The changed text then says that the guard (1 + 8u) of `up` covers the four roundings of the *last line* — the two
+products, the rounding of 1 + γ_{n+2}, and the sum — while "the other roundings of the line (the division of each
+entry of â by the rounded 1 − γ_{w+1}, two roundings, and the rounding to nearest of γ_{w+1} and of γ̇_{w+2} by
+`fp.gamma` and `fp.gamma_dot`) are carried by the spare indices". Re-deriving both halves:
+
+*Guarded half.* In exact real arithmetic, let S = fl(xa @ absAx) (one value, already a float), G = γ̇_{w+2} as
+stored, C = fl(1 + γ_{n+2}), and the code evaluates `up(num_e + G*S*C)`. Starting from the exactly needed value
+V := e_N + γ̇_w·S_true·(1 + γ_{n+2})/(1 − γ_w) — where S_true ≥ the exact xaᵀ(â/(1 − γ_w)) is already accounted
+above — the floating-point evaluation of `num_e + gdw * float(xa @ absAx) * (1 + gamma(x.size + 2))` performs:
+one multiplication G·S, one multiplication (G·S)·C, one addition with num_e, and the rounding of C = fl(1 + γ_{n+2}).
+That is four roundings to nearest, each a factor (1 + δ_i) with |δ_i| ≤ u, so the computed value is at least
+(1 − u)⁴ times the exact value of the same expression; `up(t) = t·(1 + 8u)` rounded upward restores it, since
+(1 + 8u)(1 − u)⁴ ≥ (1 + 8u)(1 − 4u) = 1 + 4u − 32u² > 1. The statement's phrasing "(1 + u)⁴ ≤ 1 + 8u" is the
+same inequality read in the other direction and is correct: (1 + u)⁴ = 1 + 4u + 6u² + 4u³ + u⁴ ≤ 1 + 8u for
+u ≤ 1/2. Either reading gives the guard. (One caveat, Finding F2: `up` must itself be an outward rounding of the
+product by (1 + 8u); the statement records it as "the guard of `fp.up`" and this leg assumes that contract.)
+
+*Spare-index half.* The remaining roundings are: the entrywise division `absAx = absAx_raw / (1 - gw)`, which
+rounds (a) the subtraction 1 − gw and (b) each division, so each entry of absAx is at least
+â_i/(1 − γ_{w+1})·(1 − u)² — a relative deficit of at most 2u + u²; and the roundings inside `fp.gamma` and
+`fp.gamma_dot`, which evaluate nu, 1 − nu and the quotient to nearest, so the stored gw and gdw can each be below
+the exact γ_{w+1}, γ̇_{w+2} by at most a few u relatively. Counting generously: `gamma(n)` computes nu (1 rounding),
+1 − nu (1), and their quotient (1), so the stored value is ≥ γ_n(1 − u)³ ≥ γ_n(1 − 3u) (and for the complex branch
+of `gamma_dot` one further exact multiplication by 2, which is exact as a power of two). So the stored gdw is
+≥ γ̇_{w+2}(1 − 3u), the stored gw is ≥ γ_{w+1}(1 − 3u) — the latter enters as 1/(1 − gw), where a *smaller* gw
+makes the factor smaller, so we need 1/(1 − gw) ≥ (1 − 3u)/(1 − γ_w) type slack — and the two roundings of the
+division cost (1 − u)². Collecting, the computed deficit relative to the exactly required value with γ̇_w and
+1/(1 − γ_w) is bounded by a factor (1 − u)^k with k ≤ 6 (three for gdw, two for the division, and the effect of
+gw's rounding on 1/(1 − gw), which is itself at most a relative 3u·γ_{w+1}/(1 − γ_{w+1}) ≤ 3u since
+γ_{w+1} < 1/2), i.e. by (1 − 6u)⁻¹-type slack at most. It therefore suffices that the step from γ̇_w to γ̇_{w+2}
+supplies a relative factor of at least (1 − u)⁻⁶ − 1 ≈ 6u. The changed text asserts
+
+    γ̇_{w+2}/γ̇_w ≥ 1 + 2/(w + 6) ≥ 1 + 2⁻²⁵ for w ≤ 2²⁶,
+
+for both the real and the complex constants. Re-derivation. Real: γ̇_m = γ_m = mu/(1 − mu), so
+
+    γ_{w+2}/γ_w = ((w + 2)/w)·((1 − wu)/(1 − (w+2)u)) ≥ (w + 2)/w = 1 + 2/w ≥ 1 + 2/(w + 6),
+
+since (1 − wu)/(1 − (w+2)u) > 1. Complex: γ̇_m = 2γ_{m+4}, so
+
+    γ̇_{w+2}/γ̇_w = γ_{w+6}/γ_{w+4} ≥ (w + 6)/(w + 4) = 1 + 2/(w + 4) ≥ 1 + 2/(w + 6).
+
+So the stated inequality holds in both branches, with the real branch satisfying the stronger 1 + 2/w. For
+w ≤ 2²⁶ we get 2/(w + 6) ≥ 2/(2²⁶ + 6) > 2⁻²⁵·(1 − 10⁻⁷) — strictly, 2/(2²⁶ + 6) = 2⁻²⁵/(1 + 6·2⁻²⁶) which is
+just *below* 2⁻²⁵, not at or above it. This is Finding F4: as written, "≥ 1 + 2⁻²⁵ for w ≤ 2²⁶" is false at
+w = 2²⁶ by the factor 1/(1 + 6·2⁻²⁶); the true bound there is 1 + 2⁻²⁵/(1 + 6·2⁻²⁶) > 1 + 2⁻²⁵·(1 − 2⁻²³). The
+defect is 2⁻²⁵·6·2⁻²⁶ ≈ 9·10⁻¹⁶, utterly immaterial against the requirement ≈ 6u ≈ 6.7·10⁻¹⁶ — but it is of the
+*same order*, so the sentence cannot be used as a clean "far above" without the correction. Even with it,
+1 + 2⁻²⁵(1 − 2⁻²³) ≈ 1 + 2.98·10⁻⁸ exceeds 6u ≈ 6.66·10⁻¹⁶ by seven orders of magnitude, so the conclusion stands:
+the spare indices absorb the at most six further relative errors u with enormous margin. The argument is therefore
+sound; only the stated numeral at the single endpoint w = 2²⁶ is off (remark, not an invalid bound).
+
+One hypothesis the changed passage needs and does not state: the deficit factors above are relative, and the whole
+spare-index argument presumes γ̇_w > 0, i.e. w ≥ 1, which `gamma_dot` enforces by `n = max(int(n), 1)`. If w were
+0 the exact requirement would be γ̇_0 = 0 and no slack would be needed; the code's floor makes γ̇ ≥ γ_1 > 0, so
+the bound is still valid (an upper bound stays an upper bound when enlarged). Noted, no gap.
+
+**Change (2b): Lemma 3 (iii), three roundings per corner and the 8u step.** The monotonicity half is unchanged in
+substance and is re-proved here because the statement rests on it: for fixed denominator d > 0 the map
+nu ↦ nu/d is increasing in nu; for fixed numerator nu the map d ↦ nu/d is decreasing in d when nu > 0 and
+increasing when nu < 0, and constant when nu = 0. The numerator ranges over the interval [N̂ − E_N, N̂ + E_N] and
+the denominator over [D̂ − E_D, D̂ + E_D], which lies in (0, ∞) exactly when D̂ − E_D > 0 — the hypothesis the code
+tests as `if not den_lo > 0: return None`. On a product of two intervals with the quotient monotone in each
+argument separately, the range of the quotient is attained at the corners of the rectangle, so
+
+    { nu/d : nu ∈ [N̂ − E_N, N̂ + E_N], d ∈ [D̂ − E_D, D̂ + E_D] } ⊆ [min of the four corners, max of the four],
+
+with equality of the enclosing interval. Both signs of E_N must be tried precisely because the numerator interval
+may straddle 0, so neither corner of the numerator is uniformly extremal. By (i) and (ii), ⟨ψ, Hψ⟩ (or its real
+part, when H_ref is not Hermitian — |Re a − Re b| ≤ |a − b| makes the same E_N serve) lies in the numerator
+interval and ⟨ψ, ψ⟩ in the denominator interval, so θ lies in the exact-corner hull. Change (1) above shows that
+[lo_step, hi_step] contains every exact corner, hence θ ∈ [θ_lo, θ_hi]. This establishes (iii) with the stated
+three-rounding count and the 8u step.
+
+One subtlety the changed text's "three roundings" phrasing glosses, and which this leg checks separately: in the
+two candidates whose denominator is `den_lo`, the denominator rounding is the one already performed when
+`den_lo = den - den_err` was formed, and `den_lo` is then used as a *given* float, so there is no fourth rounding;
+in the two candidates whose denominator is `den + den_err`, the sum is rounded in place. Either way each candidate
+is `fl(fl(num ± num_err) / fl(den ∓ den_err))`, exactly three roundings from the exact corner (N̂ ∓ E_N)/(D̂ ± E_D).
+The count is right. Note that E_N and E_D themselves are already outward (guarded) bounds by (i), (ii), so the
+exact numerator/denominator intervals the proof uses are the *stated* ones, not floating-point approximations of
+them — the three roundings are purely the corner arithmetic. Correct as written.
+
+**Lemma 3 (ii), unchanged but used.** |⟨ψ, ψ⟩ − D̂| ≤ e_D is the contract of `exact_dot` (H-exactdot) with
+D̂ = Re(den_c); for real ψ the inner product is real and Re is the identity, for complex ψ ⟨ψ, ψ⟩ is real so taking
+the real part discards nothing. E_D = up(e_D) ≥ e_D. Holds.
+
+**Lemma 3 (iv), the residual, re-derived under the widened interval.** For the exact θ,
+
+    ‖Hψ − θψ‖ ≤ ‖Hψ − θ̂ψ‖ + |θ − θ̂|·‖ψ‖,
+
+so r := ‖Hψ − θψ‖/‖ψ‖ ≤ r̂ + |θ − θ̂| by H-residuals. Both θ and θ̂ lie in [θ_lo, θ_hi]: θ by (iii); θ̂ = fl(N̂/D̂)
+because N̂/D̂ is one point of the exact-corner hull (take E_N = E_D = 0 in the rectangle — more precisely,
+N̂ ∈ [N̂ − E_N, N̂ + E_N] and D̂ ∈ [D̂ − E_D, D̂ + E_D] since E_N, E_D ≥ 0, so N̂/D̂ is in the range, hence between
+the exact corners), and fl of it lies within a relative u, which the 8u step covers a fortiori: by Change (1) the
+stepped ends lie outside every exact corner by at least a relative 7u − 8u² > u, and N̂/D̂ lies between the exact
+corners, so fl(N̂/D̂) ∈ [θ_lo, θ_hi]. Hence |θ − θ̂| ≤ max(θ_hi − θ̂, θ̂ − θ_lo), giving
+
+    r ≤ r̂ + max(θ_hi − θ̂, θ̂ − θ_lo) ≤ up(r̂ + max(θ_hi − θ̂, θ̂ − θ_lo)) = r_stored,
+
+the one addition and one max being covered by `up`'s guard (the max is exact, the two subtractions
+θ_hi − θ̂ and θ̂ − θ_lo each round once, and the addition once: three roundings, (1 − u)³ ≥ 1 − 3u, covered by
+(1 + 8u)). Note the widening of the interval from 4u to 8u makes max(θ_hi − θ̂, θ̂ − θ_lo) larger, hence r_stored
+larger: the change is in the safe direction for (iv) and for everything downstream that uses r_stored as an upper
+bound. Holds.
+
+**Lemma 3 (v) and V1–V3 under the widened corners.** The quoted (v) is re-derived step by step. Δ := H_spec − H_ref
+with ‖Δ‖ ≤ σ (the model-shift contract of `certify._builder_shift`, assumed, `appA_model-shift.md`). θ_r :=
+Re⟨ψ, H_refψ⟩/⟨ψ, ψ⟩ ∈ [θ_lo, θ_hi] by (i)–(iii). θ_s := ⟨ψ, H_specψ⟩/⟨ψ, ψ⟩ is real because H_spec is Hermitian.
+θ_s − θ_r = Re⟨ψ, Δψ⟩/⟨ψ, ψ⟩, and |⟨ψ, Δψ⟩| ≤ ‖Δ‖‖ψ‖² ≤ σ⟨ψ, ψ⟩ by Cauchy–Schwarz, so |θ_s − θ_r| ≤ σ and
+θ_s ∈ [θ_lo − σ, θ_hi + σ]. Each of the following then uses the widened θ_lo, θ_hi only through "θ ∈ [θ_lo, θ_hi]
+with θ_lo smaller and θ_hi larger than before", which is the direction every one of them needs:
+
+V1: Lemma 1 (Rayleigh–Ritz, no hypothesis on ψ ≠ 0) for the Hermitian H_spec gives λ₁(H_spec) ≤ θ_s ≤ θ_hi + σ.
+A larger θ_hi weakens but never falsifies the claim. The code forms it at variational.py 350–351 with `add_up`
+and one further `nextafter` outward, both outward. Holds.
+
+V2: ‖H_specψ − θ̂ψ‖ ≤ ‖H_refψ − θ̂ψ‖ + ‖Δψ‖ ≤ (r̂ + σ)‖ψ‖ (θ̂ real, by (iv) θ̂ ∈ [θ_lo, θ_hi], ‖Δψ‖ ≤ σ‖ψ‖).
+Theorem 1 at μ = θ̂ for H_spec (cited, not re-derived) places an eigenvalue of H_spec within r̂ + σ of θ̂, hence
+inside [θ̂ − r_stored − σ, θ̂ + r_stored + σ] ⊆ [θ_lo − r_stored − σ, θ_hi + r_stored + σ] since θ̂ ∈ [θ_lo, θ_hi]
+and r̂ ≤ r_stored. A wider [θ_lo, θ_hi] makes the stated interval wider; still a correct enclosure. The code forms
+it at 376 with `sub_down`/`add_up`. Holds.
+
+V3: for Hermitian H_spec and real μ, ‖H_specψ − μψ‖² = ‖H_specψ − θ_sψ‖² + (μ − θ_s)²‖ψ‖² (expand, using that
+⟨H_specψ − θ_sψ, ψ⟩ = 0 by definition of θ_s). Hence r_s := ‖H_specψ − θ_sψ‖/‖ψ‖ ≤ ‖H_specψ − θ̂ψ‖/‖ψ‖ ≤ r̂ + σ
+≤ r_stored + σ ≤ r. If θ_hi < ρ − σ then θ_s ≤ θ_hi + σ < ρ ≤ λ₂(H_spec), so Proposition 1 applies at θ_s with
+this ρ and gives λ₁(H_spec) ≥ θ_s − r_s²/(ρ − θ_s) ≥ θ_s − r²/(ρ − θ_s). The function f(t) = t − r²/(ρ − t) has
+f″(t) = −2r²/(ρ − t)³ < 0 on (−∞, ρ), so f is concave there and its minimum over the compact interval
+[θ_lo − σ, θ_hi + σ] ⊂ (−∞, ρ) is at an endpoint. Both endpoint values are at least
+(θ_lo − σ) − r²/(ρ − θ_hi − σ): at the left endpoint because the subtracted term there is
+r²/(ρ − θ_lo + σ) ≤ r²/(ρ − θ_hi − σ) (the denominator is larger, as θ_lo − σ ≤ θ_hi + σ); at the right endpoint
+because the first term is larger and the subtracted term is the same. Hence
+λ₁(H_spec) ≥ θ_lo − r²/(ρ − σ − θ_hi) − σ, which is the statement. The widened corners move θ_lo down and θ_hi
+up, which makes the first term smaller and the denominator ρ − σ − θ_hi smaller (hence the correction larger),
+both weakening the bound — the safe direction. The hypothesis θ_hi < ρ − σ becomes *harder* to satisfy with a
+larger θ_hi, so no previously-refused case becomes accepted; the code's check at 438 (INCONCLUSIVE otherwise)
+remains the gate. Holds.
+
+Rounding directions downstream, re-checked against section 3: `_temple` rounds ρ_eff = ρ − σ down (435), tests
+θ_hi < ρ_eff (438), rounds r² up (444, with + ULP_MIN for a subnormal product), rounds the correction up with its
+denominator rounded down by `sub_down` (445), rounds lower = θ_lo − correction down (446), subtracts σ (448), and
+takes a relative 8u step away from zero (449). Every one is outward for a lower bound. The 8u at 449 is the same
+constant as in `rayleigh_interval`; this leg re-derives only that it is ≥ the 3-or-fewer roundings of 444–448 in
+the away-from-zero direction, which by the computation of Change (1) it is (8u beats 3.01u + u with margin ~4u).
+
+**Statements that do not use the change.** Lemma 1, Lemma 2 and Proposition 1 are exact-arithmetic statements and
+are untouched by the constant; Lemma 4 and Lemma 5 do not involve `rayleigh_interval`'s corners (Lemma 5 uses
+r(ψ̂) and ‖ψ̂‖, not θ_lo, θ_hi). V4 is DECLARED and carries nothing. The complex-data clause (Assumption C) feeds
+γ̇ in (i) and is used as H-cdot above; the change does not touch it.
+
+## Findings
+
+**F1 — the old 4u step did not dominate the newly stated 3.01u margin (the reviewer's point, confirmed).**
+With the step constant c, the stepped lower end is fl(lo − cu·lo) ≤ lo(1 − cu)(1 + u) = lo(1 − (c − 1)u − cu²),
+and the requirement from the three-rounding accounting is ≤ lo(1 − 3.01u), i.e. (c − 1)u + cu² ≥ 3.01u, i.e.
+c ≥ 4.01 + O(u). At c = 4 this fails. Exact instance of the shortfall (not a counterexample to any *bound*, but
+an exact instance of the inequality failing): take lo = 1 exactly; then with c = 4 the stepped end is
+fl(1 − 2⁻⁵¹) = 1 − 2⁻⁵¹ exactly (representable), and 1 − 2⁻⁵¹ = 1 − 4u > 1 − 3.01u·(1) is **false** — rather
+1 − 4u < 1 − 3.01u, so at this particular lo the old step does suffice. The failure is not at a single value of lo
+but in the *worst case over the rounding ε*: take lo such that fl(lo − 4u·lo) rounds upward by nearly a full
+relative u, e.g. lo = 1 + 2⁻⁵² (= 1 + 2u, representable), 4u·lo = 2⁻⁵¹(1 + 2u) which rounds to 2⁻⁵¹ (nearest,
+since the exact product 2⁻⁵¹ + 2⁻¹⁰³ is below the midpoint of the binade of 2⁻⁵¹) — but this multiplication is
+exact only as a power-of-two scaling, so the product is exactly 2⁻⁵¹ + 2⁻¹⁰³ and the subtraction
+(1 + 2u) − (4u + 8u²) = 1 − 2u − 8u² rounds to nearest to 1 − 2u (the nearest binary64 below 1 is 1 − u; the value
+1 − 2u − 8u² lies between 1 − 2u − u and 1 − 2u, closer to 1 − 2u, which is representable as
+1 − 2⁻⁵² = 0.9999999999999998), giving relative step (1 + 2u − (1 − 2u))/(1 + 2u) = 4u/(1 + 2u) ≈ 4u — still above
+3.01u. **Counterexample: none** — this leg found no input at which the *old* 4u step actually produced an
+interval failing to contain θ, and none at which the *new* 8u step does. The reviewer's objection is correctly
+characterized in the changed text as a margin that "was of second order only": with c = 4 the inequality
+(c − 1)u + cu² ≥ 3.01u holds only if 3u + 4u² ≥ 3.01u, i.e. 4u ≥ 0.01, false, so the *stated chain of inequalities*
+at 3.01u does not go through at c = 4 even though the underlying bound 3u/(1 − u)² does, since
+(1 − 4u)(1 + u) = 1 − 3u − 4u² ≤ 1 − 3u/(1 − u)² fails as well (3u/(1 − u)² = 3u + 6u² + O(u³) > 3u + 4u²).
+So the old constant was in fact *insufficient at second order*, by the margin 2u² relative ≈ 2.5·10⁻³²: an
+adversary would need a corner quotient whose three roundings all land at the extreme and whose step rounding also
+lands at the extreme, which the binary64 rounding grid does not realize for any input this leg could construct.
+The change to 8u removes the question. Classified as a real (if second-order) defect of the old constant, now
+fixed; no live counterexample.
+
+**F2 — `fp.up`'s contract is assumed, not re-derived.** The statement says E_N and E_D are "rounded up by the
+guard of `fp.up`" and the argument of (i) uses `up(t) ≥ t·(1 + 8u)` rounded outward for t ≥ 0. The body of `fp.up`
+is not given with this change, so this leg takes it as hypothesis H-up. If `up` were merely `nextafter(t, inf)`
+the four-rounding argument of (i) would fail (one ULP is a relative ~u, not 8u). Counterexample: none (the
+contract is stated in E-05 and in `fp`'s own document, which this leg does not re-derive).
+
+**F3 — the 8u scaling is exact only away from the subnormal range.** `abs(lo) * 8 * U` is `abs(lo) * 2⁻⁵⁰`, which
+is exact for normal results but rounds when |lo|·2⁻⁵⁰ is subnormal, i.e. |lo| < 2⁻⁹⁷². Exact instance:
+lo = 2⁻¹⁰²² (the smallest normal) gives lo·2⁻⁵⁰ = 2⁻¹⁰⁷² , which is subnormal but *exactly representable*
+(2⁻¹⁰⁷² ≥ 2⁻¹⁰⁷⁴), so no error; the first inexactness is at lo = 2⁻¹⁰²² · (1 + 2⁻⁵²) = nextafter(2⁻¹⁰²², inf),
+whose scaled value 2⁻¹⁰⁷²(1 + 2⁻⁵²) = 2⁻¹⁰⁷² + 2⁻¹¹²⁴ is below the subnormal grid spacing 2⁻¹⁰⁷⁴ beyond 2⁻¹⁰⁷²
+and rounds to exactly 2⁻¹⁰⁷², a *downward* rounding of the step, i.e. the step is slightly smaller than 8u·|lo|.
+The relative deficit is 2⁻⁵² of the step, i.e. 8u·2⁻⁵² = 8u·2u relative to lo — second order, and in any case the
+statement carries H-nounderflow and `fp.underflow_scan` refuses entries below 2⁻⁹⁰⁰, which makes |lo| this small
+unreachable from admissible inputs only indirectly (θ itself can be tiny even with normal entries, e.g. a nearly
+null Rayleigh quotient). Reported as an observation at the edge of the hypotheses, not a violation:
+**Counterexample: none inside the hypotheses**; the instance above (lo = nextafter(2⁻¹⁰²², inf)) is outside
+H-nounderflow for the step intermediate and loses only 2⁻⁵² of the 8u step, leaving ≈ 7.99998u > 3.01u + u.
+
+**F4 — the numeral "≥ 1 + 2⁻²⁵ for w ≤ 2²⁶" is false at the endpoint.** Exact instance: w = 2²⁶ = 67108864, real
+data. Then γ̇_{w+2}/γ̇_w = γ_{w+2}/γ_w = ((w + 2)(1 − wu))/(w(1 − (w+2)u)). The stated lower bound of the text is
+1 + 2/(w + 6) = 1 + 2/67108870 = 1 + 2.98023194…·10⁻⁸, while 2⁻²⁵ = 2.98023223…·10⁻⁸. So
+1 + 2/(w + 6) < 1 + 2⁻²⁵ exactly, by 2⁻²⁵·6/(2²⁶ + 6) ≈ 2.665·10⁻¹⁵·10⁻⁸ — the chain
+"2/(w + 6) ≥ 2⁻²⁵ for w ≤ 2²⁶" fails at w = 2²⁶ (it holds for w ≤ 2²⁶ − 6). The *conclusion* is unaffected:
+the true ratio at w = 2²⁶ is ≥ 1 + 2/w = 1 + 2⁻²⁵ exactly in the real branch, and ≥ 1 + 2/(w + 4) >
+1 + 2⁻²⁵(1 − 2⁻²⁴) in the complex branch, both ≈ 3·10⁻⁸ ≫ 6u ≈ 6.7·10⁻¹⁶. **Counterexample: w = 2²⁶ (and any
+w with 2²⁶ − 6 < w ≤ 2²⁶) to the written chain 2/(w + 6) ≥ 2⁻²⁵**; no counterexample to the bound E_N.
+
+**F5 — "three roundings per corner" is right, but the two den_lo corners share their denominator rounding.**
+Observation on wording: the code forms `den_lo = den - den_err` once (line 854 region) and reuses it for two
+candidates, so across the four candidates there are six, not eight, numerator/denominator roundings; per corner
+the count of three is nevertheless correct, which is what the bound needs. Counterexample: none.
+
+**F6 — the monotonicity/corner argument needs D̂ − E_D > 0, which the code tests, but the statement's "⊂ (0, ∞)"
+is about the *exact* denominator interval.** The code tests `den_lo > 0` where den_lo = fl(D̂ − E_D) may be a
+rounded-up version of the exact D̂ − E_D. Exact instance of the gap in principle: if fl(D̂ − E_D) > 0 while
+D̂ − E_D ≤ 0, the corner argument would use a denominator interval touching 0. By the standard model
+fl(D̂ − E_D) = (D̂ − E_D)(1 + δ) with |δ| ≤ u, and a product of a nonpositive number with a positive factor is
+nonpositive, so fl(D̂ − E_D) > 0 implies D̂ − E_D > 0 **provided the subtraction does not underflow**; under
+H-nounderflow for this intermediate the test is exact in sign (and by Sterbenz-type reasoning the subtraction of
+two positives of the same sign is in fact exact when they are within a factor 2, so the sign is reliable in the
+dangerous regime). Moreover the code then uses den_lo itself as the corner denominator, which is ≥ D̂ − E_D only
+up to the rounding — but the corner quotient's three-rounding accounting (iii) is stated relative to the *exact*
+corner (N̂ ∓ E_N)/(D̂ ± E_D), and the use of den_lo is exactly the "denominator rounding" counted there. Consistent.
+**Counterexample: none.**
+
+**F7 — a non-finite guard sits before the corner formation and is correctly ordered.** The code returns
+(nan, nan, nan, inf) when any of num, num_err, den, den_err is non-finite, before dividing, so no inf/inf or 0/0
+reaches the corners; callers are stated to make nothing of a nan endpoint (NONFINITE_BOUND). The widened 8u step
+cannot create a non-finite endpoint from a finite one except by overflow: `hi + abs(hi)*8u` overflows only if
+|hi| > (1 − 8u)·DBL_MAX, i.e. hi within 8u of the overflow threshold. Exact instance: hi = DBL_MAX =
+(2 − 2⁻⁵²)·2¹⁰²³ gives hi + hi·2⁻⁵⁰ = DBL_MAX(1 + 2⁻⁵⁰), which rounds to +inf. That turns a finite upper bound
+into +inf — outward, hence still a valid (vacuous) upper bound, and V1 would then record +inf. With 4u the same
+happens for hi > (1 − 4u)DBL_MAX, so the change only slightly widens the overflow window. Reported as an
+observation; the direction is safe. **Counterexample: none (the overflow is outward).**
+
+**F8 — the statement's parenthetical "(4u until review round 17b)" is bookkeeping and matches the code.**
+The current code has `8 * U` at the two step lines; section 3's line numbers (enclosure.py 817–867, E_N at 847,
+E_D at 848, corners 856–857, the 8u at 862–863, r̂ at 865) are consistent with the listing given, in which the
+function begins at 817, the two `num_err`/`den_err` lines precede `den_lo`, the four candidates occupy two source
+lines, the three comment lines precede the two step lines, and `residuals` is called after `theta_hat`. The line
+numbers could not be checked against the file itself in this leg (only the function body was given); recorded as a
+remark. Counterexample: none.
+
+## Verdict
+
+* Change (1), the outward step of 8u in `enclosure.rayleigh_interval` (lo/hi at 862–863): **AGREES** — the step is
+  exact as a power-of-two scaling, the single rounding of the subtraction leaves (1 − 8u)(1 + u) = 1 − 7u − 8u²
+  < 1 − 3.01u (and the mirror for the upper end and for negative endpoints), so every exact corner is enclosed.
+* Change (2a), Lemma 3 (i) guard and spare indices: **AGREES-WITH-REMARKS** — the four guarded roundings are
+  covered by (1 + 8u), the monotonicity γ̇_{w+2} ≥ γ̇_w and 1/(1 − γ_{w+1}) ≥ 1/(1 − γ_w) is exact, and the ratio
+  bound γ̇_{w+2}/γ̇_w ≥ 1 + 2/(w + 6) is correct in both the real and the complex branch; the further numeral
+  "≥ 1 + 2⁻²⁵ for w ≤ 2²⁶" is false at w ∈ (2²⁶ − 6, 2²⁶] (F4) and the conclusion is unaffected. `fp.up`'s
+  contract is assumed (F2).
+* Change (2b), Lemma 3 (iii), three roundings and |q − q̂| < 3.01u|q̂|: **AGREES** — the three-rounding count is
+  right per corner (F5 is wording only), the constant 3u/(1 − u)² < 3.01u is correct, and the 8u step dominates it.
+* Lemma 3 (ii): **AGREES** — unchanged, used only through `exact_dot`'s contract.
+* Lemma 3 (iv), r_stored: **AGREES** — θ̂ ∈ [θ_lo, θ_hi] follows a fortiori from the widened step, and the widening
+  moves r_stored up, the safe direction.
+* Lemma 3 (v), V1, V2, V3 (and Proposition 1 as used): **AGREES** — each uses the corners only in the direction in
+  which widening weakens the claim; the Temple hypothesis θ_hi < ρ_eff becomes harder, never easier, to meet.
+* Section 3 mapping of the changed lines: **AGREES-WITH-REMARKS** — the mapping is consistent with the code given;
+  the line numbers themselves were not checked against the file (F8).
+
+**Verdict: AGREES-WITH-REMARKS — the 8u step and the three-rounding accounting of Lemma 3 (iii) are correct and
+every downstream statement uses the widened corners in the safe direction; the only defects found are the
+endpoint numeral "1 + 2⁻²⁵ for w ≤ 2²⁶" in the spare-index sentence (false for 2²⁶ − 6 < w ≤ 2²⁶, conclusion
+unaffected) and two assumed contracts (`fp.up`, the adapter's products) that this leg could not re-derive.**
+
+## Further re-derivation of the changes of review round 17b: the adapter width (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+`E-05_variational.md` is the one other document given that names the adapter width: its notation paragraph fixes
+"w the largest number of nonzeros in a row of H (`adapter.width`)". This is the definition for a stored matrix
+(`OperatorAdapter`'s `kind == "matrix"` branch, `max_nnz_per_row`), which review round 17b does not touch. For a
+spec or matrix-free operator the quantity the code holds in `adapter.width` is not a nonzero count but the
+rounding count of Remark 3 or W − 2 of `D-02_matrix-free.md`; the document's phrase is then a description of the
+stored-matrix case only, and the operative object in every bound is γ_w or γ̇_w with w whatever the adapter holds.
+
+Every bound of this document that uses w does so through γ_w = wu/(1 − wu) or γ̇_w = `fp.gamma_dot(w)` (γ_w for
+real data, 2γ_{w+4} for complex), both strictly increasing in w on the admitted range. Hence replacing w by a
+larger value enlarges every such bound: the residual r = ‖Hψ − θψ‖/‖ψ‖ and the energy-variance quantities are
+bounded above with these constants, and the variational conclusions are of the form "an eigenvalue lies within
+the computed radius of θ", which only weakens as the radius grows. The change from min(3.1 count, W − 2) to
+W − 2 is never a decrease, so no bound of E-05 is weakened and none of its statements is at risk. The model shift
+σ ≥ ‖H_ref − H_spec‖₂ comes from `certify._builder_shift` and is independent of the width. The H-uf hypothesis of
+D-02 and the assumption string of `certify._check_model_fidelity` appear nowhere in this document.
+
+### Findings
+
+**F1.** No statement of E-05 relies on the adapter width being the smaller of the two counts; all are monotone in
+w in the safe direction. Counterexample: none.
+
+**F2 (wording).** The notation "w the largest number of nonzeros in a row of H (`adapter.width`)" is literally
+true only for the stored-matrix branch. For a matrix-free operator the same symbol denotes W − 2, which is a
+rounding count and can exceed any nonzero count of the operator: exact instance, the complex spin-1 one-term
+"xy" spec of the D-02 section, where W − 2 = 13 while each row of H_spec has at most 4 nonzeros. The bounds are
+unaffected (13 > 4 only enlarges γ_w), so this is a wording remark. Counterexample to any bound: none.
+
+### Verdict
+
+- All statements and steps of E-05 under the changes of round 17b: **AGREES-WITH-REMARKS** — none uses a changed
+  part in a way that could fail; every bound is monotone in w and the width only increased. The remark is the
+  notation paragraph's description of `adapter.width` as a nonzero count, which does not hold for the matrix-free
+  branch (F2).
+
+**Verdict: AGREES-WITH-REMARKS — no bound of E-05 relies on the smaller width; the only remark is that its notation describes adapter.width as a nonzero count, which is the stored-matrix case only.**
+
+## Further re-derivation of the correction of review round 17b (content and mapped functions at d9cce03)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: the one changed sentence of section 2 of E-05 — the endpoint numeral of the spare-index
+clause of Lemma 3 (i), now "γ̇_{w+2}/γ̇_w ≥ 1 + 2/(w + 6) > 1 + 2⁻²⁶ for w ≤ 2²⁶ (real and complex constants
+alike)" where the previous text read "≥ 1 + 2⁻²⁵" — and every step of E-05 that uses it. The reworded preamble
+sentence on the meaning of w is noted as it bears on the quantification "for w ≤ 2²⁶", but it is preamble, not
+content, and nothing is certified on it here. Nothing else of the content or of the mapped functions changed, so
+the re-derivation of the preceding round (the 8u step, the three-rounding count, Lemma 3 (ii)–(v), V1–V3) stands
+unaltered and is not repeated; only the sentence and its consumers are re-derived.
+
+**The changed sentence.** Claim: for w ≤ 2²⁶, with γ̇ as `fp.gamma_dot` defines it (γ̇_m = γ_m for real data,
+γ̇_m = 2γ_{m+4} for complex data, γ_m = mu/(1 − mu)),
+
+    γ̇_{w+2}/γ̇_w ≥ 1 + 2/(w + 6) > 1 + 2⁻²⁶,
+
+and this exceeds, by a wide margin, the at most six further relative errors u that the spare indices must absorb.
+
+*Hypotheses.* H-guardrange: 1 ≤ w ≤ 2²⁶ (and n ≤ 2²⁶), enforced by `check_guard_range` at the head of
+`rayleigh_interval`; this is what makes γ_w, γ_{w+1}, γ_{w+2}, γ̇_{w+2} defined (the guard of `fp.gamma` requires
+mu < 1/2, amply satisfied: 2²⁶·2⁻⁵³ = 2⁻²⁷). H-floor: `gamma_dot` applies `n = max(int(n), 1)`, so w ≥ 1 may be
+assumed even when the adapter reports 0. No further hypothesis is needed; the claim is a statement about two
+exactly defined rational functions of w.
+
+*First inequality, γ̇_{w+2}/γ̇_w ≥ 1 + 2/(w + 6), both branches.* Real branch: γ̇_m = γ_m = mu/(1 − mu), so
+
+    γ_{w+2}/γ_w = ((w + 2)u/(1 − (w+2)u)) · ((1 − wu)/(wu)) = ((w + 2)/w) · ((1 − wu)/(1 − (w+2)u)).
+
+The second factor is > 1 because (w + 2)u > wu and both denominators are positive under H-guardrange, so the
+ratio is ≥ (w + 2)/w = 1 + 2/w ≥ 1 + 2/(w + 6). Complex branch: γ̇_m = 2γ_{m+4}, so
+
+    γ̇_{w+2}/γ̇_w = 2γ_{w+6}/(2γ_{w+4}) = γ_{w+6}/γ_{w+4} ≥ (w + 6)/(w + 4) = 1 + 2/(w + 4) ≥ 1 + 2/(w + 6),
+
+by the same two steps with w replaced by w + 4. So the first inequality holds in both branches, with the real
+branch strictly stronger (1 + 2/w) and the complex branch also strictly stronger (1 + 2/(w + 4)); the common
+lower bound 1 + 2/(w + 6) is what the text states, and it is the weaker of the two, hence correct for both.
+The claim "real and complex constants alike" is therefore established.
+
+*Second inequality, 2/(w + 6) > 2⁻²⁶ for w ≤ 2²⁶.* The map w ↦ 2/(w + 6) is strictly decreasing on w > 0, so the
+minimum over 1 ≤ w ≤ 2²⁶ is at w = 2²⁶:
+
+    2/(2²⁶ + 6) = 2⁻²⁵/(1 + 6·2⁻²⁶).
+
+Since 1 + 6·2⁻²⁶ < 2, this is > 2⁻²⁵/2 = 2⁻²⁶. Exactly: 2/(2²⁶ + 6) > 2⁻²⁶ ⇔ 2·2²⁶ > 2²⁶ + 6 ⇔ 2²⁶ > 6, true.
+The inequality is strict, as the text writes it with ">" rather than "≥", and it is in fact very slack — the
+true value 2/(2²⁶ + 6) ≈ 2.980232·10⁻⁸ exceeds 2⁻²⁶ ≈ 1.490116·10⁻⁸ by a factor just under 2. The correction
+from "≥ 1 + 2⁻²⁵" to "> 1 + 2⁻²⁶" therefore repairs exactly the defect recorded as F4 of the preceding section:
+the old chain asserted 2/(w + 6) ≥ 2⁻²⁵, which fails on 2²⁶ − 6 < w ≤ 2²⁶ (at w = 2²⁶ the left side is
+2⁻²⁵/(1 + 6·2⁻²⁶) < 2⁻²⁵), while the new chain asserts 2/(w + 6) > 2⁻²⁶, which holds on the whole range with
+roughly a factor 2 to spare. The halving of the constant is the natural repair: it is the largest negative power
+of two that 2/(w + 6) clears for every w ≤ 2²⁶, since at w = 2²⁶ the quantity lies strictly between 2⁻²⁶ and
+2⁻²⁵.
+
+*The use of the sentence: "far above the at most six further relative errors u".* The sentence is consumed in
+Lemma 3 (i) to argue that the step from the exactly required constants (γ̇_w and the factor 1/(1 − γ_w)) to the
+constants the code actually forms (γ̇_{w+2} and 1/(1 − γ_{w+1}), each rounded to nearest, with the entrywise
+division `absAx_raw / (1 - gw)` rounding twice more) is a step upward even after those roundings. The accounting
+is unchanged by the correction and is re-derived here only to confirm that the weaker constant still suffices.
+The roundings to be absorbed are: three inside `fp.gamma` for gdw (the product nu, the subtraction 1 − nu, the
+quotient; the complex branch's multiplication by 2 is exact), two for the entrywise division (the subtraction
+1 − gw and each division), and the effect of gw's own rounding on the factor 1/(1 − gw) — at most three relative
+u scaled by γ_{w+1}/(1 − γ_{w+1}) < 1, hence at most 3u. Bounding each by a factor (1 − u) downward, the stored
+expression is at least (1 − u)^k times the exactly required one with k ≤ 6, i.e. deficient by at most a relative
+1 − (1 − u)⁶ ≤ 6u/(1 − 6u) < 6.1u ≈ 6.77·10⁻¹⁶. The spare indices supply a relative surplus of at least
+
+    γ̇_{w+2}/γ̇_w − 1 ≥ 2/(w + 6) > 2⁻²⁶ ≈ 1.49·10⁻⁸,
+
+which exceeds 6.1u by a factor above 2·10⁷. "Far above" is therefore justified with the corrected numeral just as
+it was intended with the old one; the margin shrinks by a factor 2 relative to the (false) 2⁻²⁵ and remains seven
+orders of magnitude. Hence E_N as the code forms it dominates the exactly required numerator error bound, before
+the guard of `fp.up` is applied to the four roundings of the last line — and that guarded half is untouched by
+this change.
+
+*Every step that uses the sentence.* The sentence occurs only inside the parenthetical justification of Lemma 3
+(i). Its consumers are: (a) Lemma 3 (i) itself, whose conclusion |⟨ψ, Hψ⟩ − N̂| ≤ E_N is unchanged in statement
+and in constants; (b) Lemma 3 (iii), which takes the numerator interval [N̂ − E_N, N̂ + E_N] from (i) — unchanged,
+since E_N is unchanged; (c) Lemma 3 (iv) and r_stored, (v) and V1, V2, V3, all of which reach the sentence only
+through (i) and (iii). Since the correction alters no quantity the code computes and no constant of any bound —
+it replaces one true-but-weaker numeral for a false one in a side remark whose role is to show a surplus is
+positive and large — none of these steps changes. The mapped functions are unchanged at d9cce03, so section 3's
+line numbers (enclosure.py 817–867; E_N at 847, E_D at 848, corners 856–857, the 8u step at 862–863, r̂ at 865)
+stand as re-derived in the preceding section. No new script is needed: the exact ratio check already runs as C7
+of `docs/proofs/independent/adversarial_r19_rayleigh.py`, which tests
+γ̇_{w+2}/γ̇_w ≥ 1 + 2/(w + 6) over Fraction at w ∈ {1, …, 2²⁶} including the endpoints 2²⁶ − 7, 2²⁶ − 6, 2²⁶ − 1,
+2²⁶ and in both branches; the observation it printed about the old "1 + 2⁻²⁵" numeral no longer applies to the
+text and may be dropped, but the check itself is unaffected (it tests the first inequality, which did not change).
+
+*The preamble rewording (not content).* The preamble now defines w as "the rounding count of a row of H
+(`adapter.width`: the largest number of nonzeros in a row of a stored H; for a matrix-free operator W − 2 of
+`D-02_matrix-free.md`, which can exceed the nonzeros of a row)". This bears on the changed sentence only through
+the quantification "for w ≤ 2²⁶": the bound 2/(w + 6) > 2⁻²⁶ is a statement about the integer w, whatever
+operational meaning w carries, so the re-derivation above is indifferent to the rewording. Two remarks are
+recorded. First, the inequality chain and the guard-range check both read the same `adapter.width`, so they are
+consistent by construction: `check_guard_range(n=x.size, w=adapter.width, …)` refuses w > 2²⁶ before any bound is
+formed, and it is that same w that enters `gamma_dot(adapter.width + 2, cplx)` and `gamma(adapter.width + 1)`.
+Second, the rewording makes explicit that for a matrix-free operator w may exceed the nonzero count of a row; the
+hypothesis H-matvec of the preceding section (|ŷ − Hψ| ≤ γ̇_w|H||ψ| entrywise) is then to be read with this
+larger w, which only enlarges γ̇_w and hence E_N — the safe direction — provided `D-02_matrix-free.md`'s W − 2 is
+indeed a valid rounding count for the matrix-free product. That is a cited result of another document and is not
+re-derived here; it is named as hypothesis H-mfwidth.
+
+## Findings
+
+**F1 — the corrected numeral is true, and strictly so, over the whole admissible range.** Exact instance at the
+tight end: w = 2²⁶ = 67108864 gives 2/(w + 6) = 2/67108870 = 1/33554435, and 1/33554435 > 2⁻²⁶ = 1/67108864
+because 2·33554435 = 67108870 > 67108864. The corrected sentence therefore holds where the previous one failed.
+Counterexample: none.
+
+**F2 — the repaired defect, for the record.** The previous numeral "≥ 1 + 2⁻²⁵ for w ≤ 2²⁶" was false exactly on
+2²⁶ − 6 < w ≤ 2²⁶: at w = 2²⁶, 2/(w + 6) = 2⁻²⁵/(1 + 6·2⁻²⁶) < 2⁻²⁵, and at w = 2²⁶ − 6 the two sides are equal
+so the "≥" held there. The correction to "> 1 + 2⁻²⁶" removes the failure with a factor just under 2 of slack and
+does not weaken the conclusion. Counterexample to the corrected text: none.
+
+**F3 — the surplus the sentence must establish is still vastly larger than what it must absorb.** 2⁻²⁶ ≈
+1.490116·10⁻⁸ against at most 6.1u ≈ 6.77·10⁻¹⁶: a factor above 2.2·10⁷. The wording "far above" is accurate.
+Counterexample: none.
+
+**F4 — the first inequality is the one that carries the argument, and it is sharper than stated in both
+branches.** γ̇_{w+2}/γ̇_w ≥ 1 + 2/w (real) and ≥ 1 + 2/(w + 4) (complex); the stated 1 + 2/(w + 6) is a common
+weakening, correct but slack. The slack is immaterial. Counterexample: none.
+
+**F5 — the correction changes no computed quantity and no bound.** The sentence is a side remark inside the
+justification of (i); E_N, E_D, the corners, the 8u step, r_stored, V1, V2 and V3 are formed by the same lines
+from the same constants at d9cce03 as at 24b72fa. No re-derivation of them is needed and no script change is
+required; C7 of the existing adversarial script already checks the surviving inequality exactly.
+Counterexample: none.
+
+**F6 — the preamble's new reading of w is assumed, not re-derived.** That `adapter.width` equals W − 2 of
+`D-02_matrix-free.md` for a matrix-free operator, and that this is a valid rounding count for its product, is a
+result of that document (hypothesis H-mfwidth). It is named here because the quantification "for w ≤ 2²⁶" and the
+guard-range check are stated in terms of the same `adapter.width`; a mismatch between the w of the error analysis
+and the w the code passes to `gamma_dot`/`gamma` would be a defect of that document or of the adapter, not of the
+sentence re-derived here. Counterexample: none (the preamble is not content and nothing is certified on it).
+
+**Verdict: AGREES — γ̇_{w+2}/γ̇_w ≥ 1 + 2/w (real) and ≥ 1 + 2/(w + 4) (complex), both ≥ 1 + 2/(w + 6), and
+2/(w + 6) > 2⁻²⁶ strictly for every w ≤ 2²⁶ (at the tight end 2/(2²⁶ + 6) = 2⁻²⁵/(1 + 6·2⁻²⁶) > 2⁻²⁶); the
+corrected numeral repairs the F4 defect of the preceding section, still exceeds the at most six absorbed
+relative errors u by a factor above 2·10⁷, and alters no computed quantity, so Lemma 3 (i), (iii), (iv), (v) and
+V1–V3 stand unchanged with the same constants.**

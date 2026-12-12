@@ -1,17 +1,19 @@
 # C-07 (second part) Certified Chebyshev moments and bounds on the spectral distribution on a certified level
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 78eb202 (machine
-check: docs/proofs/runs/verify_C-07b_78eb202.txt; independent re-derivation: VERDICTS.md row C-07b_spectral_bounds,
-AGREES-WITH-REMARKS at 05fa75e; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, GAP at
-83b6907; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at b1e3e76;
-further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 06d6731; further
-re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 24b72fa (machine
+check: docs/proofs/runs/verify_C-07b_24b72fa.txt; independent re-derivation: VERDICTS.md row C-07b_spectral_bounds,
+AGREES-WITH-REMARKS at 05fa75e; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, GAP at 83b6907;
+further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at b1e3e76; further
+re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 06d6731; further re-derivation:
+docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
 docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
-docs/proofs/independent/C-07b_spectral_bounds.md, AGREES at 78eb202; machine-check exceptions: Lemma 7 has no control
-that isolates its rounding bound, which part A exercises inside the enclosure of Lemma 5; the Corollary (the envelope
-over several energies) is not exercised by the script). Leg (3) is missing: review round 17b, whose task names the
-twelve documents of this branch and their mapped functions, has not yet ended. None of these is a re-derivation by an
-author.
+docs/proofs/independent/C-07b_spectral_bounds.md, AGREES at 78eb202; further re-derivation:
+docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: Lemma 7 has
+no control that isolates its rounding bound, which part A exercises inside the enclosure of Lemma 5; the Corollary (the
+envelope over several energies) is not exercised by the script). Leg (3) is missing: review round 17b ended without
+three APPROVE verdicts for any document, and round 17c, whose task names the twelve documents of this branch and their
+mapped functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps the status
+labels of D-12 that held when each entry was written.
 
 Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
 `docs/proofs/independent/C-07b_spectral_bounds.md`, adversarial script

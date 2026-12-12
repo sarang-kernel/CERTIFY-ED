@@ -965,3 +965,313 @@ which is the case the constant decides. Counterexample: none.
 **Verdict: AGREES — `certify._NORMAL_MIN = 2⁻¹⁰²²` is the constant `_builder_shift` tests `rc` against and is
 exactly the normality threshold branch (a) requires, with the non-normal case falling to the explicitly outward
 branch and nothing else in the mapping changed.**
+
+## Further re-derivation of the changes of review round 17b: H-uf, the adapter width, the S1 string and the mapping (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, from section 1 of `D-02_matrix-free.md`, its section 3 mapping, the diff of review round 17b
+and the code quoted with it, the three changed parts that touch this document: (1) the adapter width for a
+matrix-free operator, (2) the error model with hypothesis H-uf, the theorem stated under it, and the three added
+rows of section 3, (3) the assumption string of `certify._check_model_fidelity`. Section 2 of the document was not
+given and is not reconstructed; only the passages of it quoted in the diff are used. Throughout, u = 2⁻⁵³,
+γ_k = ku/(1 − ku) for ku < 1, γ̇_k = γ_k for real data and 2γ_{k+4} for complex data (`fp.gamma_dot`), and
+"rounding" means one application of round-to-nearest-even in binary64.
+
+### Proofs
+
+**Part (2a): the error model and hypothesis H-uf.** The standard model fl(a ∘ b) = (a ∘ b)(1 + δ), |δ| ≤ u, holds
+for binary64 round-to-nearest only when the exact result a ∘ b does not fall in the subnormal range; for a result
+of magnitude below 2⁻¹⁰²² the error is bounded absolutely by 2⁻¹⁰⁷⁵ = u·2⁻¹⁰²² and not relatively. For addition
+the restriction is vacuous in the direction the document needs: if a and b are binary64 numbers and |a + b| <
+2⁻¹⁰²², then a and b are themselves integer multiples of 2⁻¹⁰⁷⁴ (any binary64 number of magnitude below 2⁻¹⁰²¹
+is such a multiple, and if |a| or |b| were ≥ 2⁻¹⁰²¹ then |a + b| < 2⁻¹⁰²² would force the other to be ≥ 2⁻¹⁰²² −
+2⁻¹⁰²¹ in magnitude, a contradiction), so a + b is a multiple of 2⁻¹⁰⁷⁴ of magnitude below 2⁻¹⁰²² and is exactly
+representable; fl(a + b) = a + b, δ = 0. This is exactly the parenthesis of the new error model ("a sum with a
+result below 2⁻¹⁰²² is exact"), and it is correct as stated: it needs no hypothesis. For products no such
+argument exists — the exact product of two binary64 numbers of magnitude ≥ 2⁻¹⁰²² each can be an arbitrary
+real multiple of a subnormal — so the hypothesis H-uf ("every nonzero product formed in the passes has magnitude
+at least 2⁻¹⁰²²") is precisely what restores the relative model for every operation of the passes. The passes of
+`MatrixFreeOperator._apply` form, per monomial contribution, the products `amp = amp * factor` (coupling times
+local amplitudes, L of them at most) and `a * x[src]` (one), and then the additions `y[rr] += contrib`. Under
+H-uf every one of these products satisfies the relative model, and by the paragraph above every addition does too
+(either the exact sum is ≥ 2⁻¹⁰²² in magnitude, where the model holds, or it is below and the addition is exact,
+δ = 0 ≤ u). Hence H-uf is sufficient for the standard model on every operation of the passes, and the document's
+wording — products hypothesised, sums not — is the correct minimal split. This leg confirms the necessity side
+as well: the document's own counterexample is sound. Take q = 2, L = 1, one term with letter `z` (exact
+amplitudes ±½ in the non-Pauli convention, or ±1 with `pauli`), one coupling c = 2⁻¹⁰⁷⁴, and x with x_j = 1 for
+the single source digit. The exact entry of H_spec x is ±2⁻¹⁰⁷⁵ (non-Pauli) and the computed `amp * factor` is
+fl(2⁻¹⁰⁷⁴·0.5) = fl(2⁻¹⁰⁷⁵), which rounds to even: 2⁻¹⁰⁷⁵ is exactly half of the smallest subnormal 2⁻¹⁰⁷⁴, so
+round-to-nearest-even returns 0. The computed entry is 0, the exact entry is 2⁻¹⁰⁷⁵, the absolute error is
+2⁻¹⁰⁷⁵, and the right side of (a) is γ_W·2⁻¹⁰⁷⁵ < 2⁻¹⁰⁷⁵ for every W with Wu < ½. So (a) fails without H-uf,
+exactly as the new text says ("a coupling of 2⁻¹⁰⁷⁴ makes an entry of (a) fail by 2⁻¹⁰⁷⁵"). The statement that
+the code does not check H-uf is confirmed against the mapping: `certify`'s scan covers the norm bound and one
+probe matvec; neither inspects the couplings nor any partial product, and `MatrixFreeOperator.__init__` as quoted
+computes `exact_letters`, `rho`, `terms_per_row`, `W`, `rounding_width`, `_norm` and nothing that compares a
+coupling or a product against `fp.UNDERFLOW_THRESHOLD` or `certify._NORMAL_MIN`. The sentence that
+`enclosure.residuals` adds the INT-05 terms "as for a stored matrix, and no claim is made here that they cover a
+violation of H-uf" is the honest reading: those terms (`residual_additive_term`, `norm2_upper`) are additive
+quantities tied to the residual and norm stages, derived in `int05_underflow.md` for a stored matrix, and nothing
+in the statement of (a) or (b) couples them to a subnormal product inside the passes. This leg assumes of
+`int05_underflow.md` only that its additive terms are non-negative and are upper bounds on the quantities they
+stand for in those stages; it does not re-derive them. Under this reading the disclaimer is not a weakening of
+any bound but a scoping of what is claimed, and it is accurate.
+
+**Part (2b): Theorem D-02 (a) under H-uf.** Fix an output entry i. Write the exact spec entry as
+(H_spec x)_i = Σ_{m ∈ M_i} c_{t(m)} (Π_{l ≤ L_{t(m)}} a_{m,l}) x_{s(m)}, the sum over the monomial contributions m
+that land in row i; |M_i| ≤ w_row by Lemma M1 (assumed, not re-derived here: w_row = Σ_t Π_l c(o_{t,l}) with c(o)
+the per-target-digit component count of `letter_counts`, and `terms_per_row` of `MatrixFreeOperator.__init__`
+evaluates Σ_t (Π_{ch ∈ t.op} counts[ch])·|t.couplings|, which is that sum with the couplings of a term counted
+separately — consistent with the definition when "term" is read as a term-coupling pair). The computed value
+differs from the exact one in three ways. (i) The stored local amplitudes may differ from the exact amplitudes:
+by the definition of ρ, at most ρ of the ≤ L factors of any one monomial are inexact, and each such stored
+amplitude is one rounding of its exact value, so Π_l â_{m,l} = (Π_l a_{m,l})(1 + θ_ρ) with |θ_ρ| ≤ γ_ρ. The
+added section-3 row names `localops.LocalSpace.shift_components` as the place where these amplitudes are formed;
+the quoted code confirms the claim in that row, "one square root of an exactly representable argument per rounded
+amplitude, amplitudes real or purely imaginary": for spin, `raise_amp` and `lower_amp` are `np.sqrt` of
+S(S+1) − m(m±1), which for S a half-integer and m = k − S is a quarter-integer, hence exactly representable (and
+the `np.maximum(·, 0.0)` makes the argument non-negative); the subsequent scalings by `xyz_scale·0.5`, `pm_scale`
+or `±0.5j` are multiplications by powers of two and by ±i, exact and preserving "real or purely imaginary"; `z`
+gives `xyz_scale * m`, exact; fermion letters give entries in {0, ±½, 1}, exact; boson `+`/`-` give
+`np.sqrt(k+1)`, `np.sqrt(k)` of exactly representable integers, and `n` gives integers. So each inexact amplitude
+carries exactly one rounding (IEEE `sqrt` is correctly rounded), which is what ρ counts, and `_exact_components`'
+classification (spin-½ and fermion letters, spin-S S^z, boson n exact; spin ≥ 1 ladder/x/y and boson ladders
+rounded once) matches the quoted formulas: for S = ½, S(S+1) − m(m±1) = 1 for the one nonzero entry, whose square
+root is exact; for S ≥ 1 the values 2, 4, … are not all perfect squares. (ii) The arithmetic of the first pass:
+per monomial, the running product `amp = amp * factor` over the ≤ L letter amplitudes together with the coupling
+costs at most L roundings for real data, and the final `a * x[src]` one more: L + 1 roundings, i.e. a factor
+(1 + θ_{L+1}). With (i) this gives per-contribution a factor (1 + θ_{L+ρ+1}). (iii) The accumulation
+`y[rr] += contrib` over the ≤ w_row contributions landing in row i costs at most w_row − 1 roundings, each
+applying to a partial sum; by the standard inner-product argument (Higham 2002, §3.1 — assumed, not re-derived)
+the total is bounded entrywise by replacing every contribution by its modulus and the factors by γ of the summed
+count. Collecting, for real data every contribution carries at most (L + ρ + 1) + (w_row − 1) = w_row + L + ρ
+roundings, so
+
+    |fl(H x)_i − (H_spec x)_i| ≤ γ_{w_row+L+ρ} Σ_m |c_{t(m)}| Π_l |a_{m,l}| |x_{s(m)}| = γ_{w_row+L+ρ} (|H_spec|_abs |x|)_i,
+
+since the right-hand sum is exactly the i-th entry of |H_spec|_abs |x| when |H_spec|_abs is read entrywise as the
+sum of the moduli of the monomial contributions to each matrix entry (the triangle inequality makes this an upper
+bound on the moduli of the entries themselves, which is the direction needed). With W = w_row + L + ρ + 1 for
+real data the claimed γ_W is one count larger than needed, so (a) holds with one spare count. For complex data
+each complex product is four real products and two additions, which the standard model makes a factor
+(1 + θ) with |θ| ≤ √2γ_2 ≤ 2γ_2 per complex multiplication under Assumption C (each complex product formed and
+rounded before it is added); counting 3 real-equivalent roundings per complex factor is the document's
+convention, giving 3L for the ≤ L letter factors and the coupling, +2 for the final product by x and the complex
+sum structure, and W = w_row + 3L + ρ + 3. This leg verifies that W is at least w_row + L + ρ + 1 in both cases
+and that the complex count exceeds the real count by 2L + 2 ≥ 2, so the complex W is not smaller than the real
+one for the same spec; the fine constant 3 per complex factor is taken from Assumption C as the document states
+it, and this leg does not re-derive Assumption C. Under H-uf every one of the counted roundings satisfies the
+relative model and the collection above is valid; without H-uf one of the products can be exactly zero where the
+exact product is nonzero, and the relative form of (a) is lost, as the counterexample of part (2a) shows. **(a)
+holds under H-uf with the stated constant γ_W, with one spare count for real data.**
+
+**Part (1) and part (2c): the adapter width and consequence (b).** The changed code is
+
+```
+            if hasattr(op, "rounding_width"):
+                self.width = int(op.rounding_width)
+```
+
+replacing `self.width = min(self.width, int(op.rounding_width))`. Write W₃ := `spec.n_terms · 2^max_len +
+2·max_len + 2` (the 3.1 spec count) and W₂ := `rounding_width` = max(1, W − 2). The consequence (b) of the
+theorem requires the Theorem 1-fl radius to be evaluated with a width w such that the rounding factors of
+`_rounding_bound` dominate the roundings actually committed by the two passes. Those factors are
+`gamma_dot(w + 2)` (Step 3 of thm1) and `gamma(w + 1)` for real data, `gamma(w + 3)` for complex data (Step 2).
+With w = W − 2 one has `gamma_dot(w + 2)` = γ_W for real data, and for complex data `gamma_dot(W, cplx)` =
+2γ_{W+4} ≥ γ_W since γ is increasing in its index and 2γ_{W+4} ≥ γ_{W+4} ≥ γ_W. This is exactly the document's
+parenthesis and it is correct. Likewise `gamma(w + 1)` = γ_{W−1} must cover the second pass |H|_abs|x|, which by
+the Correction of 2026-11-18 carries at most w_row + L + ρ = W − 1 roundings (real spec) or w_row + 3L + ρ + 2 =
+W − 1 roundings (complex spec), the moduli themselves costing none because they come from `fp.modulus_up` /
+`fp.abs_up`, which return values ≥ the exact moduli (Lemma M of `fp_modulus-up.md`, assumed here: this leg uses
+only that `modulus_up(z) ≥ |z|` and `abs_up(A) ≥ |A|` entrywise). So γ_{W−1} is exactly the count needed, with no
+spare, for real data; for complex data the code uses `gamma(width + 3)` = γ_{W+1}, two counts above W − 1, which
+is the "two spare counts" the Correction records. **Both requirements are monotone in w**: γ_k increases with k,
+hence `gamma_dot(w + 2)` and `gamma(w + 1)`/`gamma(w + 3)` increase with w, hence so does the Step-2/Step-3
+bound and so does the resulting radius `rel`. Therefore any w ≥ W − 2 establishes (b), and a w < W − 2 is not
+established by this accounting. This is the whole content of the change: the old `min(W₃, W₂)` could return
+W₃ < W₂, in which case the radius was computed with a width below what the D-02 accounting requires and (b) was
+not established. This leg confirms that W₃ < W₂ is reachable, with an exact instance. Take q = 3 (spin 1), a
+complex spec with one term of op = "xy" (L = max_len = 2) and one coupling, so `n_terms` = 1 and
+`t.couplings` has one entry. Then c(x) = c(y) = 2, so `terms_per_row` = 2·2·1 = 4 = w_row. Both x and y are
+inexact for spin 1 (the amplitudes √2/2 are irrational), so ρ = 2. The data are complex (y has amplitudes ±i/2),
+so W = w_row + 3L + ρ + 3 = 4 + 6 + 2 + 3 = 15 and W₂ = 13. Meanwhile W₃ = 1·2² + 2·2 + 2 = 10 < 13. Under the
+old code the adapter width was 10 and `gamma_dot(12)` = 2γ_16 was used where the D-02 accounting needs
+`gamma_dot(15)` = 2γ_19 for a complex spec, i.e. a factor below what (a) requires; under the new code the width
+is 13 and (b) holds. So the change is necessary, and it is in the safe direction. **(b) holds with
+`adapter.width` = W − 2, and holds a fortiori for any larger width.** One remark on the code: the width used is
+`max(1, W − 2)` (the `max` is in `MatrixFreeOperator.__init__`), not W − 2 literally. W − 2 = w_row + L + ρ − 1
+(real) and w_row + 3L + ρ + 1 (complex); with w_row ≥ 1 for a nonempty spec and L ≥ 0, ρ ≥ 0, the real case
+gives W − 2 ≥ 0 and equals 0 exactly when w_row = 1, L = 0, ρ = 0, i.e. a spec whose terms have empty strings. In
+that degenerate case the `max(1, ·)` raises the width from 0 to 1, which is larger and hence safe by the
+monotonicity above; in every other case `max(1, W − 2)` = W − 2 and the document's identification is literal.
+This is a remark, not a gap.
+
+**Part (2c), continued: the norm row and Lemma N under the change.** The section-3 Lemma N row says the adapter
+takes the minimum with the Appendix-A row-sum bound, "its γ index raised to `width + 2` ≥ W − 1 for this
+operator". The quoted code is `g_norm = gamma(self.width + 2) if hasattr(op, "rounding_width") else
+gamma(self.width)` and `self._norm = up(float(np.max(op.abs_matvec(ones)))) * (1 + g_norm)`, then
+`self._norm = min(self._norm, float(op.norm_bound()))`. With width = W − 2 the index is W, and the claim
+"≥ W − 1" is satisfied with one to spare: the row sums of |H|_abs are what `abs_matvec(ones)` returns, carrying
+at most W − 1 roundings by the Correction's count (the second pass with x = 1, whose moduli are exact), and
+γ_W ≥ γ_{W−1} covers them; `up` multiplies by `_GUARD` = 1 + 8u upward and `np.max` is exact. Under the **old**
+code with width = min(W₃, W₂) = W₃ the index was W₃ + 2, which in the instance above is 12 < W − 1 = 14: the
+norm bound too was below what the accounting requires. The change repairs this line as well, and the row's
+inequality "`width + 2` ≥ W − 1" is true only under the new code. Note also that the row is stated for the
+matrix-free branch only; `hasattr(op, "rounding_width")` is exactly the discriminator the code uses, and
+`SpecOperator` (no such attribute) keeps `gamma(self.width)` with the 3.1 width, which this leg does not revisit.
+The `min` with `op.norm_bound()` is safe because both arguments are proven upper bounds on ‖H_spec‖₂ — the first
+by the row-sum argument of Appendix A (assumed), the second by Lemma N — and the minimum of two upper bounds is
+an upper bound. **The Lemma N row is correct as written, and was not correct before the change.**
+
+**Part (2d): the three added mapping rows.** (i) The γ_W row now reads `width = rounding_width` = W − 2 "in every
+case; before, `min(3.1 count, rounding_width)`, which fell below W − 2 for complex specs with spin-1 x and y
+strings". The code matches line for line, and the instance above (op = "xy", spin 1, complex) is a witness that
+the parenthetical description of the old failure is accurate. (ii) The amplitude-hypothesis row now names
+`certify._check_model_fidelity` in addition to `certify.check_model_fidelity`, and names
+`certify._NOT_HERMITIAN_ACTION` as "the text of its next action for a non-Hermitian term". The quoted body of
+`_check_model_fidelity` contains two occurrences of `ev["next_action"] = _NOT_HERMITIAN_ACTION`, both on the
+FAILED path of a non-Hermitian spec; the mapping is accurate. Neither occurrence is on the matrix-free branch
+(which is reached only when `opts.matrix_free and op is None` and returns before any Hermiticity test), so the
+row names a constant that the matrix-free branch does not use; this is a mapping completeness entry, not a claim
+that D-02 depends on it, and no bound of D-02 changes. (iii) The new row for stored amplitudes and letter
+matrices names `localops.LocalSpace.shift_components` and `LocalSpace.matrix` with direction "rounded once where
+irrational". Part (2b)(i) above verified this for `shift_components`. For `matrix` the quoted code builds `Sp`
+from `np.sqrt(Sfl*(Sfl+1) − mk*(mk+1))` (one rounding of an exactly representable argument), `Sm` as its
+conjugate transpose (exact), `Sz` from the exactly representable m (exact), `Sx = (Sp + Sm)/2` and
+`Sy = (Sp − Sm)/2j` (division by 2 and by 2j exact; the sums of Sp and Sm are exact because their supports are
+disjoint — Sp is strictly lower and Sm strictly upper triangular — so each entry of Sx, Sy is one stored
+amplitude times ±½ or ∓½i, exact), and the convention factors 2 (exact). Fermion and boson entries are as in
+`shift_components`. So `matrix` likewise carries one rounding per irrational amplitude and none elsewhere, and
+Lemma N's use of it (through `local_norm_bound`) is covered by one rounding per amplitude; the direction column
+is correct. **The three rows describe the code accurately.**
+
+**Part (3): the assumption string of `certify._check_model_fidelity`.** The change replaces the assumption entry
+`"docs/proofs/D-02_matrix-free.md (derived, independent re-derivation pending)"` by
+`"docs/proofs/D-02_matrix-free.md (derived; no product of the matrix-free passes below 2^-1022, assumed and not
+scanned; independent re-derivations: docs/proofs/VERDICTS.md)"`. This is a string in the `assumptions` list of a
+`_stmt(...)` record. The question put to this leg is whether any statement or step of D-02, C-04, c12, E-04, E-07
+or int05 uses the text of this string. For D-02: no bound, no definition and no step of section 1 refers to the
+record's assumption text; the document refers to the function (section 3, the amplitude-hypothesis row) as the
+place where the hypothesis is recorded, and to `amplitude_hypothesis` for the content of the hypothesis
+(`hyp["statement"]`, which is unchanged by this diff and is what the summary line concatenates). The new string
+is a faithful restatement of the new error model: "no product of the matrix-free passes below 2^-1022" is H-uf
+verbatim, and "assumed and not scanned" is the document's own sentence that the code does not check it. So the
+string is now consistent with section 1, where before it was silent about H-uf; the change is an improvement in
+accuracy and changes no numerical value. For the other five documents: none of the passages given to this leg
+quotes, parses or branches on this string. E-04's statements concern Lemma 3, `term_norm_bound`, `h1_norm_bound`,
+`affinity_defect`, `tube_at`, `certified_crossing_interval` and `certified_sweep`; the only contact with
+`certify` is through `certify()`'s S2/S3 records and `certify._builder_shift`, neither of which reads an
+assumption string. E-07's Proposition 2 and c12's Lemma D and Corollary C12 take numerical arguments (s, η, ‖S‖₂,
+c, J, sep, g, n, w_S) and a validity flag; the c12 passage names the recorded hypothesis ‖[A, S]‖₂ ≤ c and the
+tests of `tests/test_c12_labels_fp.py`, none of which inspects this string. The `fp_modulus-up` table and the
+int05 additive terms are numerical. C-04 was not given here beyond its mention in the `fp_modulus-up` table
+(`correlations.compress_operator`, Lemma 1), which is a modulus bound. **No statement or step of D-02, C-04, c12,
+E-04, E-07 or int05 uses the text of the string; the change is text only and cannot alter any bound, status or
+numerical field.** One remark: the string is an element of `assumptions`, which is part of the certificate
+record, so a consumer that compared certificates byte for byte across versions would see a difference; that is a
+record-format observation, not a statement of any of the six documents.
+
+**Part (1), the question on the other documents.** Whether any passage given of E-04, E-05, E-07,
+`fp_modulus-up` or c12 relies on the adapter width being the *smaller* of the two counts. E-05 is the only one
+that names the width: "w the largest number of nonzeros in a row of H (`adapter.width`)". Read as a definition
+for a stored matrix this is the `kind == "matrix"` branch (`max_nnz_per_row`), which the change does not touch;
+for a spec operator the quantity w is whatever the adapter holds, and every bound of E-05 that uses w does so
+through γ_w or γ̇_w, which increase with w, so a larger w only enlarges the bound. E-04 names the adapter only
+indirectly: `h1_norm_bound` and `term_norm_bound` are built from `inf_norm_upper` of letter and coupling moduli,
+B is a norm bound, and the sweep reads S2 radii from `certify()`; a larger radius at a grid point can only widen
+a tube (`tube_at` line 358 onward) and can only make the separation criterion of Lemma 3,
+max(m(c_i), m(c_{i+1})) + B D < 0, harder to satisfy — it can turn a CERTIFIED crossing interval into a
+not-separated run, never the reverse. E-07's Proposition 2 and c12's Lemma D / Corollary C12 take s, η, c, J,
+sep, ‖S‖₂ as arguments; the width enters only through whatever produced those arguments upstream, and all of
+them are upper bounds whose enlargement enlarges D and t['bound'] monotonically (Corollary C12 states this
+monotonicity explicitly for ‖S‖₂ and γ_true). `fp_modulus-up` lists which quantities are rounded in which
+direction and names `enclosure.OperatorAdapter` in its first row; it asserts "upper" for |A|, |X|, |x_i|, a
+direction that does not involve the width at all. **No passage given relies on the width being the smaller of the
+two counts; every one of them is monotone in the width in the safe direction, and a larger γ_width only enlarges
+the bound, widens the enclosure, or makes a separation criterion harder to meet.** The one place where a larger
+width could change an *outcome* rather than a bound is a CERTIFIED → INCONCLUSIVE/not-separated transition
+(a wider radius failing a gap test, a tube overlapping, a crossing interval not certified); that is a loss of
+conclusiveness, never an unsound certification, and no given passage states a lower bound that a larger width
+would violate.
+
+### Findings
+
+**F1 (H-uf is necessary, and the document's instance is exact).** The new error model's claim that (a) fails
+without H-uf is correct. Counterexample to (a) without H-uf: spin-½ chain, `convention` not `pauli` so that `z`
+has amplitudes ∓½ exactly; spec with one term, op = "z", one coupling c = 2⁻¹⁰⁷⁴ = `float.fromhex('0x0.0000000000001p-1022')`,
+on one site (q = 2, L = 1, w_row = 1, ρ = 0, real data, W = 1 + 1 + 0 + 1 = 3). Take x = (1, 0) in the basis
+where the digit 0 carries amplitude +½. Exact: (H_spec x)_0 = 2⁻¹⁰⁷⁴·½ = 2⁻¹⁰⁷⁵. Computed: `amp = amp * factor`
+evaluates fl(2⁻¹⁰⁷⁴ · 0.5); the exact value 2⁻¹⁰⁷⁵ is the midpoint between 0 and the smallest subnormal 2⁻¹⁰⁷⁴,
+and round-to-nearest-even returns 0 (0 has even significand). Then `a * x[src]` = 0 and `y[0] += 0` leaves 0.
+Left side of (a): |0 − 2⁻¹⁰⁷⁵| = 2⁻¹⁰⁷⁵. Right side: γ_3 (|H_spec|_abs|x|)_0 = γ_3·2⁻¹⁰⁷⁵ = 3u/(1 − 3u)·2⁻¹⁰⁷⁵,
+which is about 3.3·10⁻¹⁶ · 2⁻¹⁰⁷⁵ ≪ 2⁻¹⁰⁷⁵. So (a) fails by a factor 1/γ_3 ≈ 3·10¹⁵. This is **inside** the old
+statement's hypotheses (which named none) and **outside** the new one's, which is exactly why the new hypothesis
+is needed; it is reported as a confirmation of the change, not as a violation of the document as it now stands.
+Counterexample to (a) **under H-uf**: none found.
+
+**F2 (the old width was below the required count; the change is necessary).** Counterexample to (b) under the
+code **before** the change: complex spin-1 spec, `local` a spin-1 space (q = 3), one term with op = "xy" and one
+coupling c = 1 (complex dtype, since the `y` amplitudes are ±i/2 scaled). Then `letter_counts` gives c(x) =
+c(y) = 2, `terms_per_row` = 4, `exact_letters[x] = exact_letters[y] = False` so ρ = 2, L = max_len = 2, cplx =
+True, W = 4 + 3·2 + 2 + 3 = 15, `rounding_width` = 13. The 3.1 count is `n_terms·2^max_len + 2·max_len + 2` =
+1·4 + 4 + 2 = 10. Old code: `width = min(10, 13) = 10`, so `_rounding_bound` used `gamma_dot(12, cplx)` = 2γ₁₆
+where the D-02 accounting needs γ₁₅ at least and the code's identity needs `gamma_dot(15)` = 2γ₁₉; and
+`g_norm = gamma(width + 2)` = γ₁₂ where the row sums carry up to W − 1 = 14 roundings, i.e. γ₁₄ is required. Both
+lines were below the proven requirement. New code: `width = 13`, `gamma_dot(15)` = 2γ₁₉ ≥ γ₁₅ and
+`gamma(15)` = γ₁₅ ≥ γ₁₄. The gap in the norm line is the sharper of the two (γ₁₂ < γ₁₄ strictly, so the
+pre-change `_norm` could be below ‖H_spec‖₂ once the `min` with `op.norm_bound()` does not bind). Counterexample
+to (b) **after** the change: none.
+
+**F3 (`max(1, W − 2)` versus W − 2).** The code sets `self.rounding_width = max(1, self.W - 2)`, while the
+document writes `rounding_width` := W − 2 without the clamp. Exact instance where they differ: a spec all of
+whose terms have an empty string (`t.op` = ""), real data. Then `max_len` = 0, `rho` = 0, `terms_per_row` =
+Σ_t (empty product = 1)·|t.couplings| = number of coupling entries; with a single term carrying a single coupling
+this is 1, so W = 1 + 0 + 0 + 1 = 2 and W − 2 = 0, while `rounding_width` = 1. The clamp raises the width, which
+by the monotonicity of γ_k is the safe direction, so no bound is affected; the document's identity
+`rounding_width` = W − 2 is literally false on this input. Counterexample to any bound: none.
+
+**F4 (the `_NOT_HERMITIAN_ACTION` row names a constant the matrix-free branch does not reach).** In the quoted
+body, both assignments `ev["next_action"] = _NOT_HERMITIAN_ACTION` are inside the `claim.sector_isometry is not
+None` branch and the bitwise branch respectively; the matrix-free branch (`opts.matrix_free and op is None`)
+returns before either. So the mapping row attaches a constant to the amplitude-hypothesis object that the
+matrix-free path never sets. Counterexample to any bound: none — this is a mapping-completeness remark.
+
+**F5 (the assumption string is text only).** No statement or step of D-02, C-04, c12, E-04, E-07 or int05 reads,
+parses or branches on the text of the assumption string; every certificate field that any of those documents
+constrains is numerical or a status enum. Counterexample: none.
+
+**F6 (the error model's split between products and sums).** The claim that sums need no hypothesis is proved
+above (a binary64 sum whose exact result has magnitude below 2⁻¹⁰²² is exactly representable). An attempt to find
+a sum of two binary64 numbers with |a + b| < 2⁻¹⁰²² and fl(a + b) ≠ a + b fails: both operands must be integer
+multiples of 2⁻¹⁰⁷⁴ and so is their sum, and every such multiple of magnitude below 2⁻¹⁰²² is a binary64 number.
+Counterexample: none.
+
+**F7 (one spare count in the real case of (a)).** The derivation of part (2b) yields γ_{w_row+L+ρ} = γ_{W−1} for
+real data, where the theorem claims γ_W. The statement is therefore true with slack of one count. Exact instance
+of the slack: the spin-½ single-`z` spec of F1 with a normal coupling, where W = 3 and the derived count is 2.
+Counterexample: none (slack is in the safe direction).
+
+### Verdict
+
+- Error model with H-uf, and the sums-are-exact parenthesis (part 2a): **AGREES** — H-uf is exactly what the
+  standard model needs for the products, sums need nothing, and the document's underflow instance is exact.
+- Theorem D-02 (a) under H-uf (part 2b): **AGREES-WITH-REMARKS** — established with constant γ_W; the real-data
+  count is γ_{W−1}, so the stated constant carries one spare count (F7), and the complex per-factor count of 3
+  is taken from Assumption C, which this leg does not re-derive.
+- Consequence (b) with `adapter.width` = W − 2, and the change (1) of `OperatorAdapter.__init__`:
+  **AGREES-WITH-REMARKS** — the identities `gamma_dot(width + 2)` = γ_W (real), 2γ_{W+4} ≥ γ_W (complex) and
+  `gamma(width + 1)` = γ_{W−1} hold; the change is necessary (F2) and in the safe direction, every bound being
+  monotone in the width; the code's width is `max(1, W − 2)`, equal to W − 2 except on the degenerate empty-string
+  spec, where it is larger and hence safe (F3).
+- Lemma N row of section 3 ("γ index raised to `width + 2` ≥ W − 1"): **AGREES** — true under the new width,
+  false under the old one, so the row and the code change stand together.
+- Added mapping rows (`_check_model_fidelity`, `_NOT_HERMITIAN_ACTION`, `shift_components`, `matrix`):
+  **AGREES-WITH-REMARKS** — the rounding descriptions match the quoted code (one rounding per irrational
+  amplitude, amplitudes real or purely imaginary, exact elsewhere); `_NOT_HERMITIAN_ACTION` is not reachable on
+  the matrix-free branch it is listed with (F4).
+- Assumption string of `_check_model_fidelity` (part 3): **AGREES** — text only; it now states H-uf accurately
+  and no statement or step of D-02, C-04, c12, E-04, E-07 or int05 uses its text (F5).
+- Effect of a larger width on E-04, E-05, E-07, `fp_modulus-up`, c12: **AGREES** — no given passage relies on the
+  width being the smaller of the two counts; all are monotone in the safe direction.
+
+**Verdict: AGREES-WITH-REMARKS — every changed part of D-02 is established with the stated constants under H-uf; the remarks are the one spare count in the real case of (a), the `max(1, W − 2)` clamp that the statement writes as W − 2, and the `_NOT_HERMITIAN_ACTION` row that names a constant the matrix-free branch does not reach.**

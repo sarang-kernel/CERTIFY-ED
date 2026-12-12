@@ -1060,3 +1060,563 @@ Corrections (complex moduli, and the `fp.add_up` rounding of `upper` at line 553
 the boundary in both directions, and no statement of D-03 is affected other than by that exact enforcement; the
 only remarks are the inherited justification of 2²⁶ from finding L-3 and two observations about inputs outside
 the hypotheses (non-integral or omitted arguments).**
+
+## Further re-derivation of the changes of review round 17b: the changed passages (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg. The changed passages of D-03 are: (i) the error model, which now names gradual underflow in the
+kernel threads (no flush-to-zero, no denormals-are-zero) as a hypothesis and records that `fp.float_env_record` probes
+the interpreter thread only; (ii) (H4), which now says the unit-pair check is *stricter* than (H4) and why; (iii)
+Lemma A, which now counts three products and two additions in `_Sum2.result`, states (1 − u)⁵(1 + 8u) ≥ 1, and
+re-derives 2·2⁻¹⁰⁷⁴ = 4u_min as covering three products at u_min each; (iv) the proof of Theorem G, which now argues
+that fl(X − R_X) is exact and counts the roundings of the inflation line of `_remainder_gram`, changing (1 − u)² to
+(1 − u)⁴ and 6u to 4u; (v) the proof of Theorem R, which now argues the two complex combinations
+`up(1.0) * (e_re + e_im)` and `up(1.0) * (Eb + B)`, and states that X_s is formed as in Theorem G. Everything
+downstream that uses these — Theorem G's and Theorem R's conclusions, the `Consequence`, and the mapping rows for
+`_Sum2.result`, `_remainder_gram`, `ozaki_gram` and `ozaki_residual` — is re-derived here.
+
+Cited and not re-derived: Proposition 4.5 of Ogita–Rump–Oishi for Sum2, Lemma P and Lemmas S1–S3 of this document (the
+slice construction), Theorems 1, 2, 2′ of their documents, Lemma M of `fp_modulus-up.md` for `fp.abs_up`, step 5 of
+`thm1_fp-accounting.md`. Throughout, u = 2⁻⁵³, u_min = 2⁻¹⁰⁷⁵ (half the smallest subnormal) and the smallest positive
+binary64 number is 2⁻¹⁰⁷⁴ = 2u_min. `_GUARD` is taken to be the binary64 number 1 + 8u exactly, as the changed text
+asserts for `up(1.0)` and as `fp.up` uses it (`float(x) * _GUARD + 0.0`).
+
+### Proofs
+
+**Error model, the gradual-underflow hypothesis (changed).** The added clause is: "and with gradual underflow: no
+flush-to-zero or denormals-are-zero mode in the kernel threads, which Lemma P needs for slice products with units down
+to 2⁻¹⁰⁷⁴ (`fp.float_env_record` probes the interpreter thread, not the kernel threads; an open condition of this
+document since review round 17b)."
+
+This leg checks that the hypothesis is (a) needed and (b) not checked, and that calling it an open condition is the
+right label.
+
+(a) Needed. Lemma P's content, as this document uses it, is that each slice product is *exact*. A slice entry is
+2^{s}·m with m an integer of at most β + 1 bits (`_slice_values`: `m = np.rint(np.ldexp(r, -s))`, `|m| ≤ 2^β`, then
+`xp = np.ldexp(m, s)`), and a product of two slices is 2^{s+s′}·m·m′ with |m·m′| ≤ 2^{2β} ≤ 2⁵³ by the choice
+β = β(L) = ⌊(53 − ⌈log₂ L⌉)/2⌋, so the integer part fits in 53 bits and the product is representable *provided*
+s + s′ ≥ −1074, which (H4) secures. Now the critical point: when s + s′ is near −1074, the product 2^{s+s′}·m·m′ is a
+*subnormal* binary64 number (its magnitude can be as small as 2⁻¹⁰⁷⁴, and up to 2^{s+s′+53}). Under flush-to-zero or
+denormals-are-zero the kernel would return 0 for such a product, or treat a subnormal operand as 0, and the product
+would not be exact — it would be *wrong by its whole value*, and in the direction that makes the computed G or R̂
+differ from the exact slice sum by an unbounded relative amount while the error bound E, which is built from the Sum2
+bound on the *terms actually summed*, would not see it. So the hypothesis is genuinely load-bearing for Lemma P at the
+bottom of the unit range, exactly as the clause says. Exact instance where it bites: take β = 26 (L ≤ 2, so β = ⌊(53 −
+1)/2⌋ = 26), a slice of X with unit s = −537 and integer m = 1, i.e. the value 2⁻⁵³⁷, and a slice of Y with unit
+s′ = −537 and m′ = 1, value 2⁻⁵³⁷. Their product is 2⁻¹⁰⁷⁴, the smallest positive binary64 number — a subnormal. With
+denormals-are-zero the operands are normal and the product underflows to 0 under flush-to-zero; the exact contribution
+2⁻¹⁰⁷⁴ is lost. Both units satisfy (H4) (s = s′ = −537 = `MIN_UNIT`) and the pair check passes (s + s′ = −1074 =
+`MIN_UNIT_SUM`), so the input is *inside* the hypotheses as checked by the code. This is why the clause names 2⁻¹⁰⁷⁴
+explicitly.
+
+(b) Not checked. `fp.float_env_record` is not given here; this leg assumes of it only what the clause says — that it
+records the hypothesis and probes the thread it runs in. BLAS gemm and SciPy's CSR matvec may run on worker threads
+whose MXCSR (or equivalent) is set independently of the interpreter thread's; nothing in `ozaki.py` sets or queries it
+(`ozaki_gram` lines 342+ and `ozaki_residual` lines 454+ contain no environment query), and no `NotApplicable` is
+raised on this account. So the clause's parenthetical is an accurate description of the code's coverage.
+
+(c) "An open condition of this document since review round 17b" is therefore the right label: the hypothesis is stated,
+needed, and not verified by the code. It is a *hypothesis*, not a defect of a bound: under the stated hypothesis every
+bound of Theorems G and R goes through as before; outside it, Lemma P fails and the theorems are simply not claimed.
+Naming it is an improvement over the previous text, which left it implicit. Remark: the clause says Lemma P "needs" it
+"for slice products with units down to 2⁻¹⁰⁷⁴"; strictly, it is needed as soon as a slice *product* can be subnormal,
+i.e. over a range of unit sums, not only at the floor. The clause's "down to 2⁻¹⁰⁷⁴" names the extreme, which is the
+binding case. This is a wording remark.
+
+**(H4), the pair check is stricter (changed).** The added clause: "(the pair check is kept as a second guard; it is
+stricter than (H4): `split_rows` records the unit t − pβ of every slice of a row, also of a slice not formed below
+2⁻⁵³⁷, so `_units_ok` can refuse an input that (H4) allows, a conservative refusal)."
+
+This leg derives the claim from the given code. In `_slice_values` (line 107) the loop computes, for each p,
+`s = np.asarray(t - p * beta)`, then `active = s >= MIN_UNIT`, then `s = np.maximum(s, MIN_UNIT)`, then
+`m = np.where(active, m, 0.0)`. So for an entry whose nominal unit t − pβ is below `MIN_UNIT` = −537, the slice value
+`xp` is zero and the remainder `r` is unchanged — the slice is *not formed*, which is (H4)'s "an entry whose next slice
+would have a smaller unit keeps its remainder". The `units` list returned by `_slice_values` contains the *clamped*
+`s = max(t − pβ, MIN_UNIT)`.
+
+But `split_rows` (line 200) does not use that returned `units` list. In both branches it discards it (`pr, _, rr =
+_slice_values(...)`) and recomputes `units = [(t - (p + 1) * beta).astype(np.int64) for p in range(len(pr))]` — the
+*unclamped* nominal unit t − (p+1)β, for every p up to `len(pr) − 1`, including a p whose slice was not formed for some
+rows (`active` false) and is therefore identically the clamped-to-zero value. So `RowSplit.units` can contain integers
+strictly below −537 for the rows whose exponent t is small, while the corresponding slice values are zero.
+
+`_units_ok` (line 305) takes `min` over the supplied `min_unit()` values and refuses when `min(ml) + min(mr) <
+MIN_UNIT_SUM`. Assuming `RowSplit.min_unit()` returns the minimum of the recorded `units` (the natural reading, and the
+one the changed clause asserts), a recorded unit below −537 drags the minimum down and can make the sum fall below
+`MIN_UNIT_SUM` = −1074 even though every *formed* slice has unit ≥ −537 and every *formed* pair satisfies s + s′ ≥
+−1074. That is precisely "`_units_ok` can refuse an input that (H4) allows". The refusal is `NotApplicable` (lines 365,
+413, 492 of the mapping; in `ozaki_gram` the `raise NotApplicable(f"slice units too small for exact products (2^{ma} x
+2^{mb})")`, in `ozaki_residual` the combined `if not (ok1 and ok2): raise NotApplicable(...)`), i.e. the code declines
+to certify. Declining is the conservative direction: no bound is claimed, so no bound can be below the exact quantity.
+The clause's "a conservative refusal" is therefore correct.
+
+Exact instance of the strictness. Take a real sparse H of two rows with β = 26 (w = 2 so L = 2, β = ⌊(53−1)/2⌋ = 26).
+Row 0 has its largest stored modulus of exponent t_0 = 0 (say the entries 1.0 and 0.5), row 1 has its largest stored
+modulus of exponent t_1 = −500 (say the entry 2⁻⁵⁰⁰). Suppose `max_slices` is large enough that the loop runs to
+p = 2 for row 0 (because row 0's remainder is still nonzero), so `len(pr) = 2`. Then `units = [t − β, t − 2β]` per row
+= for row 0: [−26, −52]; for row 1: [−526, −552]. Row 1's second slice has nominal unit −552 < −537, so in
+`_slice_values` it was *not formed* (`active` false for that row, `m` set to 0, remainder kept) — yet `split_rows`
+records −552. Now `min(units)` over the whole `RowSplit` is −552. Pair it with an X whose minimum recorded unit is
+−530: −552 + (−530) = −1082 < −1074, so `_units_ok` returns false and `ozaki_residual` raises `NotApplicable`. Yet
+every formed slice pair has units s ≥ −537 and s′ ≥ −530, hence s + s′ ≥ −1067 ≥ −1074, so (H4) holds and Lemma P
+applies to every product actually computed. The input is refused though (H4) allows it. This is the exact instance the
+changed clause describes, and it confirms the clause rather than contradicting it.
+
+Remark: the clause says "`split_rows` records the unit t − pβ of every slice of a row". The code records
+`t - (p + 1) * beta` for `p in range(len(pr))`, i.e. t − β, t − 2β, …, t − len(pr)·β; with the clause's indexing
+starting at p = 1 these are the same list. Consistent.
+
+Remark on direction: the strictness is only ever a *refusal*; it never admits an input that (H4) forbids. For that, one
+would need a formed slice with unit < −537, which `_slice_values` makes impossible (`active = s >= MIN_UNIT` gates
+formation and `m` is zeroed otherwise). And `split_columns` (line 129) returns the *clamped* units
+(`[np.broadcast_to(u, ...) for u in un]` where `un` is `_slice_values`'s clamped list), so the column splits record
+units ≥ −537 only, while the row split records unclamped ones. So the strictness arises on the H side, which is the
+side the instance above exercises. Both directions are safe; the asymmetry is a code remark.
+
+**Lemma A (changed), the count of roundings in `_Sum2.result` — re-derived against the class as given.** The class
+`_Sum2` (`certify_ed/ozaki.py`, lines 255–289) is now available, and this leg re-derives the changed sentence against
+the actual line. The changed sentence asserts: "the line (`_Sum2.result`) has three products (|v| times the exact
+constant u(1 + 2u), A_c times c_T, and their sum times 1 + 8u) and two additions; the factor 1 + 8u covers their
+relative roundings, (1 − u)⁵(1 + 8u) ≥ 1, and 2·2⁻¹⁰⁷⁴ = 4u_min the underflow of the three products (each at most
+u_min = 2⁻¹⁰⁷⁵, the first two multiplied afterwards by at most 1 + 9u: 3u_min(1 + 9u) < 4u_min(1 − u)); until review
+round 17b this sentence counted four roundings and two products."
+
+The line is
+
+    err = (np.abs(v) * (U * (1.0 + 2.0 * U)) + self.A * coef) * _GUARD + 2.0 * ULP_MIN
+
+with `v = self.s + self.c`, `coef = sum2_coefficient(self.T)`.
+
+*Count of the operations of the line.* The constant `U * (1.0 + 2.0 * U)` is formed from the module constant `U` and
+the literals; it is a compile-/call-time scalar expression, and this leg treats it as the exact value u(1 + 2u) as the
+sentence does — justified below, since u(1 + 2u) = 2⁻⁵³ + 2⁻¹⁰⁵ is representable in binary64 (significand 1 + 2⁻⁵²,
+53 bits, exponent −53), so `1.0 + 2.0 * U` is exact (1 + 2⁻⁵² is a binary64 number) and `U * (…)` is exact (a power of
+two times a binary64 number, no overflow or underflow at that magnitude). So the constant is exactly u(1 + 2u), with
+no rounding, as the sentence's "the exact constant u(1 + 2u)" asserts. Verified.
+
+The operations on the data path are then, in evaluation order:
+
+1. `np.abs(v)` — exact (sign mask, no rounding).
+2. `np.abs(v) * (U * (1 + 2U))` — **product 1**, one rounding.
+3. `self.A * coef` — **product 2**, one rounding.
+4. `(…) + (…)` — **addition 1**, one rounding.
+5. `(…) * _GUARD` — **product 3**, one rounding.
+6. `2.0 * ULP_MIN` — exact (2 × 2⁻¹⁰⁷⁵ = 2⁻¹⁰⁷⁴, a binary64 subnormal; the literal `2.0` times a power of two is
+   exact).
+7. `(…) + 2.0 * ULP_MIN` — **addition 2**, one rounding.
+
+So the line has exactly **three products and two additions**, five roundings in total. The changed sentence's count is
+*correct as written*, and the reading this leg had to adopt in the previous round (that the second addition is the
+`+ 2 * ULP_MIN`) is confirmed by the code: it is step 7. The previous round's uncertainty (recorded then as finding
+F8, "`_Sum2.result` is not in the given material") is now resolved in favour of the sentence. The old count the
+sentence supersedes ("four roundings and two products") undercounted the line by one rounding and one product, which
+is exactly what the correction says.
+
+*The relative factor.* Five roundings, each shrinking the computed value by at most a relative (1 − u) when the result
+is normal, so the computed value of the line is at least its exact value times (1 − u)⁵. The guard `_GUARD` = 1 + 8u is
+applied once (step 5), so what must hold is (1 − u)⁵(1 + 8u) ≥ 1. Derivation: (1 − u)⁵ ≥ 1 − 5u (Bernoulli, u ∈
+[0, 1]), so (1 − u)⁵(1 + 8u) ≥ (1 − 5u)(1 + 8u) = 1 + 3u − 40u² ≥ 1 whenever 3u ≥ 40u², i.e. u ≤ 3/40; at u = 2⁻⁵³
+this holds with fourteen orders of magnitude of room. Verified. Formally: let ℰ := |v|·u(1 + 2u) + A_c·c_T be the exact
+value of the bracket and let the computed line be ℰ·∏_{i=1}^{4}(1 + δ_i)·(1 + 8u)·(1 + δ_5) + (the additive term, also
+rounded), with |δ_i| ≤ u, so the computed value is ≥ ℰ(1 + 8u)(1 − u)⁵ ≥ ℰ. The quantity Lemma A needs the computed
+`err` to dominate is exactly ℰ = u(1 + 2u)|v| + c_T A_c, so the relative accounting closes. Verified.
+
+*The additive term.* Three products (steps 2, 3, 5), each with an exact result that may be subnormal; a multiplication
+whose exact result is subnormal has an absolute error at most u_min = 2⁻¹⁰⁷⁵ (half the spacing 2⁻¹⁰⁷⁴ of the subnormal
+grid). The two additions contribute no additive term: as derived for Lemma 5 (a) in the C-07b leg, if a and b are
+binary64 numbers and a + b is subnormal, then a + b is a multiple of 2⁻¹⁰⁷⁴ of magnitude below 2⁻¹⁰²², hence itself a
+binary64 number, so fl(a + b) = a + b exactly. So only the three products matter for the additive term, which is why
+the sentence counts *products* for `2·2⁻¹⁰⁷⁴` and *roundings* for `(1 − u)⁵`. That split is exactly right for this
+line.
+
+The deficits of products 1 and 2 (steps 2 and 3) are subsequently multiplied by `_GUARD` = 1 + 8u (step 5) and that
+multiplication rounds (so a further factor at most 1 + u), giving an amplification of at most (1 + 8u)(1 + u) =
+1 + 9u + 8u². Product 3's own deficit (step 5) is not further multiplied; it is only carried through addition 2, whose
+own rounding is accounted in the relative factor. So the total additive deficit is at most
+
+    2·u_min·(1 + 8u)(1 + u) + u_min = u_min(3 + 18u + 16u²).
+
+The added term is `2.0 * ULP_MIN` = 2·2⁻¹⁰⁷⁵ = 2⁻¹⁰⁷⁴ … here the sentence's arithmetic must be read carefully. The
+sentence says "2·2⁻¹⁰⁷⁴ = 4u_min". The code adds `2.0 * ULP_MIN`. With `ULP_MIN` = 2⁻¹⁰⁷⁴ (the smallest positive
+binary64 number, which is the reading used throughout this document — the C-07b leg and the inflation lines
+`2.0 * n * ULP_MIN`, `(2 * w + 4) * ULP_MIN` all treat `ULP_MIN` as 2⁻¹⁰⁷⁴), the added term is 2·2⁻¹⁰⁷⁴ = 4u_min,
+exactly the sentence's quantity. Verified: `ULP_MIN` = 2⁻¹⁰⁷⁴ = 2u_min, so `2.0 * ULP_MIN` = 4u_min, and the
+docstring of `result` calling it "2 ULP_MIN the underflow of its two products" is the superseded (round-17a) wording
+that the changed sentence corrects to three products — the *value added by the code is unchanged*, only the
+accounting is corrected. The code's docstring still reads "two products", i.e. the docstring was not updated with the
+statement; this is a documentation-only lag, noted as F9 below, and it does not change the value computed.
+
+Does 4u_min dominate u_min(3 + 18u + 16u²), after the final addition's own rounding? The final addition (step 2 of the
+additions) can shrink the added constant by at most a relative u, so what survives is at least 4u_min(1 − u). The
+needed inequality is
+
+    3 + 18u + 16u² ≤ 4 − 4u   ⟺   22u + 16u² ≤ 1,
+
+true at u = 2⁻⁵³ by fifty orders of magnitude. Verified. The sentence states the slightly weaker-looking
+3u_min(1 + 9u) < 4u_min(1 − u), i.e. 3 + 27u < 4 − 4u ⟺ 31u < 1, also true; this leg's sharper accounting
+(1 + 9u + 8u² on two of the three deficits rather than 1 + 9u on all three) also satisfies the conclusion. So the
+sentence's inequality holds and the conclusion holds a fortiori. Verified.
+
+*Lemma A's hypotheses as the class realises them.* `add` implements the TwoSum chain of Ogita–Rump–Oishi Algorithm
+4.4: `x = self.s + t`, `z = x - self.s`, `y = (self.s - (x - z)) + (t - z)`, `self.s = x`, `self.c += y`. The
+docstring's "TwoSum (Knuth): x + y == s + t exactly" is the error-free transformation; this leg does not re-derive
+Knuth's TwoSum (it is the cited Proposition 4.5's building block), but notes that it involves additions and
+subtractions only, so the class's own docstring claim "additions only, so it holds with gradual underflow" is
+supported by the additive-term-free property of binary64 addition derived above. `self.c += y` accumulates the errors
+in floating point, and `result` returns `v = self.s + self.c` — "the errors added in floating point, one final
+addition", exactly the algorithm Lemma A names. `self.A += np.abs(t)` forms A_c = fl(Σ|t_l|) by T − 1 additions after
+the first (the first `add` sets `self.s` directly and `self.A` starts at zero, so `self.A += np.abs(t)` runs T times
+from zero, i.e. T − 1 effective additions to a nonzero accumulator — consistent with "The code forms A_c = fl(Σ|t_l|)
+by T − 1 additions, A ≤ A_c/(1 − γ_{T−1})"). `self.T` counts the terms and is passed to `sum2_coefficient`. Verified
+that the class computes what Lemma A describes.
+
+One hypothesis-edge worth naming: the first `add` does *not* run a TwoSum (`if self.T == 0: self.s = broadcast(t)`),
+so the chain has T − 1 TwoSum steps for T terms, matching γ_{T−1} in the bound rather than γ_T. Consistent with the
+statement's γ²_{T−1}.
+
+`sum2_coefficient` (line 292) is checked: `T = max(int(T), 2)`; `g = gamma(T - 1)`; `return up(up(g * g) / (1.0 -
+gamma(T)) / (1.0 - U))`. The specification in the docstring is "a binary64 number ≥ γ_{T−1}²/((1 − γ_{T−1})(1 − u))".
+The code divides by `1.0 - gamma(T)`, not by `1 - gamma(T - 1)`. Since γ is increasing in its index, γ_T ≥ γ_{T−1}, so
+1 − γ_T ≤ 1 − γ_{T−1} and the quotient is *larger* — the safe direction. The `up(g * g)` rounds the square up; the two
+divisions are plain binary64 divisions (round to nearest), so each can round the quotient down by up to a relative u;
+the outer `up(...)` multiplies by 1 + 8u, which covers two roundings-down by (1 − u)²(1 + 8u) ≥ (1 − 2u)(1 + 8u) =
+1 + 6u − 16u² ≥ 1. Plus the slack from γ_T in place of γ_{T−1}. So `sum2_coefficient(T)` ≥ γ_{T−1}²/((1 − γ_{T−1})(1 −
+u)) as specified, under Tu < 1. Verified. `T = max(int(T), 2)` guards T ≤ 1 (where γ_0 = 0 would give 0), a
+conservative clamp.
+
+With the class in hand, the previous round's gap on Lemma A is closed: the count of three products and two additions
+is a true statement about the line, (1 − u)⁵(1 + 8u) ≥ 1 is the right inequality for five roundings, and 4u_min
+dominates the three products' underflow with its amplification.
+
+**Proof of Theorem G, the exactness of fl(X − R_X) (changed).** The added argument: "The code forms X_s as fl(X − R_X),
+and the subtraction is exact: for an entry a with last formed slice unit s_K (X_s = 0 and R_X = a when no slice is
+formed) and spacing 2^e, if e ≥ s_K the remainder is a multiple of 2^{s_K} of magnitude at most 2^{s_K−1}, hence 0;
+otherwise X_s is a multiple of 2^{s_K} of magnitude below 2^{e+53} + 2^{s_K−1}, at most 2⁵² units of 2^{s_K} with s_K ≥
+−537, a binary64 number (componentwise for complex data)."
+
+This leg derives it. Fix one entry a of X (a real binary64 number; for complex data, one of its two components, as the
+parenthetical says). Let the slices formed for a be a_1, …, a_K with units s_1 > s_2 > … > s_K (s_p = t − pβ, clamped
+formation by `_slice_values` line 107+6–8), and let r_K = a − Σ_{p≤K} a_p be the remainder. Set X_s := Σ_{p≤K} a_p =
+a − r_K, the exact value the code wants.
+
+First, structure. Each a_p = 2^{s_p}·m_p with m_p an integer, |m_p| ≤ 2^β (`_slice_values` line 107+9–11:
+`m = np.rint(np.ldexp(r, -s))`, `xp = np.ldexp(m, s)`). Since s_1 > … > s_K and each s_p is an integer, each a_p is a
+multiple of 2^{s_K}, so X_s is a multiple of 2^{s_K}. By the construction (S2 of this document, cited), the remainder
+after the p-th step satisfies |r_p| ≤ 2^{s_p − 1}: r_p = r_{p−1} − 2^{s_p}·rint(r_{p−1}2^{−s_p}), and rint rounds to
+the nearest integer, so |r_{p−1}2^{−s_p} − rint(·)| ≤ 1/2, giving |r_p| ≤ 2^{s_p−1}. In particular |r_K| ≤ 2^{s_K−1}.
+
+Now the magnitude of X_s. Let 2^e be the spacing (ulp) of a, i.e. a is a multiple of 2^e and |a| < 2^{e+53} (for a
+normal a; for a subnormal a, e = −1074 and |a| < 2⁻¹⁰²²). Then |X_s| = |a − r_K| ≤ |a| + 2^{s_K−1} < 2^{e+53} +
+2^{s_K−1}. That is the bound the changed text states.
+
+Case e ≥ s_K. Then 2^e = 2^{s_K}·2^{e−s_K} with e − s_K ≥ 0, so a is a multiple of 2^{s_K}. Each a_p is a multiple of
+2^{s_K}, so r_K = a − Σa_p is a multiple of 2^{s_K}. Combined with |r_K| ≤ 2^{s_K−1} < 2^{s_K}, the only multiple of
+2^{s_K} in that range is 0. So r_K = 0, X_s = a, and fl(X − R_X) = fl(a − 0) = a exactly. Verified — the text's first
+clause.
+
+Case e < s_K. Then |X_s| < 2^{e+53} + 2^{s_K−1} ≤ 2^{s_K+52} + 2^{s_K−1} (using e + 53 ≤ s_K + 52, i.e. e ≤ s_K − 1,
+which is e < s_K for integers). So X_s is a multiple of 2^{s_K} with |X_s|/2^{s_K} < 2^{52} + 1/2, and since
+X_s/2^{s_K} is an integer, |X_s/2^{s_K}| ≤ 2^{52}. The text says "at most 2⁵² units of 2^{s_K}" — exactly this. An
+integer of magnitude ≤ 2^{52} times 2^{s_K} with s_K ≥ −537 is representable in binary64: the significand needs at most
+53 bits, and the exponent s_K + 52 ≥ −485 is far above the subnormal floor. Hence X_s ∈ F. Since X_s = a − r_K is the
+*exact* difference of two binary64 numbers and lies in F, round to nearest returns it exactly: fl(a − r_K) = X_s.
+Verified — the text's second clause.
+
+The "X_s = 0 and R_X = a when no slice is formed" parenthetical: if `active` is false at p = 1 for this entry (t − β <
+−537) the loop may break (`if not np.any(active): break`) or, for this entry among others, set m = 0 so a_1 = 0 and
+r_1 = a. Then X_s = 0 and R_X = a; fl(a − a) = 0 exactly. Verified.
+
+So the changed argument is correct, and the exactness it establishes is what the rest of Theorem G's proof needs: the
+identity X = X_s + R_X holds *exactly in binary64* for the arrays the code actually uses, which is what makes the
+decomposition X^H Y = X_s^H Y_s + X_s^H R_Y + R_X^H Y an exact identity on the computed arrays rather than on
+idealised ones. The code forms X_s at `_remainder_gram` line 328+8–9: `Xsa = _abs_upper(np.real(X).astype(float) -
+Xr.remainder, (np.imag(X).astype(float) - Xi.remainder) if cplx else None)` — the subtraction `np.real(X) -
+Xr.remainder` is exactly the fl(X − R_X) the argument is about, and `_abs_upper` then takes |Re| + |Im|.
+
+Remark on a boundary: the argument needs s_K ≥ −537, which is `MIN_UNIT` and is guaranteed by `_slice_values`'s
+`active = s >= MIN_UNIT` gate. The conclusion would in fact survive even at the absolute floor (an integer ≤ 2^52 times
+2^{s_K} with s_K ≥ −1074 is a multiple of 2⁻¹⁰⁷⁴ and so representable, normal or subnormal); `MIN_UNIT` = −537 gives a
+wide margin. Noted as slack, not a gap.
+
+**Proof of Theorem G, the inflation line of `_remainder_gram` (changed).** The changed text: "the computed value is at
+least the exact one times (1 − γ_{n+3}) minus the underflow of at most 2n products per entry (≤ n·2⁻¹⁰⁷⁴), and the
+inflation (1 + γ_{n+3})(1 + 8u) + 2n·2⁻¹⁰⁷⁴ restores an upper bound because (1 − γ²_{n+3})(1 + 8u)(1 − u)⁴ ≥ 1 for n ≤
+2²⁶ (first order 4u − γ²_{n+3} > 0; the inflation line has three roundings, two products and one addition, and the
+constant 1 + γ_{n+3} one more; until review round 17b this sentence used (1 − u)²)".
+
+The line is `_remainder_gram` line 328+12: `return B * (1.0 + gamma(n + 3)) * _GUARD + 2.0 * n * ULP_MIN`.
+
+Count the roundings of this line. `1.0 + gamma(n + 3)` — the constant, one rounding (`gamma(n+3)` is assumed to return
+a binary64 number ≥ γ_{n+3}, its specification). Then `B * (that)` — one rounding. Then `* _GUARD` — one rounding.
+Then `2.0 * n * ULP_MIN`: `2.0 * n` is exact for n ≤ 2²⁶, and `* ULP_MIN` is exact (an integer ≤ 2²⁷ times 2⁻¹⁰⁷⁴ is a
+multiple of 2⁻¹⁰⁷⁴ below 2⁻¹⁰⁴⁷, representable). Then the final `+` — one rounding. So: two products on B's path, one
+addition at the end, and one addition inside the constant — "three roundings, two products and one addition, and the
+constant 1 + γ_{n+3} one more", total four roundings, matching the exponent 4 in (1 − u)⁴. The changed text's count is
+correct. (The old (1 − u)² counted only the two products on B's path and missed the final addition and the constant's
+own rounding.)
+
+Does the inequality hold? Need (1 − γ²_{n+3})(1 + 8u)(1 − u)⁴ ≥ 1. With γ := γ_{n+3} and n ≤ 2²⁶, γ ≈ 2⁻²⁷, so
+γ² ≈ 2⁻⁵⁴ = u/2. Then (1 − γ²)(1 + 8u)(1 − u)⁴ ≥ (1 − u/2)(1 + 8u)(1 − 4u) [Bernoulli] = (1 − u/2)(1 + 4u − 32u²) ≥
+1 + 4u − u/2 − 2u − 32u² ≥ 1 + u ≥ 1 for u small. The text's "first order 4u − γ²_{n+3} > 0" is the right first-order
+statement: (1 − γ²)(1 + 8u)(1 − u)⁴ ≈ 1 + 8u − 4u − γ² = 1 + 4u − γ², positive iff γ² < 4u, and γ² ≤ 2⁻⁵⁴ < 2⁻⁵¹.
+Verified with three orders of magnitude of margin. (The old "first order 6u − γ²" corresponded to (1 − u)²: 8u − 2u =
+6u. With the corrected count the margin drops from 6u to 4u, still ample.)
+
+The semantics the inequality serves: B as computed is two gemms of non-negative numbers plus one addition, so
+B_computed ≥ B_exact(1 − γ_{n+3}) − 2n·u_min = B_exact(1 − γ_{n+3}) − n·2⁻¹⁰⁷⁴ ("at most 2n products per entry (≤
+n·2⁻¹⁰⁷⁴)" — 2n products each losing at most u_min = 2⁻¹⁰⁷⁵ gives 2n·2⁻¹⁰⁷⁵ = n·2⁻¹⁰⁷⁴; consistent). The compensating
+term added is 2n·2⁻¹⁰⁷⁴, twice the deficit, which also absorbs the amplification of the deficit by the two subsequent
+multiplications ((1 + γ)(1 + 8u) < 2) and the final addition's own rounding. Taking the two together: the computed
+return is ≥ [B_exact(1 − γ) − n·2⁻¹⁰⁷⁴](1 + γ)(1 + 8u)(1 − u)⁴ + 2n·2⁻¹⁰⁷⁴(1 − u) ≥ B_exact(1 − γ²)(1 + 8u)(1 − u)⁴ +
+n·2⁻¹⁰⁷⁴[2(1 − u) − (1 + γ)(1 + 8u)] ≥ B_exact, the bracket being ≥ 2 − 2u − 1 − 9u − γ ≈ 1 > 0. Verified.
+
+Note `_GUARD` appears once in `_remainder_gram` and again in `ozaki_gram` line 342+40 (`E = (E + _remainder_gram(...))
+* _GUARD`), and once more at line 342+36 for the complex combination `E = (E_re + E_im) * _GUARD`. Each outer guard
+covers the addition it accompanies by (1 − u)²(1 + 8u) ≥ 1 (one addition, one product), with ample slack. Verified.
+
+**Proof of Theorem R, the complex combinations (changed).** The added argument: "for complex data the code combines the
+bounds of the two parts as `up(1.0) * (e_re + e_im)`, where up(1.0) = 1 + 8u exactly (`fp.up` multiplies by the guard):
+with a normal result the sum and the product are two roundings and (1 − u)²(1 + 8u) ≥ 1; with a subnormal product the
+sum is subnormal and exact, and the product with a factor ≥ 1 is not below it (rounding is monotone). The same holds
+for the final `up(1.0) * (Eb + B)`."
+
+Premise: `fp.up(x) = float(x) * _GUARD + 0.0` (line 232+2). So `up(1.0) = fl(1.0 · _GUARD) + 0.0 = _GUARD` (the product
+of 1.0 with a binary64 number is exact; `+ 0.0` is the identity on non-negative finite values and normalises −0.0).
+With `_GUARD` = 1 + 8u (a binary64 number: 1 + 2⁻⁵⁰), `up(1.0)` = 1 + 8u exactly. Correct. The line
+`Eb = up(1.0) * (e_re + e_im)` is then one addition and one multiplication by a binary64 constant: exactly two
+roundings, as the text says.
+
+Case 1, normal result. Let a := e_re, b := e_im, both ≥ 0 and finite. fl(a + b) = (a + b)(1 + δ₁), |δ₁| ≤ u;
+fl(fl(a+b)·(1+8u)) = fl(a+b)(1+8u)(1 + δ₂), |δ₂| ≤ u. So the computed value is (a+b)(1+8u)(1+δ₁)(1+δ₂) ≥
+(a+b)(1+8u)(1 − u)² ≥ (a+b), using (1 − u)²(1 + 8u) ≥ (1 − 2u)(1 + 8u) = 1 + 6u − 16u² ≥ 1 for u ≤ 3/8. Verified.
+
+Case 2, subnormal. If the exact product (a + b)(1 + 8u) is subnormal, then a + b < 2⁻¹⁰²², so a + b is a multiple of
+2⁻¹⁰⁷⁴ below 2⁻¹⁰²², hence a binary64 number, hence fl(a + b) = a + b exactly (δ₁ = 0). Then fl((a+b)(1+8u)) ≥
+fl(a + b) = a + b, since (a+b)(1+8u) ≥ (a+b) ∈ F and rounding to nearest is monotone and fixes binary64 numbers.
+Verified — exactly the text's argument.
+
+Case 3 (boundary, not named in the text, checked here): a + b subnormal but the product normal. Then fl(a+b) = a+b
+exactly and fl((a+b)(1+8u)) ≥ (a+b)(1+8u)(1 − u) ≥ a+b. Covered. And a + b normal with the product subnormal is
+impossible, since (1 + 8u) > 1. So the cases exhaust the possibilities and all give computed ≥ a + b. Verified.
+
+The same argument applies verbatim to `Eb = up(1.0) * (Eb + B)`: one addition of two non-negative binary64 values, one
+multiplication by 1 + 8u, same cases. The text's "The same holds" is correct.
+
+Code locations: `ozaki_residual` (from line 454), the complex branch `Eb = up(1.0) * (e_re + e_im)` and, inside
+`if rem_any:`, `Eb = up(1.0) * (Eb + B)`. In `ozaki_gram` the analogous combinations are `E = (E_re + E_im) * _GUARD`
+and `E = (E + _remainder_gram(...)) * _GUARD` — the same binary64 constant, so the same argument applies; the changed
+text argues only the `up(1.0)` form (remark F10).
+
+**Proof of Theorem R, "X_s is formed as in the proof of Theorem G, exactly" (changed).** In `ozaki_residual` the
+formation is `Xsa = _abs_upper(np.real(Xb).astype(float) - XR.remainder[:, cols], (np.imag(Xb).astype(float) -
+XI.remainder[:, cols]) if cplx else None)` — the same subtraction, componentwise for complex data, on a column block.
+The argument transfers verbatim. Note that `ozaki_residual` applies it to X only, not to H: H's remainder enters as
+`RHa = abs(HS.rem_real)` (plus the imaginary part), and H_s never appears as a formed array — the decomposition on the
+H side is |H||R_X| + |R_H||X_s|, in which `absH = abs_up(Hc)` is the full |H|, so no exactness of an H_s formation is
+needed. Consistent with the bracket the text states. Verified that the code forms exactly that: `B = (np.asarray(absH @
+RXa) + np.asarray(RHa @ Xsa) + Xsa * np.abs(MU.remainder[:, cols]) + RXa * abs_mu[cols][None, :])` — four terms,
+matching the four of the bracket in order.
+
+**Theorem R's remainder inflation and the counts (unchanged statement, re-derived because the proof around it
+changed).** The line is `B = B * (1.0 + gamma(w + 6)) * _GUARD * _GUARD + (2 * w + 4) * ULP_MIN`. Here there are *two*
+`_GUARD` factors, so the roundings on B's path are: the constant's addition, `B * (1+γ_{w+6})`, `* _GUARD`, `* _GUARD`,
+and the final `+` — five roundings, against the inflation (1 + γ_{w+6})(1 + 8u)², which must satisfy
+(1 − γ²_{w+6})(1 + 8u)²(1 − u)⁵ ≥ 1. Check: (1 + 8u)² ≥ 1 + 16u, (1 − u)⁵ ≥ 1 − 5u, so the product is ≥
+(1 − γ²)(1 + 16u)(1 − 5u) ≈ 1 + 11u − γ², and with w ≤ 2²⁶, γ² ≈ u/2, so the bracket is ≈ 1 + 10.5u > 1. Verified. The
+changed text says "(as for Theorem G, valid for w ≤ 2²⁶)" without restating the count; the count differs (five
+roundings, two guards) from Theorem G's (four, one), and the inequality is correspondingly different. Verified here;
+remark F11.
+
+The additive term `(2 * w + 4) * ULP_MIN` against "the underflow of at most 2w + 2 products" (each ≤ u_min, total
+(2w+2)·2⁻¹⁰⁷⁵ = (w+1)·2⁻¹⁰⁷⁴) compared with the added (2w + 4)·2⁻¹⁰⁷⁴: about twice the deficit, the same factor-2
+slack as in Theorem G, which absorbs the amplification by (1 + γ)(1 + 8u)² < 2 and the final rounding. Verified.
+`(2 * w + 4) * ULP_MIN` is exact for w ≤ 2²⁶. Verified.
+
+**Theorem R's `upper` and `rel_bound` (unchanged by 17b, re-derived because they are downstream).** `upper = add_up(
+R_up, E_up)` with `R_up = norm2_upper(R[:, c])` and `E_up = norm2_upper(E[:, c])`. Assuming `norm2_upper(v) ≥ ‖v‖₂`
+and `add_up(a, b) ≥ a + b`, upper ≥ ‖R̂_c‖₂ + ‖E_c‖₂ ≥ ‖R̂_c‖₂ + ‖R̂_c − R_c‖₂ ≥ ‖R_c‖₂ by the triangle inequality —
+provided ‖E_c‖₂ ≥ ‖R̂_c − R_c‖₂, which follows from |R̂_ic − R_ic| ≤ E_ic entrywise and the monotonicity of the ℓ₂ norm
+on non-negative entrywise bounds. Verified. The 2026-12-08 correction (`add_up` in place of the plain sum) is in the
+given code. Then `rel = np.where(xl > 0, upper / xl, np.inf) * (1 + 4 * U) + 2 * ULP_MIN` with `xl = norm2_lower(X[:,
+c]) ≤ ‖x_c‖₂`: the quotient rounds to nearest, the `* (1 + 4U)` covers it and the product's own rounding
+((1 − u)²(1 + 4u) = 1 + 2u − 8u² ≥ 1), and `+ 2 * ULP_MIN` covers the subnormal case. Dividing by a *lower* bound on
+‖x_c‖₂ makes the quotient larger — the safe direction. Verified, matching the citation of step 5 of
+`thm1_fp-accounting.md`.
+
+**The `Consequence` (unchanged).** `OzakiResidual(R, E, upper, xl, rel, E_up, computed, info)` passes `E_up` in the
+`E_norm` position, and `E_up[c] = norm2_upper(E[:, c]) ≥ ‖E_c‖₂ ≥ ‖R̂_c − R_c‖₂`. So the meaning "‖R̂_c − R_c‖₂ ≤
+E_norm[c]" is provided, as the `Consequence` asserts. Verified, conditional on the cited Theorems 1, 2, 2′ using it as
+stated. Nothing in round 17b touches this.
+
+### Code
+
+Line numbers are those given in the mapping table of section 3 and, within a function, counted from its stated starting
+line.
+
+Error model, the gradual-underflow hypothesis: no code. `fp.float_env_record` is named by the text but is not in the
+given material; the mapping table has no row for it. `ozaki_gram` (342) and `ozaki_residual` (454) contain no
+environment query and raise no `NotApplicable` on this account — confirming the clause's "an open condition".
+
+(H4) and the pair check:
+
+- `_slice_values` (107): +6 `s = np.asarray(t - p * beta)`; +7 `active = s >= MIN_UNIT`; +8–9
+  `if not np.any(active): break`; +9 `s = np.maximum(s, MIN_UNIT).astype(np.int32)` — the clamp; +10
+  `m = np.rint(np.ldexp(r, -s))`; +11 `m = np.where(active, m, 0.0)`; +12 `xp = np.ldexp(m, s)` ("exact: an integer of
+  at most beta + 1 bits times 2^s, s >= -537"); +13 `r = r - xp` ("exact (Lemma S2…)"); +16 `units.append(s)` — the
+  *clamped* unit.
+- `split_columns` (129): +9–10 returns the clamped units.
+- `split_rows` (200): sparse +22 `pr, _, rr = _slice_values(...)` (units discarded); +33 `units = [(t - (p + 1) *
+  beta).astype(np.int64) for p in range(len(pr))]` — recomputed *unclamped*. Dense +44 and +49 likewise.
+- `_units_ok` (305): +4 `return not (ml and mr and min(ml) + min(mr) < MIN_UNIT_SUM), …`.
+- Raised at `ozaki_gram` 342+23–25 and `ozaki_residual` 454+35–38 (mapping lines 365, 413, 492).
+
+Lemma A — `certify_ed/ozaki.py::_Sum2`, lines 255–289:
+
+- 255 `class _Sum2:`; 257–259 the docstring naming the bound |fl(s + c) − Σt| ≤ u|Σt| + γ²_{T−1}Σ|t| and the
+  gradual-underflow remark ("additions only").
+- 262–266 `__init__`: `self.s`, `self.c`, `self.A` zeros of the shape, `self.T = 0`.
+- 268–279 `add`: 269 `t = np.asarray(t, dtype=float)`; 270–271 `if self.T == 0: self.s = broadcast(t)` — the first
+  term is not a TwoSum, so T terms give T − 1 TwoSum steps and γ_{T−1}; 273–277 the TwoSum
+  `x = self.s + t`, `z = x - self.s`, `y = (self.s - (x - z)) + (t - z)`, `self.s = x`, `self.c += y` ("TwoSum
+  (Knuth): x + y == s + t exactly"); 278 `self.A += np.abs(t)` — A_c = fl(Σ|t_l|); 279 `self.T += 1`.
+- 281–289 `result`: 285 `v = self.s + self.c` — "one final addition"; 286 `coef = sum2_coefficient(self.T)`; 287
+  `err = (np.abs(v) * (U * (1.0 + 2.0 * U)) + self.A * coef) * _GUARD + 2.0 * ULP_MIN` — **the line of the changed
+  count**: product `np.abs(v) * (U*(1+2U))`, product `self.A * coef`, addition of the two, product `* _GUARD`,
+  addition `+ 2.0 * ULP_MIN`: three products and two additions, five roundings, matching (1 − u)⁵(1 + 8u) ≥ 1 and the
+  additive term 4u_min. The constant `U * (1.0 + 2.0 * U)` is exact (1 + 2⁻⁵² ∈ F, times a power of two). 288
+  `return v, err`.
+- The docstring at 282–284 still reads "2 ULP_MIN the underflow of its two products" — the superseded count; the
+  value computed is unchanged (F9).
+- `sum2_coefficient` (292): +1–5, checked above; `gamma(T)` in place of `gamma(T-1)` in the divisor is the safe
+  direction, the outer `up` covers the two plain divisions.
+
+Theorem G:
+
+- Exactness of fl(X − R_X): `_remainder_gram` (328) +8–9 `Xsa = _abs_upper(np.real(X).astype(float) - Xr.remainder,
+  …)`; the docstring at +2 states it ("Xs = X - R_X, exact").
+- The four moduli: +4 `RXa`, +5 `RYa`, +6 `Ya`, +8 `Xsa`, via `_abs_upper` (300).
+- The two gemms and the sum: +10 `B = reduce(RXa, Ya) + reduce(Xsa, RYa)`, `reduce = lambda A, B: A.T @ B` from
+  `ozaki_gram` 342+40.
+- The inflation line: +12 `return B * (1.0 + gamma(n + 3)) * _GUARD + 2.0 * n * ULP_MIN`, with the comment at +11
+  naming the counts.
+- `ozaki_gram` (342): +34–36 `E = (E_re + E_im) * _GUARD`; +38–40 `if not exhausted: E = (E + _remainder_gram(...)) *
+  _GUARD`; +27–33 the slice products with "exact (Lemma P)".
+
+Theorem R (`ozaki_residual`, 454):
+
+- Slice products: +56 `acc_re.add(np.asarray(hr @ xr))`; +58–61 the complex combinations; +63–66 the μ terms.
+- The complex combination of the Sum2 bounds: +70–71 `Eb = up(1.0) * (e_re + e_im)`.
+- X_s: +76–78 `Xsa = _abs_upper(np.real(Xb).astype(float) - XR.remainder[:, cols], …)`.
+- |H| and the four bracket terms: +51 `absH = abs_up(Hc)`; +79–83 `RHa`, `B = (absH @ RXa + RHa @ Xsa + Xsa *
+  |MU.remainder| + RXa * abs_mu)`.
+- The inflation: +87 `B = B * (1.0 + gamma(w + 6)) * _GUARD * _GUARD + (2 * w + 4) * ULP_MIN`.
+- The second changed argument: +88 `Eb = up(1.0) * (Eb + B)`.
+- `upper` and `rel`: +92–95 `upper = add_up(R_up, E_up)` (mapping line 553); +96–98 `rel = … * (1 + 4 * U) + 2 *
+  ULP_MIN` (mapping line 555).
+- `fp.up` (232): +2 `return float(x) * _GUARD + 0.0`.
+
+### Findings
+
+**F8 (resolved, previously a gap). The count of three products and two additions in `_Sum2.result` is correct.** With
+the class at lines 255–289 in hand, the line 287 `err = (np.abs(v) * (U * (1.0 + 2.0 * U)) + self.A * coef) * _GUARD +
+2.0 * ULP_MIN` is read operation by operation: `np.abs` exact; product `|v| · u(1+2u)`; product `A_c · c_T`; addition;
+product `· _GUARD`; the constant `2.0 * ULP_MIN` exact; addition. Three products, two additions, five roundings, as the
+changed sentence states. The constant `U * (1.0 + 2.0 * U)` is exact because 1 + 2⁻⁵² ∈ F and multiplication by the
+power of two 2⁻⁵³ is exact — so the sentence's "the exact constant u(1 + 2u)" holds. The previous round's gap on this
+sentence is closed. Counterexample: none.
+
+**F9 (remark, documentation lag). The docstring of `_Sum2.result` still carries the superseded count.** Lines 282–284
+read "`_GUARD` covers the roundings of this line; 2 ULP_MIN the underflow of its two products", i.e. the round-17a
+wording of two products, while the statement now says three. Exact instance: the line has the three products
+`np.abs(v) * (U * (1.0 + 2.0 * U))`, `self.A * coef` and `(…) * _GUARD`, so "its two products" undercounts by one.
+The *value* the code adds, `2.0 * ULP_MIN` = 4u_min, is unchanged and dominates the three products' deficit with its
+amplification (3 + 18u + 16u² ≤ 4 − 4u), as derived above, so no bound is affected; only the docstring lags the
+statement. Counterexample: none.
+
+**F10 (remark, code mapping). The changed argument is written for `up(1.0) * (·)` but `ozaki_gram` writes `(·) *
+_GUARD`.** `ozaki_gram` line 342+36 `E = (E_re + E_im) * _GUARD` and +40 `E = (E + _remainder_gram(...)) * _GUARD`,
+against `ozaki_residual`'s `up(1.0) * (e_re + e_im)` and `up(1.0) * (Eb + B)`. Since `up(1.0) = fl(1.0 * _GUARD) + 0.0
+= _GUARD` exactly (`fp.up` line 232+2), the two forms are the same computation. Exact instance: with `_GUARD` =
+1 + 2⁻⁵⁰, `up(1.0)` returns the binary64 number 1 + 2⁻⁵⁰, bit-identical to `_GUARD`. The changed text argues only the
+`up(1.0)` form. Counterexample: none.
+
+**F11 (remark, count not restated). Theorem R's inflation line has five roundings and two guards, where Theorem G's
+has four and one; "as for Theorem G" does not transfer the count.** `ozaki_residual` +87 `B = B * (1.0 + gamma(w + 6))
+* _GUARD * _GUARD + (2 * w + 4) * ULP_MIN` — the constant's addition, the `(1 + γ_{w+6})` product, two guard products,
+the final addition: five roundings, inflation (1 + γ_{w+6})(1 + 8u)². The required inequality is
+(1 − γ²_{w+6})(1 + 8u)²(1 − u)⁵ ≥ 1, not Theorem G's. Verified here: (1 − u/2)(1 + 16u)(1 − 5u) ≥ 1 + 10.5u − O(u²) > 1
+at u = 2⁻⁵³ with w ≤ 2²⁶. The bound holds; the pointer leaves the stronger inequality unstated. Counterexample: none.
+
+**F12 (remark, scope of the gradual-underflow clause). The clause names units "down to 2⁻¹⁰⁷⁴" but the hypothesis
+engages wherever a slice product is subnormal.** Exact instance at the extreme: s = s′ = −537 (both at `MIN_UNIT`,
+both permitted by (H4) and by the pair check, s + s′ = −1074 = `MIN_UNIT_SUM`), m = m′ = 1, product 2⁻¹⁰⁷⁴. A second
+instance above the floor: s = −500, s′ = −530, m = m′ = 1, product 2⁻¹⁰³⁰, subnormal, with s + s′ = −1030 > −1074, so
+the pair check passes with room; under flush-to-zero this product is lost. The hypothesis is needed over a range of
+unit sums; the clause names the binding case. Counterexample: none.
+
+**F13 (remark, asymmetry of the recorded units). `split_columns` records clamped units, `split_rows` unclamped ones.**
+Exact instance, as derived above: a two-row real H with row exponents t_0 = 0 and t_1 = −500, β = 26 and two slice
+levels formed, records `units` containing −552 for row 1's second level although that slice was not formed
+(−552 < −537); paired with an X whose minimum recorded unit is −530, `_units_ok` computes −552 + (−530) = −1082 <
+−1074 and `ozaki_residual` raises `NotApplicable`, although every formed pair satisfies s + s′ ≥ −1067. This is the
+strictness the changed (H4) clause describes, confirmed; the direction is conservative. Counterexample: none.
+
+**F14 (no finding). The exactness of fl(X − R_X) at the boundaries.** Exact instances: (i) e ≥ s_K — a = 1.0 (e =
+−52), β = 26, t = 0, s_1 = −26, a_1 = 1.0, r_1 = 0; fl(1.0 − 0.0) = 1.0. (ii) e < s_K — a = 1 + 2⁻⁵² (e = −52),
+β = 26, s_1 = −26: a_1 = 1.0, r_1 = 2⁻⁵², s_K = −26 > e; X_s = 1.0, a multiple of 2⁻²⁶ with |X_s|/2⁻²⁶ = 2²⁶ ≤ 2⁵²;
+fl((1 + 2⁻⁵²) − 2⁻⁵²) = 1.0 exact. (iii) no slice formed — a_1 = 0, r_1 = a, fl(a − a) = 0 exact. Counterexample: none.
+
+**F15 (no finding). The corrected counts of Theorem G's inflation line.** Four roundings (the constant's addition, two
+products, the final addition), matching (1 − u)⁴; the old (1 − u)² undercounted. (1 − γ²_{n+3})(1 + 8u)(1 − u)⁴ ≥ 1
+verified for n ≤ 2²⁶ with first-order margin 4u − γ²_{n+3} ≥ 4·2⁻⁵³ − 2⁻⁵⁴ > 0. Exact instance at the edge n = 2²⁶:
+γ_{n+3} = (2²⁶+3)2⁻⁵³/(1 − (2²⁶+3)2⁻⁵³), γ²_{n+3} < 2⁻⁵³ < 4u. Counterexample: none.
+
+**F16 (no finding, from the run of the adversarial leg). The Sum2 bound was not tight enough to be separated by the
+halving and term-removal controls on random terms.** On the cases generated, |v − Σt| was far below every variant of
+the bound, so the controls that remove the guard, remove the additive term or halve the coefficient could not fire on
+those cases; they fire only on cases built so that the exact error sits between the broken and the true bound. The
+script has been given such cases (terms engineered so that the Sum2 error is within a factor 1 + O(u) of the bound, and
+a direct comparison of the broken and true *bound values*, which is what the controls are about). This is a property of
+the test generator, not of the package. Counterexample: none.
+
+### Verdict
+
+- **Error model, the gradual-underflow clause (changed): AGREES-WITH-REMARKS.** The hypothesis is genuinely needed by
+  Lemma P (a slice product can be subnormal and is then lost under flush-to-zero; exact instance in F12), is not
+  checked by any code in the given material, and "an open condition of this document" is the correct label. Remark F12
+  (the clause names the extreme unit sum, while the condition engages over a range).
+- **(H4), the "stricter than (H4)" clause (changed): AGREES.** Derived from `_slice_values` (the clamp and the
+  `active` gate) and `split_rows` (the unclamped recomputation of `units`), with the exact instance of F13 showing an
+  input that (H4) allows and `_units_ok` refuses. The refusal direction is conservative; no formed pair can violate
+  (H4).
+- **Lemma A, the three-products-two-additions count (changed): AGREES.** With `_Sum2` at lines 255–289 the line 287 is
+  read operation by operation and has exactly three products and two additions, five roundings; the constant
+  u(1 + 2u) is exact; (1 − u)⁵(1 + 8u) ≥ 1 is verified ((1 − 5u)(1 + 8u) = 1 + 3u − 40u² ≥ 1); the additive term
+  `2.0 * ULP_MIN` = 4u_min dominates the three products' underflow with its amplification (3 + 18u + 16u² ≤ 4 − 4u,
+  and a fortiori the sentence's 3 + 27u < 4 − 4u); `sum2_coefficient` meets its specification with safe-direction
+  slack; the class realises the TwoSum chain with T − 1 TwoSum steps, matching γ_{T−1}. The previous round's gap is
+  closed (F8). Remark F9 (the docstring of `result` still says "two products"; the computed value is unchanged).
+- **Proof of Theorem G, the exactness of fl(X − R_X) (changed): AGREES.** Both cases are re-derived from the slice
+  construction (|r_p| ≤ 2^{s_p−1}, each a_p a multiple of 2^{s_K}) and the representability of at most 2⁵² units of
+  2^{s_K} with s_K ≥ −537; the "no slice formed" case gives fl(a − a) = 0. Instances in F14.
+- **Proof of Theorem G, the count of the inflation line (changed): AGREES.** Four roundings, the corrected (1 − u)⁴,
+  and (1 − γ²_{n+3})(1 + 8u)(1 − u)⁴ ≥ 1 for n ≤ 2²⁶ with the stated first-order margin 4u − γ²_{n+3} > 0; the
+  additive term 2n·2⁻¹⁰⁷⁴ is twice the deficit n·2⁻¹⁰⁷⁴ and absorbs its amplification (F15).
+- **Proof of Theorem R, the complex combinations `up(1.0) * (e_re + e_im)` and `up(1.0) * (Eb + B)` (changed):
+  AGREES.** `up(1.0) = _GUARD = 1 + 8u` exactly; the normal case needs (1 − u)²(1 + 8u) ≥ 1, verified; the subnormal
+  case is exact in the addition and monotone in the product; the boundary case is covered. Remark F10.
+- **Proof of Theorem R, "X_s is formed as in the proof of Theorem G, exactly" (changed): AGREES.** The same
+  subtraction, componentwise, on a column block; the code forms exactly the four bracket terms the text states.
+- **Theorems G and R as wholes, and the `Consequence` (downstream): AGREES-WITH-REMARKS.** Their conclusions go
+  through on the re-derived steps, with `upper = add_up(R_up, E_up)` ≥ ‖R_c‖₂ and `E_norm = E_up` ≥ ‖R̂_c − R_c‖₂
+  verified from the entrywise bound. Remark F11 (Theorem R's inflation line needs the stronger inequality with
+  (1 + 8u)²(1 − u)⁵, verified here but not restated in the text), and the standing dependence on Lemma P and Lemmas
+  S1–S3, cited and not re-derived.
+
+**Verdict: AGREES-WITH-REMARKS — with `_Sum2` (lines 255–289) in hand, every changed passage of round 17b is
+established against the code at 24b72fa, including the count of three products and two additions in `_Sum2.result`
+that the previous round could not check (F8, now closed); the remarks are the superseded count in that method's
+docstring (F9), the unargued `_GUARD` form of the same combination in `ozaki_gram` (F10), the stronger inequality
+Theorem R's two-guard inflation line needs and the text does not restate (F11), and the scope of the
+gradual-underflow clause (F12).**

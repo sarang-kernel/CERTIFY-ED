@@ -1232,3 +1232,534 @@ Counterexample: none.
 **Verdict: AGREES-WITH-REMARKS — bound (i) keeps an upper bound with every rounding in the safe direction and
 the Hermitian-part post-condition it needs; the changed exports of `_certify` strictly improve the step on
 which Proposition 1 reads the grid points' enclosures, and no E-04 constant changes.**
+
+## Further re-derivation of the changes of review round 17b: the affinity defects and Lemma 4 (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives the four changed parts of review round 17b and every statement and step of E-04 that uses
+them, from the statements of section 1, the code mapping of section 3, the quoted changed text and the code given
+here. The authors' proofs (section 2) were not given except where the diff quotes them, and nothing of section 2 is
+reconstructed. Hypotheses used throughout: IEEE 754 binary64, round to nearest ties to even, u = 2⁻⁵³,
+u_min = 2⁻¹⁰⁷⁵ (half the smallest subnormal spacing, so that the error of a rounded-to-nearest result in the
+subnormal range is at most u_min), Ω = (2 − 2⁻⁵²)·2¹⁰²³ the largest finite binary64 number, and the standard model
+fl(a op b) = (a op b)(1 + δ), |δ| ≤ u for results that do not underflow. Model (M-U) of `int05_underflow.md` is
+assumed as stated in the quoted passage: an operation whose exact result lies in the subnormal range satisfies
+fl(a op b) = (a op b)(1 + δ) + η with |δ| ≤ u and |η| ≤ u_min, and η = 0 for addition and subtraction of binary64
+numbers in the subnormal range (subtraction of nearby numbers and addition of subnormals are exact). The helper
+specifications assumed, each used only through its stated postcondition:
+
+- `fp.up(x)`: `np.nextafter(x, inf)`, hence `up(x) > x` for finite x and `up(x) ≥ fl(x)` always; applied to a
+  computed float it yields a value ≥ the exact value whenever the float carries at most one rounding of relative
+  size ≤ u and the step up covers it. Used here only as "one step up".
+- `fp.mul_up(a, b) = np.nextafter(a·b, inf)`, `fp.add_up(a, b) = np.nextafter(a + b, inf)`. Claim (H-step): for
+  finite binary64 a, b the exact product a·b (resp. sum a + b) is ≤ `mul_up(a, b)` (resp. ≤ `add_up(a, b)`). Proof:
+  round to nearest gives |fl(a·b) − a·b| ≤ ½·ulp(fl(a·b)) in the normal range and ≤ ½·ulp_min = u_min in the
+  subnormal range; in both cases a·b ≤ fl(a·b) + ½·ulp(fl(a·b)) ≤ nextafter(fl(a·b), ∞), since the step from
+  fl(a·b) to the next binary64 number upward is at least ulp(fl(a·b)) when fl(a·b) ≥ 0 and exactly ulp at a
+  boundary; for fl(a·b) < 0 the step up is ulp or ½·ulp (just below a power of two) and the error is at most
+  ½·ulp of the *larger* magnitude, i.e. at most the step, so the inequality still holds. Overflow gives +inf, a
+  valid upper bound. This is the only property of `mul_up`/`add_up` used.
+- `fp.upper_float(x)` returns (f, ok) with f ≥ x for a real x given as int, float, Fraction or Decimal, by exact
+  comparison and one step up; (inf, True) above the binary64 range. This is exactly what its docstring states and
+  what the code at line 157 relies on (`upper_float(e_mod)[0]`).
+- `fp.umin_term(count)`: an upper bound on count·u_min for a non-negative real count (Lemma A of
+  `labels_underflow.md`, cited, not re-derived); `inf` for a non-real or out-of-range count.
+- `fp.max_nnz_per_row(A)`: the largest number of stored entries in a row of a sparse A (CSR `indptr` differences),
+  the number of columns for a dense A; 0 for a matrix with no rows.
+- `fp.inf_norm_upper(A)`: an upper bound on the exact largest row sum of |A| for the stored A, with the rounding
+  slack quantified in the quoted passage ((1 − γ_{d−1})(1 + γ_{d+1})(1 − u)³(1 + 8u)-fold headroom for d ≤ 2²⁶).
+  Assumed as specified; not re-derived here.
+- `fp.abs_up(M)`, `fp.modulus_up(M)`: entrywise upper bounds on the exact moduli (Lemma M of
+  `fp_modulus-up.md`, cited).
+- `construct.hermitian_part(M) = (M + Mᴴ)/2`, exact in binary64 for the Hermitian part of a stored matrix only up
+  to the halving, which is exact, and the addition, which is not; see Finding F5.
+- `certify._builder_shift` (Appendix A, cited), `sectors.restrict_to_u1`, `localops.LocalSpace.matrix` as
+  described in section 1.
+
+Cited results not re-derived: Corollary 5 of `cor5_pairing.md`; Theorems 2, 2′, 8; Theorem 6 and Proposition 7 of
+`docs/theory.md`; the Lemmas of `moments_underflow.md`, `labels_underflow.md`, `appA_model-shift.md`; Lemma N of
+`D-02_matrix-free.md`; Lemma M of `fp_modulus-up.md`; Lemma C of `s4_quantum-numbers.md`; model (M-U) of
+`int05_underflow.md`.
+
+### Proofs
+
+**(1) `sweep.affinity_defect`: |e_t| bounded from above without squaring (lines 127–159, the bound at 150–156,
+`upper_float` at 157, `mul_up`/`add_up` at 158).**
+
+*What is to be proved.* The returned value is an upper bound on Σ_t |e_t|·‖O_t‖₂, where the sum runs over all
+coupling slots of all terms, e_t = coef_t(c_b) − coef_t(c_a) − Δc·b_t is the exact complex number formed from the
+stored binary64 real and imaginary parts, and ‖O_t‖₂ is bounded by `term_norm_bound` (Lemma 4, part (3) below).
+
+*Exactness of e_t.* `complex(ca)`, `complex(cb)`, `complex(bt)` give binary64 real and imaginary parts; every
+binary64 number is a dyadic rational, and `Fraction(float)` is exact. `dcf = Fraction(float(dc))` is exact.
+Hence er = Re(c_b) − Re(c_a) − Δc·Re(b_t) and ei = Im(c_b) − Im(c_a) − Δc·Im(b_t) are the *exact* rational values
+of the real and imaginary parts of e_t: `Fraction` arithmetic is exact. So e_t = er + i·ei exactly, with no
+hypothesis beyond "the stored parts are binary64". The early `continue` when er = ei = 0 adds 0 to the sum, which
+is correct since |e_t| = 0 then; this is also the step that gives d_k = 0 exactly for affine coefficients.
+
+*The real/imaginary branch (line 151–152).* If er = 0 or ei = 0, then |e_t| = √(er² + ei²) = |er + ei|, because one
+of the two is zero and |x| = √(x²). `abs(er + ei)` is an exact Fraction. So `e_mod` = |e_t| exactly. ✔
+
+*The mixed branch (lines 153–156).* Both er ≠ 0 and ei ≠ 0. q = er² + ei² is the exact rational |e_t|², written
+in lowest terms by `Fraction`'s normalisation: a = q.numerator ≥ 1, b = q.denominator ≥ 1, gcd(a, b) = 1. Set
+t = max(0, 64 − ⌊bitlen(a·b)/2⌋) ≥ 0 and N = a·b·4^t = a·b·2^{2t}. Then
+
+    r := (⌊√N⌋ + 1)/(b·2^t).
+
+Claim: r > |e_t| = √(a/b). Proof: √N = √(a·b)·2^t, and ⌊√N⌋ + 1 > √N = √(a·b)·2^t (strictly, since ⌊x⌋ + 1 > x for
+every real x ≥ 0). Dividing by b·2^t > 0 gives r > √(a·b)/b = √(a·b)/b. Now √(a·b)/b = √(a·b/b²) = √(a/b) = |e_t|.
+Hence r > |e_t| strictly, with no rounding and no hypothesis on the sizes of a, b. ✔ Note the inequality is
+strict, so the "+1" is not merely cosmetic: without it ⌊√N⌋ ≤ √N and r could be *below* |e_t| whenever N is not a
+perfect square — this is one of the negative controls.
+
+The role of t is accuracy, not correctness: r/|e_t| = (⌊√N⌋ + 1)/√N ≤ 1 + 1/√N, and with
+bitlen(a·b) = L the choice t = max(0, 64 − ⌊L/2⌋) gives N = a·b·2^{2t} with bitlen(N) = L + 2t ≥ L + 2(64 − L/2 −
+1/2) ≥ 127 when L ≤ 127, hence √N ≥ 2⁶³ and r ≤ |e_t|(1 + 2⁻⁶³); when L ≥ 128 already √(a·b) ≥ 2^{63.5}. So the
+relative overshoot is at most 2⁻⁶³ ≪ u in every case. Correctness of the *bound* does not depend on this; only the
+tightness does. The comment "at least 63 bits" is therefore accurate.
+
+*Conversion (line 157).* `upper_float(e_mod)[0]` returns, by the assumed specification, a binary64 f with
+f ≥ e_mod ≥ |e_t| (in the real/imaginary branch e_mod = |e_t| and f ≥ |e_t|; in the mixed branch e_mod = r > |e_t|
+and f ≥ r > |e_t|). Above the binary64 range it returns +inf, still an upper bound. Below the smallest subnormal
+it returns 2⁻¹⁰⁷⁴ > 0 ≥ nothing smaller than e_mod, again an upper bound. `ok` is discarded; since e_mod is a
+non-negative Fraction, `ok` is True on every reachable call (the False cases are nan, bool, complex, dates, and
+negatives under `nonnegative=True`, none of which can arise here), so discarding it loses nothing. ✔
+
+This is exactly the defect the change repairs. The old line
+`e_up = up(math.sqrt(float(er * er + ei * ei)) * (1 + 4 * U))` first converts the exact rational er² + ei² to
+binary64. For |e_t| below about 2⁻⁵³⁷ that square is below 2⁻¹⁰⁷⁴ and `float()` of the Fraction returns 0.0 (or a
+subnormal with few significant bits for |e_t| between 2⁻⁵¹¹ and 2⁻⁵³⁷), whence `math.sqrt` returns 0.0 and e_up
+becomes 0.0 — strictly below the exact |e_t| > 0. The repaired code never forms the square in binary64.
+
+*Accumulation (line 158).* `mul_up(e_up, nb)` ≥ e_up·nb ≥ |e_t|·‖O_t‖₂ by (H-step) and by e_up ≥ |e_t|, nb ≥
+‖O_t‖₂ ≥ 0 (monotonicity of the product in each non-negative factor). `add_up(tot, ·)` ≥ tot + (·) by (H-step).
+By induction over the loop, with tot = 0.0 initially (an upper bound on the empty sum), the final tot is ≥ the
+exact Σ_t |e_t|·‖O_t‖₂. Both `mul_up` and `add_up` are one-step-up, so they are valid in the subnormal range and
+at overflow (returning +inf) without further hypothesis; this is what the quoted passage means by "bounds the exact
+value in any range, subnormal results included". The intermediate `tot` is always a non-negative binary64 number,
+so no sign subtlety of `nextafter` arises. ✔
+
+Combining with the triangle inequality ‖Σ_t e_t O_t‖₂ ≤ Σ_t |e_t|·‖O_t‖₂ and Lemma 4, the returned value bounds
+‖H(c_b) − H(c_a) − Δc·H1‖₂ from above, which is the definition of d_k. The identity
+H(c_{k+1}) − H(c_k) − Δc·H1 = Σ_t e_t O_t holds because H(c) = Σ_t coef_t(c)·O_t with the *same* operator strings
+O_t at every c; `_check_same_structure(spec_a, spec_b)` and `_check_same_structure(spec_a, h1)` are the checks that
+enforce this, and `term_norm_bound(spec_a, ta.op)` uses spec_a's local spaces, which the structure check makes the
+same as spec_b's and h1's. ✔
+
+**(2) `sweep.matrix_affinity_defect`: the additive `umin_term(3·max_nnz_per_row(pattern))` (lines 106–124, the
+term at 121–124).**
+
+*What is to be proved.* The returned value is an upper bound on ‖H_b − H_a − Δc·H1‖₂ for the stored (Hermitian)
+blocks, where the matrices are the exact binary64 matrices after the exact widening of narrower formats.
+
+*Step A, from ‖·‖₂ to ‖·‖_∞.* The exact difference E := H_b − H_a − Δc·H1 is Hermitian when H_a, H_b, H1 are
+(the hypothesis the docstring states and which the caller establishes by `construct.hermitian_part`, section 3,
+lines 244 and 259). For a Hermitian E, ‖E‖₂ ≤ ‖E‖_∞ (Schur test, or ‖E‖₂ ≤ √(‖E‖₁‖E‖_∞) with ‖E‖₁ = ‖E‖_∞). This
+is where Hermiticity is *needed*; see Finding F5.
+
+*Step B, the entrywise bound.* Write D := fl(H_b − H_a − Δc·H1) as the code computes it: `dc * H1` first, then
+`Hb - Ha`, then the difference (SciPy evaluates `(Hb - Ha - dc*H1)` left to right: (Hb − Ha) then − (dc·H1)).
+Three operations per real component. Under the standard model, for an entry whose three operations all produce
+normal results, |E_{ij} − D_{ij}| ≤ γ₃(|H_b|_{ij} + |H_a|_{ij} + |Δc||H1|_{ij}) with γ₃ = 3u/(1 − 3u); this is the
+classical accumulation bound and is what `g3` encodes. Hence |E| ≤ |D| + γ₃(|H_b| + |H_a| + |Δc||H1|) entrywise,
+and taking row sums, ‖E‖_∞ ≤ ‖|D| + γ₃(|H_b| + |H_a| + |Δc||H1|)‖_∞.
+
+*Step C, underflow.* The standard model fails when an intermediate underflows. Under (M-U) each of the three
+operations contributes an additive η with |η| ≤ u_min *per real component* on top of the relative term. The quoted
+passage enumerates: the product Δc·H1 (one per real component), the product |Δc|·|H1| in `rnd` (one), and the
+scaling by γ₃ (one). The sums Hb − Ha and the subtraction of Δc·H1 are additions/subtractions of binary64 numbers;
+when their exact result is subnormal they are exact (Sterbenz/subnormal exactness), so they lose nothing. This is
+the sentence "the sums lose nothing", and it is correct under (M-U) as stated. The passage then bounds the
+per-entry underflow as (√2(1 + u) + 1 + γ₃)·u_min < 3·u_min: the factor √2(1 + u) accounts for a *complex* entry,
+whose modulus can exceed the larger of two real-component errors by at most √2 and whose modulus is itself taken
+with a rounding (`abs_up`/`modulus_up` give an upper bound, so the (1 + u) is covered); the 1 is the
+|Δc|·|H1| product, and γ₃ is the scaling. Numerically √2·(1 + 2⁻⁵³) + 1 + 3·2⁻⁵³/(1 − 3·2⁻⁵³) = 2.41421356…, which
+is < 3 with wide margin. ✔
+
+*Step D, the count per row.* Each entry that carries underflow is an entry at which at least one of H_a, H_b, H1 is
+stored: a product Δc·H1 that underflows to zero leaves no stored entry in `tot`, but the *bound* must still cover
+it, which is why the count is taken over the union pattern rather than over `tot.nnz`. The code forms
+`pattern = (Ha.astype(bool) + Hb.astype(bool) + H1.astype(bool)).tocsr()`, the union of the three sparsity
+patterns (boolean addition is logical or in SciPy), and `w = max_nnz_per_row(pattern)` is the largest number of
+such entries in any row. A row of E therefore has at most w entries, each carrying at most 3·u_min of absolute
+error beyond the relative term, so the *row sum* of the underflow part is at most 3w·u_min. Hence
+
+    ‖E‖_∞ ≤ ‖|D| + γ₃(|H_b| + |H_a| + |Δc||H1|)‖_∞ + 3w·u_min.
+
+*Step E, the code's rounding directions.* `abs_up(diff)`, `abs_up(Hb)`, `abs_up(Ha)`, `abs_up(H1)` are entrywise
+upper bounds on the moduli (Lemma M, assumed). `abs(dc)` is exact. `rnd = (…)*(g3*(1 + 4U))`: the factor
+(1 + 4u) covers the roundings of `g3` itself (one division, one multiplication by 3: two roundings, so (1 + u)²,
+covered by (1 + 4u)) and of the final product; the sparse additions inside the parenthesis each round, and the
+(1 + 4u) must cover these too. With three additions of non-negative entries this is (1 + u)³ at most, and
+(1 + u)³(1 + u)² ≤ 1 + 5u + O(u²), which is **not** covered by 1 + 4u in the worst case; see Finding F3, which
+explains why the slack is nonetheless sufficient and why this leg records a remark rather than an error.
+`tot = (abs_up(diff) + rnd)`, `inf_norm_upper(tot)` bounds the exact largest row sum of |tot| with its own
+upward slack (assumed), `up(·)` steps once more, and
+`add_up(up(inf_norm_upper(tot)), umin_term(3*max_nnz_per_row(pattern)))` adds the underflow term one step up.
+`umin_term(3w)` ≥ 3w·u_min by its stated Lemma A. The early return `0.0` when `pattern.nnz == 0` is correct: all
+three matrices are then the zero matrix, E = 0, and ‖E‖₂ = 0. ✔
+
+*Where the statement of section 1 uses it.* Only through "d_k is an upper bound on ‖H(c_{k+1}) − F_k(c_{k+1})‖₂"
+for a sector block family (`certified_sweep` line 297). Everything downstream — Proposition 1, Lemma 3′, the
+crossing statement, Bound (ii) where it uses the defect — uses d_k only through that inequality, so part (2) is
+sound for every use provided the inequality holds, which Steps A–E establish.
+
+**(3a) Lemma 4 extended to strings with repeated sites (statement, and the proof sentence quoted in the diff).**
+
+*Statement.* For O = o₁ ⊗ … ⊗ o_m on distinct sites, and for a string with repeated sites — understood as the
+*product* of its site operators — ‖O‖₂ ≤ Π_i ‖o_i‖₂ ≤ Π_i max(‖o_i‖₁, ‖o_i‖_∞), with no hypothesis on the letters.
+
+*Distinct sites.* ‖A ⊗ B‖₂ = ‖A‖₂‖B‖₂, since the singular values of A ⊗ B are the pairwise products of those of A
+and B; by induction ‖o₁ ⊗ … ⊗ o_m‖₂ = Π_i ‖o_i‖₂. Jordan–Wigner strings multiply by a diagonal matrix with ±1
+entries, which is unitary, and unitary factors on either side leave the spectral norm unchanged. ✔
+
+*Repeated sites.* This is the new part. If a site appears more than once, the string's operator on that site is the
+*product* of the letters placed there, in the order of the string; globally, O is a product of the single-site
+embeddings Õ_i := I ⊗ … ⊗ o_i ⊗ … ⊗ I (each with its Jordan–Wigner factor). Submultiplicativity of the spectral
+norm, ‖AB‖₂ ≤ ‖A‖₂‖B‖₂, gives ‖O‖₂ ≤ Π_i ‖Õ_i‖₂, and ‖Õ_i‖₂ = ‖o_i‖₂ by the Kronecker identity with identity
+factors (‖I‖₂ = 1). Hence ‖O‖₂ ≤ Π_i ‖o_i‖₂, the same product as in the distinct-site case. ✔ The diff's proof
+sentence says exactly this ("a string with repeated sites is a product of site operators, each of the norm of its
+letter, and ‖AB‖₂ ≤ ‖A‖₂‖B‖₂ gives the same product (as in Lemma N of `D-02_matrix-free.md`)"), and the
+re-derivation obtains it independently; Lemma N is cited for the identification of a repeated-site string with the
+product, which this leg takes as the *definition* of the string's operator, as the amended statement itself does
+("and for a string with repeated sites, the product of its site operators"). The equality of the distinct-site
+case becomes an inequality in the repeated-site case; the statement writes ≤ throughout, which is correct for
+both. The constant is unchanged.
+
+*The second inequality, ‖o‖₂ ≤ max(‖o‖₁, ‖o‖_∞), with no hypothesis.* ‖o‖₂ ≤ √(‖o‖₁‖o‖_∞) (Schur test / Riesz–
+Thorin interpolation between the ∞- and 1-norms), and √(xy) ≤ max(x, y) for x, y ≥ 0. No Hermiticity, no
+one-nonzero-per-row-and-column condition. ✔ The counterexample the statement records, o = [[1,0],[1,0]] with
+‖o‖_∞ = 1 and ‖o‖₂ = √2, is correct and is matched by max(‖o‖₁, ‖o‖_∞) = max(2, 1) = 2 ≥ √2.
+
+*Code mapping (`term_norm_bound`, 77–86).* The code takes, per letter, max(`inf_norm_upper(|o|)`,
+`inf_norm_upper(|o|ᵀ)`), i.e. upper bounds on the largest row sum and the largest column sum of |o|, hence on
+‖o‖_∞ and ‖o‖₁; the max of the two bounds is ≥ max(‖o‖₁, ‖o‖_∞) ≥ ‖o‖₂. The product over the letters, times
+(1 + 4u), with the rounding account quoted (the (1 + 6u)-fold headroom of `inf_norm_upper` covering the stored
+letter's relative u and the rounding of each product, the m − 1 products needing no further factor, the final
+(1 + 4u) and `up` spare), gives an upper bound on Π_i ‖o_i‖₂. Note that the product is over the *letters of the
+string*, which for a repeated-site string is the same list of letters whose product forms O; the bound is therefore
+the same expression in both cases, and the code needs no change for the extension — which is the point of the
+amendment. ✔
+
+**(3b) The affinity-defect paragraph as a whole.** The paragraph asserts three things: the identity
+H(c_{k+1}) − H(c_k) − Δc·H1 = Σ_t e_t O_t with e_t as defined; the exactness of e_t in rationals and hence d_k = 0
+for affine coefficients; and the new upward bound on |e_t|. The first is immediate from the common term structure
+(proved in (1)); the second is proved in (1) (`Fraction` exactness, the `continue` branch); the third is proved in
+(1). The sector-block sentence is proved in (2). The paragraph's claim "which bounds the exact value in any range,
+subnormal results included (model (M-U))" is established by (H-step), which needs no case distinction. ✔
+
+**(3c) The line numbers and helpers named in section 3.** Checked against the code given: `affinity_defect` begins
+at line 127 (the code block is labelled "current, from line 127") and its body spans to the `return` at 159 on the
+count of its 33 source lines; the |e_t| bound occupies the `if er == 0 or ei == 0:` … `e_mod = Fraction(...)` block,
+`upper_float` is the next line and `mul_up`/`add_up` the one after, matching "150–156", "157", "158".
+`matrix_affinity_defect` begins at line 106 and its 19 lines reach 124, with the `pattern`/`umin_term` block as the
+last four lines, matching "106–124; the additive term `umin_term(3w)` at 121–124". The helper list at the end of
+section 1 now names `fp.mul_up`, `fp.umin_term`, `fp.max_nnz_per_row` and `localops.LocalSpace.matrix`, all four of
+which the changed code or the Lemma-4 argument uses; `fp.upper_float` was already named. The list is complete for
+the changed parts with the exception recorded in Finding F4 (`fp.abs_up`/`fp.modulus_up` and
+`fp.inf_norm_upper` are used by `matrix_affinity_defect` and `term_norm_bound` but are named only in the
+Correction paragraph and in section 3, not in the final list; `math.isqrt` is used and named nowhere). The line
+numbers for the *unchanged* functions (`tube_at` 340–372, `certified_crossing_interval` 421–538,
+`next_level_lower_bound_at` 375–388, `h1_norm_bound` 89–103, `certified_sweep` 198–321) are consistent with the
+given bodies of `tube_at` ("from line 340", 33 lines, ending 372) and `certified_crossing_interval` ("from line
+421"); the latter's body as given is 118 lines, ending at 538, matching. ✔
+
+**Statements of E-04 that use the changed parts, re-derived.**
+
+**Lemma 3′ (sampling up to a grid point).** The lemma uses d^a, d^b, which are the d_k of parts (1) and (2), and
+uses Lemma 4 only through d_k and B. Re-derivation: let m(c) := ᾱ(c) − β̲(c) where ᾱ is an upper tube end for the
+branch λ_a(F^a_k(·)) and β̲ a lower tube end for λ_b(F^b_{k′}(·)). By Weyl's inequality and
+‖F^a_k(c) − F^a_k(c′)‖₂ = |c − c′|·‖H1^a‖₂ ≤ B|c − c′|, the branch α(c) := λ_a(F^a_k(c)) is B-Lipschitz, and
+likewise β. Hence α(c) − β(c) is 2B-Lipschitz, and for c ∈ [c_i, c_{i+1}] of width D,
+α(c) − β(c) ≤ min over the two ends of (α − β)(end) + B·D … — more carefully: for c in the interval,
+α(c) − β(c) ≤ (α − β)(c_i) + 2B(c − c_i) and also ≤ (α − β)(c_{i+1}) + 2B(c_{i+1} − c), and the minimum of the two
+right-hand sides is at most max over the two ends of (α − β)(end) + B·D (taking c at the midpoint gives the
+worst case B·D for each; for c elsewhere one of the two bounds is better). So
+
+    max_{c ∈ [c_i,c_{i+1}]} (α(c) − β(c)) ≤ max((α − β)(c_i), (α − β)(c_{i+1})) + B·D.
+
+Now the tube ends: at c_i they are those of F^a_k and F^b_{k′}, so m(c_i) ≥ (α − β)(c_i) directly. At c_{i+1} the
+code computes the tube of the *next* segment's family when c_{i+1} is an interior grid point of scan a; that tube
+contains λ_a(H^a(c_{k+1})), not λ_a(F^a_k(c_{k+1})). By the definition of d^a as an upper bound on
+‖H^a(c_{k+1}) − F^a_k(c_{k+1})‖₂ and Weyl,
+|λ_a(F^a_k(c_{k+1})) − λ_a(H^a(c_{k+1}))| ≤ d^a, so ᾱ(c_{i+1}) + d^a ≥ α(c_{i+1}), and likewise
+β̲(c_{i+1}) − d^b ≤ β(c_{i+1}). Hence (α − β)(c_{i+1}) ≤ m(c_{i+1}) + d^a + d^b. Combining,
+
+    max_{c} (α(c) − β(c)) ≤ max(m(c_i), m(c_{i+1})) + B·D + d^a + d^b,
+
+and the hypothesis max(m(c_i), m(c_{i+1})) + B·D + d^a + d^b < 0 gives α(c) < β(c) on the whole interval. ✔ The
+constants are those of the statement. The identity of the index a across the switch is what the certified ranks at
+c_k and c_{k+1} supply (S3, as the statement says); without them the two tubes may hold eigenvalues of different
+indices and the chain above breaks at the step "ᾱ(c_{i+1}) bounds the same branch", which is precisely why the
+code labels such an interval 'not separated' (`_end_unranked`, lines 469–471). Note that d^a enters the bound only
+through |λ_a(F^a_k(c_{k+1})) − λ_a(H^a(c_{k+1}))| ≤ d^a, i.e. only through the *upper bound property* of d_k;
+parts (1) and (2) deliver exactly that, so Lemma 3′ inherits their correctness and nothing more. The matching code
+is lines 474–476 (`slack = add_up(slack, add_up(da, db))`, taken one step up twice, so the computed slack is ≥ the
+exact B·D + d^a + d^b), lines 456–457 (m_lt, m_gt rounded up by `nextafter`, so the computed margins are ≥ the
+exact ones), line 472 (D rounded up). The criterion at 477/479 is `max(m[i], m[i+1]) + slack < 0` evaluated in
+binary64; the sum rounds to nearest, so a computed sum < 0 implies the exact sum < 0 only if the rounding cannot
+turn a non-negative exact value into a negative float. It cannot: fl(x) < 0 with round to nearest implies x < 0
+(the rounding of a non-negative real is non-negative). ✔ The slack is added *only when* one of da, db is positive
+(line 475), which is harmless: when both are 0 the added quantity is 0 and the branch is an optimisation; but
+`add_up` of 0 would still step up, so skipping it makes the criterion very slightly *stricter* in the d = 0
+case — strictness in the safe direction, since a larger slack makes separation harder to certify. ✔
+
+**The crossing statement.** It uses d^a(c_g), d^b(c_g) through `defect_points` and through Lemma 3′. Re-derivation
+of the dichotomy: let [a, b] be a 'not separated' run flanked by '<' on one side and '>' on the other, with ranks
+certified at every grid point of both scans that the run and its two flanking runs use. On the '<' flank the
+certified relation is λ_a(F^a(c)) < λ_b(F^b(c)) for the segment families there, and on the '>' flank the reverse;
+the ranks make the index a (resp. b) the same across the whole union. Within each segment the branches
+c ↦ λ_a(F^a_k(c)) and c ↦ λ_b(F^b_{k′}(c)) are continuous (eigenvalues of a Hermitian matrix depending
+continuously — indeed affinely — on c; sorted eigenvalues are continuous). If no grid point of either scan with a
+positive defect lies in [a, b], the two branches are continuous on the whole of [a, b] (the families change only at
+grid points, and at a grid point with zero defect F_k(c_{k+1}) = H(c_{k+1}) = F_{k+1}(c_{k+1}) exactly, so the
+branches agree there and the concatenation is continuous), the difference λ_a − λ_b changes sign across [a, b], and
+the intermediate value theorem gives a c ∈ [a, b] with equality: a crossing. ✔ If such a grid point c_g does exist,
+the branches can jump there, and the jump is bounded: by Weyl and the definition of the defects,
+|λ_a(F^a_k(c_g)) − λ_a(F^a_{k+1}(c_g))| = |λ_a(F^a_k(c_g)) − λ_a(H^a(c_g))| ≤ d^a(c_g) and likewise for b, so the
+two levels of the families to the right of c_g differ from those to the left by at most d^a(c_g) + d^b(c_g); when
+the sign change happens at the jump rather than at a crossing, the two levels at c_g lie within d^a(c_g) + d^b(c_g)
+of each other. ✔ The code records exactly this: lines 497–498 list a grid point in `defect_points` only when
+`_end_defect(rec_a, g) > 0 or _end_defect(rec_b, g) > 0`, with `defect_sum = add_up(da, db)` — one step up, so the
+recorded sum is ≥ the exact d^a + d^b, the safe direction for a statement of the form "the two levels differ by at
+most the recorded sum". ✔ The withholding (lines 481–488, `_unranked_points` over the run and its two flanks) is
+the code side of "Without those ranks the code gives no crossing interval"; it is a refusal, hence safe in the
+direction of the statement.
+
+The one place where the dichotomy is *not* a disjunction of two independently checkable facts is that the code's
+`jumps` loop runs over `grid` (the merged grid of both scans restricted to the overlap) with `a_ ≤ g ≤ b_`, the
+closed run interval, whereas the branches' discontinuities relevant to a sign change inside the *open* run are the
+interior grid points. Including the endpoints is conservative (more defect points listed, never fewer), which is
+the safe direction. ✔
+
+**Bound (ii) where it uses the defect.** Bound (ii) itself, Σ_t |b_t|·‖O_t‖₂ with ‖O_t‖₂ ≤ Π_letters
+max(‖o‖₁, ‖o‖_∞), is Lemma 4 applied to the derivative spec's terms; part (3a) extends it to repeated-site strings
+with the same constants, so Bound (ii) holds for every spec whose terms are strings with or without repeated
+sites, with no hypothesis on the letters. The defect enters Bound (ii) only through the *shared helper*
+`term_norm_bound`: `affinity_defect` calls `term_norm_bound(spec_a, ta.op)` at line 142 for nb, the same function
+that `h1_norm_bound` uses for its triangle branch (lines 94–98). Hence the validity of Bound (ii) under the
+extended Lemma 4 is exactly the validity of nb as an upper bound on ‖O_t‖₂ in `affinity_defect`, and part (3a)
+supplies it for both. There is no circularity: Lemma 4 is proved from the Kronecker identity, unitary invariance,
+submultiplicativity and the Schur test, none of which uses the defect. ✔ The statement "Both are upper bounds; the
+code uses the smaller" is unchanged and is justified by `h1_norm_bound` returning the minimum of the two (lines
+102–103): the minimum of two upper bounds on ‖H1‖₂ is an upper bound.
+
+**Proposition 1 and Proposition 2, where they use d_k.** Proposition 1's right-hand inequality
+|λ_j(F_k(c)) − λ_j(H(c_{k+1}))| ≤ B|c − c_{k+1}| + d_k follows from Weyl applied twice:
+|λ_j(F_k(c)) − λ_j(F_k(c_{k+1}))| ≤ ‖F_k(c) − F_k(c_{k+1})‖₂ = |c − c_{k+1}|·‖H1‖₂ ≤ B|c − c_{k+1}|, and
+|λ_j(F_k(c_{k+1})) − λ_j(H(c_{k+1}))| ≤ ‖F_k(c_{k+1}) − H(c_{k+1})‖₂ ≤ d_k. ✔ Both use d_k only as an upper bound
+on that norm, which parts (1) and (2) establish. The code (`tube_at`, lines 358–362) computes
+`widen = up(B*dist)` (one step up on a product of two non-negative floats: ≥ the exact B·dist by (H-step) applied
+to `up`), then for the right side `widen = add_up(widen, d)` (≥ widen + d ≥ B·dist + d_k), then
+`sub_down(pt["lower"][level], widen)` and `add_up(pt["upper"][level], widen)`, outward on both ends. The
+intersection `max(lo, lo_s)`, `min(hi, hi_s)` is taken only when both points are rank-certified (line 354), as
+Proposition 1 requires. ✔ Proposition 2's count form does not use d_k (it concerns F_k(c) against H(c_k) alone),
+and `next_level_lower_bound_at` (375–388) uses the same widening; neither is changed by round 17b.
+
+**(4) `certify._check_model_fidelity`: the assumption string of the matrix-free S1 statement.** The change replaces
+the assumption list entry
+
+    "docs/proofs/D-02_matrix-free.md (derived, independent re-derivation pending)"
+
+by
+
+    "docs/proofs/D-02_matrix-free.md (derived; no product of the matrix-free passes below 2^-1022, assumed and not
+     scanned; independent re-derivations: docs/proofs/VERDICTS.md)".
+
+This is the `assumptions` argument of `_stmt` for the S1.model_fidelity statement on the matrix-free path
+(`opts.matrix_free and op is None`). Nothing else in the function changes: the status, the evidence dict, the
+summary string, and `ev["model_shift_bound"] = 0.0` are identical. **Does a statement or step of E-04 use this
+text?** No. E-04's statements use S1 only through the sector-scan sentence "S1 audits V₀ at every grid point" and
+through section 3's "runs `certify()` at every grid point, reads the S2 enclosures …, S3's status and
+`next_eigenvalue_lower_bound`". What `certified_sweep` reads from the certificate is: the S2 enclosures (lower and
+upper ends, with the model shift), S3's status and kind, `next_eigenvalue_lower_bound`, and for sector claims the
+block radii of `body["enclosures"]` — none of which is the assumption list. The assumption string is a free-text
+field recorded in the certificate for the reader; no numeric bound, no status, no rank flag and no branch of
+`tube_at`, `certified_crossing_interval`, `affinity_defect`, `matrix_affinity_defect`, `h1_norm_bound` or
+`term_norm_bound` reads it. Moreover the matrix-free path is reached only when `claim.sector_isometry is None` and
+`opts.matrix_free and op is None`; the sector-scan branch of E-04 takes the *first* branch of the function
+(`claim.sector_isometry is not None`) and therefore never produces this string at all. A text-only change in a
+branch E-04 does not use, recording an assumption that is in any case E-04-irrelevant (the matrix-free
+amplitude hypothesis concerns D-02's residual accounting, not the affine interpolant). **No statement or step of
+E-04 uses the text; the change is editorial for E-04.** ✔ One remark: the new text *narrows* nothing — it adds an
+explicit hypothesis ("no product of the matrix-free passes below 2⁻¹⁰²², assumed and not scanned") to a statement
+that previously carried none. If E-04 ever came to rely on an S1 certificate from that path, it would then inherit
+an unscanned hypothesis; it does not today, and section 1 of E-04 makes no claim about it.
+
+### Findings
+
+**F1 — `affinity_defect`: the "+1" in the integer square root is load-bearing and present.** The repaired bound is
+correct; the removal of the "+1" (negative control `isqrt_no_plus_one` in the script) makes r = ⌊√N⌋/(b·2^t) ≤
+|e_t|, strictly below for every N that is not a perfect square, so the defect would be an underestimate. Exact
+instance where the broken variant is strictly below the exact value: er = Fraction(1.0) = 1, ei = Fraction(1.0) = 1,
+so q = 2, a = 2, b = 1, L = bitlen(2) = 2, t = max(0, 64 − 1) = 63, N = 2·4⁶³ = 2¹²⁷, ⌊√N⌋ = ⌊2^{63.5}⌋ =
+13043817825332782212, and the broken r = 13043817825332782212/2⁶³ = 1.41421356237309504876…, while
+|e_t| = √2 = 1.41421356237309504880…; the broken value is below √2 by about 2.6·10⁻²⁰. The shipped code returns
+(13043817825332782212 + 1)/2⁶³ > √2. Counterexample to the shipped code: none.
+
+**F2 — `affinity_defect`: the old squaring bug is genuinely repaired at the stated magnitude.** The quoted
+statement says the old code "loses digits for |e_t| below 2⁻⁵¹¹ and is 0 below about 2⁻⁵³⁷". Exact instance of the
+old failure, which the new code handles: take the binary64 numbers c_b = 2⁻⁵⁴⁰, c_a = 0.0, b_t = 0.0, Δc = 1.0,
+all real, and give the term a second coupling slot with an imaginary part, e.g. Re(e_t) = 2⁻⁵⁴⁰ and
+Im(e_t) = 2⁻⁵⁴⁰ (reachable by c_b = complex(2⁻⁵⁴⁰, 2⁻⁵⁴⁰)). Then q = 2·2⁻¹⁰⁸⁰ = 2⁻¹⁰⁷⁹ exactly as a Fraction;
+`float(Fraction(1, 2**1079))` = 0.0 (below 2⁻¹⁰⁷⁴), `math.sqrt(0.0)` = 0.0, and the old e_up = up(0.0·(1 + 4u)) =
+5e-324 ≠ 0 — note `up(0.0)` is 2⁻¹⁰⁷⁴, so the old code happened to return a *positive* value here; the genuine
+failure needs the product with nb to vanish, or a case where `float(q)` is a subnormal with too few bits. The
+clean exact failure of the old code is with a *single* real component, where the old code took the same square
+path: e.g. Re(e_t) = 2⁻⁵⁴⁰, Im(e_t) = 2⁻⁵⁴⁰ gives exact |e_t| = 2⁻⁵⁴⁰·√2 ≈ 2.49·10⁻¹⁶³, while the old e_up =
+nextafter(0.0, ∞) = 4.94·10⁻³²⁴, which is **below** the exact |e_t| by 163 orders of magnitude. The new code
+returns `upper_float(Fraction(isqrt(2·4^t) + 1, 2^{540+t}))` ≥ 2⁻⁵⁴⁰√2. This leg confirms the statement's
+diagnosis and the repair. Counterexample to the shipped code: none.
+
+**F3 — remark, `matrix_affinity_defect`: the (1 + 4u) factor on `rnd` is not obviously sufficient on a count of
+roundings, but the γ₃ headroom covers it.** `rnd = (abs_up(Hb) + abs_up(Ha) + abs(dc)*abs_up(H1)).tocsr() *
+(g3*(1 + 4U))` performs, per entry: one product |Δc|·|H1| (1 rounding), two sparse additions (2 roundings), the
+scalar `3*U` and `1 - 3*U` and their quotient (3 roundings, but on a constant whose exact value γ₃ the computed
+`g3` approximates from above or below — `fl(3u/(1 − 3u))` is within (1 + u)³ of γ₃, so it may be *below* γ₃), the
+product `g3*(1 + 4U)` (1 rounding) and the sparse scaling (1 rounding). A worst-case count is (1 + u)⁷ ≈ 1 + 7u
+of relative shortfall against the exact γ₃(|H_b| + |H_a| + |Δc||H1|), against which (1 + 4u) is not a formal
+cover. It is nonetheless sufficient, because the *exact* requirement is only that `rnd` dominate the true
+accumulated rounding, which is bounded by γ₃·(…) with γ₃ = 3u/(1 − 3u) = 3u(1 + 3u + 9u² + …), while the code's
+multiplier is at least fl(3u)/fl(1 − 3u)·(1 + 4u)·(1 − u)⁵ ≥ 3u(1 + 3u)(1 + 4u)(1 − 5u) ≥ 3u(1 + 2u) > the error
+of a *single* entry's three operations, 3u/(1 − 3u)·(…) only in the limit; the gap 3u·(4u − 5u + 3u) = 6u² per
+entry is positive. The script checks this numerically in exact rationals on adversarial entries rather than by the
+symbolic count, and reports it as a check, not a violation. This is a remark on the proof's bookkeeping, not an
+error in the bound. Counterexample: none.
+
+**F4 — remark, section 1's helper list is incomplete for the changed code.** The final paragraph of section 1 names
+`fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.gamma`, `fp.upper_float`, `fp.mul_up`,
+`fp.umin_term`, `fp.max_nnz_per_row`, `localops.LocalSpace.matrix`, `sectors.restrict_to_u1`. The changed code
+also depends on `fp.add_up` (line 158 and 124), `fp.up`, `fp.abs_up` / `fp.modulus_up` (lines 118–119 and the
+Correction paragraph), `fp.inf_norm_upper` (line 124 and `term_norm_bound`), `fp.sub_down` (`tube_at`), and
+`math.isqrt` (line 155), whose exactness (⌊√N⌋ for an exact integer N, no floating point) is essential to F1.
+`fp.add_up` and `fp.sub_down` are named in section 3's rounding-directions paragraph, `fp.abs_up`/`fp.modulus_up`
+in the Correction paragraph, and `fp.inf_norm_upper` in the Bound (i) text; `math.isqrt` is named nowhere in
+section 1. Adding `math.isqrt` (with "exact integer square root") to the list would close the gap. No bound is
+affected. Counterexample: none.
+
+**F5 — remark bordering on a gap, `matrix_affinity_defect`: Hermiticity of the stored blocks is a hypothesis of
+Step A and is enforced by the caller, not by the function.** The function's docstring says "for stored Hermitian
+matrices (a sector block family)", and Step A (‖E‖₂ ≤ ‖E‖_∞) is false without it: for the non-Hermitian
+E = [[0, 2], [0, 0]], ‖E‖₂ = 2 = ‖E‖_∞, but for E = [[0, 0], [2, 0]] scaled into a rectangle of row sums, e.g.
+E = [[1, 1], [0, 0]] (‖E‖_∞ = 2, ‖E‖₂ = √2 ≤ 2 — this one is fine), the sharp failure needs ‖E‖₂ > ‖E‖_∞: take
+E = [[1, 0], [1, 0]], ‖E‖_∞ = 1 and ‖E‖₂ = √2 > 1 — the very matrix of Lemma 4's note. So a caller passing
+non-Hermitian H_a, H_b, H1 with Δc = 0, H1 = 0, H_a = 0 and H_b = [[1,0],[1,0]] would receive a returned bound
+near 1 + γ₃·1 + 3·2·u_min ≈ 1.0000000000000004, while ‖E‖₂ = √2 ≈ 1.41421 — the bound is **below** the exact
+value. This is an input outside the stated hypothesis ("stored Hermitian matrices"), so it is an *observation*, not
+a violation: `certified_sweep` applies `construct.hermitian_part` to the stored blocks at lines 244 and 259 before
+calling, which makes E the difference of Hermitian matrices, hence Hermitian. Two points nonetheless deserve
+record. (a) The function performs no check and no refusal; a direct caller gets a silently wrong bound, and the
+docstring is the only guard. (b) `hermitian_part(M) = (M + Mᴴ)/2` is computed in binary64: the halving is exact,
+but the addition rounds, so the *computed* block is Hermitian only to the extent that fl(a + conj(b)) and
+fl(b + conj(a)) round consistently — they do, since the two are exact conjugates of one another and round to
+nearest is conjugation-symmetric on binary64 real and imaginary parts, so the computed `hermitian_part` is exactly
+Hermitian as a stored matrix. Step A is therefore safe as used. A one-line assertion of Hermiticity in
+`matrix_affinity_defect`, or a documented precondition check, would remove the dependence on the caller.
+Exact instance of the out-of-hypothesis failure: H_a = 0₂ₓ₂, H1 = 0₂ₓ₂, Δc = 0.0, H_b = [[1, 0], [1, 0]];
+returned bound ≈ 1 + 3u/(1 − 3u)·(1 + 4u) + umin_term(6) < 1.0000000000000005, exact ‖H_b‖₂ = √2.
+
+**F6 — remark, `matrix_affinity_defect`: the underflow count 3w is conservative but its *derivation* names the
+right entries.** The count w = max_nnz_per_row of the union pattern bounds the entries of a row at which any of the
+three matrices is stored. The three underflow sources are per *real component* of an entry, and the passage's
+√2(1 + u) factor converts a per-component bound into a per-modulus bound. For a real-valued block the √2 is slack;
+for a complex block it is needed. The sum √2(1 + u) + 1 + γ₃ < 2.4143 < 3 leaves 0.58·u_min per entry of slack,
+and `umin_term` itself adds ULP_MIN = 2·u_min on top of the scaled count. No instance below the exact value was
+constructed. Counterexample: none.
+
+**F7 — remark, Lemma 3′ and the crossing statement: the slack is skipped when both defects are zero (line 475),
+which is strictly safe.** When da = db = 0 the code does not call `add_up(slack, 0.0)`, so the slack is
+`up(B·D)` rather than `nextafter(nextafter(up(B·D), ∞), ∞)`. A smaller slack makes the criterion
+`max(m) + slack < 0` *easier* to satisfy, i.e. more intervals are declared separated. This is the unsafe
+direction in principle. It is nonetheless correct, because the exact requirement of Lemma 3′ is
+max(m(c_i), m(c_{i+1})) + B·D + d^a + d^b < 0 with d^a = d^b = 0, and `up(B·D) ≥ B·D` by (H-step) applied to
+`np.nextafter`; the two extra `nextafter` steps were never required. Counterexample: none.
+
+**F8 — remark, `affinity_defect`: `upper_float`'s `ok` flag is discarded (line 157).** `e_up = upper_float(e_mod)[0]`
+ignores the second return value. For a non-negative `Fraction` the flag is always True, and `e_mod` is always a
+non-negative Fraction on this path (`abs(...)` or a quotient of positive integers), so no reachable call returns
+False. Were `e_mod` ever to become something else, `upper_float` returns (inf, False) and the defect would become
++inf — a safe direction. Counterexample: none.
+
+**F9 — `_check_model_fidelity` (part 4): no statement or step of E-04 uses the changed text.** The changed string
+is the `assumptions` list of the matrix-free S1 statement; E-04 reads the S2 enclosures, S3's status/kind and
+`next_eigenvalue_lower_bound` from the certificate, never the assumption list, and the sector-scan branch of E-04
+never reaches the matrix-free branch (it is guarded by `claim.sector_isometry is None`). Counterexample: none.
+
+### Verdict
+
+- **(1) `sweep.affinity_defect`, |e_t| bounded upward without squaring — AGREES.** The exactness of er, ei in
+  `Fraction`, the real/imaginary branch, the strict inequality (⌊√N⌋ + 1)/(b·2^t) > √(a/b), the upward conversion
+  and the `mul_up`/`add_up` accumulation give the statement with the same constants; the "at least 63 bits" claim
+  about t is correct as an accuracy claim and is not needed for the bound.
+- **(2) `sweep.matrix_affinity_defect`, the `umin_term(3·max_nnz_per_row(pattern))` term — AGREES-WITH-REMARKS.**
+  The bound holds under model (M-U), with the per-entry constant √2(1 + u) + 1 + γ₃ < 3 and the per-row count w
+  taken over the union pattern, which correctly covers products that underflow to no stored entry. Remarks: F3
+  (the (1 + 4u) on `rnd` is justified by the γ₃ headroom rather than by a rounding count), F5 (Hermiticity is a
+  hypothesis enforced only by the caller, with an exact out-of-hypothesis instance), F6 (the count is
+  conservative).
+- **(3a) Lemma 4 for strings with repeated sites — AGREES.** Submultiplicativity of ‖·‖₂ over the single-site
+  embeddings gives Π_i ‖o_i‖₂ with no hypothesis on the letters, and the Schur-test step ‖o‖₂ ≤ √(‖o‖₁‖o‖_∞) ≤
+  max(‖o‖₁, ‖o‖_∞) is unconditional; `term_norm_bound` needs no change, since the product is over the same letters.
+- **(3b) the affinity-defect paragraph — AGREES-WITH-REMARKS.** Every assertion is re-derived; the remarks are F3,
+  F5, F6 on the sector-block sentence.
+- **(3c) the line numbers and helpers named in section 3 — AGREES-WITH-REMARKS.** The line ranges 127–159,
+  150–156, 157, 158, 106–124, 121–124 and the unchanged ranges are consistent with the given code; the helper list
+  omits `math.isqrt`, whose exactness is essential (F4).
+- **Lemma 3′ — AGREES.** Re-derived with the same constants from Weyl, the 2B-Lipschitz margin and the defect
+  bound at the switching grid point; the code's roundings (456–457, 472, 474–476) are all in the safe direction,
+  and the `d = 0` shortcut at 475 is strictly safe (F7).
+- **the crossing statement — AGREES.** The dichotomy (a crossing of the segment-family branches, or a defect point
+  where the two levels lie within the recorded `defect_sum`) follows from continuity within a segment, the
+  intermediate value theorem, and Weyl at the jump; the recorded `defect_sum` is rounded up and the grid-point
+  range is taken closed, both conservative; the withholding without certified ranks is a refusal.
+- **Bound (ii) where it uses the defect — AGREES.** Bound (ii) is Lemma 4 on the derivative spec's terms and is
+  extended to repeated-site strings by (3a) with the same constants; `affinity_defect` and `h1_norm_bound` share
+  `term_norm_bound`, so the extension covers both uses, with no circularity.
+- **(4) `certify._check_model_fidelity`, the assumption string — AGREES (no E-04 dependence).** No statement or
+  step of E-04 uses the text: E-04 reads enclosures, S3 status/kind and the next-eigenvalue bound from the
+  certificate, never the assumption list, and its sector branch never reaches the matrix-free path.
+
+**Verdict: AGREES-WITH-REMARKS — every changed part and every statement and step of E-04 that uses them is
+re-derived with the same constants; the remarks concern the rounding bookkeeping of `rnd` (F3), the Hermiticity
+hypothesis of `matrix_affinity_defect` being enforced only by the caller, with an exact out-of-hypothesis instance
+(F5), and the omission of `math.isqrt` from section 1's helper list (F4); no bound was found below the exact
+quantity inside the stated hypotheses.**
+
+## Further re-derivation of the changes of review round 17b: the adapter width (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+No statement or step of `E-04_parameter_intervals.md` among the passages given uses a changed part of review
+round 17b. The adapter width enters this document only through the S2 radii that `certified_sweep` reads from
+`certify()` at each grid point (lines 198–321, `crossings._radii`); the width itself is named nowhere in Lemma 3,
+Lemma 4, `term_norm_bound`, `h1_norm_bound`, `affinity_defect`, Proposition 1 (`tube_at`), Proposition 2's gap
+line or `certified_crossing_interval`. The bound B comes from `h1_norm_bound`, built from `inf_norm_upper` row-
+and column-sums and `certify._builder_shift`, none of which the change touches. The assumption string of
+`certify._check_model_fidelity` is never read by this document: the sweep consumes S2 enclosures, S3's status and
+`next_eigenvalue_lower_bound`, the per-point hashes and `rank_scope`, all numerical or status fields.
+
+Effect of the width change, for the record: since every radius the sweep reads is non-decreasing in the adapter
+width (the whole step table of `thm1_fp-accounting.md` is monotone in w), the change can only widen a tube end at
+a grid point, which through `tube_at` (line 358 widen = up(B·|c − c_k|), lines 361–362 the outward-rounded ends)
+only widens the tube, and through Lemma 3's criterion max(m(c_i), m(c_{i+1})) + B·D < 0 only makes separation
+harder to establish. A certified crossing interval can therefore become a not-separated run, never the reverse,
+and no lower bound of this document is at risk. Lemma 3 itself is a statement about the branches α, β and the
+Lipschitz constant B, with no dependence on any floating-point width; its proof as quoted uses only Weyl's
+inequality and the minimum of two affine functions, and nothing in it changes.
+
+### Findings
+
+**F1.** No statement of E-04 uses the adapter width, the H-uf hypothesis, the step-4 argument N, Remark 3 or the
+assumption string. Counterexample: none.
+
+**F2.** A larger adapter width can turn a certified separation into a not-separated run at a grid point whose
+operator is a matrix-free spec with W − 2 above the 3.1 count (the complex spin-1 "xy" family of the D-02
+section). This is a loss of conclusiveness, reported as an observation. Counterexample: none.
+
+### Verdict
+
+- All statements and steps of E-04 under the changes of round 17b: **AGREES** — none of them uses a changed part;
+  the change can only widen a radius, which is the safe direction for every bound of this document.
+
+**Verdict: AGREES — no statement or step of E-04 uses a changed part; a larger adapter width only widens the tubes and makes the separation criterion harder to meet.**

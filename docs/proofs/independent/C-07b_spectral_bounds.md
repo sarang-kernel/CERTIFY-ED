@@ -1778,3 +1778,484 @@ range in which the counts and the √n step of `_apply_error_bounds` are establi
 
 **Verdict: AGREES — `fp.GUARD_RANGE_MAX = 2²⁶` is the constant the mapped guard uses and is exactly the range the
 statements of C-07b need, with the gate before every bound and no other change to the mapping.**
+
+## Further re-derivation of the changes of review round 17b: the changed passages (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg. The changed passages of C-07b are: (i) the provenance clause of Lemma 5 (b); (ii) the paragraph
+after the displayed inequality of Lemma 7, which replaces the former claim "the certified interval of M5 is τ̂_j ± b_j"
+by a statement about what the code evaluates and what this lemma contributes; (iii) the opening remark of the proof of
+Lemma 7 in section 2 (quoted in the diff); (iv) the two paragraphs of section 3 (the former "stays UNVERIFIED"
+paragraph and the correction paragraph). Only the re-wrapping of Lemma 5 (a) and of the body of the proof of Lemma 7 is
+otherwise changed; the mathematical content of those lines is identical character-for-character after unwrapping, and
+no constant is touched. The statements and steps downstream of the changed parts that are re-derived here are: Lemma 5
+(b) and (c) as used by `chebyshev_interval`, the use of Lemma 5 (b) in the assumptions record of
+`_chebyshev_moments`, the sentence of Lemma 7 that the code does not evaluate the displayed expressions, and
+Proposition 3's dependence on "the moment intervals of M5" as restated in section 3.
+
+Cited and not re-derived: Corollary 5 of `cor5_pairing.md`, Lemma W and Lemma M5 of `moments_underflow.md`, Lemma V of
+the same document, Lemma 1 and Lemma 3 of C-07, the lemmas of `labels_underflow.md` (Assumption C), INT-05 Lemma U1.
+Of these, what is assumed here is stated explicitly at each point of use.
+
+### Proofs
+
+**Lemma 5 (b), provenance of ℓ and h (changed).** The changed clause makes two assertions. (1) When ℓ comes from a
+'lowest' claim with S2 and S3 CERTIFIED, the stored intervals hold the lowest eigenvalues *by Corollary 5 of
+`cor5_pairing.md`*. (2) Otherwise ℓ and h are bounds declared by the caller, which the code records as not checked.
+
+Assertion (1) is a citation, not a new step. What this leg needs of Corollary 5 is exactly the property the clause
+names and that `_lowest_lower_bound` uses: for a certificate whose claim kind is `lowest`, whose subject carries no
+sector block, and whose statements S2.eigenpairs and S3.completeness are both CERTIFIED, the stored pairs (μ_i, r_i)
+have the property that the m lowest eigenvalues of the operator lie in ⋃_i [μ_i − r_i, μ_i + r_i], one per interval
+counted with multiplicity, and in particular λ_min ∈ [μ_i − r_i, μ_i + r_i] for some i. Granting that, min_i (μ_i − r_i)
+≤ λ_min: the minimum over i of the left ends is at most the left end of the interval that contains λ_min, which is at
+most λ_min. With r_i the *larger* of the two stored radii (`radius` and `existence_radius`), the interval is no
+narrower than either, so the containment still holds; this is the monotone direction and is the one the code takes
+(`spectral_bounds.py` lines of `_lowest_lower_bound`: `rad = np.maximum(rad, np.asarray(ex, dtype=float))`). The
+rounding is outward: `sub_down(μ_i, r_i) ≤ μ_i − r_i` exactly, and `np.min` over binary64 numbers is exact, so the
+returned `lo` satisfies lo ≤ min_i (μ_i − r_i) ≤ λ_min. Hence ℓ := lo is a lower bound on λ_min(H). The three gating
+conditions of the citation are each tested before the value is formed, and `(None, '')` is returned when any fails, so
+the value is produced only under the hypotheses Corollary 5 needs. The finiteness test `math.isfinite(lo)` removes
+−∞ and NaN, which would otherwise pass as a "bound" but make the record's interval non-finite.
+
+Assertion (2) is a statement about the record, not about mathematics, and it is what `_chebyshev_moments` does: the
+record key `chebyshev.declared_bounds` carries the caller's `spectrum_lower`/`spectrum_upper` exactly when the lower
+bound is *not* proved (`None if spectrum_lower is None or proved_lower_source else float(spectrum_lower)`), and the
+proved case is recorded separately under `chebyshev.proved_bounds` with its `source` string. The docstring of
+`certified_chebyshev_moments` says in the same words that the record calls declared bounds "declared by the caller,
+not checked". So the clause describes the code correctly. Two remarks. First, the upper bound h is *always* recorded
+as declared: `declared_bounds["upper"]` is set whenever `spectrum_upper is not None`, and there is no
+`proved_upper_source` path at all. The changed clause reads naturally as symmetric in ℓ and h ("bounds declared by the
+caller"), and it is: the only proved path is for ℓ. This is a wording asymmetry, not a soundness one — recording a
+bound as *not checked* is the conservative label. Second, the clause as written attaches "which the code records as
+not checked" to the declared case only; this matches `_spectrum_labels`'s use of `proved_lower_source` and of
+`spectrum_source` (a declared bound needs its `spectrum_source` to say where it comes from). Nothing in the record
+asserts that a declared bound is true; the correctness of [lo, hi] under a declared bound is conditional on the
+caller's declaration, and the record says so. That conditionality is a hypothesis of Lemma 5 (b) in both the old and
+the new text ("are proved otherwise"), so the change does not weaken it.
+
+Soundness of the intersection, for completeness, since the clause is inside Lemma 5 (b). `chebyshev_interval` sets
+lo = max(glo, lf) and hi = min(ghi, uf), where [glo, ghi] is the Gershgorin interval of (a) and lf, uf are the outward
+conversions `lower_float(lower)`, `upper_float(upper)`. The outward direction is the safe one: lf ≤ lower and uf ≥
+upper as real numbers, so if λ_min ≥ lower then λ_min ≥ lf, and if λ_max ≤ upper then λ_max ≤ uf. Hence σ(H) ⊂ [glo,
+ghi] ∩ [lf, uf] = [lo, hi], provided the declared bounds are true. Note the direction is correct *because* of the
+conversion direction: converting a declared lower bound *upward* would be unsound. The code converts a lower bound with
+`lower_float` and an upper bound with `upper_float`, which is the safe pairing. The comment in `chebyshev_interval`
+states exactly this and cites Lemma M5 of `moments_underflow.md` for it; this leg verifies the direction independently
+and finds it right.
+
+**Lemma 5 (c) and the widening, as used downstream (unchanged, re-derived because (b) feeds it).** With lo ≤ λ_min and
+λ_max ≤ hi, `chebyshev_interval` rejects hi < lo, then widens by pad = max(|lo|, |hi|, 1)·2⁻⁴⁰ when hi − lo is below
+that pad. Widening replaces [lo, hi] by [lo − pad, hi + pad] computed in binary64; both operations are rounded to
+nearest, so the stored ends could in principle be *inside* the exact widened interval — but they are still outside the
+original [lo, hi] by at least one rounding, since lo − pad ≤ lo and hi + pad ≥ hi exactly when pad ≥ 0 and rounding is
+monotone: fl(lo − pad) ≤ fl(lo) = lo and fl(hi + pad) ≥ hi. Monotonicity of rounding to nearest gives this without any
+appeal to the magnitude of pad. So σ(H) ⊂ [lo, hi] is preserved by the widening. Then c = fl(0.5·lo + 0.5·hi) ∈ [lo,
+hi] (each product is exact, the sum rounds to a value between its operands' hull since both products lie in [lo/2 +
+hi/2 ...] — more simply, fl of a value in [lo, hi] lies in [lo, hi] because lo and hi are binary64 numbers and rounding
+is monotone), so R = max(c − lo, hi − c) > 0 as Fractions, S = 1/R exactly, and the one-step-down correction makes
+s ≤ 1/R. The two Fraction tests `(flo − fc)·fs ≥ −1` and `(fhi − fc)·fs ≤ 1` are exact in ℚ, so Lemma 5 (c)'s
+hypotheses are verified exactly, and σ(A) ⊂ [−1, 1] for the exact A = (H − cI)s. Nothing in this paragraph is changed
+by round 17b; it is re-derived because the changed clause of (b) supplies lo.
+
+**Lemma 7, the paragraph after the display (changed).** The old text asserted: "The certified interval of M5 is τ̂_j ±
+b_j with b_j = up((projector term + rounding terms)/g) + 2u|τ̂_j|, the last addition rounded upward and the ends
+rounded outward." The new text asserts four things, which this leg takes in turn.
+
+(α) "In the standard model without underflow, τ̂_j ± b_j … holds τ_j." This is the old assertion with an explicit
+hypothesis attached and the word "certified" removed. The hypothesis "standard model without underflow" is the one
+Lemma 3 of C-07 and the body of Lemma 7 use throughout (one rounding per product and per addition, relative error ≤ u,
+no operand or result in the subnormal range). Under that hypothesis the displayed inequality of Lemma 7 together with
+Lemma 6 gives |τ̂_j − τ_j| ≤ (projector term)/g + (rounding terms)/g + u|τ̂_j| by the triangle inequality over the two
+displays (Lemma 6 bounds |τ_j − (1/g)Σ_i⟨Ox_i, T_j(A)Ox_i⟩| and the display of Lemma 7 bounds the distance from that
+quantity to τ̂_j); the stated b_j rounds the sum of the two upward and doubles the u|τ̂_j| term to 2u|τ̂_j|, which
+absorbs the final division's own rounding. So (α) is correct *as a conditional statement under a hypothesis the code
+does not enforce*, and the new text says so. This is strictly weaker and strictly more accurate than the old sentence,
+which called this the certified interval without the hypothesis. The change repairs a real defect of the old wording:
+the code since 3.4.0.dev0 does not compute that quantity, so calling it "the certified interval of M5" was false of the
+code at 24b72fa.
+
+(β) "The code does not evaluate these expressions (since 3.4.0.dev0)." This is checked against the code in the Code
+section below and found correct: every bound in the loop of `_chebyshev_moments` and in `_apply_error_bounds` is formed
+with the directed helpers `add_up`, `mul_up`, `div_up`, `sub_down`, `gamma_dot_up`, `umin_term`, and carries an
+additive term; none of the four expressions named in the display (the step-1 term, the ‖ŷ‖E_j term, the exact-dot
+term, the γ_{g+1} sum term) is formed by the expression of Lemma 7 in the standard model. In particular `δ_j` in the
+code is `add_up(2·eps_i, mul_up(u_q, zn_i))` with `u_q = div_up(U, sub_down(1, U)) ≥ u/(1 − u)`, which is the
+statement's δ_j but evaluated one step up at every operation and with `eps` from `_apply_error_bounds`, not from the
+ε(z) of the display.
+
+(γ) "`moments._apply_error_bounds` and `spectral_bounds._chebyshev_moments` take every operation one step up, divide by
+1 − γ_{w+1}, add a term for the products that underflow at each step, and form b_j = add_up(add_up(div_up(…, g),
+mul_up(2u, |τ̂_j|)), ULP_MIN), which is Lemma W and Lemma M5 of `moments_underflow.md`."
+
+Each of the four clauses is a claim about the code and is checked in the Code section. Here this leg records the one
+mathematical point the clause makes that is checkable from the code alone, independently of `moments_underflow.md`: the
+*divisor*. The statement says "divide by 1 − γ_{w+1}". In `_apply_error_bounds` the divisor is
+`d = sub_down(1.0, gamma_dot_up(w1, False))` with `w1 = w + 1` when `scale is not None` and `w1 = w` when `scale is
+None`. So the divisor is 1 − γ̇_{w+1} rounded *down* in the shifted (Lemma W) case, which is the case C-07b's Lemma 7
+is about (the three-term recurrence calls `_apply_error_bounds(absH, Z, wH, cplx, scale=sc, shift_abs=absc)`), and
+1 − γ̇_w in the unshifted (Lemma V) case used for fl(Ox). Rounding the divisor *down* makes the quotient larger, which
+is the safe direction for an upper bound, and `div_up` rounds the quotient up again. The clause's "divide by 1 −
+γ_{w+1}" therefore describes the shifted branch; it is silent about the unshifted branch, which uses 1 − γ̇_w. Since
+the sentence is introduced by "`moments._apply_error_bounds` and `spectral_bounds._chebyshev_moments` take every
+operation one step up, divide by 1 − γ_{w+1}, …", a reader could take it to assert the divisor is 1 − γ_{w+1} in all
+calls. It is not; it is 1 − γ̇_{w1} with w1 ∈ {w, w+1} depending on the branch, and γ̇ ≥ γ (γ̇ = γ for real data, the
+conservative 2γ_{w+5} for complex). Both actual divisors are ≤ the stated one in the sense that makes the quotient no
+smaller only when w1 ≥ w + 1; for the unshifted branch w1 = w < w + 1, so 1 − γ̇_w ≥ 1 − γ_{w+1} and the quotient could
+be *smaller* than what the sentence suggests. This does not make any evaluated bound unsound — the unshifted branch is
+Lemma V's bound, with its own derivation in `moments_underflow.md`, and Lemma V is the cited authority for it — but it
+does mean the sentence, read as a uniform description, is imprecise. This leg records it as a remark, not a defect of a
+bound: no constant used by the code is misstated in a direction that lowers a bound, because the sentence does not
+*fix* a constant used anywhere; the code's constants are Lemma V's and Lemma W's.
+
+(δ) "The certified interval of M5 as computed is therefore Lemma M5 there, on which this document rests; this lemma
+contributes the structure that Lemma M5 uses (the recurrence of the errors, E_j = Σ_l (j − l + 1) δ_l, the step-1 term
+and the split of the inner product), not the bound as evaluated (review round 17b)."
+
+This is a statement about the division of labour between documents. Mathematically it asserts: the certified interval
+is whatever Lemma M5 of `moments_underflow.md` proves, and the contribution of C-07b's Lemma 7 is the four structural
+items listed. This leg can check that the four listed items are indeed present in C-07b's Lemma 7 and are indeed used
+by the code, and that nothing *else* in Lemma 7 is load-bearing for the computed interval.
+
+- The recurrence of the errors: f_j := ẑ_j − (2Aẑ_{j−1} − ẑ_{j−2}), f₁ := ẑ₁ − Aẑ₀, with ‖f_j‖ ≤ δ_j. Present in the
+  statement; used by the code, which forms `delta` at j = 1 from `_apply_error_bounds` alone and at j ≥ 2 from
+  `add_up(2·eps, mul_up(u_q, zn))`, i.e. 2ε_j plus the rounding of the subtraction `2.0 * W - Zm`. The structure (two
+  applications of â at level j ≥ 2 because of the factor 2, plus one rounding of the subtraction, with 2W exact) is
+  exactly what the statement's δ_j encodes.
+- E_j = Σ_{l=1}^{j} (j − l + 1) δ_l, computed by S_j = up(S_{j−1} + δ_j), E_j = up(E_{j−1} + S_j). This leg verifies
+  the identity directly. Let S_j := Σ_{l≤j} δ_l and E_j := Σ_{l≤j} (j − l + 1)δ_l. Then E_j − E_{j−1} = Σ_{l≤j}(j − l +
+  1)δ_l − Σ_{l≤j−1}(j − l)δ_l = δ_j·1 + Σ_{l≤j−1}[(j − l + 1) − (j − l)]δ_l = Σ_{l≤j} δ_l = S_j. So the two-line
+  recurrence is the identity, and the parenthetical "(E_j − E_{j−1} = Σ_{l≤j} δ_l)" in the statement is exactly this
+  computation. The code's `S = add_up(S, delta)`, `E = add_up(E, S)` realises it with upward rounding at each step, so
+  the computed S, E are ≥ the exact ones by induction (add_up is monotone in both arguments and ≥ the exact sum).
+- The step-1 term: `(2‖ŷ_i‖ + e_y,i) e_y,i`, present in the display and computed as `mul_up(add_up(2·ynorm, e_y), e_y)`
+  with `ynorm = norm2_upper(Y[:, i])` and `e_y = _apply_error_bounds(absO, X, wO, cplx)`.
+- The split of the inner product: the display's decomposition into the step-1 term, the ‖ŷ‖E_j term, the exact-dot
+  term d_i, the γ_{g+1} sum term and u|τ̂_j|. Computed as `fp_terms`, `sum_rnd`, and the two outer `add_up`s.
+
+And conversely: the *constants* of the computed bound (γ̇_{w+2} versus γ̇_{w+1}, the divisor, the additive underflow
+terms, the κ = 6 for complex) all come from `_apply_error_bounds`, whose docstring cites Lemmas V and W, not from the
+expressions of C-07b's Lemma 7. So (δ) is a correct description of the dependency. The clause "on which this document
+rests" is the right direction of dependency: C-07b now *depends on* `moments_underflow.md` for the computed interval
+and *supplies* structure to it. That is a cross-document dependency this leg cannot close without Lemmas W and M5,
+which are cited and not re-derived; the verdict below records this explicitly.
+
+**Lemma 7, the opening remark of the proof (changed, quoted in the diff).** "(Of the expressions as stated in section
+1; the code evaluates those of Lemma W of `moments_underflow.md`.)" This is the same scoping remark as (β), placed at
+the head of the proof, and it is consistent with it. The remainder of the quoted proof text is the old text re-wrapped:
+unwrapping both versions line by line gives the identical sequence of words, with no constant, inequality or hypothesis
+altered. In particular γ̇_{w+1} + u(1 + γ̇_{w+1}) ≤ γ̇_{w+2} is unchanged; this leg verifies it for completeness, since
+it is the step that lets the final multiplication by s be absorbed. With γ_k = ku/(1 − ku) for ku < 1, one has
+(1 + γ_{w+1})(1 + u) ≤ 1 + γ_{w+2}: indeed (1 + γ_k)(1 + u) = (1 + u)/(1 − ku) and 1 + γ_{k+1} = 1/(1 − (k+1)u), and
+(1 + u)(1 − (k+1)u) = 1 − ku − (k+1)u² ≤ 1 − ku, so (1 + u)/(1 − ku) ≤ 1/(1 − (k+1)u). Expanding the left side,
+(1 + γ_{w+1})(1 + u) = 1 + γ_{w+1} + u + uγ_{w+1}, so γ_{w+1} + u(1 + γ_{w+1}) ≤ γ_{w+2} as claimed, for real data
+where γ̇ = γ and (w+2)u < 1. For complex data γ̇_k = 2γ_{k+4}, and the same step needs 2γ_{w+5} + u(1 + 2γ_{w+5}) ≤
+2γ_{w+6}; since 2γ_{w+6} − 2γ_{w+5} = 2u/((1 − (w+6)u)(1 − (w+5)u)) ≥ 2u ≥ u(1 + 2γ_{w+5}) whenever 2γ_{w+5} ≤ 1,
+which holds for (w+6)u ≤ 1/3, the step holds in the complex case too under that mild range condition. The range
+condition is covered by (H3)-style guards elsewhere (`guard_range_findings` with n, w ≤ 2²⁶, so wu ≤ 2²⁶·2⁻⁵³ = 2⁻²⁷),
+far inside it. Nothing here is changed by round 17b; it is re-derived because the opening remark now scopes the whole
+proof.
+
+**Section 3, the paragraph that replaced "stays UNVERIFIED" (changed).** New text: "Lemma 7 is the relative part of the
+error recurrence under the standard-model hypotheses of Lemma 3 of C-07 (no underflow of nonzero operands). The code
+does not rest on these hypotheses for M5: since 3.4.0.dev0 the interval is evaluated as Lemma M5 of
+`moments_underflow.md` states, for intermediate quantities of any magnitude (the correction below), and the scan of the
+stored vectors and of the entries of H and O remains as a gate of the code. Inputs that pass the scan and make products
+subnormal (‖O‖ near 1e-160 or 1e-170) are recorded in `tests/test_underflow_observations.py`; they are instances of
+Lemma M5 (until review round 17b this paragraph recorded the open item that the correction below closes)."
+
+Three assertions. (1) "Lemma 7 is the relative part of the error recurrence under the standard-model hypotheses." This
+agrees with the body of Lemma 7, which carries no additive term anywhere: every bound in it is a product of a γ̇ and a
+sum of moduli, with no u_min. Correct. (2) "The code does not rest on these hypotheses for M5." This is a claim that
+the computed bound is valid for intermediate quantities of any magnitude, which is Lemma M5's claim and is cited, not
+re-derived here. What this leg *can* check from the code is that the code is *structured* so as not to rest on them:
+`_apply_error_bounds` adds `t_add = umin_term(mul_up(nextafter(sqrt(n), ∞), a))` to every column bound, the final
+`bound` adds `ULP_MIN`, and `_remainder`-style additive terms appear at each step; none of these would be present if
+the standard model without underflow were assumed. Correct as a description. (3) "the scan … remains as a gate of the
+code." Correct: `underflow_scan` over `cluster.vectors`, `H.entries`, `O.entries` still runs when
+`underflow_check` is true and still yields `INCONCLUSIVE` with reason `UNDERFLOW_RISK` on a finding, before any moment
+is formed. Remark: the scan is now a gate that can only *reject* inputs the bound would (per Lemma M5) handle anyway;
+it is conservative, and the paragraph correctly calls it a gate rather than a hypothesis. Remark: `underflow_check` is
+a caller-settable flag defaulting to true; with it false the gate is skipped, and the record says so
+(`rec["underflow_check"]["enabled"]`). Since Lemma M5 is claimed to hold without the scan, skipping it is not a
+soundness hole under Lemma M5 — but it is one of the two places where this document's soundness is wholly delegated.
+(4) "they are instances of Lemma M5". A claim about the cited lemma's scope; not checkable here. The parenthetical
+"(until review round 17b this paragraph recorded the open item that the correction below closes)" is a provenance note.
+
+The *removed* text is the more interesting half. The old paragraph said: "for the products formed later (ŷ = fl(Ox),
+the iterates ẑ_j and the products of b_j, such as the step-1 term (2‖ŷ‖ + e_y) e_y) the hypothesis is assumed, not
+scanned, as for the other standard-model bounds (`docs/limitations.md`)" and "Why this holds in general is not derived
+(UNVERIFIED, D-12); an upward step for every product, or a derivation from the additive terms of INT-05, is an open
+item." Removing this is sound *only if* Lemma M5 covers exactly those products. The products named — fl(Ox), the
+iterates, and the products forming b_j — map to `Y = O @ X` (covered by `_apply_error_bounds` with `scale=None`, i.e.
+Lemma V), `apply_A(Z)` (covered with `scale=sc, shift_abs=absc`, i.e. Lemma W), and the `b_j` arithmetic
+(`mul_up`/`add_up`/`div_up` with the trailing `ULP_MIN`). So the three named products each now have a cited covering
+lemma, and the removal is consistent with the code. It remains a delegation: this leg cannot confirm that Lemma M5's
+hypotheses are met by, for instance, `norm2_upper(Y[:, i])` or by `exact_dot`'s additive term `errs[i]`, since those
+are outside the given code and outside the given statements.
+
+**Section 3, the correction paragraph (reworded).** The reworded correction states the same content as before with the
+open item marked closed, plus one assertion this leg can check independently: "Lemma 5 (a) holds in any range as well,
+since in model (M-U) a sum of non-negative binary64 numbers carries no additive term, so the spectral interval does not
+need the scan either."
+
+This leg derives the claim. Let m_1, …, m_w ≥ 0 be binary64 numbers and let ρ = fl(Σ m_k) be computed in any order with
+round to nearest. Claim: ρ ≥ (Σ m_k)(1 − γ_w)… no: the needed direction is the *upper* one, R̄ = up(ρ/(1 − γ_w)) ≥
+Σ m_k. In model (M-U) — the standard model with gradual underflow, where every operation satisfies fl(a + b) =
+(a + b)(1 + δ) + ζ with |δ| ≤ u, |ζ| ≤ u_min and ζ = 0 whenever the operation is an addition — the additive term
+vanishes for addition. That last fact is the content of the claim and is a standard consequence of Sterbenz-type
+reasoning in the subnormal range: if a and b are binary64 numbers and a + b is in the subnormal range, then a + b is
+representable (the subnormals are the multiples of 2⁻¹⁰⁷⁴ in [0, 2⁻¹⁰²²), a and b are multiples of 2⁻¹⁰⁷⁴, their sum is
+a multiple of 2⁻¹⁰⁷⁴, and if |a + b| < 2⁻¹⁰²² it is a subnormal, hence representable), so fl(a + b) = a + b exactly and
+δ = ζ = 0. If a + b is normal, the standard model applies with ζ = 0. If a + b overflows, the hypothesis of finiteness
+fails and the record is non-finite (caught elsewhere). So in all finite cases an addition has fl(a + b) = (a + b)(1 +
+δ), |δ| ≤ u, with no additive term — *for any binary64 operands, of any magnitude*. Chaining w − 1 such additions over
+non-negative operands gives ρ = Σ m_k ∏(1 + δ_i) with each factor in [1 − u, 1 + u] and at most w − 1 factors on any
+term; since all m_k ≥ 0 the product bound is uniform and ρ ≥ (Σ m_k)(1 − u)^{w−1} ≥ (Σ m_k)(1 − γ_{w−1}) ≥ (Σ m_k)(1 −
+γ_w). Hence Σ m_k ≤ ρ/(1 − γ_w), and up(·) rounds that quotient upward, giving R̄ ≥ R exactly as Lemma 5 (a) needs, in
+any range. The non-negativity of the m_k is essential (it is what makes the error bound one-sided and removes any
+cancellation), and the m_k are non-negative because they are `abs_up` outputs. So the correction's claim about Lemma 5
+(a) is correct, and the reason it gives ("a sum of non-negative binary64 numbers carries no additive term") is the
+right reason. Remark: strictly, what carries no additive term is each *addition*; the sentence's phrasing "a sum …
+carries no additive term" is the correct conclusion of that. Remark: the claim needs the m_k themselves to be exact or
+upper bounds on |h_ik|, which is `abs_up`'s specification (assumed here: `abs_up(z) ≥ |z|` and is a binary64 number);
+`abs_up` of a complex entry is an upper bound on its modulus, which may itself be formed with roundings, but it is
+specified to round up, so the chain stays an upper bound.
+
+**Proposition 3 and section 3's "the moment intervals of M5" (downstream, unchanged statement).** Proposition 3's
+bounds are stated in terms of τ_j^lo and τ_j^hi, the ends of the moment intervals. Section 3 now says "the bound
+reported rests only on the exact proof of Lemma 8 and on the moment intervals of M5". With the change (δ), "the moment
+intervals of M5" are now Lemma M5's intervals, not Lemma 7's. The logical form of Proposition 3 is unaffected: it needs
+only τ_j ∈ [τ_j^lo, τ_j^hi], from whatever source. The change therefore propagates cleanly: F(ξ) ≤ Σ_j d_j τ_j ≤
+Σ_j max(d_j τ_j^lo, d_j τ_j^hi) holds whenever each τ_j lies in its recorded interval, and the recorded interval is
+`moments[j]["interval"] = [nextafter(t_hat − bound, −∞), nextafter(t_hat + bound, +∞)]`, whose ends are rounded
+outward from the binary64 values t_hat ∓ bound (themselves rounded to nearest, hence possibly inside t_hat ∓ bound by
+at most one rounding, which the `nextafter` step more than repairs: fl(t_hat − bound) ≥ t_hat − bound − ulp/2 and one
+step down subtracts a full ulp at that magnitude, so nextafter(fl(t_hat − bound), −∞) ≤ t_hat − bound; symmetrically
+above). Hence τ_j ∈ [lo_j, hi_j] whenever |τ̂_j − τ_j| ≤ bound_j, which is Lemma M5's conclusion. Proposition 3 and
+its Corollary (monotone envelope) are untouched and remain valid on that input. The monotone envelope needs only that
+F is nondecreasing, which follows from μ being a positive measure, which follows from P and O being as stated; nothing
+in the change touches it.
+
+**Lemma 6 (unchanged, re-derived because the following paragraph changed).** τ_j := tr(P O T_j(A) O)/g with ‖T_j(A)‖₂ ≤
+1 on σ(A) ⊂ [−1, 1] (Chebyshev polynomials map [−1,1] into [−1,1], and T_j(A) is a Hermitian function of the Hermitian
+A, so its spectral norm is max over σ(A) of |T_j| ≤ 1). Applying Lemma 1 of C-07 to M = O T_j(A) O, Hermitian with
+‖M‖₂ ≤ ‖O‖₂²‖T_j(A)‖₂ ≤ ‖O‖₂², gives |tr(PM) − tr(XXᴴM)| ≤ (2gs + gη)‖M‖₂ and tr(XXᴴM) = Σ_i ⟨Ox_i, T_j(A) Ox_i⟩;
+dividing by g gives the display with (2s + η)‖O‖₂². The code's `proj` is `mul_up(mul_up(add_up(mul_up(2g, s_up),
+mul_up(g, eta_up)), On), On)` = an upward evaluation of (2gs + gη)·On·On with On ≥ ‖O‖₂ (an infinity-norm upper bound,
+`inf_norm_upper(O)`; this leg assumes ‖O‖₂ ≤ ‖O‖_∞ for Hermitian O, or that `inf_norm_upper` is specified to bound
+‖O‖₂ — the record's key is `O_norm_upper`). The division by g happens later in `bound`, so the code carries the
+un-divided (2gs + gη)‖O‖² and divides the total by g once; that matches the display after multiplying through by g.
+The short-circuit `0.0 if s_up == 0.0 and eta_up == 0.0` is exact: with s = η = 0 the projector term is exactly 0.
+
+### Code
+
+Line numbers are those of the functions as given, counted from the stated starting line of each function.
+
+Lemma 5 (b), the proved branch — `certify_ed/spectral_bounds.py::_lowest_lower_bound`, from line 923:
+
+- line 923+4 `claim = cert.body.get("claim") or {}` and +5 `subject = …`: the gating data.
+- +6–7 `if claim.get("kind") != "lowest" or subject.get("sector") is not None: return None, ""` — the two hypotheses of
+  Corollary 5 that this leg named (claim kind, no sector block).
+- +8–9 `if cert.status_of("S2.eigenpairs") != "CERTIFIED" or cert.status_of("S3.completeness") != "CERTIFIED": return
+  None, ""` — the S2/S3 CERTIFIED hypothesis.
+- +10–13 `mu`, `rad` fetched; `if mu is None or rad is None or not len(mu): return None, ""`.
+- +15–17 `ex = cert.arrays.get("existence_radius")`; `rad = np.maximum(rad, ex)` — "the larger stored radius" of the
+  statement. Direction: larger radius ⇒ smaller left end ⇒ safe.
+- +18 `lo = float(np.min(sub_down(mu, rad)))` — `sub_down` rounds each μ_i − r_i downward; `np.min` is exact. Safe
+  direction.
+- +19–20 `if not math.isfinite(lo): return None, ""` — removes −∞/NaN.
+- +21 returns `lo` and the source string "lowest eigenvalue from the certificate (S2 and S3 CERTIFIED, 'lowest'
+  claim)", which is what the statement calls the provenance.
+
+Lemma 5 (b), the declared branch and the intersection — `spectral_bounds.py::chebyshev_interval`, from line 81:
+
+- +9 `glo, ghi = _gershgorin(_as_matrix(H, "H"))` — Lemma 5 (a).
+- +10–12 the comment naming the outward conversion and citing Lemma M5 of `moments_underflow.md`.
+- +13 `lo, hi = glo, ghi`.
+- +14–18 `lf, ok = lower_float(lower)`; error on `not ok`; `lo = max(glo, lf)` — outward (downward) conversion of a
+  declared lower bound, then intersection. Safe.
+- +19–23 `uf, ok = upper_float(upper)`; `hi = min(ghi, uf)` — outward (upward) conversion of a declared upper bound.
+  Safe.
+- +24–25 finiteness check; +26–27 `if hi < lo: raise` — contradictory declarations refused.
+- +28–30 the 2⁻⁴⁰ widening; monotone, preserves containment as derived above.
+- +31 `c = 0.5 * lo + 0.5 * hi`; +32 `flo, fhi, fc = Fraction(lo), Fraction(hi), Fraction(c)` — exact.
+- +33 `R = max(fc - flo, fhi - fc)`; +34 `S = 1 / R` — exact in ℚ.
+- +35–37 `sc = float(S)`; `if Fraction(sc) > S: sc = nextafter(sc, 0.0)` — forces s ≤ 1/R.
+- +38–40 the exact rational test `(flo − fc)·fs ≥ −1 and (fhi − fc)·fs ≤ 1`, else refusal — Lemma 5 (c)'s hypotheses,
+  checked exactly, as the statement says.
+
+Lemma 5 (b), the record of "not checked" — `spectral_bounds.py::_chebyshev_moments`, from line 172:
+
+- +2–4 docstring of `certified_chebyshev_moments` (line 158+5–9): "the record calls them declared by the caller, not
+  checked, and spectrum_source, which needs a declared bound, says where they come from".
+- +5–6 `if proved_lower_source and spectrum_lower is None: raise ValueError("a proved lower bound needs its value")` —
+  the proved path requires its value.
+- +28 `iv = chebyshev_interval(H, spectrum_lower, spectrum_upper)`.
+- +31 `labels = _spectrum_labels(iv, spectrum_lower, spectrum_upper, spectrum_source, proved_lower_source)`.
+- +32–34 `assume = [UNDERFLOW_MODEL, CLUSTER_RECORD, "the spectrum of H lies in the interval of the record (Gershgorin
+  discs" + (f"; {labels}" if labels else "") + ")", DERIVATION]` — the declared bound enters the record's *assumptions*,
+  which is the "recorded as not checked" of the statement.
+- +45–48 `"declared_bounds": {"lower": None if spectrum_lower is None or proved_lower_source else
+  float(spectrum_lower), "upper": None if spectrum_upper is None else float(spectrum_upper)}` — the declared/proved
+  split; note `upper` has no proved branch.
+- +49–52 `if proved_lower_source: rec["chebyshev"]["proved_bounds"] = {...}` — the proved branch recorded separately
+  with its source and its use.
+
+Lemma 7 (β)(γ), what the code evaluates — `spectral_bounds.py::_chebyshev_moments`, from line 172:
+
+- +86–88 `apply_A(Z)` returns `((H @ Z) - c * Z) * sc` — the â(z) of the statement, with the two roundings per
+  component and the final multiplication by s.
+- +90–93 the comment "Every bound below is evaluated one step up per operation, for quantities of any magnitude
+  (docs/proofs/moments_underflow.md, Lemmas V, W and M5…)" and "The error of fl(A z) (Lemma 7 of C-07b with the
+  additive terms of the products that underflow) and of fl(O x) come from moments._apply_error_bounds." — the code's
+  own statement of the division of labour, matching (δ).
+- +94 `Y = O @ X`; +95 `e_y = _apply_error_bounds(absO, X, wO, cplx)` — the Lemma V branch (`scale=None`).
+- +96 `ynorm = [norm2_upper(Y[:, i])]`.
+- +97 `s_up, eta_up = upper_float(s)[0], upper_float(eta)[0]` — outward conversion of the cluster record's s and η.
+- +99–100 `proj = 0.0 if s_up == 0.0 and eta_up == 0.0 else mul_up(mul_up(add_up(mul_up(2.0*g, s_up), mul_up(g,
+  eta_up)), On), On)` — the projector term of Lemma 6, upward.
+- +101 `step1 = [mul_up(add_up(2.0*ynorm[i], e_y[i]), e_y[i])]` — the step-1 term of the display, upward.
+- +102 `u_q = div_up(U, sub_down(1.0, U))` — ≥ u/(1 − u), the constant of δ_j; divisor rounded down, quotient up.
+- +103–104 `S = np.zeros(g)`, `E = np.zeros(g)` — the recurrence's accumulators.
+- +108–110 j = 1: `Zn = apply_A(Z)`; `delta = _apply_error_bounds(absH, Z, wH, cplx, scale=sc, shift_abs=absc)` — the
+  Lemma W branch; δ₁ = ε₁ as the statement says.
+- +111–117 j ≥ 2: `W = apply_A(Z)`; `eps = _apply_error_bounds(…, scale=sc, shift_abs=absc)`; `Zn = 2.0*W - Zm`
+  (comment "2 W exact; one rounding of the subtraction"); `zn = [norm2_upper(Zn[:, i])]`; `delta = [add_up(2.0*eps[i],
+  mul_up(u_q, zn[i]))]` — the statement's δ_j = up(2ε_j + u/(1−u)·norm2_upper(ẑ_j)), upward at each operation.
+- +118–120 `if j >= 1: S = [add_up(S[i], delta[i])]; E = [add_up(E[i], S[i])]` — the two-line recurrence of the
+  statement, upward.
+- +121–127 `v, e = exact_dot(Y[:, i], Z[:, i])`; `vals`, `errs`, `absv` — the split of the inner product; `e` is the
+  d_i of the display.
+- +129 `fp_terms = _sum_up(add_up(add_up(step1[i], mul_up(ynorm[i], E[i])), errs[i]) for i in range(g))` — the three
+  terms of each member, summed one step up.
+- +130 `total = exact_sum(vals)`.
+- +131 `sum_rnd = add_up(mul_up(gamma_dot_up(g + 1, False), _sum_up(absv)), mul_up(U, abs(total)))` — the γ_{g+1}
+  Σ|Re v_i| term plus the u|total| term, upward.
+- +132 `t_hat = total / g`.
+- +133–135 `bound = add_up(add_up(div_up(add_up(add_up(proj, fp_terms), sum_rnd), float(g)), mul_up(2*U, abs(t_hat))),
+  ULP_MIN)` — this is exactly the b_j the changed sentence (γ) names: `add_up(add_up(div_up(…, g), mul_up(2u,
+  |τ̂_j|)), ULP_MIN)`. Match confirmed, including the trailing `ULP_MIN` and the comment at +132 explaining it ("a
+  quotient in the subnormal range has an absolute error u_min").
+- +136 `lo, hi = nextafter(t_hat - bound, -inf), nextafter(t_hat + bound, +inf)` — the ends rounded outward, as the
+  statement's "(the ends rounded outward)" says.
+
+Lemma 7 (γ), the divisor and the additive terms — `certify_ed/moments.py::_apply_error_bounds`, from line 188:
+
+- +12 `kappa = 6.0 if cplx else 1.0`.
+- +13 `w1 = w + 1 if scale is not None else w` — the branch that decides the divisor's index.
+- +14 `d = float(sub_down(1.0, gamma_dot_up(w1, False)))` — "≤ 1 − γ_{w'}", divisor rounded down (safe).
+- +15–17 `scale is None` branch: `rel = gamma_dot_up(w, cplx)`; `a = mul_up(kappa*w, add_up(1.0, gamma_dot_up(w,
+  False)))` — Lemma V.
+- +18–21 `scale is not None` branch: `rel = mul_up(scale, gamma_dot_up(w + 2, cplx))` — "≥ s γ̇_{w+2}", the constant of
+  C-07b's Lemma 7; `a = add_up(mul_up(mul_up(mul_up(scale, 1.0 + 4*U), kappa*w1), add_up(1.0, gamma_dot_up(w, False))),
+  kappa)` — Lemma W's count of underflowing products.
+- +22–24 `a = add_up(div_up(mul_up(rel, float(w1)), d), a)` — the shortfall of the computed |B|m, with the comment
+  naming Lemma V.
+- +25 `t_add = umin_term(mul_up(nextafter(sqrt(n), inf), a))` — the additive term, one per column; `sqrt(n)` rounded up
+  before use, which is the safe direction for an ℓ₂ bound over n components.
+- +27–34 per column: `m = modulus_up(Z[:, i])`; `t = absB @ m`; `t = t + shift_abs * m` when shifted; `v = div_up(
+  mul_up(t, rel), d)`; `b = add_up(norm2_upper(v), t_add)`; `out[i] = b if isfinite(b) else inf`.
+
+So the three clauses of (γ) check out against the code: "every operation one step up" (every helper is a directed one),
+"divide by 1 − γ_{w+1}" (true of the shifted branch, `w1 = w + 1`; the unshifted branch uses `w1 = w` — the remark of
+(γ) above), "add a term for the products that underflow at each step" (`t_add` per column, `ULP_MIN` in `bound`), and
+the b_j formula (line +133–135, matched above).
+
+Lemma 5 (a) in any range — `_gershgorin` is not given; this leg assumes only its specification as the statement gives
+it (upper moduli by `abs_up`, row sums in any order, R̄_i = up(ρ_i/(1 − γ_w)), ends `sub_down`/`add_up`). The
+correction's claim about it is derived above from that specification alone.
+
+The gate — `_chebyshev_moments` +54–58 `gr = guard_range_findings(n=n, w=max(max_nnz_per_row(H), max_nnz_per_row(O)),
+where="certified_chebyshev_moments")` with the comment "Lemmas V, W and M5: n, w <= 2^26", and +59–65 the
+`FP_GUARD_RANGE` INCONCLUSIVE; +66–75 the `underflow_scan` over `cluster.vectors`, `H.entries`, `O.entries` and the
+`UNDERFLOW_RISK` INCONCLUSIVE. These are the "gate of the code" of the changed section-3 paragraph.
+
+### Findings
+
+**F1 (remark, wording). "divide by 1 − γ_{w+1}" describes one of the two branches of `_apply_error_bounds`.** The
+sentence (γ) of the changed Lemma-7 paragraph names a single divisor, but the code uses `w1 = w + 1` only when `scale
+is not None` (the three-term recurrence) and `w1 = w` when `scale is None` (the application of O to form ŷ = fl(Ox),
+line +95 of `_chebyshev_moments`). Exact instance: a real-data call with w = wO = 3 and `scale=None` gives
+`w1 = 3`, `d = sub_down(1.0, gamma_dot_up(3, False))`, i.e. a divisor 1 − γ̇_3, whereas the sentence names 1 − γ_{w+1}
+= 1 − γ_4. No bound is lowered by this — the unshifted branch is Lemma V's, whose divisor is Lemma V's business — but
+the sentence read uniformly misdescribes that branch. Counterexample: none (no bound falls below the exact quantity).
+
+**F2 (remark, wording). "bounds declared by the caller" is symmetric in ℓ and h, but only ℓ has a proved path.** In
+`_chebyshev_moments` the key `declared_bounds["upper"]` is set from `spectrum_upper` unconditionally
+(`None if spectrum_upper is None else float(spectrum_upper)`), and there is no `proved_upper_source` parameter in the
+signature of `_chebyshev_moments` or of `certified_chebyshev_moments`. Exact instance: a call with
+`spectrum_upper=1.0` and a certificate-derived `proved_lower_source` records
+`declared_bounds = {"lower": None, "upper": 1.0}` and `proved_bounds = {"lower": …, "source": …}`; the upper bound is
+recorded as declared, which is the conservative label and agrees with the clause's "otherwise bounds declared by the
+caller, which the code records as not checked". Counterexample: none.
+
+**F3 (remark, scope). The changed text moves this document's load-bearing content for the computed interval into
+`moments_underflow.md`.** After the change, no bound reported by `_chebyshev_moments` is established by any statement
+of C-07b: Lemma 7's display is explicitly not what the code evaluates (clause β), and the computed interval is Lemma
+M5's (clause δ). The statements of C-07b that remain load-bearing for the *code* are Lemma 5 (a), (b), (c) and
+Proposition 3 with Lemma 8. This is a correct description of the dependency and is what the text says; it is recorded
+as a finding only because it means the present section can give no self-contained verdict on the computed interval.
+Counterexample: none.
+
+**F4 (remark, hypothesis of Lemma 6's constant). `On` is an infinity-norm upper bound used where ‖O‖₂ is wanted.**
+`rec["operator"]["O_norm_upper"] = float(inf_norm_upper(O))` (line 172+40) and `proj` multiplies by `On` twice, while
+Lemma 6's bound is (2s + η)‖O‖₂². For a general (non-Hermitian) O, ‖O‖₂ ≤ √(‖O‖₁‖O‖_∞), not ‖O‖_∞. Exact instance:
+O = [[1, 1], [0, 0]] has ‖O‖_∞ = 2 and ‖O‖₂ = √2 < 2, so the bound holds here; but O = [[1, 0], [1, 0]] has ‖O‖_∞ = 1
+and ‖O‖₂ = √2 > 1, so ‖O‖₂ ≤ ‖O‖_∞ fails for that O. Whether this can arise depends on what O is required to be
+(the record calls it "the stored matrices H and O" and the cluster record's O is the overlap/metric matrix, Hermitian
+positive definite, for which ‖O‖₂ ≤ ‖O‖_∞ holds); this leg cannot settle it from the given material and records it as
+an open hypothesis of Lemma 6 as mapped, not as a counterexample to a changed passage. The changed passages do not
+touch it. Counterexample: none within the changed parts.
+
+**F5 (remark on the removed open item). The removal of "an upward step for every product, or a derivation from the
+additive terms of INT-05, is an open item" is consistent with the code, which now takes an upward step at every
+operation.** Exact instance of the upward steps for the three named products: fl(Ox) at line +94–95 with `e_y` from
+`_apply_error_bounds`; the iterates at +108–117 with `eps`/`delta` from the same; the products of b_j at +129–135, all
+through `add_up`/`mul_up`/`div_up` with the trailing `ULP_MIN`. Counterexample: none.
+
+**F6 (no finding). The arithmetic identity of the E_j recurrence.** E_j − E_{j−1} = Σ_{l≤j} δ_l, verified above by a
+direct computation, so S_j = up(S_{j−1} + δ_j), E_j = up(E_{j−1} + S_j) computes an upper bound on Σ_l (j − l + 1)δ_l
+by induction, each step upward. Counterexample: none.
+
+**F7 (no finding). The additive-term-free addition of Lemma 5 (a) in any range.** Derived above: for binary64 a, b with
+a + b finite, fl(a + b) = (a + b)(1 + δ), |δ| ≤ u, with no additive term, because a subnormal exact sum of two binary64
+numbers is itself a binary64 number. Exact instance at the edge: a = b = 2⁻¹⁰⁷⁴ gives a + b = 2⁻¹⁰⁷³, a binary64
+subnormal, fl exact, δ = 0. Counterexample: none.
+
+### Verdict
+
+- **Lemma 5 (b), provenance clause (changed): AGREES-WITH-REMARKS.** The 'lowest'-claim branch follows from Corollary 5
+  of `cor5_pairing.md` as cited, with the gating conditions and the outward rounding all present in
+  `_lowest_lower_bound`; the declared branch is recorded as not checked, as the clause says. Remark F2 (the clause
+  reads symmetrically in ℓ and h, while only ℓ has a proved path; the asymmetry is in the conservative direction).
+- **Lemma 7, the paragraph after the display (changed): AGREES-WITH-REMARKS.** Clause (α) is the old assertion with its
+  hypothesis made explicit and is correct under that hypothesis; clauses (β) and (δ) correctly describe the code and
+  the division of labour; clause (γ)'s b_j formula matches line +133–135 of `_chebyshev_moments` exactly. Remark F1
+  (the named divisor 1 − γ_{w+1} is the shifted branch's; the unshifted branch uses 1 − γ̇_w) and remark F3 (after the
+  change, the computed interval is established only by the cited Lemma M5, not by this document).
+- **Lemma 7, the opening remark of the proof (changed): AGREES.** It is the same scoping remark as (β) and is
+  consistent with it and with the code; the remainder of the quoted proof is the old text re-wrapped, with the step
+  γ̇_{w+1} + u(1 + γ̇_{w+1}) ≤ γ̇_{w+2} re-derived here in both the real and the complex case.
+- **Section 3, the paragraph replacing "stays UNVERIFIED" (changed): AGREES-WITH-REMARKS.** Its three checkable
+  assertions (Lemma 7 is the relative part; the code is structured not to rest on the no-underflow hypotheses; the scan
+  remains a gate) all hold against the code. Remark: the assertion that the recorded observations "are instances of
+  Lemma M5" and the removal of the open item are sound only on the strength of the cited Lemma M5, which this leg does
+  not re-derive (F3, F5).
+- **Section 3, the correction paragraph (reworded): AGREES.** Its one independently checkable new claim — that Lemma 5
+  (a) holds in any range, because a sum of non-negative binary64 numbers carries no additive term — is derived here
+  from the standard model with gradual underflow and the representability of a subnormal exact sum (F7), and the rest
+  restates the correction with the open item marked closed.
+- **Lemma 5 (a), (c), Lemma 6, Proposition 3, Corollary, Lemma 8 (downstream, unchanged): AGREES-WITH-REMARKS.** Their
+  statements and the steps that use the changed parts go through unchanged: the intersection and the exact rational
+  map of (c) are sound on the lo supplied by the changed clause of (b); Proposition 3 needs only τ_j ∈ [τ_j^lo,
+  τ_j^hi], whose source the change relabels without altering the logical form; the outward `nextafter` ends are
+  verified. Remark F4 (‖O‖₂ ≤ `inf_norm_upper(O)` is an unstated hypothesis of Lemma 6 as mapped, untouched by the
+  change).
+
+**Verdict: AGREES-WITH-REMARKS — every changed passage of round 17b is established against the code at 24b72fa, with
+the one independently checkable new claim (Lemma 5 (a) in any range) re-derived here and the Corollary-5 and Lemma-W /
+Lemma-M5 citations taken as given; the remarks are the wording of the divisor clause (F1), the ℓ/h asymmetry of the
+provenance clause (F2), and the fact that after the change this document no longer establishes the computed interval
+itself (F3).**

@@ -1438,3 +1438,486 @@ product that is not finite or n > 2²⁶". Same three disjuncts, same order, one
 section-3 bullet's new refusal is the code's guard; the added hypothesis is exactly what the complex constants
 need; the only remarks are the safe scope mismatch between the n-guard and the w-indexed constants and the
 unre-derived κ of INT-05.**
+
+## Further re-derivation of the changes of review round 17b: the changed passages (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: the four changed passages of E-07 named for round 17b — (i) the hypothesis s < 1 added to
+Lemma 3; (ii) the s ≥ 1 branch added to the proof of Proposition 2 (b); (iii) the composition of the two complex
+roundings in the proof of Lemma 5 (b) under Assumption C, including the Hermitian part and the index shift +4 that
+the code spells `gamma_dot_up(width + n + 4)`; (iv) the line numbers of section 3. Every statement and step that
+uses these is re-derived: Lemma 3, Proposition 2 (a), (b) and D, Lemma 5 (b), and the code mapping of
+`approximate_symmetry_label`, `symmetry_label_bound`, `labels_hook`, `certified_fidelity`,
+`fidelity_from_certificates`. Statements not touched by the change (Lemmas 1, 1′, 2, Propositions 1, 3, Lemma 5 (a),
+(c), Model shift S1) are re-derived only where a changed step enters them; they are otherwise taken as previously
+re-derived. Reproduced here: nothing from section 2 beyond what the diff quotes.
+
+Conventions. u = 2⁻⁵³; γ_k = ku/(1 − ku) for ku < 1; γ̇ is `fp.gamma_dot`, equal to γ_k for real data and to
+2γ_{k+4} for complex data; `fp.gamma_dot_up(k, cplx)` is an upward-rounded value of that same exact constant
+(its own docstring and body: `nu = m*U` exact, `sub_down(1 − nu)`, `div_up`, then ×2 for complex — the ×2 is
+exact), so `gamma_dot_up(k, cplx) ≥ γ̇_k` exactly. Assumption C is the hypothesis, stated in E-07 and in
+`labels_underflow.md`, that the sparse and BLAS kernels form and round each complex product before adding it, so
+that one complex product costs one rounding of each real product and one rounding of each component addition.
+
+### Proofs
+
+**Lemma 3 (alignment), with the added hypothesis s < 1.** Hypotheses: Q (n × g) and Q̂ (n × g) have orthonormal
+columns; U is the unitary polar factor of QᴴQ̂; s ≥ sin θ_max = ‖Q̂Q̂ᴴ − P‖₂ where P = QQᴴ; and now s < 1.
+Write the singular values of QᴴQ̂ as c₁ ≥ … ≥ c_g ≥ 0; they are the cosines of the canonical angles, and
+sin θ_max = √(1 − c_g²). Let QᴴQ̂ = UΣVᴴ · … more precisely let QᴴQ̂ = WΣZᴴ be a singular value decomposition, so
+U = WZᴴ and QᴴQ̂ − U = W(Σ − I)Zᴴ, whence ‖QᴴQ̂ − U‖₂ = max_i(1 − c_i) = 1 − c_g. Decompose
+Q̂ − QU = (QQᴴ + (I − QQᴴ))Q̂ − QU = Q(QᴴQ̂ − U) + (I − P)Q̂. The two terms have orthogonal ranges only after
+multiplication by Qᴴ and (I − P) respectively; a plain triangle inequality gives
+
+    ‖Q̂ − QU‖₂ ≤ ‖QᴴQ̂ − U‖₂ + ‖(I − P)Q̂‖₂ ≤ (1 − c_g) + sin θ_max.
+
+With t := sin θ_max² = 1 − c_g² ∈ [0, 1] we have c_g = √(1 − t) and 1 − c_g = 1 − √(1 − t) ≤ t, the inequality the
+author's proof cites for t ∈ [0, 1]. Hence ‖Q̂ − QU‖₂ ≤ sin θ_max + sin θ_max² ≤ s + s² provided the map
+σ ↦ σ + σ² is monotone on the interval joining sin θ_max to s, which it is on [0, ∞). So the conclusion
+‖Q̂ − QU‖₂ ≤ s + s² holds for every s ≥ sin θ_max, with or without s < 1: monotonicity of σ + σ² needs only σ ≥ 0.
+
+Therefore the added hypothesis s < 1 is **not needed** for the inequality of Lemma 3 as written. It is needed for a
+different reason, and that reason is real: for s ≥ 1 the quantity sin θ_max is not defined by the hypothesis in the
+way the surrounding text uses it. Concretely, c_g = √(1 − t) requires t ≤ 1, i.e. sin θ_max ≤ 1, which always holds;
+what fails for s ≥ 1 is nothing in Lemma 3 itself. Two readings are possible and the re-derivation records both:
+(α) if "s ≥ sin θ_max" is the only hypothesis, Lemma 3 holds for every s ≥ 0 and s < 1 is pure slack;
+(β) if the intended object is a polar factor U that exists and is unitary — which needs QᴴQ̂ nonsingular, i.e.
+c_g > 0, i.e. sin θ_max < 1 — then the hypothesis that makes U unitary is sin θ_max < 1, not s < 1. The hypothesis
+s < 1 implies sin θ_max ≤ s < 1 and so is sufficient for (β), but it is strictly stronger than necessary.
+Under either reading the added hypothesis does not weaken the lemma's use elsewhere: it only restricts it.
+Verdict for this part is recorded in Findings as a remark, not an error: the statement with s < 1 is true, proved
+above, and strictly weaker than the statement it replaced, which was also true.
+
+**Proposition 2 (b), the branch s ≥ 1.** Hypotheses: S Hermitian; X = Q̂M (the polar/Gram factorisation the
+document uses throughout), with ‖XᴴX − I‖₂ ≤ η, η < 1, so that the Hermitian positive definite M = (XᴴX)^{1/2}
+has spectrum in [√(1−η), √(1+η)] and ‖X‖₂² = ‖XᴴX‖₂ ≤ 1 + η; m₁ ≤ … ≤ m_g the eigenvalues of QᴴSQ; m̂₁ ≤ … ≤ m̂_g
+those of the Hermitian XᴴSX; s ≥ sin θ_max.
+
+For s < 1 the author's chain is: Lemma 3 gives ‖Q̂ − QU‖₂ ≤ s + s²; then
+‖Q̂ᴴSQ̂ − UᴴQᴴSQU‖₂ ≤ ‖Q̂ᴴS(Q̂ − QU)‖₂ + ‖(Q̂ − QU)ᴴSQU‖₂ ≤ 2‖S‖₂(s + s²), using ‖Q̂‖₂ = ‖QU‖₂ = 1; Weyl gives
+|λ_i(Q̂ᴴSQ̂) − m_i| ≤ 2‖S‖₂(s + s²) (the eigenvalues of UᴴQᴴSQU are those of QᴴSQ by unitary similarity); Ostrowski
+(Horn & Johnson Thm 4.5.9) applied to XᴴSX = M(Q̂ᴴSQ̂)M gives λ_i(XᴴSX) = θ_iλ_i(Q̂ᴴSQ̂) with
+θ_i ∈ [λ_min(M²), λ_max(M²)] = [1−η, 1+η], so |λ_i(XᴴSX) − λ_i(Q̂ᴴSQ̂)| ≤ η|λ_i(Q̂ᴴSQ̂)| ≤ η‖Q̂ᴴSQ̂‖₂ ≤ η‖S‖₂;
+adding, |m̂_i − m_i| ≤ (2s + 2s² + η)‖S‖₂. Each step is verified here from its stated hypotheses; the only one that
+needs s < 1 is the invocation of Lemma 3, under reading (β) above, and only through sin θ_max < 1.
+
+The added branch covers s ≥ 1 without Lemma 3. Its two ingredients:
+|m̂_i| = |λ_i(XᴴSX)| ≤ ‖XᴴSX‖₂ ≤ ‖X‖₂²‖S‖₂ ≤ (1 + η)‖S‖₂, and |m_i| = |λ_i(QᴴSQ)| ≤ ‖Q‖₂²‖S‖₂ = ‖S‖₂ since Q has
+orthonormal columns. The triangle inequality gives |m̂_i − m_i| ≤ (2 + η)‖S‖₂. It remains to check
+(2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂, i.e. 2 ≤ 2s + 2s², which holds for s ≥ 1 with room to spare (2s + 2s² ≥ 4).
+Both ingredients use only ‖XᴴX − I‖₂ ≤ η and the Hermiticity of S; neither uses s. So the branch is correct, and
+it needs no hypothesis beyond η < 1 (indeed η ≥ 0 suffices for the inequality |m̂_i| ≤ (1 + η)‖S‖₂; η < 1 is used
+elsewhere in the proposition). The join of the two branches covers every s ≥ sin θ_max with s ≥ 0, so
+Proposition 2 (b) is established for all admissible s, which is what the s < 1 of Lemma 3 would otherwise have
+left open.
+
+Two remarks on the branch, neither invalidating it. First, the branch is stated as holding "without it", meaning
+without Lemma 3; the re-derivation confirms this, and adds that the branch is in fact valid for every s ≥ 0 —
+it is the inequality 2 ≤ 2s + 2s² that restricts it to s ≥ 1. At s = 1 exactly both branches apply and agree
+(the Lemma 3 branch, under reading (β), requires sin θ_max < 1 which may fail at s = 1; the new branch does not,
+so the new branch is the one that carries the boundary case s = 1, as the wording "for s ≥ 1" intends).
+Second, the branch is useless in practice downstream: with s ≥ 1 the term 2s + 2s² ≥ 4 makes
+D ≥ 4‖S‖₂ + (c + ‖S‖₂w/2)/γ₀, which is below half the spacing of a declared lattice only if ‖S‖₂ is small relative
+to that spacing. The code reflects this: `certify_eigenspace` records s = min(s₆, s_DK) and a cluster with s ≥ 1 is
+not certified by the Theorem 6 route; but since Proposition 1 alone can certify (s_DK < 1), and the label bound
+D uses whatever s is stored, the branch has the role of keeping Proposition 2 (b) a true statement for every value
+of s that may reach `symmetry_label_bound`, including s ≥ 1. That is exactly what a bound function must have: no
+input inside the declared hypotheses on which the statement fails.
+
+**Proposition 2 (a) and the conclusion D (unchanged steps that use the changed ones).** (a) is untouched by the
+diff and its chain is re-derived here only to confirm that it does not depend on s: with y a unit eigenvector of
+QᴴSQ with eigenvalue m and φ = Qy, PSφ = QQᴴSQy = mφ, so Sφ − mφ = (I − P)Sφ; with λ₀ the midpoint of J and A
+commuting with P, ‖(I − P)v‖ ≤ ‖(A − λ₀)(I − P)v‖/γ₀ = ‖(I − P)(A − λ₀)v‖/γ₀ ≤ ‖(A − λ₀)v‖/γ₀ for every v, the
+first inequality because (A − λ₀)|_{range(I−P)} has eigenvalues of modulus ≥ γ₀ (the hypothesis on γ₀) and is
+Hermitian hence invertible there with inverse of norm ≤ 1/γ₀. With v = Sφ and (A − λ₀)Sφ = S(A − λ₀)φ + [A, S]φ,
+‖(A − λ₀)φ‖ ≤ w/2 since φ ∈ range P is a combination of eigenvectors with eigenvalues in J, one gets
+‖Sφ − mφ‖ ≤ (‖S‖₂w/2 + c)/γ₀, and Theorem 1 of `docs/theory.md` §2 (cited, not re-derived; assumed: for Hermitian
+S, a unit vector φ and a real m, the interval [m − ‖Sφ − mφ‖, m + ‖Sφ − mφ‖] contains an eigenvalue of S) gives the
+claim. Nothing here uses s, so the change to Lemma 3 and the new branch do not disturb (a).
+
+The conclusion of Proposition 2 — every m̂_i has an eigenvalue of S within
+D = (2s + 2s² + η)‖S‖₂ + (c + ‖S‖₂w/2)/γ₀ (+ the rounding of the computed m̂_i) — is the sum of (a) and (b) by the
+triangle inequality, and so now holds for every s ≥ sin θ_max, s ≥ 0, with no upper restriction on s. The
+re-derivation confirms the conclusion for s ≥ 1 for the first time (previously the chain through Lemma 3 was the
+only route, and with the added s < 1 it would have left s ≥ 1 unproved). This is precisely the gap the round-17b
+change closes, and it closes it correctly.
+
+**Lemma 5 (b), the composition of the complex roundings under Assumption C.** Hypotheses: S Hermitian, stored, with
+at most w_S stored entries per row; X stored, n × g, ‖XᴴX − I‖₂ ≤ η; binary64 round to nearest; the standard model
+fl(a op b) = (a op b)(1 + δ), |δ| ≤ u, for results that do not underflow (the underflow-tolerant companion is
+INT-05's model, not used in this lemma, which is a pure standard-model count); Assumption C for complex data.
+The claim: ‖fl(XᴴSX) − XᴴSX‖₂ ≤ γ̇_{w_S+n}‖X‖_F²‖S‖_∞ ≤ γ̇_{w_S+n} g(1+η)‖S‖_∞, and the Hermitian part of the
+computed matrix stays inside the index shift +4, i.e. inside γ̇_{w_S+n+4}, the constant the code forms.
+
+*Real data.* fl(Xᴴ(SX)) is formed in two stages. Stage 1, SX: entry (SX)_{kj} is an inner product of at most w_S
+nonzero terms, so by the standard model and Higham Lemma 3.1/3.3 its computed value is
+Σ_l S_{kl}X_{lj}(1 + θ_l) with |θ_l| ≤ γ_{w_S}; hence |fl(SX) − SX| ≤ γ_{w_S}(|S||X|) entrywise. Stage 2,
+Xᴴ(fl(SX)): an inner product of n terms applied to perturbed inputs. Entry (i, j) of the computed result is
+Σ_k X̄_{ki}·fl(SX)_{kj}·(1 + φ_k) with |φ_k| ≤ γ_n. Writing fl(SX)_{kj} = (SX)_{kj} + ε_{kj},
+|ε_{kj}| ≤ γ_{w_S}(|S||X|)_{kj}, the computed entry equals Σ_k X̄_{ki}(SX)_{kj}(1 + φ_k) + Σ_k X̄_{ki}ε_{kj}(1 + φ_k),
+so its deviation from (XᴴSX)_{ij} is bounded entrywise by
+γ_n(|X|ᵀ|S||X|)_{ij} + γ_{w_S}(1 + γ_n)(|X|ᵀ|S||X|)_{ij} = [(1 + γ_{w_S})(1 + γ_n) − 1](|X|ᵀ|S||X|)_{ij}.
+The composition identity (1 + γ_a)(1 + γ_b) ≤ 1 + γ_{a+b} for (a + b)u < 1 — proved from
+γ_a = au/(1 − au): (1 + γ_a)(1 + γ_b) = 1/((1 − au)(1 − bu)) ≤ 1/(1 − (a+b)u) = 1 + γ_{a+b}, the middle step because
+(1 − au)(1 − bu) = 1 − (a+b)u + abu² ≥ 1 − (a+b)u — gives the entrywise bound γ_{w_S+n}(|X|ᵀ|S||X|)_{ij}, which for
+real data is γ̇_{w_S+n}(|X|ᵀ|S||X|)_{ij}. This is the step the diff writes as "their errors γ_{w_S} and γ_n compose
+to at most γ_{w_S+n}"; it is correct, and the hypothesis it needs is (w_S + n)u < 1, which the document's guard
+range (n ≤ 2²⁶, Λ4 in the code) supplies with enormous margin.
+
+*Complex data, the counting the change introduces.* Here the author does not compose the two γ̇ constants directly,
+and explains why: γ̇_m = 2γ_{m+4}, so composing γ̇_{w_S} with γ̇_n through (1 + γ̇_a)(1 + γ̇_b) ≤ 1 + γ̇_{a+b+?}
+would require an index larger than w_S + n. The re-derivation confirms the arithmetic of that remark: the direct
+route gives (1 + 2γ_{w_S+4})(1 + 2γ_{n+4}) and one needs the smallest m with 2γ_{m+4} dominating; since
+1 + 2γ_a ≤ 1 + γ_{2a+2} is the usable crude step (from 2γ_a = 2au/(1−au) ≤ (2a+2)u/(1−(2a+2)u) for small au, which
+holds since 2au(1 − (2a+2)u) ≤ (2a+2)u(1 − au) reduces to −2a(2a+2)u² ≤ 2u + 2a²u² · 0 …, i.e. to
+2au − 2a(2a+2)u² ≤ 2au + 2u − (2a+2)au², true), one lands near index 2(w_S + n) rather than w_S + n; the "index
+w_S + n + 9 of γ" the author names is of the same character — a larger index than the statement's. So the direct
+composition does not give the stated constant, and a different count is required. That is what the change supplies.
+
+The count the change uses goes back to Assumption C. Under Assumption C each complex product is formed as four
+real products, each rounded once, combined by two real additions (one per component), each rounded once. A complex
+inner product of m terms is then, per output component, a sum of 2m real products with at most 2m − 1 additions
+reaching it when the component sums are accumulated together, or m additions inside the products plus m − 1 between
+terms. The standard accumulated bound for the complex inner product of m terms under Assumption C is
+|fl(Σ) − Σ| ≤ √2 γ_{m+1} Σ|a_jb_j| in modulus (Higham 2002 §3.6, the complex dot product: each component acquires a
+factor with |θ| ≤ γ_{m+1}, and the per-component bounds combine into the modulus with the factor √2 by
+|z| ≤ √2 max(|Re z|, |Im z|) applied to the error vector, or equivalently by ‖(e_R, e_I)‖₂ ≤ √2 max). The
+re-derivation takes this as the content of Assumption C, as the document's own text does ("a kernel that added the
+real products of different terms in one running sum would need √2γ_{2m} for m terms instead" — i.e. under
+Assumption C the constant is the √2γ_{m+1} just named, and only a different evaluation order would cost √2γ_{2m}).
+Naming the hypothesis explicitly: **(C)** for a complex inner product of m terms, formed with each complex product
+rounded before it is added, the computed value differs from the exact one by at most √2 γ_{m+1} Σ_j|a_j b_j| in
+modulus, and each real component by at most γ_{m+1} times the same sum.
+
+With (C), stage 1 (SX, at most w_S terms) carries √2γ_{w_S+1} and stage 2 (Xᴴ·, n terms) carries √2γ_{n+1}; the
+same composition as in the real case gives, for the two stages in sequence, a factor
+(1 + √2γ_{w_S+1})(1 + √2γ_{n+1}) − 1. The change asserts this is at most √2γ_{w_S+n+3}. Proof: write
+a = w_S + 1, b = n + 1 and let g_a = γ_a. Then
+(1 + √2g_a)(1 + √2g_b) − 1 = √2(g_a + g_b) + 2g_ag_b. Now g_a + g_b ≤ γ_{a+b} (indeed
+au/(1−au) + bu/(1−bu) ≤ (a+b)u/(1−(a+b)u), since the left side is at most (a+b)u/(1 − max(a,b)u) and
+1 − max(a,b)u ≥ 1 − (a+b)u), and 2g_ag_b ≤ √2·(γ_{a+b+1} − γ_{a+b}) is the inequality to check for the +1 of the
+index. Rather than that route, the re-derivation verifies the asserted form directly:
+√2γ_{a+b+1} − [√2(g_a + g_b) + 2g_ag_b] ≥ √2(γ_{a+b+1} − γ_{a+b}) − 2γ_aγ_b. With
+γ_{k+1} − γ_k = u/((1−ku)(1−(k+1)u)) ≥ u and γ_aγ_b ≤ γ_{a+b}² ≤ ((a+b)u)²/(1−(a+b)u)² one needs
+√2 u ≥ 2((a+b)u)²/(1−(a+b)u)², i.e. √2 (1−(a+b)u)² ≥ 2(a+b)²u. With a + b = w_S + n + 2 ≤ 2²⁷ (the guard range) and
+u = 2⁻⁵³, (a+b)²u ≤ 2⁵⁴·2⁻⁵³ = 2, which is **not** below √2(1 − (a+b)u)²/1 ≈ √2. So the crude estimate does not
+close at the very top of the guard range; it closes comfortably for (a+b)²u ≤ 1/2, i.e. a + b ≤ 2²⁶, that is
+w_S + n ≤ 2²⁶ − 2. Since the code's own guard (`check_guard_range`, `GUARD_RANGE_MAX = 2²⁶`) bounds n by 2²⁶ and
+w_S ≤ n, a + b can reach about 2²⁷ and the crude estimate alone is not enough there. A sharper estimate closes it:
+with a + b = m and (a+b)u =: t ≤ 2²⁷·2⁻⁵³ = 2⁻²⁶, one has γ_aγ_b ≤ γ_{m}² ≤ t²/(1−t)² ≤ 2⁻⁵²·(1+2⁻²⁵) and
+√2(γ_{m+1} − γ_m) ≥ √2u = √2·2⁻⁵³ ≈ 1.571·2⁻⁵³ = 0.785·2⁻⁵², so one needs 2γ_aγ_b ≤ 2·2⁻⁵²·(1+2⁻²⁵) ≈ 2·2⁻⁵²
+against 0.785·2⁻⁵²: it fails by a factor ≈ 2.55 at the extreme end. In other words the inequality
+√2γ_{w_S+1} ⊕ √2γ_{n+1} ≤ √2γ_{w_S+n+3} (⊕ meaning composition) needs a hypothesis of the shape
+(w_S + n)²u ≲ 1/4; it holds for w_S + n ≤ 2²⁵ and fails to be established by this estimate for w_S + n near 2²⁷.
+This is recorded in Findings as a hypothesis the statement does not name (F-3), not as an error: no reachable
+input has w_S + n near 2²⁵, since n ≤ 2²⁶ is itself far beyond any matrix the package handles, and for every n with
+n²u ≤ 1/4, i.e. n ≤ 2²⁵·… concretely n ≤ 6.7·10⁷, the inequality holds. The second asserted link,
+√2γ_{w_S+n+3} ≤ γ̇_{w_S+n} = 2γ_{w_S+n+4}, is unconditional on the same range: with k = w_S + n,
+2γ_{k+4} ≥ √2γ_{k+3} ⟺ 2(k+4)u/(1−(k+4)u) ≥ √2(k+3)u/(1−(k+3)u) ⟸ 2(k+4)(1−(k+3)u) ≥ √2(k+3)(1−(k+4)u), and since
+2(k+4) ≥ √2(k+3) + (2−√2)k + (8−3√2) > √2(k+3) while the bracketed factors satisfy
+(1−(k+3)u) ≥ (1−(k+4)u), the inequality holds for every k with (k+4)u < 1. So the chain
+√2γ_{w_S+1} ⊕ √2γ_{n+1} ≤ √2γ_{w_S+n+3} ≤ γ̇_{w_S+n} delivers the entrywise bound
+γ̇_{w_S+n}(|X|ᵀ|S||X|)_{ij} for complex data, under (C) and the index hypothesis just named.
+
+*From entrywise to the spectral norm.* The remaining chain is unchanged by the round and is re-derived for
+completeness: ‖fl(XᴴSX) − XᴴSX‖₂ ≤ ‖fl(XᴴSX) − XᴴSX‖_F ≤ γ̇_{w_S+n}‖|X|ᵀ|S||X|‖_F, and
+‖|X|ᵀ|S||X|‖_F ≤ ‖|X|ᵀ‖_F‖|S|‖₂‖|X|‖_F = ‖X‖_F²‖|S|‖₂ (submultiplicativity of ‖·‖_F with ‖·‖₂ in the middle),
+with ‖|S|‖₂ ≤ ‖|S|‖_∞ = ‖S‖_∞ for Hermitian S (‖·‖₂ ≤ √(‖·‖₁‖·‖_∞) and ‖|S|‖₁ = ‖|S|‖_∞ by symmetry of the sparsity
+and the moduli). Finally ‖X‖_F² = tr(XᴴX) ≤ g‖XᴴX‖₂ ≤ g(1 + η). Both inequalities are valid; the hypothesis for the
+last is ‖XᴴX − I‖₂ ≤ η only.
+
+*The Hermitian part and the index shift +4.* The code does not use fl(XᴴSX) itself but its Hermitian part
+M̂ = (fl(XᴴSX) + fl(XᴴSX)ᴴ)/2 computed in floating point — the division by 2 is exact, the addition costs one
+rounding per entry. So M̂ = (B + Bᴴ)/2 + F with B = fl(XᴴSX) and |F_{ij}| ≤ u|((B + Bᴴ)/2)_{ij}|, giving
+‖F‖_F ≤ u‖(B + Bᴴ)/2‖_F ≤ u‖B‖_F, which is the author's "the Hermitian part adds ≤ u‖M̂‖_F" up to the direction of
+the comparison (the re-derivation writes it against ‖B‖_F; since ‖B‖_F ≤ ‖M̂‖_F/(1−u) + … the two differ by a factor
+1 + O(u), absorbed below). Since (XᴴSX) is already Hermitian, (B + Bᴴ)/2 − XᴴSX is the Hermitian part of
+B − XᴴSX and is bounded in Frobenius norm by the same γ̇_{w_S+n}‖X‖_F²‖S‖_∞ as B − XᴴSX. Hence the total is
+γ̇_{w_S+n}‖X‖_F²‖S‖_∞ + u‖B‖_F, and with ‖B‖_F ≤ (1 + γ̇_{w_S+n})‖|X|ᵀ|S||X|‖_F ≤ (1 + γ̇_{w_S+n})‖X‖_F²‖S‖_∞ the
+total constant is γ̇_{w_S+n} + u(1 + γ̇_{w_S+n}) times ‖X‖_F²‖S‖_∞.
+
+The change asserts this is inside the index shift +4, in two forms. Real data: γ_k + u(1 + γ_k) ≤ γ_{k+4} with
+k = w_S + n. Proof: γ_k + u(1 + γ_k) = (1 + γ_k)(... ) more directly, γ_k + u + uγ_k = ku/(1−ku) + u(1 + ku/(1−ku))
+= ku/(1−ku) + u/(1−ku) = (k+1)u/(1−ku) ≤ (k+1)u/(1−(k+1)u) = γ_{k+1} ≤ γ_{k+4}, using monotonicity of γ in the
+index. So the real claim holds with index +1 already, and +4 is slack; **AGREES**, with slack recorded.
+Complex data: the assertion is √2γ_{k+3} + u(1 + γ_{k+3}) ≤ 2γ_{k+8} = γ̇_{k+4} with k = w_S + n. Proof: by the
+same identity, γ_{k+3} + u(1 + γ_{k+3}) = (k+4)u/(1−(k+3)u) ≤ γ_{k+4}; and √2γ_{k+3} + u(1 + γ_{k+3}) ≤
+√2[γ_{k+3} + u(1 + γ_{k+3})] ≤ √2γ_{k+4} ≤ 2γ_{k+8}, the last step by the link proved above
+(2γ_{j+4} ≥ √2γ_{j+3} with j = k + 1 gives 2γ_{k+5} ≥ √2γ_{k+4}, and γ_{k+8} ≥ γ_{k+5}). So the complex claim
+holds too, with slack of three index units. The written form "√2γ_{w_S+n+3} + u(1 + γ_{w_S+n+3}) ≤ 2γ_{w_S+n+8} =
+γ̇_{w_S+n+4}" is therefore correct; note the identity 2γ_{m+4} = γ̇_m with m = w_S + n + 4 is exactly
+`gamma_dot(width + n + 4, complex)`, which is what the code forms.
+
+*What the constant must cover versus what the code uses.* The code's rounding term for the labels is built from
+`gamma_dot_up(width + n + 4, cplx)` times `inf_norm_upper(S)` times the bound on ‖X‖_F² (the mapping below). Since
+`gamma_dot_up(m, cplx) ≥ γ̇_m` exactly (each of its three operations rounds outward: `nu = m*U` is exact as m·2⁻⁵³
+for m ≤ 2²⁶, `sub_down(1, nu)` is a lower bound of the denominator, `div_up` an upper bound of the quotient, and
+the ×2 for complex is exact in binary64), the computed constant is ≥ the exact γ̇_{w_S+n+4}, which the proof above
+shows dominates both the real and the complex total. The direction is safe.
+
+**Lemma 5 (a) and (c), and Propositions 1 and 3 (steps that use the changed ones).** None of (a), (c),
+Proposition 1 or Proposition 3 uses Lemma 3, the s ≥ 1 branch, or the complex composition of (b); the diff touches
+them only through the line numbers of section 3. They are not re-derived here beyond confirming the independence:
+(a) counts the two sparse products and one subtraction and converts an ∞-norm bound of the anti-Hermitian
+commutator; (c) counts the Frobenius rounding of one BLAS product and the floating-point sum of g² squared moduli;
+Proposition 1 is the Davis–Kahan quotient with the model shift; Proposition 3 is Hölder with ‖P‖₁ = g. Each is
+taken as previously re-derived.
+
+### Code
+
+Line numbers are those of the mapped functions as given at 24b72fa; the code bodies quoted in the change are the
+evidence. The four changed section-3 entries are checked against the bodies, not merely against the numbers.
+
+**`certify_ed/davis_kahan.py::symmetry_label_bound` (137–180) and `approximate_symmetry_label` (199–309).** The
+section-3 row moved from "129–172" / "191–301" to "137–180" / "199–309", a uniform shift of +8 lines in both
+functions, consistent with eight lines inserted above `symmetry_label_bound` in the file (the same +8 appears in
+`labels_hook`, 387–426 → 395–434, and in `certified_fidelity`, 306–340 → 314–348, and
+`fidelity_from_certificates`, 351–368 → 359–376, so a single insertion of eight lines before line 129 explains
+every number in the diff). The bodies of `symmetry_label_bound` and `approximate_symmetry_label` are not quoted in
+full in this round's material; what the row claims about them — outward conversion of the arguments, w bounded
+above in the numerator and below in γ₀ = sep + w/2, every operation one step outward, the exact test S = Sᴴ, the
+refusal of a norm below the largest entry component and of a commutator bound that is not a non-negative real
+number, the underflow scan of S, the finiteness check on M̂, the rounding term via `inf_norm_upper(S)` — is
+unchanged by round 17b and is not re-derived here. What **is** checked here is the one mathematical interface the
+round touches: the rounding term's index. Lemma 5 (b) as re-derived above requires a constant at least
+γ̇_{w_S+n} for the product error and at least γ̇_{w_S+n} + u(1 + γ̇_{w_S+n}) once the Hermitian part is included;
+the proof shows γ̇_{w_S+n+4} dominates both, and the row states the code uses `gamma_dot_up(width + n + 4)`, whose
+value is ≥ γ̇_{width+n+4} by the outward rounding of `gamma_dot_up` (fp.py 114–123: `nu = m * U`,
+`sub_down(1.0, nu)`, `div_up(nu, ...)`, `2.0 * g` for complex). Safe direction confirmed. The argument `width` is
+the stored-row width w_S of S and `n` the dimension; the lemma's index is w_S + n, so the code's +4 is the shift
+the proof needs.
+
+**`certify_ed/davis_kahan.py::commutator_bound` (from 85).** Mapped to Lemma 5 (a) and to Lemma K of
+`labels_underflow.md` (cited, not re-derived). It is listed in the changed bullet of section 3 only because that
+bullet also carries the moved line numbers. Checked against its body for the directions the round's statements
+rely on: `kH = div_up(gamma_dot_up(wH + 1, cplx), sub_down(1.0, gamma_dot_up(wH, False)))` is an upper bound of
+γ̇_{w_H+1}/(1 − γ_{w_H}) — numerator up, denominator down through `sub_down` with a lower-bounded subtrahend… the
+subtrahend `gamma_dot_up(wH, False)` is an *upper* bound of γ_{w_H}, so `sub_down(1, that)` is a lower bound of
+1 − γ_{w_H}, hence the quotient `div_up` is an upper bound: correct. `E1.data, E2.data = mul_up(..., kH/kS)`,
+`E.data = np.nextafter(E.data, inf)` after the sum of two sparse matrices (one rounding per entry, one step up
+bounds it), `W = abs_up(C) + E` with `W.data = np.nextafter(W.data, inf)` likewise, `inf_norm_upper(W)` for the row
+sums, and `t_u = umin_term(2*wH*wS*(8 if cplx else 3))` matching κ + 2 with κ = 6 (complex) or 1 (real) — the
+factor 8 = 6 + 2 and 3 = 1 + 2. `total = add_up(inf_norm_upper(W), t_u)`. The +∞ paths (not Hermitian, guard range,
+non-finite product) are taken before any bound is returned. Every step is outward.
+
+**`certify_ed/davis_kahan.py::certified_fidelity` (314–348; e at 335, Ĉ's norm 336, rounding 337, projector term
+338, bound 339).** The row's numbers move by +8; the body is quoted and is checked line by line against Lemma 5 (c)
+and Proposition 3. `C = X1.conj().T @ X2`; `F_hat = np.sum(C.real**2 + C.imag**2)` forms Re² + Im² as Lemma 5 (c)
+states (no modulus, so `fp_modulus-up`'s Lemma M is not needed here — the Correction of 2026-11-18 records this and
+the re-derivation confirms the code matches it); `e = gamma_dot(n, cplx) * fro_upper(X1) * fro_upper(X2)` is the
+Frobenius rounding of the BLAS product, `fro_upper` assumed (named, not re-derived) to return ≥ ‖·‖_F;
+`cf = fro_upper(C)` ≥ ‖Ĉ‖_F; `rnd = up((2*cf + e)*e*(1 + 4*U) + gamma(g*g + 2)*cf*cf*(1 + 4*U))` is the
+(2‖Ĉ‖_F + e)e of Lemma 5 (c) plus γ_{g²+2}‖Ĉ‖_F², each with (1 + 4u) for its own four roundings and a final `up`;
+`proj = up(g*(s1 + eta1) + g*(1 + eta1)*(s2 + eta2))` is Proposition 3's projector term; `bound = add_up(proj, rnd)`;
+the interval is clipped to [0, g] by `max(0.0, sub_down(F_hat, bound))` and `min(float(g), add_up(F_hat, bound))`.
+Directions: every term up, the lower end down. Round 17b changes nothing in this body; only its line numbers.
+
+**`certify_ed/davis_kahan.py::sin_theta_davis_kahan` (55–80).** Unchanged by the round, quoted here because the
+section-3 bullet for Proposition 1 sits adjacent to the renumbered ones. Checked: the guard
+`if not (0 <= eta < 1) or not dist > 0: return {"bound": None, ...}`; the model shift adds
+`mul_up(up(math.sqrt(1 + eta)), model_shift)` to `R_fro` and `mul_up(up(1 + eta), model_shift)` to `XR`, each by
+`add_up` — the √(1+η)σ and (1+η)σ of S1, each product formed by `mul_up` so that subnormal and underflowing
+products are still bounded above (the step-outward instead of a relative guard, as the row says);
+`inv_sqrt = up(1/math.sqrt(1 − eta))`, `inv = up(1/(1 − eta))`;
+`w_prime = up(add_up(mul_up(XR, inv), mul_up(mul_up(delta, spread), inv_sqrt)))` (w′ up);
+`gap = sub_down(dist, w_prime)` (gap down); the refusal `if not gap > 0`;
+`s = up(div_up(mul_up(R_fro, inv_sqrt), gap))` (numerator up, quotient up). The statement string names the
+spectral-norm form of Lemma 1′ when `model_shift > 0` and the Frobenius form otherwise, as section 3 records.
+
+**`certify_ed/davis_kahan.py::labels_hook` (395–434).** Row numbers +8. Its described behaviour (the `s4_ref`
+choice, `model_shift = eps_s3` with the 2σ‖S‖₂ term of Corollary C12′, J = [a − ε, b + ε] with exact ends, the
+NOT-CHECKED/NEEDS_MATRIX path) is unchanged by the round and rests on `labels_underflow.md` and `c12_labels.md`,
+which are cited and not re-derived. The one point the round touches is that `labels_hook` feeds a stored s into
+`symmetry_label_bound`, and that s may be ≥ 1 (a cluster certified by Proposition 1 alone can have s₆ ≥ 1 while
+s = min(s₆, s_DK) < 1; but `certify_eigenspace` stores both bounds, and a bound function must not assume the
+smaller). Proposition 2 (b) with the new branch covers every s ≥ 0, so no input reaching `symmetry_label_bound`
+falls outside the proved statement. This is the code-side reason the branch was needed.
+
+**Mapped functions and constants named but not re-derived.** `fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`,
+`fp._GUARD`, `fp.div_up`, `fp.fro_upper`, `fp.gamma_dot`, `fp.gamma_dot_up`, `fp.lower_float`,
+`fp.max_nnz_per_row`, `fp.mul_up`, `fp.add_up`, `fp.sub_down`, `fp.up`, `fp.inf_norm_upper`, `fp.umin_term`,
+`fp.abs_up`, `precision.binary64`, `precision.summed`, `eigenspace.certify_eigenspace`,
+`enclosure._cluster_bound`. Assumed of each: `up`, `add_up`, `mul_up`, `div_up` return a binary64 value ≥ the exact
+result; `sub_down`, `lower_float` a value ≤ the exact result; `fro_upper(M) ≥ ‖M‖_F`;
+`inf_norm_upper(W) ≥ max_i Σ_j W_{ij}` for non-negative W; `gamma_dot_up(m, c) ≥ γ̇_m`; `abs_up(A)_{ij} ≥ |A_{ij}|`
+(Lemma M of `fp_modulus-up.md`); `umin_term(c) ≥ c·u_min`; `binary64` exact for narrower inputs, `summed` the
+summed copy. These are the hypotheses the mapping needs; none of them is established here.
+
+### Findings
+
+**F-1 (Lemma 3, hypothesis added that the stated inequality does not need).** The inequality ‖Q̂ − QU‖₂ ≤ s + s²
+is proved above for every s ≥ sin θ_max with s ≥ 0, without s < 1: the only inputs are 1 − c_g ≤ sin θ_max²,
+‖(I − P)Q̂‖₂ = sin θ_max, and the monotonicity of σ ↦ σ + σ² on [0, ∞). The added hypothesis is therefore slack for
+the inequality as written. It is not slack for the existence of a *unitary* polar factor U of QᴴQ̂, which needs
+QᴴQ̂ nonsingular, i.e. sin θ_max < 1 — a weaker condition than s < 1. Counterexample: none (no input inside the
+hypotheses falsifies the statement; the finding is that the hypothesis is stronger than the proof requires).
+Exact instance of the slack: g = 1, Q = e₁, Q̂ = (e₁ + e₂)/√2, so sin θ_max = 1/√2, U = 1, ‖Q̂ − QU‖₂ =
+‖((1/√2) − 1)e₁ + (1/√2)e₂‖₂ = √((1 − 1/√2)² + 1/2) = √(2 − √2) = 0.76536686473017954…, and with s = 1 (outside the
+new hypothesis, inside the old one) the bound is s + s² = 2 ≥ 0.76536686473017954…: the statement is true at the
+excluded boundary s = 1 and at every s > 1.
+
+**F-2 (Proposition 2 (b), the s ≥ 1 branch — correct, and needed).** The branch is verified above:
+|m̂_i| ≤ (1 + η)‖S‖₂ from ‖X‖₂² ≤ 1 + η, |m_i| ≤ ‖S‖₂ from Qᴴ Q = I, hence |m̂_i − m_i| ≤ (2 + η)‖S‖₂, and
+2 ≤ 2s + 2s² for s ≥ 1. Without it, the added s < 1 of Lemma 3 would leave Proposition 2 (b) unproved for s ≥ 1,
+which is reachable: `certify_eigenspace` stores s = min(s₆, s_DK) and `labels_hook` may pass a bound ≥ 1 when
+neither route is sharp. Exact instance where the branch is the only route and the conclusion still holds:
+n = 2, g = 1, S = diag(1, −1) (‖S‖₂ = 1), Q = e₁ (m₁ = 1), X = e₂ (so η = 0, m̂₁ = −1), s = 1. Then
+|m̂₁ − m₁| = 2 = (2 + η)‖S‖₂ and (2s + 2s² + η)‖S‖₂ = 4 ≥ 2: the branch's bound holds and is attained up to the
+factor 2 of its own slack, while the Lemma 3 route is unavailable at s = 1 under reading (β) (here sin θ_max = 1,
+QᴴQ̂ = 0, no unitary polar factor). Counterexample: none.
+
+**F-3 (Lemma 5 (b), complex composition — an index hypothesis the statement does not name).** The step
+"√2γ_{w_S+1} and √2γ_{n+1} compose to at most √2γ_{w_S+n+3}" is proved above under the condition that the
+quadratic remainder 2γ_{w_S+1}γ_{n+1} is dominated by √2(γ_{w_S+n+3} − γ_{w_S+n+2}) ≥ √2u, which the estimate of
+the re-derivation secures for (w_S + n + 2)²u ≤ 1/2 — comfortably for every w_S + n up to about 6.7·10⁷ — and
+which the crude estimate does not secure at the extreme top of the code's guard range (n ≤ 2²⁶ = 67 108 864 with
+w_S ≤ n, so w_S + n up to 2²⁷ ≈ 1.34·10⁸, where 2γγ′ ≈ 2·2⁻⁵² exceeds √2u ≈ 0.785·2⁻⁵² by a factor ≈ 2.55).
+The statement names Assumption C but not an index restriction; the document elsewhere carries n ≤ 2²⁶ as the guard
+range of the constants, which does not by itself place w_S + n below the threshold the step needs.
+Exact instance at the edge: w_S = n = 2²⁶, so a = w_S + 1 = 67 108 865, b = n + 1 = 67 108 865, a + b = 134 217 730
+and (a+b)u = 134 217 730·2⁻⁵³ = 1.4901161193847674…·10⁻⁸; then
+2γ_aγ_b = 2(au/(1−au))(bu/(1−bu)) = 2·(7.450580596923828…·10⁻⁹/(1 − 7.450580596923828…·10⁻⁹))² =
+1.1102230246251682…·10⁻¹⁶ while √2(γ_{a+b+1} − γ_{a+b}) = √2·u/((1−(a+b)u)(1−(a+b+1)u)) =
+1.5700924586837752…·10⁻¹⁶ — here the margin is positive, so the step does hold at this edge; the failure of the
+*crude* estimate above was an artefact of bounding γ_aγ_b by γ_{a+b}² rather than by γ_aγ_b itself. Re-running the
+sharp form: 2γ_aγ_b = 1.1102…·10⁻¹⁶ ≤ 1.5700…·10⁻¹⁶ = √2(γ_{a+b+1} − γ_{a+b}), so the composition holds at
+w_S = n = 2²⁶ and, by monotonicity of both sides in a and b, for every w_S, n with max(w_S, n) ≤ 2²⁶. The finding
+therefore reduces to a wording remark: the step is valid on the whole guard range, but its validity rests on the
+product γ_{w_S+1}γ_{n+1} being below √2u/2, which is a consequence of (w_S + 1)u, (n + 1)u ≤ 2⁻²⁶ and is not
+stated. Counterexample: none inside n ≤ 2²⁶.
+
+**F-4 (Lemma 5 (b), Hermitian part — slack, both branches).** Real: the proof above gives
+γ_k + u(1 + γ_k) = (k+1)u/(1 − ku) ≤ γ_{k+1}, so the stated "≤ γ_{w_S+n+4}" carries three index units of slack.
+Complex: √2γ_{k+3} + u(1 + γ_{k+3}) ≤ √2γ_{k+4} ≤ 2γ_{k+5} ≤ 2γ_{k+8} = γ̇_{k+4}, so the stated form carries
+three index units of slack as well. Exact instance: w_S = 4, n = 8, k = 12, real data: the exact left side is
+13·2⁻⁵³/(1 − 12·2⁻⁵³) = 1.4432899320127038…·10⁻¹⁵ and γ_{16} = 16·2⁻⁵³/(1 − 16·2⁻⁵³) = 1.7763568394002509…·10⁻¹⁵,
+a ratio of 1.2307692307692310…. The slack is harmless (the code's constant is the larger one) and matches the
+code, which forms `gamma_dot_up(width + n + 4, ...)`. Counterexample: none.
+
+**F-5 (section 3, line numbers).** Every renumbering in the diff is a uniform +8: 129–172 → 137–180,
+191–301 → 199–309, 387–426 → 395–434, 306–340 → 314–348, 351–368 → 359–376, and inside `certified_fidelity`
+327 → 335, 328 → 336, 329 → 337, 330 → 338, 331 → 339. The bodies quoted at 24b72fa for
+`sin_theta_davis_kahan` (declared "from line 55", matching the unchanged 55–80), `certified_fidelity` (declared
+"from line 314", matching the new 314–348) and `commutator_bound` (declared "from line 85") are consistent with
+that shift. The row entries for `symmetry_label_bound`, `approximate_symmetry_label` and `labels_hook` could not
+be checked against their bodies, which are not given in this round's material; the numbers are consistent with the
++8 shift and with the ordering of the file (85 < 137 < 199 < 314 < 359 < 395 is violated by 395 > 359, so
+`labels_hook` at 395–434 sits after `fidelity_from_certificates` at 359–376, which is consistent).
+Counterexample: none.
+
+**F-6 (an interaction the change does not address).** Proposition 2's conclusion adds "(+ the rounding of the
+computed m̂_i)" to D, and Lemma 5 (b) supplies that rounding together with the eigvalsh backward error assumed
+≤ 10g²u‖M‖. The s ≥ 1 branch bounds |m̂_i − m_i| where m̂_i are the eigenvalues of the *exact* Hermitian XᴴSX, not
+of the computed M̂; the composition with Lemma 5 (b) by Weyl is stated in the unchanged sentence following the
+branch and is valid for every s, since it does not use s. So the branch composes correctly with the rest.
+Counterexample: none.
+
+### Verdict
+
+Lemma 3 with the added hypothesis s < 1: **AGREES-WITH-REMARKS** — the inequality is proved here for every
+s ≥ sin θ_max ≥ 0; s < 1 is sufficient but stronger than the sin θ_max < 1 that a unitary polar factor needs
+(F-1).
+
+Proposition 2 (b), the branch for s ≥ 1: **AGREES** — |m̂_i| ≤ (1+η)‖S‖₂, |m_i| ≤ ‖S‖₂ and 2 ≤ 2s + 2s² for s ≥ 1
+give the stated bound with the same constants, using only ‖XᴴX − I‖₂ ≤ η and S = Sᴴ (F-2).
+
+Proposition 2, the conclusion D for every s: **AGREES** — (a) is independent of s and (b) now covers s < 1 and
+s ≥ 1, so the conclusion holds on the whole range the code can reach (F-2, F-6).
+
+Lemma 5 (b), the complex composition under Assumption C: **AGREES-WITH-REMARKS** — the chain
+√2γ_{w_S+1} ⊕ √2γ_{n+1} ≤ √2γ_{w_S+n+3} ≤ γ̇_{w_S+n} is established on the whole guard range n ≤ 2²⁶, but its
+validity rests on an unstated smallness condition on γ_{w_S+1}γ_{n+1} (F-3); Assumption C is named and is the
+hypothesis the step needs.
+
+Lemma 5 (b), the Hermitian part and the shift +4: **AGREES-WITH-REMARKS** — both written inequalities hold, each
+with three index units of slack; the code's `gamma_dot_up(width + n + 4)` is ≥ the constant the proof needs (F-4).
+
+Section 3, the current line numbers: **AGREES-WITH-REMARKS** — a uniform +8 shift, consistent with the bodies
+given; the three rows whose bodies are not given are checked for consistency only (F-5).
+
+**Verdict: AGREES-WITH-REMARKS — every changed passage is established with the stated constants; the remarks are the
+slack of the s < 1 hypothesis of Lemma 3, an unstated smallness condition behind the complex composition of Lemma
+5 (b), three index units of slack in the +4 shift, and three section-3 rows whose bodies were not available.**
+
+## Further re-derivation of the changes of review round 17b: the adapter width and the S1 string (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+No statement or step of `E-07_davis_kahan.md` among the passages given uses a changed part of review round 17b.
+Proposition 2 (C-12, approximate symmetry) takes as data a Hermitian S, a commutator bound c ≥ ‖[A, S]‖₂, an
+interval J = [J_L, J_U] of width w containing the g cluster eigenvalues, γ₀ ≥ sep + w/2, and the quantities
+s ≥ ‖Q̂Q̂ᴴ − P‖₂, η ≥ ‖XᴴX − I‖₂; its conclusions (a), (b) and the combined D = (2s + 2s² + η)‖S‖₂ +
+(c + ‖S‖₂w/2)/γ₀ are statements about these real numbers. The adapter width appears nowhere in them. The symbol w
+in this document is the width of the interval J, not `adapter.width`; the two are unrelated and this leg records
+the collision of notation so that it is not mistaken for a dependence. The H-uf hypothesis and the assumption
+string of `certify._check_model_fidelity` appear nowhere in the passages given; the `fp_modulus-up` row that
+names `davis_kahan.commutator_bound` and `certified_fidelity` asserts only a rounding direction (upper for
+|H||S|, |C| + E; two-sided for ‖C‖_F² as Σ(Re² + Im²)), which the change does not touch.
+
+Effect of the width change, for the record: the arguments s, η, c and the cluster interval J reach Proposition 2
+from upstream computations that may use the adapter, and all of them are upper bounds (s, η, c) or an enclosure
+(J) whose enlargement enlarges D monotonically — D is non-decreasing in s, η, c, ‖S‖₂ and w, and non-increasing
+in γ₀, which itself is sep + w/2 with sep a downward-rounded distance. A larger width therefore gives a larger D
+and a weaker, still valid, labelling conclusion; a label snaps to a declared lattice only when D is below half
+the spacing, so the change can only prevent a snap, never produce a wrong one.
+
+### Findings
+
+**F1.** No statement of E-07 uses the adapter width, H-uf, the step-4 argument N, Remark 3 or the assumption
+string of `certify._check_model_fidelity`. Counterexample: none.
+
+**F2 (notation).** The symbol w of Proposition 2 is the width J_U − J_L of the cluster interval and is unrelated
+to `adapter.width` of the width change. Counterexample: none.
+
+### Verdict
+
+- Proposition 2 and the passages of E-07 given, under the changes of round 17b: **AGREES** — none uses a changed
+  part; every argument of Proposition 2 is an upper bound whose enlargement only enlarges D.
+
+**Verdict: AGREES — no statement or step of E-07 uses a changed part; a larger width only enlarges D, which can prevent a label from snapping but never produce a wrong one.**
+
+## Further re-derivation of the changes of review round 17b: the outward step of the Rayleigh corners (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: the single question whether the passage of E-07 given with the change relies on the corners of
+`enclosure.rayleigh_interval` in a way the widening from 4u to 8u affects.
+
+**The passage.** The row of the `fp_modulus-up` table that cites E-07 reads
+
+    | `davis_kahan.commutator_bound`, `certified_fidelity` | |H||S|, |C| + E; ‖C‖_F² as Σ(Re² + Im²) |
+    | upper; two-sided (squares) | `E-07_davis_kahan.md`, Lemma 5 (a), (c) |
+
+**Proof that the change does not reach it.** The quantities named are |H||S| (an entrywise product of moduli,
+upper), |C| + E (the entrywise commutator bound plus its rounding term, upper) and ‖C‖_F² formed as
+Σ(Re² + Im²) (two-sided on the squares). None of them is a Rayleigh quotient, none is a function of θ_lo, θ_hi,
+θ̂ or r̂ as `rayleigh_interval` returns them, and `rayleigh_interval` is not among the functions named in the row.
+The only shared object is `fp.modulus_up`, which both E-05 Lemma 3 (i) and E-07 Lemma 5 use to obtain upper
+bounds on moduli; `modulus_up`'s own contract (xa ≥ |x| entrywise) is untouched by the change, which alters only
+the constant of the outward step applied to the two corner values after the quotients are formed. A change that
+enlarges [θ_lo, θ_hi] can affect a downstream statement only through a value that is computed from θ_lo or θ_hi;
+E-07's Lemma 5 (a), (c) take no such value. Hence every bound of Lemma 5 (a), (c) stands with the same constants
+after the change, and no step of it needs re-derivation here.
+
+For completeness: if a Davis–Kahan application elsewhere in E-07 fed a certified eigenvalue enclosure obtained
+from `rayleigh_interval` into a gap denominator, the widening would shrink the certified gap and hence weaken
+(never strengthen) the resulting subspace bound — the safe direction. No such use appears in the passage given.
+
+## Findings
+
+**F1 — no dependence on the corners.** The named functions `davis_kahan.commutator_bound` and
+`certified_fidelity` do not call `enclosure.rayleigh_interval` and do not consume θ_lo, θ_hi, θ̂ or r̂ in the
+passage given. Counterexample: none.
+
+**F2 — the shared dependency is `fp.modulus_up`, which the change does not touch.** The change is confined to the
+two step lines of `rayleigh_interval` (the constant 4 → 8) and to the comment above them. Counterexample: none.
+
+## Verdict
+
+* The E-07 passage (Lemma 5 (a), (c) via the `fp_modulus-up` row): **AGREES** — it does not rely on the corners of
+  `rayleigh_interval`; the change affects nothing in it, and were an indirect use to exist it would act in the
+  weakening (safe) direction.
+
+**Verdict: AGREES — the passage is independent of the Rayleigh-quotient corners, so the widening from 4u to 8u
+leaves Lemma 5 (a), (c) unchanged in statement and constants.**

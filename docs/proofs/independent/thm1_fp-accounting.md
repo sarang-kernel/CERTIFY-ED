@@ -970,3 +970,285 @@ none.
 including the γ̇_{w+2} = 2γ_{w+6} of Step 3, and it is placed in section 1 where the stage list uses it; no
 constant, stage or mapping moves, and the remarks concern only the omitted threshold m ≥ 10, safe slack in the
 index convention and stages where the hypothesis is inert.**
+
+## Further re-derivation of the changes of review round 17b: the erratum, step 4, the width and Remark 3 (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, from section 1 of `thm1_fp-accounting.md`, its section 3 mapping, the diff of review round
+17b and the code quoted with it, the changed parts that touch this document: the erratum on the range of Λ4 and
+Λ6 (now asserting that the code checks the range), step 4 of the section-3 table (N = `_real_components(v)`),
+the spec-width row and Remark 3 (matrix-free width W − 2; at most two shift components per letter). Section 2 was
+not given and is not reconstructed; only the passages of it quoted in the diff (the erratum and Remark 3) are
+used. Throughout u = 2⁻⁵³, γ_k = ku/(1 − ku), γ̇_k = `fp.gamma_dot(k, cplx)`, `_GUARD` = 1 + 8u.
+
+### Proofs
+
+**Part (4a): the erratum on the range of Λ4 and Λ6 — "the code checks it".** The changed sentence replaces "The
+code … does not check w ≤ 2²⁶ or n ≤ 2²⁶; no stored operator comes near these sizes …, and enforcing the range is
+a candidate for 3.2.2" by: since 3.2.2 `enclosure._rounding_bound`, `enclosure.rayleigh_interval`,
+`fp.norm2_upper` and `fp.norm2_lower` call `fp.check_guard_range` and raise `GuardRangeError` outside the range,
+which `certify` reports as FP_GUARD_RANGE. The quoted body of `check_guard_range` is
+
+```
+def check_guard_range(n=None, w=None, where: str = "") -> None:
+    for name, val in (("n", n), ("w", w)):
+        if val is not None and int(val) > GUARD_RANGE_MAX:
+            raise GuardRangeError(name, int(val), where)
+```
+
+This leg verifies what this function does and does not guarantee. (i) It raises exactly when the supplied
+argument exceeds `GUARD_RANGE_MAX`, which the document's hypotheses identify with 2²⁶ (the module-level constant
+`fp.GUARD_RANGE_MAX` is named in the closing list of section 3 but its value is not quoted here; this leg
+assumes `GUARD_RANGE_MAX` = 2²⁶ = 67108864, which is what the hypotheses "n ≤ 2²⁶ and w ≤ 2²⁶" require, and
+records the assumption). Under that assumption the guard is exactly the hypothesis of section 1: a call that
+passes n > 2²⁶ or w > 2²⁶ raises rather than returning a value, so no bound of this document is ever evaluated
+outside its stated range through these four entry points. (ii) The test is `int(val) > GUARD_RANGE_MAX`, i.e.
+strict: n = 2²⁶ passes. The hypothesis is n ≤ 2²⁶, so the boundary case is admitted on both sides and the guard
+is exact at the edge, not off by one. The document's erratum states that Λ4 with N = 2n "holds for n ≤ 2²⁶ as
+stated and fails from n = 84886744"; 84886744 > 2²⁶ = 67108864, so the first failing n is strictly above the
+guard's threshold and the guard excludes it. Consistency of the erratum with the guard is therefore established:
+the admitted set {n ≤ 2²⁶} is a strict subset of the set where the erratum asserts Λ4 holds. (iii) `None` is
+skipped, so a caller that supplies only one of n, w is checked only on that one; each of the four named callers
+must supply the argument its own bound uses. This leg cannot verify the call sites from the material given — the
+bodies of `_rounding_bound`, `rayleigh_interval`, `norm2_upper`, `norm2_lower` are not quoted here, only their
+formulas in the step table — so the erratum's claim that these four call `check_guard_range` is taken as stated
+and is the one unverified link in this part. What *is* established: if they call it with the n and w that enter
+their own γ indices, then every evaluation of Λ4 and Λ6 that returns a value does so inside the hypotheses, and
+the erratum's new sentence is sound. (iv) `int(val)` converts before comparing; for a float val the conversion
+truncates toward zero, so a val of 2²⁶ + 0.5 would pass the guard as 2²⁶. In the uses of this document n and w
+are integer counts (dimensions, nonzeros per row, widths), so this is a type remark rather than a hole; it is
+recorded as F3 below. (v) The guard changes the *outcome* of a run outside the range from "a value that may
+violate Λ4 or Λ6" to "an exception reported as FP_GUARD_RANGE". This is a strict improvement in soundness: a
+refusal is never an unsound certification. No bound's constant changes, and every statement of section 1 that was
+true for n, w ≤ 2²⁶ remains true, now with the range enforced instead of assumed. **The changed erratum sentence
+is established, modulo the assumed value of `GUARD_RANGE_MAX` and the un-quoted call sites.**
+
+**Part (4b): step 4 of the table, N = `_real_components(v)`.** The row now reads
+`norm2_upper(v) = s (1 + gamma(n + 2)) _GUARD + norm_underflow_term(N)` and
+`norm2_lower(v) = max(0, s (1 - gamma(n + 2)) / _GUARD - norm_underflow_term(N))` with
+N = `_real_components(v)` (n, or 2n for complex data; Lemma U3 of `int05_underflow.md`), where before the
+argument of `norm_underflow_term` was written n in both places. The γ index is unchanged at n + 2 in both
+formulas; only the argument of the additive underflow term changes. This leg checks the direction of each change
+separately. The additive term enters `norm2_upper` with a **plus** sign and `norm2_lower` with a **minus** sign,
+so in both cases a *larger* additive term makes the bound *safer*: `norm2_upper` becomes larger (it must be
+≥ ‖v‖(1 + 3u)) and `norm2_lower` becomes smaller (it must be ≤ ‖v‖(1 − 3u), and the outer `max(0, ·)` keeps it
+non-negative). `norm_underflow_term` is, by the hypotheses this leg takes from `int05_underflow.md`, a
+non-negative and non-decreasing function of its integer argument (assumed: Lemma U3 there is the statement that
+the correct count of real components contributing a subnormal squared term is N, and the term built from N bounds
+the total subnormal contribution). Since `_real_components(v)` returns n for real v and 2n for complex v, we have
+N ≥ n always, so `norm_underflow_term(N)` ≥ `norm_underflow_term(n)` and the change moves both bounds in the safe
+direction; for real data N = n and nothing changes at all. **The change is safe for every v, and strictly needed
+for complex v**: a complex vector of n entries has 2n real components, and a sum of squares in which each of the
+2n real components can be subnormal needs a subnormal budget counted over 2n terms, not n. Writing n there was an
+undercount by a factor 2 in the additive term for complex data — a bound below the exact quantity whenever the
+subnormal budget binds, i.e. whenever more than n of the 2n real components are subnormal. The Λ4 claims
+themselves — `norm2_upper(v)` ≥ ‖v‖(1 + 3u) and `norm2_lower(v)` ≤ ‖v‖(1 − 3u) for 1 ≤ n ≤ 2²⁶ — are stated in
+section 1 without reference to N and are unaffected in form; their proof in the subnormal regime now has the
+correct count. The multiplicative part is untouched: `s (1 + gamma(n + 2)) _GUARD` with s the computed sum of
+squares, the γ index n + 2 covering n − 1 additions plus the squaring plus the square root, and `_GUARD` =
+1 + 8u the final outward guard; `/ _GUARD` in the lower bound is division by a quantity > 1, hence downward in
+effect, as the direction column requires. **Step 4 as now written is correct and the previous argument n was an
+undercount for complex data.**
+
+**Part (4c): the spec-width row and Remark 3.** The row now reads `width = n_terms 2^max_len + 2 max_len + 2`;
+for a matrix-free operator `width = rounding_width` = W − 2 of `D-02_matrix-free.md` (since review round 17b in
+every case; before, the minimum of the two). Remark 3 adds: the count assumes at most two shift components per
+letter (`localops.LocalSpace.shift_components`), which holds for the letters of the spin, fermion and boson
+spaces; and a matrix-free operator uses the width W − 2 instead. Three things to establish.
+
+*(i) The code matches the row.* The quoted `OperatorAdapter.__init__` sets, in the spec branch,
+`self.width = spec.n_terms * (2 ** max_len) + 2 * max_len + 2`, and then, if `hasattr(op, "rounding_width")`,
+`self.width = int(op.rounding_width)` — unconditionally, not a minimum. The row's "in every case; before, the
+minimum of the two" is a literal description of the diff. ✓
+
+*(ii) The replacement is in the safe direction.* Every bound of this document that uses w does so through
+`gamma(w + 1)`, `gamma(w + 3)` or `gamma_dot(w + 2, cplx)` (step table rows 2, 3 and the constants row), and
+through `residual_additive_term(n, w, cplx)` in step 5. γ_k = ku/(1 − ku) is strictly increasing in k on
+0 < ku < 1, and `gamma_dot(k, cplx)` is γ_k or 2γ_{k+4}, both increasing in k; the additive term is
+non-decreasing in w (assumed from `int05_underflow.md`). Hence E, `upper` and `rel` are all non-decreasing in w,
+so replacing w by any larger value preserves every inequality of Theorem 1-fl: (S2), (S3), (S5) and
+`rel ≥ ‖Ax − μx‖/‖x‖`. Conversely a *smaller* w is not established. The change replaces min(W₃, W₂) by W₂; this
+is never a decrease, so no bound of this document is weakened, and it is a strict increase exactly when
+W₂ > W₃, which the D-02 section of this leg exhibits (complex spin-1 "xy" string: W₃ = 10, W₂ = 13). ✓
+
+*(iii) The hypothesis "at most two shift components per letter".* Remark 3's count is: each entry of Hx is a sum
+of at most m = n_terms·2^{L_max} monomial contributions. The factor 2^{L_max} is exactly the assumption that each
+of the ≤ L_max letters of a string contributes at most 2 branches, i.e. that `shift_components(letter)` returns
+a list of length ≤ 2. This leg checks the quoted body exhaustively over its return paths. `I`: one component
+`(0, ones)`. Spin: `z` → one; `+` → one; `-` → one; `x` → two (`(+1, ·)`, `(−1, ·)`); `y` → two; any other
+letter raises `KeyError`. Fermion: `+`, `-`, `n`, `z` → one each; else `KeyError`. Boson: `+`, `-`, `n` → one
+each; else `KeyError`. So the maximum over all letters of all three kinds is **2**, attained exactly at the spin
+letters `x` and `y`, and every other letter gives 1. The hypothesis holds for the letters of the spin, fermion
+and boson spaces, as Remark 3 now states, and it is tight: `x` on any spin space attains 2. Consequently the
+per-row branch count is at most Π_{l ≤ L} 2 = 2^{L_max} per term, and m = n_terms·2^{L_max} is an upper bound on
+the number of monomial contributions to one output entry. ✓ Note that the bound 2^{L_max} is attained only by a
+string of all-`x` (or all-`y`) letters; for q = 2 the D-02 definition c(o) = 1 for every letter gives the much
+smaller w_row = T (Lemma M2 there), which is why W − 2 can be far below the 3.1 count for real spin-½ specs and
+why the old `min` looked natural. The rest of Remark 3's count — ≤ L_max local amplitudes with one rounding each
+where irrational, plus x_j, so ≤ 2L_max + 1 roundings per contribution, and m − 1 in the sum, giving
+(1 + θ_{m+2L_max}) and w := m + 2L_max + 2 — is unchanged by this round and this leg does not re-derive it
+beyond noting that it is consistent: m − 1 + 2L_max + 1 = m + 2L_max ≤ w − 2, so w = m + 2L_max + 2 carries two
+spare counts, and `gamma(w)` as used for `g_norm` in the non-matrix-free branch covers the row sums.
+
+*(iv) Interaction of (ii) and (iii).* Remark 3's sentence "a matrix-free operator uses the width W − 2 of
+`D-02_matrix-free.md` instead" means the 2^{L_max} count is **not** the operative one for such an operator; the
+operative count is W − 2 with W from D-02's w_row, L, ρ. Since w_row ≤ n_terms·Π_l c(o_l) ≤ n_terms·2^{L_max} =
+m when every c(o) ≤ 2 (which (iii) establishes), the D-02 count is never larger than m in its *first* summand,
+but W adds 3L + ρ + 3 for complex data where the 3.1 count adds only 2L + 2, which is how W − 2 can exceed the
+3.1 count. The two counts are therefore genuinely incomparable, and the row's "in every case" (rather than a
+minimum) is the only choice that keeps both documents' accountings valid simultaneously: D-02's (b) needs
+w ≥ W − 2, and this document's Remark 3 is a statement about the spec branch without `rounding_width`. ✓
+
+**Part (4d): the statements and steps of this document that use the changed parts.** (S2) `absHX_up_i` ≥ a_i uses
+w through `gw = gamma(w + 1)` (real) or `gamma(w + 3)` (complex) at step 2; by (ii) it survives the width
+increase, and by (4a) it is now only ever evaluated with w ≤ 2²⁶ (where γ(w + 3) < 1 is needed for the division
+`E /= (1.0 - gw)` to be meaningful: with w ≤ 2²⁶, (w + 3)u ≤ (2²⁶ + 3)·2⁻⁵³ < 2⁻²⁶, so 1 − gw > 0 comfortably and
+the division is safe — the guard is what makes this hold rather than an unchecked assumption). (S3) E_i ≥
+|Rc_i − r_i| uses `g = gamma_dot(w + 2, cplx)` at step 3; same monotonicity, same guard. (S4) uses n through
+`gamma(n + 2)` and now N through `norm_underflow_term(N)`; by (4b) the change enlarges the upper bound and
+shrinks the lower one, both safe, and by (4a) n ≤ 2²⁶ is enforced where Λ4 is evaluated. (S5) `upper` ≥ ‖Rc‖ +
+‖E‖ plus the INT-05 term and `rel` ≥ `upper`/‖x‖ use `residual_additive_term(n, w, cplx)`, non-decreasing in both
+arguments, so safe under the width increase and bounded in range by the guard. The headline
+`rel ≥ ‖Ax − μx‖/‖x‖` follows from (S2)–(S5) by the chain of section 1 and is therefore preserved. The exact
+Theorem 1 (Parlett 1998, Thm 4.5.1) is untouched by this round. The Complex data (Assumption C) paragraph is
+untouched and is assumed, not re-derived. **Every statement and step of this document that uses a changed part
+survives the changes, with no constant altered and with the range now enforced rather than assumed.**
+
+### Findings
+
+**F1 (the guard is strict and the erratum's failing n lies above it).** The guard raises on `int(val) >
+GUARD_RANGE_MAX`. With `GUARD_RANGE_MAX` = 2²⁶ = 67108864 the admitted set is exactly {val ≤ 2²⁶}, matching the
+hypothesis. The erratum names n = 84886744 as the first n at which Λ4 with N = 2n fails; 84886744 − 67108864 =
+17777880 > 0, so that n is refused by the guard. The boundary is exact in both directions: n = 67108864 is
+admitted and is inside the hypothesis; n = 67108865 is refused. Counterexample: none.
+
+**F2 (the value of `GUARD_RANGE_MAX` is assumed, and the call sites are not quoted).** Neither the value of
+`fp.GUARD_RANGE_MAX` nor the bodies of `_rounding_bound`, `rayleigh_interval`, `norm2_upper`, `norm2_lower` were
+given to this leg. The erratum's new sentence is established *conditionally* on (a) `GUARD_RANGE_MAX` = 2²⁶ and
+(b) those four functions calling `check_guard_range` with the n and w that enter their own γ indices. If (a)
+failed upward — say `GUARD_RANGE_MAX` = 2³⁰ — the guard would admit n = 84886744, at which the erratum itself
+states Λ4 fails, and the new sentence would be false while the old one was merely silent. Exact instance of what
+would then go wrong: a complex v with n = 84886744 entries, for which the erratum asserts Λ4 fails by exact
+computation, would be accepted and `norm2_upper(v)` would be returned below ‖v‖(1 + 3u). Counterexample: none
+found inside what was given; this is an unverified link, recorded as such.
+
+**F3 (`int(val)` truncates a non-integral argument).** `check_guard_range` compares `int(val)`, which for a float
+truncates toward zero. An argument val = 67108864.9 is admitted as 67108864. Exact instance: `check_guard_range(n=
+float(2**26) + 0.9)` does not raise, while the exact n it stands for exceeds 2²⁶. In the uses of this document n
+and w are integer counts, so no bound is reached through a non-integral argument; the finding is a type remark.
+Counterexample to any bound: none.
+
+**F4 (step 4's old argument n was an undercount for complex data).** With the additive term written
+`norm_underflow_term(n)` for a complex v of n entries, the subnormal budget is counted over n terms where the sum
+of squares has 2n real contributions. Exact instance of a case where the two differ: v complex of n = 2 entries,
+each entry having both real and imaginary part equal to the smallest subnormal 2⁻¹⁰⁷⁴. Then the exact ‖v‖² is
+4·2⁻²¹⁴⁸ and every one of the N = 4 real components is subnormal, while the old argument counts 2. Whenever
+`norm_underflow_term` is strictly increasing in its argument — which it must be for its own statement to be
+tight — `norm_underflow_term(2) < norm_underflow_term(4)`, so `norm2_lower` was larger than it should be and
+`norm2_upper` smaller, both in the unsafe direction, by the difference of the two terms. The new argument N = 4
+repairs this. This is a finding **against the previous text**, confirming the change; against the text as it now
+stands, counterexample: none.
+
+**F5 (at most two shift components per letter is tight and exhaustive).** Over the quoted body, the return
+lengths are: `I` 1; spin `z` 1, `+` 1, `-` 1, `x` 2, `y` 2, else `KeyError`; fermion `+`/`-`/`n`/`z` 1, else
+`KeyError`; boson `+`/`-`/`n` 1, else `KeyError`. Maximum 2, attained at spin `x` and spin `y` on any spin space
+(including spin ½, where `x` still returns two components even though its two amplitude arrays each have a single
+nonzero). No letter of any of the three kinds returns three or more components, and every unlisted letter raises
+rather than returning. The hypothesis of Remark 3 is therefore satisfied for every letter the spaces accept.
+Counterexample: none.
+
+**F6 (the two width counts are incomparable, so "the minimum" was not a conservative choice).** W − 2 and the
+3.1 count n_terms·2^{L_max} + 2L_max + 2 are incomparable: for a real spin-½ Heisenberg chain of T terms,
+w_row = T (Lemma M2 of D-02), L = 2, ρ = 0, W = T + 3, W − 2 = T + 1, while the 3.1 count is 4T + 6, so W − 2 is
+the smaller; for the complex spin-1 one-term "xy" spec, W − 2 = 13 and the 3.1 count is 10, so W − 2 is the
+larger. Taking the minimum therefore selected the 3.1 count in the second case, below what D-02's accounting
+requires. Exact instance: the "xy" spec above, where `gamma_dot(min + 2)` = `gamma_dot(12)` = 2γ₁₆ was used in
+place of the required `gamma_dot(15)` = 2γ₁₉. Counterexample to the row as it now stands: none.
+
+**F7 (the increased width can only lose conclusiveness, never soundness).** Every quantity of the step table is
+non-decreasing in w, so the certified radius `rel` can only grow. A run that was CERTIFIED with the old width can
+become INCONCLUSIVE (a gap test failing, S4 separation lost); no run that was refused becomes certified. This is
+an observation about outcomes, not a violation. Counterexample: none.
+
+### Verdict
+
+- Erratum on the range of Λ4 and Λ6, now asserting that the code checks it (part 4a): **AGREES-WITH-REMARKS** —
+  `check_guard_range` enforces exactly {val ≤ `GUARD_RANGE_MAX`}, strict at the boundary, and the erratum's first
+  failing n = 84886744 lies above 2²⁶; established conditionally on `GUARD_RANGE_MAX` = 2²⁶ and on the four named
+  functions calling it with their own n, w, neither of which was given to this leg (F2), plus the `int(val)`
+  truncation remark (F3).
+- Step 4 of the section-3 table, N = `_real_components(v)` (part 4b): **AGREES** — the additive term enters
+  `norm2_upper` with + and `norm2_lower` with −, so the larger argument N ≥ n is safe in both; it is required for
+  complex data, where the previous argument n undercounted the 2n real components (F4). No γ index changes.
+- Spec-width row, matrix-free width W − 2 in every case (part 4c i–ii, iv): **AGREES** — the code matches the row
+  literally; every bound of this document is monotone in w, so the replacement of min(W₃, W₂) by W₂ preserves
+  (S2)–(S5) and the headline inequality; the two counts are incomparable, so the former minimum was not
+  conservative (F6).
+- Remark 3's hypothesis of at most two shift components per letter (part 4c iii): **AGREES** — exhaustive over
+  the quoted `shift_components`: maximum 2, attained at spin `x` and `y`, every other accepted letter 1, every
+  unaccepted letter raising (F5); the factor 2^{L_max} of m is thereby justified and tight.
+- Statements (S2), (S3), (S4), (S5) and `rel ≥ ‖Ax − μx‖/‖x‖` under the changes (part 4d): **AGREES** — all
+  survive with unchanged constants; the guard additionally makes 1 − γ(w + 3) > 0 an enforced fact rather than an
+  assumption at step 2.
+
+**Verdict: AGREES-WITH-REMARKS — every changed part of thm1_fp-accounting is established with unchanged constants and in the safe direction; the remarks are the unquoted value of GUARD_RANGE_MAX and the unquoted call sites of check_guard_range, and the int(val) truncation in the guard.**
+
+## Further re-derivation of the changes of review round 17b: the outward step of the Rayleigh corners (content and mapped functions at 24b72fa)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg: whether the erratum passage of `thm1_fp-accounting` that names `enclosure.rayleigh_interval`
+relies on the corners of the Rayleigh-quotient interval in a way the widening from 4u to 8u affects.
+
+**The passage.** The erratum of 10 Nov 2026 records that the closing condition (w + 2)u ≤ 1/3 of Λ6 admits exactly
+one failing value w + 2 = ⌊2⁵³/3⌋ = 3002399751580330, that a correct closing condition is (w + 2)u ≤ (1 − 5u)/3,
+that Λ6 holds for 1 ≤ w ≤ 2²⁶, that Λ4 with N = 2n holds for n ≤ 2²⁶ and fails from n = 84886744, and that since
+3.2.2 the code checks the range: "`enclosure._rounding_bound`, `enclosure.rayleigh_interval`, `fp.norm2_upper` and
+`fp.norm2_lower` call `fp.check_guard_range` and raise `GuardRangeError` outside it, which `certify` reports as
+FP_GUARD_RANGE (until review round 17b this sentence said that the range was not checked)."
+
+**Proof.** The passage names `rayleigh_interval` for one property only: that it calls `fp.check_guard_range` and
+raises `GuardRangeError` outside 1 ≤ w ≤ 2²⁶, n ≤ 2²⁶. The code given with the change confirms it — the second
+executable line of the function is
+
+    check_guard_range(n=x.size, w=adapter.width, where="enclosure.rayleigh_interval")
+
+placed before any product, any inner product and any corner. The change of round 17b edits only the two step lines
+after the corners, so the call, its arguments and its position are untouched. No part of the erratum quotes θ_lo,
+θ_hi, θ̂, r̂ or the step constant; the erratum's content is about Λ4, Λ6 and the guard range, all of which concern
+the *admissible* w and n, not the value of the enclosure. Hence the passage is unaffected.
+
+One dependency runs the other way and is worth recording, because the E-05 change leans on it: the spare-index
+argument of the re-worded Lemma 3 (i) is asserted "for w ≤ 2²⁶", and it is exactly this erratum's guard range,
+enforced by the `check_guard_range` call above, that supplies that hypothesis. So the change *uses* the passage;
+the passage does not use the change. The erratum's own bounds (Λ4 for n ≤ 2²⁶, Λ6 for 1 ≤ w ≤ 2²⁶) are cited, not
+re-derived here, and the widening of the corners does not alter the n and w at which they are invoked.
+
+A second directional note: `rayleigh_interval` also calls `residuals`, whose rel_bound the erratum's Theorem 1
+accounting underwrites (r̂ ≥ ‖Hψ − θ̂ψ‖/‖ψ‖). The change does not move θ̂ — `theta_hat = num / den` is formed from
+the unstepped N̂ and D̂ — so the residual that `residuals` certifies is computed at exactly the same point before
+and after the change. Only the term max(θ_hi − θ̂, θ̂ − θ_lo) added to r̂ in E-05 (iv) grows, which enlarges
+r_stored: an upper bound made larger, the safe direction, and it changes nothing the erratum asserts.
+
+## Findings
+
+**F1 — the erratum does not use the corner values.** It records the guard-range check and the Λ4/Λ6 corrections;
+the change touches neither. Counterexample: none.
+
+**F2 — θ̂ is unchanged by the widening, so the Theorem 1 radius r̂ returned by `residuals` is bit-identical before
+and after the change.** `theta_hat = num / den` is formed from N̂ and D̂, which the step lines do not modify.
+Counterexample: none.
+
+**F3 — the dependency direction.** E-05's re-worded Lemma 3 (i) relies on w ≤ 2²⁶, which this erratum's guard
+range (checked at the head of `rayleigh_interval`) supplies; nothing in the erratum relies on the corners.
+Counterexample: none.
+
+## Verdict
+
+* The erratum passage naming `enclosure.rayleigh_interval`: **AGREES** — it asserts only that the function checks
+  the guard range, which the current code does before any corner is formed; the widening of the step does not
+  touch it, and θ̂ (hence r̂) is unchanged.
+
+**Verdict: AGREES — the passage does not rely on the corners of `rayleigh_interval`; it supplies the w ≤ 2²⁶
+hypothesis that the re-worded Lemma 3 (i) uses, and the change leaves it unaltered.**
