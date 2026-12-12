@@ -90,21 +90,28 @@ leading axes, without a copy of the input, which bounds the temporaries and does
 with the weaker m ≥ |z|(1 + 3u); the independent re-derivation proves m ≥ |z|(1 + 4u) for two nonzero components.
 
 **Corollary (no rounding count for moduli).** Let a_ij be the stored entries of row i of a matrix A, x_j the stored
-entries of a vector x, and w the number of stored entries in row i. Let m_ij ≥ |a_ij| and m_j ≥ |x_j| be finite
-binary64 numbers (from `modulus_up` or `abs_up`; exact for real data). Then the computed sum of the w products
-m_ij m_j, each product and each addition rounded once in binary64, in any order, satisfies
+entries of a vector x, and w the number of stored entries in row i (wu < 1/2, so that γ_w is defined). Let m_ij ≥ |a_ij|
+and m_j ≥ |x_j| be finite binary64 numbers (from `modulus_up` or `abs_up`; exact for real data). Then the computed sum
+of the w products m_ij m_j, each product and each addition rounded once in binary64, in any order, satisfies
 
     fl(Σ_j m_ij m_j) ≥ (1 − γ_w) Σ_j |a_ij||x_j| − w·2⁻¹⁰⁷⁵,
 
-and the term w·2⁻¹⁰⁷⁵ is absent when no product m_ij m_j is a nonzero number below 2⁻¹⁰²² (no product underflows).
-So a bound that needs only upper bounds on the moduli counts the products and the additions, and nothing for the
-moduli. More generally, let E be built from non-negative arguments by sums and products along a fixed tree in which
-every path from the root to a leaf passes at most d operations. If the arguments are finite and no product in the
-tree underflows, the computed value at the moduli bounds is at least (1 − γ_d) times E at the exact moduli. If a
-modulus bound is ∞, the computed value can be ∞ or nan (∞ · 0 = nan); the corollary then says nothing, and a caller
-must treat such a value as no bound (Risks and limits). An analysis that uses the corollary carries the term
-w·2⁻¹⁰⁷⁵ or a no-underflow hypothesis: Theorem 1 (S2) carries the underflow terms η of `int05_underflow.md`; for the
-other analyses the treatment is the one each document states (not re-checked here).
+and the term w·2⁻¹⁰⁷⁵ is absent when no exact product m_ij m_j is a nonzero number below 2⁻¹⁰²² (no product underflows).
+So a bound that needs only upper bounds on the moduli counts the products and the additions, and nothing for the moduli.
+More generally, let E be built from non-negative arguments by sums and products along a fixed tree, and let d be the
+rounding count of the tree: 0 for an argument, max(d₁, d₂) + 1 for a sum and d₁ + d₂ + 1 for a product of two subtrees
+with counts d₁ and d₂ (when every product has an argument as one factor, as in the row sum above, d is the largest
+number of operations on a path from the root to a leaf; for a product of two compound factors it is larger). If the
+arguments are finite, du < 1/2, no product of two computed values in the tree underflows and no intermediate value is
+infinite (2¹⁰²³ · 2¹⁰²³ · 0 gives nan otherwise), the computed value at the moduli bounds is at least (1 − γ_d) times E
+at the exact moduli. Until 2026-12-08 d was the largest number of operations on a path from the root to a leaf, which
+is false for a product of two compound factors: with a = 0x1.6a56bdd3cfbbbp+0 the computed (a·a)·(a·a) is below (1 −
+γ₂)a⁴ (and above (1 − γ₃)a⁴), an exact instance of the second re-derivation of the resolution; the hypotheses on u and
+on infinite intermediate values were added on the same day after the first. If a modulus bound is ∞, the computed value
+can be ∞ or nan (∞ · 0 = nan); the corollary then says nothing, and a caller must treat such a value as no bound (Risks
+and limits). An analysis that uses the corollary carries the term w·2⁻¹⁰⁷⁵ or a no-underflow hypothesis: Theorem 1 (S2)
+carries the underflow terms η of `int05_underflow.md`; for the other analyses the treatment is the one each document
+states (not re-checked here).
 
 **What is not claimed.**
 
@@ -182,8 +189,10 @@ other analyses the treatment is the one each document states (not re-checked her
   obtained a false S2 certificate of `certify()` for the float32 2 × 2 matrix [[1, 2⁻³⁰], [2⁻³⁰, 1]] with x = (1, 1)
   (enclosure [0.999999999999999, 1.000000000000001], eigenvalues 1 ∓ 2⁻³⁰), at the base of this change too. Not covered
   here. The entry points close it by converting every narrower operator and vector to binary64, or refusing it, before a
-  bound is formed (`certify_ed/precision.py`; CHANGELOG, 'Single-precision inputs'); a direct call of `abs_up` on a
-  narrower sparse matrix with repeated entries still sums them in that precision.
+  bound is formed (`certify_ed/precision.py`; CHANGELOG, 'Single-precision inputs'); `abs_up` itself converts a narrower sparse matrix
+  exactly to binary64 before it sums repeated entries (`precision.binary64`, `precision.needs_summing`,
+  `precision.is_narrow_float`), so a direct call does not sum in the narrower precision either (until review round
+  17c this sentence said that it did; reviewers B and C).
 - Cost. On large arrays one `modulus_up` pass takes about four times as long as one `np.abs` pass (section 4); a call
   on a small array costs a fixed overhead of tens of microseconds (section 4). Its temporaries beyond the float64
   result are bounded by about 12 MiB (six arrays of 2¹⁸ float64 numbers) whatever the size and memory layout of the
@@ -280,18 +289,26 @@ applies, which gives the second half of (ii). The unscaled branch never returns 
 These assignments come after the branches, so they hold whatever the branches computed; this is (iv). An infinite
 component makes |z| = ∞, and the code returns ∞. ∎
 
-**Proof of the corollary.** Write P_j := m_ij m_j. Then P_j ≥ |a_ij||x_j| ≥ 0, by Lemma M (i) or because real moduli
-are exact. By the model of FP-M, fl(P_j) ≥ P_j(1 − u) − 2⁻¹⁰⁷⁵, and fl(P_j) ≥ P_j(1 − u) when P_j is 0 or at least
-2⁻¹⁰²² (an overflow to ∞ only helps). The sum of two non-negative binary64 numbers is rounded with one factor 1 + δ,
-|δ| ≤ u, and no additive term: when the exact sum is below 2⁻¹⁰²² it is a binary64 number and is exact. In any order
-of summation each term passes at most w − 1 additions, and every computed partial sum is non-negative, so
-
-    fl(Σ_j m_ij m_j) ≥ (1 − u)^(w−1) Σ_j fl(P_j) ≥ (1 − u)^w Σ_j P_j − w·2⁻¹⁰⁷⁵ ≥ (1 − γ_w) Σ_j |a_ij||x_j| − w·2⁻¹⁰⁷⁵,
-
-since (1 − u)^(w−1) ≤ 1 and (1 − u)^w ≥ 1 − wu ≥ 1 − γ_w (Higham 2002, Lemma 3.1). Without underflow the term
-w·2⁻¹⁰⁷⁵ is not needed. The general form follows by the same induction over the tree, since E is non-decreasing in
-each argument. The counterexample to the form without the term: a = x = 2⁻⁶⁰⁰ (exact moduli), fl(2⁻⁶⁰⁰·2⁻⁶⁰⁰) = 0 <
-(1 − γ_1)·2⁻¹²⁰⁰ (independent re-derivation, section 2.7). ∎
+**Proof of the corollary.** Write P_j := m_ij m_j. Then P_j ≥ |a_ij||x_j| ≥ 0, by Lemma M (i) or because real moduli are
+exact. By the model of FP-M, fl(P_j) ≥ P_j(1 − u) − 2⁻¹⁰⁷⁵, and fl(P_j) ≥ P_j(1 − u) when P_j is 0 or at least 2⁻¹⁰²²
+(an overflow to ∞ only helps). The sum of two non-negative binary64 numbers is rounded with one factor 1 + δ, |δ| ≤ u,
+and no additive term: when the exact sum is below 2⁻¹⁰²² it is a binary64 number and is exact. In any order of summation
+each term passes at most w − 1 additions, and every computed partial sum is non-negative, so fl(Σ_j m_ij m_j) ≥ (1 −
+u)^(w−1) Σ_j fl(P_j) ≥ (1 − u)^w Σ_j P_j − w·2⁻¹⁰⁷⁵ ≥ (1 − γ_w) Σ_j |a_ij||x_j| − w·2⁻¹⁰⁷⁵, since (1 − u)^(w−1) ≤ 1 and
+(1 − u)^w ≥ 1 − wu ≥ 1 − γ_w (Higham 2002, Lemma 3.1). Without underflow the term w·2⁻¹⁰⁷⁵ is not needed. The general
+form follows by the same induction over the tree, since E is non-decreasing in each argument. The counterexample to the
+form without the term: a = x = 2⁻⁶⁰⁰ (exact moduli), fl(2⁻⁶⁰⁰·2⁻⁶⁰⁰) = 0 < (1 − γ_1)·2⁻¹²⁰⁰ (independent re-derivation,
+section 2.7). ∎ The tree form under its hypotheses (finite arguments, du < 1/2, no product underflowing and no
+intermediate value infinite): every operation of the tree then has a finite result in the standard model, a product or
+a sum of non-negative values rounded once (a sum whose exact result is subnormal is exact), so fl(z) ≥ (1 − u)z for its
+exact result z ≥ 0. By induction over the tree, the computed value at a node of count e is at least (1 − u)^e times the
+exact value of its subtree at the moduli bounds: for computed operands p̂ ≥ (1 − u)^{e₁}p and q̂ ≥ (1 − u)^{e₂}q, a sum
+gives fl(p̂ + q̂) ≥ (1 − u)^{max(e₁, e₂) + 1}(p + q), and at a product the factors multiply, fl(p̂q̂) ≥ (1 − u)^{e₁ +
+e₂ + 1}pq, which is why the count adds there (the count used until 2026-12-08 took max(e₁, e₂) + 1 at a product too,
+the step that the second re-derivation of the resolution rejected). Since E is non-decreasing in each argument, its
+exact value at the moduli bounds is at least its value at the exact moduli, and (1 − u)^d ≥ 1 − du ≥ 1 − γ_d. Without
+the hypothesis on infinite values the computed value can be nan, (2¹⁰²³ · 2¹⁰²³) · 0, which the induction does not
+reach.
 
 **Tightness and slack.** The constant 12 is the first-order count 11 plus room for the second-order terms. The count
 11 is the guard 8u plus 3u from the five roundings: the two squares and the sum together move the sum of squares by
@@ -302,8 +319,14 @@ while |z| = 1.414·2⁻¹⁰⁷⁴.
 
 ## 3 Where the code implements it
 
-`certify_ed/fp.py` (line numbers of branch `fix/upper-moduli`, where this document was added; the routing change
-edits only the comment above these functions and `inf_norm_upper` below them).
+`certify_ed/fp.py` (line numbers of branch `fix/upper-moduli`, where this document was added; the routing change edits
+only the comment above these functions and `inf_norm_upper` below them; the `abs_up` row, rewritten in review round
+17b, gives the lines and the behaviour of the evidence commit of section 6). The other numbers are historical: at
+the evidence commit the functions are at `_modulus_up_scaled` 247–264, `modulus_up` 267–316, `_modulus_up_into`
+319–343, `_modulus_up_block` 346–367 and `abs_up` 370–397, the constants U and _GUARD at 34–35 and
+_SMALLEST_NORMAL, _SAFE_LO, _SAFE_HI, _CHUNK at 242–244. The `abs_up` row relies on four functions of the
+precision module: `precision.is_narrow_float` (is the data narrower than binary64), `precision.binary64` (the
+exact conversion), `precision.needs_summing` (repeated or unsorted indices) and `precision.summed` (the summed copy).
 
 | proof object | function | lines | code |
 |---|---|---|---|
@@ -316,7 +339,7 @@ edits only the comment above these functions and `inf_norm_upper` below them).
 | scaled branch: e, a, b̂ | `_modulus_up_scaled` | 151–154 | `e = np.frexp(np.maximum(x, y))[1]`; `np.ldexp(x, -e)`, `np.ldexp(y, -e)` |
 | Steps 1–3 (scaled) | `_modulus_up_scaled` | 155–159 | squares, sum, `np.sqrt`, `np.multiply(m, _GUARD)` |
 | Step 4 | `_modulus_up_scaled` | 161–164 | `np.ldexp(m, e)`; `m < 2^-1022` → `np.nextafter(m, inf)` |
-| `abs_up` | `abs_up` | 269–291 | real floating data: `abs(A)`; complex, integer and boolean sparse data: `A.sum_duplicates()` in place (CSR, CSC, BSR, COO), data `modulus_up(A.data)`, result in A's format and class (COO from `row` and `col`); LIL, DOK and others converted to CSR; dense: `modulus_up(A)` |
+| `abs_up` | `abs_up` | 370–397 | sparse data that are not canonical (unsorted or repeated indices): replaced first by the summed copy `precision.summed` (after an exact binary64 conversion of narrower data), A itself unchanged; real floating data: `abs(A)`; complex, integer and boolean sparse data: data `modulus_up(A.data)`, result in the format of the summed matrix and A's class (COO from `coords`, or from `row` and `col` before SciPy 1.13; DIA keeps its diagonals); LIL, DOK and others converted to CSR; dense: `modulus_up(A)` |
 
 **The audit.** Searched: the 182 lines of `certify_ed` that contain the text `abs(` on branch `fix/keep-caller-matrix`
 (commit cdf6ebb, the base of the first version of this change; the line numbers of the audit CSV are those of that
@@ -388,6 +411,16 @@ products rests on the ordered kernels of D-05 (`RESULT_D-05.md`) and on the devi
 device products with CPU products bit for bit and raise `GPUUnavailable` on a difference. Neither was run after this
 change: CuPy is not installed on the reference host. `tests/test_gpu.py` runs the CPU stand-in of the device path
 (complex data included), and `tests/test_abs_audit.py` checks that `gpu.py` takes no modulus other than through `fp`.
+
+The module-level constants of `certify_ed/fp.py`, which the bounds contain, count as named with the file:
+`fp.EXACT_SUM_MIN_TERMS`, `fp.GUARD_RANGE_MAX`, `fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp.TINY_BOUND`,
+`fp.TINY_PRODUCT`, `fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._CHUNK`, `fp._GUARD`, `fp._HUGE_SCALE`,
+`fp._MIN_NORMAL`, `fp._SAFE_HI`, `fp._SAFE_LO`, `fp._SCAN_CHUNK_BYTES`, `fp._SMALLEST_NORMAL`, `fp._SPLITTER`,
+`fp._SQRT_HALF_2M537`, `fp._WIDE_CHUNK`, `fp._WIDE_RUN`, `inertia._no_count_on_nonfinite`, `invariants._site_factors`,
+`moments._abs`, `moments.hermitian_matrix_with_bound`, `nonhermitian._G12`, `nonhermitian._G8`, `ozaki.MAX_TERMS`,
+`precision.summed`. The statements and the proof also rely on `inertia._no_count_on_nonfinite`,
+`invariants._site_factors`, `moments._abs`, `moments.hermitian_matrix_with_bound`, `nonhermitian._G12`,
+`nonhermitian._G8`, `ozaki.MAX_TERMS`, `precision.summed`.
 
 ## 4 Computational verification
 
@@ -486,6 +519,14 @@ the branch head.
 | N = 14, complex | 3.74, 3.58 | 3.42, 2.67 | 8.13, 6.82 | 9.56, 6.40 |
 | N = 20, T = 120 | 11.67, 10.35 | 8.86, 9.04 | 263.35, 245.56 | 275.03, 222.85 |
 
+**The general sentence of the corollary (review round 17).** `verify_modulus-up.py` checks it in exact rationals
+since that round (record named in section 6): on 20 000 random expression trees of sums and products of depth up to
+5 (leaves near 1, upper moduli of random complex numbers and random magnitudes) and 2 000 balanced product trees whose
+products round down by nearly u, fl(E) ≥ (1 − γ_d)E with the recursive count d held in all 22 001 cases inside the
+hypotheses (the largest loss is 0.9999 d u). The exact instance a = 0x1.6a56bdd3cfbbbp+0 gives (a·a)·(a·a) at
+−2.9486u, below (1 − γ₂)a⁴ and above (1 − γ₃)a⁴ (d = 3, path count 2). Negative control: the path count in place of
+d is broken in 1 205 of the 8 998 trees whose two counts differ.
+
 ## 5 Analytic cross-check
 
 The values below are those of `modulus_up` on branch `fix/upper-moduli`, with the relative excesses computed to 40
@@ -508,5 +549,45 @@ step the result would be 2⁻¹⁰⁷⁴ < |z| (the second negative control catc
 
 ## 6 Status
 
+Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 05b3795 (machine check:
+docs/proofs/runs/verify_modulus-up_05b3795.txt; independent re-derivation: VERDICTS.md row fp_modulus-up, GAP at
+1e6990e; further re-derivation: docs/proofs/independent/fp_modulus-up.md, GAP at 7bced5b; further re-derivation:
+docs/proofs/independent/fp_modulus-up.md, ERROR at 33a1226; further re-derivation:
+docs/proofs/independent/fp_modulus-up.md, AGREES at 65fed71; further re-derivation:
+docs/proofs/independent/fp_modulus-up.md, GAP at 83b6907; further re-derivation:
+docs/proofs/independent/fp_modulus-up.md, AGREES at 06d6731; further re-derivation:
+docs/proofs/independent/fp_modulus-up.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+docs/proofs/independent/fp_modulus-up.md, AGREES at 24b72fa; further re-derivation:
+docs/proofs/independent/fp_modulus-up.md, AGREES-WITH-REMARKS at 05b3795; machine-check exceptions: Lemma M (ii) to
+(iv), the restriction to finite moduli and the two hypotheses added on 2026-12-08 have no negative control, the broken
+variants testing (i) only; the first sentence of the Corollary with its term w·2⁻¹⁰⁷⁵, the TypeError refusals, the
+integer step from 2⁵³ and the INCONCLUSIVE treatment of a bound that is not finite are not exercised by the script;
+review: round 17d; rests on: none (C-07_moments.md, D-01_sparse-residual.md, E-02_non_hermitian.md, E-03_generalized.md
+and appA_model-shift.md are named in the content as users of this document only); remarks: all resolved except the open
+conditions; open conditions: the parts of (FP-M) that the probes do not test (correct rounding of multiplication,
+addition, sqrt, frexp, ldexp and nextafter, one rounding per ufunc, no fused multiply-add); the hypotheses du < 1/2 and
+no infinite intermediate of the corollary; the device path of `gpu.py`, not run on the reference host (no CuPy); outside
+the statements: the separation of the roots in `sectors.audit_label` (np.abs used as a lower bound, an open D-12 item)).
+Not a human check. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
+held when each entry was written.
+
 Derived on 2026-11-18; machine-checked (sampled, exact rational checks: 199 953 random + 26 815 adversarial cases, 0 violations; negative controls: broken variants detected in 14 862 of 19 996, 1 166 and 87 of 26 815 cases, `np.abs` below |z| on 2 of the 3 reference arguments); independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, docs/proofs/VERDICTS.md); resolved 2026-11-18 by stating the corollary for finite moduli with the underflow term w·2⁻¹⁰⁷⁵ (absent without underflow), by rejecting inputs whose components are not binary64 numbers (TypeError) and stepping integer input up from 2⁵³, and, with the upper moduli in the bounds, by the rules for non-finite bounds on which this change builds (the records that rest on an infinite modulus are INCONCLUSIVE: S2, S3, V1 to V3, M1 to M3, N1, G2);
 Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
+
+Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a human
+check; docs/proofs/independent/fp_modulus-up.md, last section; run docs/proofs/runs/adversarial_resolutions_upward.txt):
+the corollary's first sentence AGREES-WITH-REMARKS and its tree sentence GAP (an infinite intermediate value meeting a
+zero factor), closed on the same day by the two hypotheses added to the statement and a sentence of the proof; the
+inputs AGREES; the earlier finding RESOLVED. UNVERIFIED (D-12).
+Second re-derivation of the resolution on 2026-12-08 (written before the author's proof was read, not a human check;
+docs/proofs/independent/fp_modulus-up.md, section 'Re-derivation of the second resolution'; run
+docs/proofs/runs/adversarial_resolutions_second.txt): the first sentence and the refusals AGREES, the general sentence
+ERROR (a count taken along one path fails for (a·a)·(a·a) with a = 0x1.6a56bdd3cfbbbp+0), corrected on the same day by
+the recursive count. Re-derivation of the corrected sentence on 2026-12-08 (section 'Re-derivation of the corrected
+tree sentence'; run docs/proofs/runs/adversarial_tree_count.txt): AGREES, 4 804 checks, 0 violations, both controls
+detected. Review round 17: `verify_modulus-up.py` checks the corrected sentence (section 4), and the second script was
+changed on review request to check the recursive count (its record names the change). UNVERIFIED (D-12).
+
+Review round 17, further re-derivation (2026-12-08): the m − 1 product roundings of `term_norm_bound` are charged to
+the slack of `inf_norm_upper` in the proof of Lemma 4 of E-04_parameter_intervals.md and in the docstring (6d86436; the
+GAP of the re-derivation at 83b6907), re-derived at 06d6731 (AGREES, the GAP resolved).

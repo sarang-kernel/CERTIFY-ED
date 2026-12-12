@@ -37,7 +37,7 @@ from typing import List, Optional, Tuple
 import numpy as np
 import scipy.sparse as sp
 
-from .fp import U, ULP_MIN, _GUARD, abs_up, gamma, norm2_upper, norm2_lower, up
+from .fp import U, ULP_MIN, _GUARD, abs_up, add_up, gamma, norm2_upper, norm2_lower, up
 from .precision import binary64, claimed_reals, require_binary64, summed
 
 DEFAULT_MAX_SLICES = 8
@@ -550,7 +550,7 @@ def ozaki_residual(H, mu, X, max_slices: int = DEFAULT_MAX_SLICES, block_cols: O
     xl = np.array([norm2_lower(X[:, c]) for c in range(k)])
     R_up = np.array([norm2_upper(R[:, c]) for c in range(k)])
     E_up = np.array([norm2_upper(E[:, c]) for c in range(k)])
-    upper = R_up + E_up                    # ||r|| <= ||R|| + ||R - r||; the rounding of this sum is absorbed below
+    upper = add_up(R_up, E_up)             # ||r|| <= ||R|| + ||R - r||, the sum rounded up (D-03, Theorem R)
     with np.errstate(divide="ignore", invalid="ignore"):
         rel = np.where(xl > 0, upper / xl, np.inf) * (1 + 4 * U) + 2 * ULP_MIN
     info = {"beta": beta, "w": w, "slices_H": HS.k, "slices_X": kx, "slices_mu": MU.k,

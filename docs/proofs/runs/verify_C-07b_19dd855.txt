@@ -1,0 +1,8 @@
+python docs/proofs/verify_C-07b.py --cases 12 --seed 20261208 (2026-12-08, Windows reference host, Python 3.11.17, NumPy 2.4.4; code of branch docs/d62-proofs at 19dd855; exit status 0; 134 s)
+# verify_C-07b.py --cases 12 --seed 20261208; commit None; tracked changes None; Python 3.11.17, NumPy 2.4.4, mpmath 1.4.1
+A exact tau_j = tr(P O T_j(A) O)/g inside the M5 intervals; spectral interval holds the spectrum: 154 random + 111 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+B exact F(xi) between the M6 bounds (default candidates, Chebyshev-Hermite alone, linear program alone; atoms at the query point): 96 random + 104 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+C Bernstein proofs: no sign violation where proved; one-unit dips never proved: 8 random + 20 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+   negative control: s = eta = 0 claimed for tilted vectors breaks the M5 enclosure in 17/223 moments; a spectral lower bound 20% of the span too high breaks it in 94/223 moments
+   negative control: one moment interval shifted beyond its width moves the M6 bound in 45/52 queries and puts the exact F outside in 1
+TOTAL: 258 random + 235 adversarial cases; violations: 0

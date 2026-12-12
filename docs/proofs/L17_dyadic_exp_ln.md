@@ -216,5 +216,9 @@ Closed-form special cases, all reproduced by the enclosures (part of the adversa
 
 ## 6. Status
 
+Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
+`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
+round with three APPROVE verdicts whose task named the document and its mapped functions.
+
 Derived on 2026-10-30; machine-checked (6000 random + 140 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

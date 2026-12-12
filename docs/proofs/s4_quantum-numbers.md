@@ -60,11 +60,14 @@ arithmetic, is at least γ_m = mu/(1 − mu) (2γ_{n+4} for complex arithmetic),
 
     q ≥ η/(1 − η) = 2κ + κ²,    κ = (1 − η)^(−1/2) − 1.
 
-**Lemma C (the conversion).** For a real number x given as a Python int, float, Fraction or Decimal, a NumPy integer
-or floating scalar, or a 0-d array, `fp.upper_float(x)` returns (f, True) with f the least binary64 number ≥ x (so
-f = x when x is a binary64 number, binary16 and binary32 values included), or f = +∞ above the binary64 range; for
-nan, a bool, a NumPy duration or date, a string, a complex value or any other object it returns (+∞, False), and with
-`nonnegative=True` also for x < 0 (tested on the exact value of x, before the conversion to binary64).
+**Lemma C (the conversion).** For a real number x given as a Python int, float, Fraction or Decimal, a NumPy integer or
+floating scalar, or a 0-d array, `fp.upper_float(x)` returns (f, True) with f the least binary64 number ≥ x (so f = x
+when x is a binary64 number, binary16 and binary32 values included), or f = +∞ above the binary64 range, or f = −Ω, the
+most negative finite binary64 number, below −Ω; for nan, a bool, a NumPy duration or date, a string, a complex value or
+any other object it returns (+∞, False), and with `nonnegative=True` also for x < 0 (tested on the exact value of x,
+before the conversion to binary64). An infinite float or Decimal x gives (x, True), the least binary64 value ≥ x (with
+`nonnegative=True`, −∞ is refused). A `numbers.Real` of another type is converted by its own float() and compared with
+the result by its own comparison; Lemma C claims nothing for such types (wording added on 2026-12-03).
 
 **Lemma E (the bound).** Let s, η, S and S_r be real numbers (S = ∞ and S_r = ∞ allowed), g, n, w ≥ 1 integers with
 g < 2²⁴ and (w + n + 8)u < 1/2, and c a flag for complex arithmetic. Then B = `quantum_number_bound(s, η, S, g, n, w,
@@ -101,7 +104,7 @@ and decides the labels in exact rational arithmetic (Lemma X there).
 for a binary16, binary32 or binary64 value); an ε that Lemma C refuses or that is negative gives e = +∞, recorded with
 a note, and θ_d = +∞. With d = pred(fl(x̲ − e)) and, when d > 0, den = pred(fl(d · d)), the code returns θ_d =
 up(succ(fl(N / den))), N = succ(fl(succ(fl(succ(fl(2r · x̄)) · e)) + succ(fl(succ(fl(succ(fl(H̄ + M)) · e)) · e)))),
-when den > 0 and +∞ otherwise. Then θ_d = +∞ or
+when den > 0 and +∞ otherwise (2r is formed exactly, or is +∞ when r ≥ 2¹⁰²³, and then θ_d = +∞). Then θ_d = +∞ or
 
     θ_d ≥ (2 r x̄ e + (H̄ + M) e²) / (x̲ − e)²,
 
@@ -194,6 +197,9 @@ step changed to rounding to nearest is seen; `tests/test_e6_pins.py` pins the bo
 `tests/test_cluster_square.py` checks that `certify_quantum_numbers`, `quantum_number_bound` and `certify_variational`
 contain no library power of a computed value.
 
+The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
+`fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.norm2_upper`, `fp.underflow_scan`, `fp.up`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_s4_quantum-numbers.py` checks every statement except the corollary in exact rational arithmetic
@@ -267,6 +273,23 @@ words were put in after the run (the script prints the commit since 96502f1).
 
 ## 6 Status
 
+Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 05b3795 (machine check:
+docs/proofs/runs/verify_s4_quantum-numbers_05b3795.txt; independent re-derivation: VERDICTS.md row s4_quantum-numbers,
+GAP at 34eaf64; further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS at 7bced5b;
+further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES at 83b6907; further re-derivation:
+docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS at 05b3795; machine-check exceptions: Lemma G and
+Lemma C have no negative control (the controls (a) to (d) cover Lemmas N, Q, E and V); (M-RN), Corollary S4 with its
+INT-01 term and the refusals of Lemma V for nan and float32 values are not exercised by the script; review: round 17d;
+rests on: Lemmas F, X and A, Corollary S4′ and Assumption C of labels_underflow.md at 05b3795, the model shift (Theorem
+A4) of appA_model-shift.md at 05b3795 for the declared-model case, Theorem 2′ of thm2prime_eps-star.md at 05b3795,
+Proposition 7 of docs/theory.md (no derivation document) and the growth of the S4 cluster bounds with the model shift
+(Theorems 2′ and 4 for the operator used, hypothesis √(1 + η) + δ < 2.5), which has no derivation document; remarks: all
+resolved except the open conditions; open conditions: the parts of (M-RN) that the probes do not test; the eigensolver
+allowance; g < 2²⁴, which no test exercises; the norm of S given by the caller; Assumption C for complex data). Not a
+human check. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held
+when each entry was written.
+
 Derived on 2026-12-01; machine-checked (sampled, exact rational checks:
 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100 + 38 980 cases, 0 violations; four negative controls detected, section 4);
 independent re-derivation: done 2026-12-01 (written before the original proof was read, not a human check; verdict GAP
@@ -283,3 +306,9 @@ of `docs/proofs/labels_underflow.md` replaces that hypothesis by a condition on 
 finiteness of M̂, and the label decision is exact (Lemma X there; UNVERIFIED, D-12); Sarang's check (D-12):
 pending. UNVERIFIED (D-12) until that check. Proposition 7 itself, the rounding term rnd and its eigensolver allowance
 are outside this document and keep their status.
+
+Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a human
+check; docs/proofs/independent/s4_quantum-numbers.md, last section; run
+docs/proofs/runs/adversarial_resolutions_upward.txt): Lemma C AGREES-WITH-REMARKS (the branch below −Ω now named), Lemma
+V AGREES, Corollary S4 AGREES-WITH-REMARKS; the Lemma V finding RESOLVED, INT-01 a hypothesis that the scan checks in
+part. UNVERIFIED (D-12).

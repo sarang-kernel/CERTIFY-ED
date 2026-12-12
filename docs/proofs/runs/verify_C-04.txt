@@ -1,0 +1,8 @@
+python docs/proofs/verify_C-04.py 20261203 (2026-12-03, repeated 2026-12-08 with the same counts; Windows reference host, Python 3.11, NumPy 2.4.4)
+verify_C-04: seed 20261203, mpmath dps 50
+A  identity tr(P_s V^H O V) = tr(V P_s V^H O) (exact rationals, real case): 60 cases, 0 violations
+B  Proposition 1 (isometry term): 110 cases (100 random + 10 adversarial), 0 violations
+C  Lemma 1 (compression rounding, exact rationals): 44 cases (40 random + 4 adversarial), 0 violations
+D  end to end (planted block decomposition, exact Pi_Q): 40 cases, 0 violations
+E  Lemma 1 constants (exact rationals): 2929 cases (144 widths, 1392 pairs), 0 violations; negative control (shortcut with gammadot) fails in 1392 of 1392 pairs
+TOTAL: 3183 cases, 0 violations

@@ -170,4 +170,8 @@ inequality pairs the sorted eigenvalues within ρ — the same constant as Theor
 
 ## 6 Status
 
+Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
+`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
+round with three APPROVE verdicts whose task named the document and its mapped functions.
+
 Derived on 2026-10-30; machine-checked (17 224 (34 448 lemma checks, 5 000 Kahan-block checks) random + 600 (900 lemma checks, 600 Kahan-block checks) adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

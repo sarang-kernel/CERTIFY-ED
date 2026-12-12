@@ -1,0 +1,32 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_D-03.py --cases 40 --seed 20261208
+document: docs/proofs/D-03_ozaki_draft.md
+date: 2026-12-08
+commit: aa4bc1687c0cf095c613036e642fd01aa223c5d8
+tracked changes: none
+exit status: 0
+wall time: 6 s
+platform: Windows; Python 3.11.17; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1
+fingerprint script docs/proofs/verify_D-03.py: 5ea4bc655a4e617535b1f00990e7ef510f8e8be22f7fb9125e19625e46b70409
+fingerprint content docs/proofs/D-03_ozaki_draft.md: 2d80a2c1bede1e3f606138e69f46efd768b1791aabc3fb060d179ae515fdd228
+fingerprint function certify_ed/enclosure.py::enclose: 3e021c608b39ddc2d8512e9a4fa3961a1dc8766ab974c0cbf46ad65d4eaf2177
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::norm2_upper: 3dd275c9302fde1f3b51db5a4f2f01fb9ecd5956563681dceac579178728abc2
+fingerprint function certify_ed/ozaki.py::_Sum2.add: dd6739bde2ac9fc86fb7f5ad7fa6eccd821bcce327731e6db5dfbe6b98859161
+fingerprint function certify_ed/ozaki.py::_Sum2.result: d70974401536ac06b9f708a80f4ccf86ed9c484d0814ea58b37072916d7b8e6b
+fingerprint function certify_ed/ozaki.py::_exponent: 8ac3d4bb3fdad7c14a3aae236b7ae9ec461664163ef84360539a6905392ddf39
+fingerprint function certify_ed/ozaki.py::_remainder_gram: 8f54529b8e2ca3f4d348c054478fadf97adbd3d6f74773333ed59d4eea119c24
+fingerprint function certify_ed/ozaki.py::_slice_values: 5dc8062afc3913dbd60d6a6d865f710e9081e119448f9718c7f09a84e515a531
+fingerprint function certify_ed/ozaki.py::_units_ok: ece4af9d70a4d8c2c45bbd93f6a6559f17546bd19942f4cd05934eaea935a95d
+fingerprint function certify_ed/ozaki.py::ozaki_gram: 293ce8804b9dd7c19a5128775889c264a3787241101feafc43ce87d48961f800
+fingerprint function certify_ed/ozaki.py::ozaki_residual: b047cb3a4538171f4b8d433f9da1ccf09ce710ce5257bf506d4470ffe7aa4560
+fingerprint function certify_ed/ozaki.py::residual_report: 9ad6161128042ff5c293255d28efe252d646350ed9cc4a19162c2e433221004f
+fingerprint function certify_ed/ozaki.py::split_beta: 14dc08e70bfe153e8a9aec1a15e072d0ef15f58d16981573f4c72fd29ac0b138
+fingerprint function certify_ed/ozaki.py::split_columns: ff1df1cfae02e6c3063eb95f7cc2c2d98ec68fecbc24e9b9111f542a5cfa0ef2
+fingerprint function certify_ed/ozaki.py::split_complex_columns: c566761006d66ca04afcaff422eb984e7844200bddf230e49130cdd3d23e9d6c
+fingerprint function certify_ed/ozaki.py::split_rows: 2d27f38e0e45df607cc17d0f3bd771995e4989507cd2da0a3d1bdddce884a590
+fingerprint function certify_ed/ozaki.py::sum2_coefficient: b5daf42e578e45f43bbe31ee6de77c60624ea2921e59811dcac7ce82c49da724
+output:
+D-03 verification: 40 random + 14 adversarial cases (2 refused as hypothesis not met), scalar grid 8044 values; 4 negative controls, 0 of them failed to detect
+violations: {'split': 0, 'gram': 0, 'coldots': 0, 'residual_entries': 0, 'residual_norms': 0, 'scalar': 0} total 0 (1 s)

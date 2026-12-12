@@ -130,9 +130,11 @@ class OperatorAdapter:
             # width was m + max_len + 2, short by max_len - 4 roundings for strings of five or more letters.
             self.width = spec.n_terms * (2 ** max_len) + 2 * max_len + 2
             if hasattr(op, "rounding_width"):
-                # D-02 (matrixfree.MatrixFreeOperator): per-row monomial count plus the amplitude roundings,
-                # docs/proofs/D-02_matrix-free.md; never larger than the count above
-                self.width = min(self.width, int(op.rounding_width))
+                # D-02 (matrixfree.MatrixFreeOperator): per-row monomial count plus the amplitude roundings, W - 2 of
+                # docs/proofs/D-02_matrix-free.md, which Lemma M3 there treats. It is below the count above for real
+                # data, but can exceed it for complex specs with spin-1 x and y strings (review round 17b): the width
+                # is W - 2 in every case, not the minimum of the two
+                self.width = int(op.rounding_width)
             ones = np.ones(op.shape[0])
             # the row sums of |H|_abs carry at most width (3.1 count) or width + 1 (D-02: W - 1) roundings
             g_norm = gamma(self.width + 2) if hasattr(op, "rounding_width") else gamma(self.width)
@@ -854,8 +856,11 @@ def rayleigh_interval(adapter: OperatorAdapter, x: np.ndarray, Ax: Optional[np.n
     cands = [(num - num_err) / (den + den_err), (num - num_err) / den_lo,
              (num + num_err) / (den + den_err), (num + num_err) / den_lo]
     lo, hi = min(cands), max(cands)
-    lo -= abs(lo) * 4 * U
-    hi += abs(hi) * 4 * U
+    # each corner carries three roundings (numerator, denominator, division), at most a relative 3.01u; the step of 8u,
+    # exact as a scaling by a power of two, keeps its margin through the rounding of the subtraction (E-05 Lemma 3
+    # (iii); 4u until review round 17b, whose margin over the three roundings was of second order only)
+    lo -= abs(lo) * 8 * U
+    hi += abs(hi) * 8 * U
     theta_hat = num / den
     res = residuals(adapter, np.array([theta_hat]), x[:, None],
                     products=(Ax[:, None], absAx_raw[:, None].copy()))

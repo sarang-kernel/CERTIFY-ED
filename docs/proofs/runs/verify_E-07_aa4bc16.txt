@@ -1,0 +1,35 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_E-07.py 20261203
+document: docs/proofs/E-07_davis_kahan.md
+date: 2026-12-08
+commit: aa4bc1687c0cf095c613036e642fd01aa223c5d8
+tracked changes: none
+exit status: 0
+wall time: 45 s
+platform: Windows; Python 3.11.17; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1
+fingerprint script docs/proofs/verify_E-07.py: b417dbddb91a1ed99a0b7aff2a2643241081fc057dd652e6417b783c77501c25
+fingerprint content docs/proofs/E-07_davis_kahan.md: 867a5e60d8f95d97a7c33a28c9c60d96bc527398616c4909a2ad6bf526395147
+fingerprint function certify_ed/davis_kahan.py::approximate_symmetry_label: ff3706067e8a8e03aad729e34f989696c9b9fc963b249347626f4e18a4b370cc
+fingerprint function certify_ed/davis_kahan.py::certified_fidelity: 720592df4acf1f36c08adef8969d2c6bbc13622a9fc5e4a3f5be520fed67d357
+fingerprint function certify_ed/davis_kahan.py::commutator_bound: 9c5e05e3c72f301a7aa912c67a2e876dbe3acbb5548d3aba6ec73d9d4a9d8e98
+fingerprint function certify_ed/davis_kahan.py::fidelity_from_certificates: b29eaec004b3e009bcaac9e6c1a6f2aa03befbfa4cb502abbc1aa6b7f7bb069e
+fingerprint function certify_ed/davis_kahan.py::labels_hook: 8634ba48f74920e55e5f89ba0ca13afd60107e3a4104883320377935d582bae2
+fingerprint function certify_ed/davis_kahan.py::sin_theta_davis_kahan: d35955ffc294bd67e58ce899c884019ec2173cc5bd28a7257a5207ad00ce0d21
+fingerprint function certify_ed/davis_kahan.py::symmetry_label_bound: 641b5d5918c617ac7591e28f75f561a04e331e11fc0826e6a48a54a1aaaad45a
+fingerprint function certify_ed/eigenspace.py::certify_eigenspace: 085f0e5ddae9372a04b944ae1bc9fed82fb207c45d3a292263f8d119ba6688fb
+fingerprint function certify_ed/enclosure.py::_cluster_bound: d3f9587594dc44d9ae8f4e48097f66f2c2f5786f75179cb84e5cb66e3d39abb8
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::sub_down: 8ccc164073a6321d5b35eda1d6951e435fc05cb1413bed2715ec1fae972a6a15
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+output:
+verify_E-07: seed 20261203, mpmath dps 50
+A  Lemma 1 (Frobenius sin Theta): 60 random cases, 0 violations
+B  Lemma 2 (polar identities (i), (ii)): 116 random cases, 0 violations
+C  Proposition 1 (E-07, exact sin theta <= s_DK): 105 cases (100 random + 5 adversarial), 0 violations; s_DK <= Theorem 6 quotient in 100 of 100 random cases; negative control (dist overstated to 50): bound undercut in 20/20 cases (expected > 0)
+D  Proposition 2 (C-12 label deviation): 60 random cases + 20 tight adversarial cases (equality), 0 violations; alignment lemma: 60 cases, 0 violations; negative control (c halved in the tight case): bound broken in 20/20 cases (expected 20)
+E  Proposition 3 (C-13 overlap bound, exact projectors): 79 random cases, 0 violations
+F  rounding bounds (commutator infinity norm, fidelity value) against 50-digit exact products: 60 cases, 0 violations
+G  Lemma 1' and Proposition 1 with a model shift: 100 cases, 0 violations; tight case of Lemma 1' attained with equality in 20/20; Frobenius norm of (I - P) Qhat above s_DK,sigma in 10 cases (the Frobenius route does not give the bound); negative controls: model shift omitted undercuts sin theta in 35 cases, halved in 22 cases, delta' from the claimed value in the tight case in 20/20 (each expected > 0)
+TOTAL: 660 cases, 0 violations

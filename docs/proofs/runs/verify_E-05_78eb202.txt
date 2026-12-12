@@ -1,0 +1,105 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_E-05.py --cases 200 --seed 20261203
+document: docs/proofs/E-05_variational.md
+date: 2026-12-09
+commit: 78eb2028702205433f62d99f7b5f0d3aef2ede83
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 64 s
+environment: Windows; Python 3.11.17; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction); mpmath at 60 digits for irrational values
+fingerprint script docs/proofs/verify_E-05.py: ef8b03d144928c0609b3795a8fe6f35b887b0f86a664a6ffa0c4a674d97ccf5c
+fingerprint content docs/proofs/E-05_variational.md: b5c5d4e8f2a7e49f88587f175007f8cbc5ff9bd0e8346ef43b1ca8323d368beb
+fingerprint function certify_ed/certify.py::_NORMAL_MIN: 0147c95424d1308459e5612104f688c5ca4a43662a5db206373a5b930620e4c1
+fingerprint function certify_ed/certify.py::_builder_shift: 13f47961401db8af8dd95b05d32dedf359f942978bf4f59aa9c78eb37fb90733
+fingerprint function certify_ed/enclosure.py::DEFAULT_BLOCK_MB: e779b5d807b6272ce516742443e0b10a0e785ceb000e458e2b529580a9198bbe
+fingerprint function certify_ed/enclosure.py::EXACT_GRAM_BUDGET: 468950e38d038ee4e38944f41758dee206197c2a14ad793de7ceb430eca77cb6
+fingerprint function certify_ed/enclosure.py::EnclosureSet.__post_init__: 230ec6b3ae058a4ca959b6b886224fa1e5903c660261060d7af59b7e134fca17
+fingerprint function certify_ed/enclosure.py::EnclosureSet.interval: a2111e887326f7d222fcf8a21ac53efd89c0495e04cc3f2805dc747618ea3e09
+fingerprint function certify_ed/enclosure.py::EnclosureSet.to_records: 9217413834cc7947d986a674827f6cd27e966051899495c4208539857305f563
+fingerprint function certify_ed/enclosure.py::Group.size: b6a4cc1018d5838ee8aaa9ce61255f793620aec480e23c1f3875477e0ffc7626
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.__getstate__: 88526dc5d8ef2515d4fa70a45e1b4d4506301366b575ebd973afec5677f0c7f6
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.__init__: 2a47070283e72636925a8aae3f17d726d8f49749fddcdcb1d11cdb08e23c94c3
+fingerprint function certify_ed/enclosure.py::OperatorAdapter._gpu_fallback: 5ac9064036865815e6463c5a76cf456568edf55c5ba51971cba50484380eef11
+fingerprint function certify_ed/enclosure.py::OperatorAdapter._init_device: 1a6c9460cc4951e9a75661d4c201cd7652e0577cab36d17dbff28742ffe53d54
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.abs_matvec: 0d38e4ee4817cab2eb4e582688fed028c77196754e75d781d139d0f3548110c1
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.both_products: eff7a79e2ffceef5cfb234b1a2e7fd6633ce4127f1baccf5c12b7b64a6416213
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.column_block_invariant: f3c4d176733bc9c5d6094ca5267e4901d162b616281912cff4a757885e0fc8fa
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.dense: 89e631262b566b268825f44dd43a93cbc2b32a248c8d129f48a2076d3d0530fb
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.matvec: 50d953b985f147b2c0e6d61837c7ee8ffaa56c81d428d4296ac1af4a90698930
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.norm_upper: d47faec1c7be4406664b4dd30ec06842aaaecf4568f6f2cb06af7fdb31f8f828
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.rigorous: 0661381d49afe1008c1e580febf3b85f129a2158712a87646244a3bfd13b979e
+fingerprint function certify_ed/enclosure.py::ResidualReport.E: 5588bb279db74809accb7b7fd6980faa88f4fd13bc51258b9aa483c263304827
+fingerprint function certify_ed/enclosure.py::ResidualReport.residual_columns: 8c4c055110c1016018f4eb2bb3e2f28a3eecac918f8f02d85fb25615ca0cea5c
+fingerprint function certify_ed/enclosure.py::StreamedColumns.__array__: d5b33090db3777cc8bc8ffc2af20c81f940b617ae73d0c1f1b1a6d4d425d754a
+fingerprint function certify_ed/enclosure.py::StreamedColumns.__getitem__: f5e4e65edc6a25938f27f191d18259977cc8b3cf2771c51ed22ea7b859f74f4a
+fingerprint function certify_ed/enclosure.py::StreamedColumns.__init__: 4c9e7b848744c59be45e0d1ff2cfcd5c110d73a75706d82f0750e85101e58d4c
+fingerprint function certify_ed/enclosure.py::StreamedColumns._out: 9134c6bca24964fc681a80f2dd1fed19363a6398d90432e5e80bc41ebd8d336e
+fingerprint function certify_ed/enclosure.py::_BLOCK_TEMPORARIES: 02f23c03835e658f30368b9643b454fd5ada0742889cc3e96811dbd53fbfa55a
+fingerprint function certify_ed/enclosure.py::_cluster_bound: d3f9587594dc44d9ae8f4e48097f66f2c2f5786f75179cb84e5cb66e3d39abb8
+fingerprint function certify_ed/enclosure.py::_device_error_text: 06e3c33020b13056a69a248eb50f17d44e9cacc37662c53104b056bb399a1041
+fingerprint function certify_ed/enclosure.py::_exact_gram_cached: 5c272214c4381000031aa9613136a25a893e9f62c0180cfd2cc11343b0234607
+fingerprint function certify_ed/enclosure.py::_rounding_bound: b30fb9adec7547d04e529fe57690ae320b512a4485245791a8ec9dda81d7a646
+fingerprint function certify_ed/enclosure.py::cluster_groups: 7f9c34b94855aa6198c76a79d992fce2abcdb2c9eda82dce5b643731c0d0e750
+fingerprint function certify_ed/enclosure.py::column_blocks: 6659dc76da222556b57ebb5403f1e71643279775866a61981a7ce08b3f686f33
+fingerprint function certify_ed/enclosure.py::enclose: 3e021c608b39ddc2d8512e9a4fa3961a1dc8766ab974c0cbf46ad65d4eaf2177
+fingerprint function certify_ed/enclosure.py::is_streamed: 7a8e2af7138ea5d71cdb717b1749e8e84a9a8e2af7c3438cc778d29978abefbc
+fingerprint function certify_ed/enclosure.py::kato_temple: 6dc3ce8a69333312dbc14a232f368de1998bf2db6a0ac47e66bb3d8fba3f4e11
+fingerprint function certify_ed/enclosure.py::nonfinite_columns: c401763d9e75ed3d918475f8df7664086f65f771f113025e08ee6608930789b7
+fingerprint function certify_ed/enclosure.py::rayleigh_interval: 6ef7df2df0f4a8c804fdf6167d033bedc87cf665859a0dedffc44ca09ee7e4bf
+fingerprint function certify_ed/enclosure.py::read_columns: 29484bf7c0bf0bb9a545198a496e3bcce70c818cfa72d94ba13a1177dd9282cc
+fingerprint function certify_ed/enclosure.py::residuals: 6c05cc051142f643581dfd64d113ac247d0d2fde32be7171997d876c55594062
+fingerprint function certify_ed/fp.py::TINY_BOUND: 678c8cfcf5de4e5106279aebab91367af52e0f0c12afdecc36a6545b2c07bab7
+fingerprint function certify_ed/fp.py::U: db6e1584256de2e7cd808257f82c85e89a288f930b806f3ab7bfdd2d2f3f02d7
+fingerprint function certify_ed/fp.py::ULP_MIN: 5ec08ed05ab40cacb4d8562157b4d654ec8841fd82af956ad235896f3795e360
+fingerprint function certify_ed/fp.py::UNDERFLOW_THRESHOLD: 14e112970b09e7090765fa89f28601ad2e375b1d06364a751f41d6644816c333
+fingerprint function certify_ed/fp.py::_GUARD: 540cb42965d8a8740f4f071029e42fbd8a9c6e029fdf5aefca5eaff53c2c2e63
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::div_up: 52060651b54ddb39cf5876c67c5f22fdb32ad3d0663cf3b68b2fff959ceeb99d
+fingerprint function certify_ed/fp.py::exact_dot: cd21ac344908f709c1bcc5a7037424c0c2cb9b7c7c80a78edeedde6a16ee2def
+fingerprint function certify_ed/fp.py::gamma: e5b7b60bc070d808f2c9085b4738be3215ae96aba9e9d5b7a0a6367251a3b4f1
+fingerprint function certify_ed/fp.py::gamma_dot: e3502d418170c9140d698a0aa67e049ac380e10e07c68dbfa34b80ea2b9eaaa3
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::mul_up: a7f22762af1d1092f6cffb05eaf642528a17beeeeaf9029062d33cbb4a12ed19
+fingerprint function certify_ed/fp.py::norm2_lower: 6028ee6b52922a640993d6a370cbfab5bb8fff1a718a826ce92c9e8b37366f59
+fingerprint function certify_ed/fp.py::norm2_upper: 3dd275c9302fde1f3b51db5a4f2f01fb9ecd5956563681dceac579178728abc2
+fingerprint function certify_ed/fp.py::sub_down: 8ccc164073a6321d5b35eda1d6951e435fc05cb1413bed2715ec1fae972a6a15
+fingerprint function certify_ed/fp.py::underflow_scan: 09535f42f7dc19deac3af5ada840d8516491778bc2db6a6c4c9c6d4b2a52115b
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/generalized.py::_vstmt: 7e4b9f764fb625db54047995bea09821158214faa74e0e6fcc9537ee7b7cf32b
+fingerprint function certify_ed/moments.py::_vstmt: 7e4b9f764fb625db54047995bea09821158214faa74e0e6fcc9537ee7b7cf32b
+fingerprint function certify_ed/schema.py::validate_record: 9caefa2b29eabe3f3163be54575ba0b17bfee6ca4c403b78e49909cd6146e8e5
+fingerprint function certify_ed/scope.py::REASON_CODES: f697b21680c0a1ada1cd8bdd60da80548cc47d9d37dc4d0faaf603d3b8a0b467
+fingerprint function certify_ed/variational.py::MPS_MAX_DIM: 10406387419a7a70b9fcb8e3dae372138482d540937721873503edb10fb206f5
+fingerprint function certify_ed/variational.py::STANDARD_MODEL: 09766a77597fc241c6e19c974b5443672da74dba3b6f059bb19d3348e744871a
+fingerprint function certify_ed/variational.py::VARIATIONAL_SCHEMA: 96c995346abfedf2e93089d3b8060d64c870ef918e880455278db7ed56570a19
+fingerprint function certify_ed/variational.py::VARIATIONAL_STATEMENT_IDS: 809f9b410bd20176e36909f2459d5fab32ffb407c96739ef8ed299511e1e9657
+fingerprint function certify_ed/variational.py::VARIATIONAL_STATUSES: 54f78505552f69adc9e15e4b7315e6355e4c35a4fe9cfbfe669942f8b4dc47da
+fingerprint function certify_ed/variational.py::__all__: 722bdab3e4bf2f0f0a5a6d331aa7a8526b598ecb4dc52ebba275b2c702d47734
+fingerprint function certify_ed/variational.py::_as_state: b9f7339e7242a552476ef5fcfbc98db2d913b7b3cd8daa7918b92a9e640a498a
+fingerprint function certify_ed/variational.py::_contraction_error_upper: f907d1adaac36dc271418bd584c92e4a991f82ae35cf8a1908777a92f1dba867
+fingerprint function certify_ed/variational.py::_record_hash: 9b13b38bd0c1436c438f9e7f379b24a92d66ff2bed9d65ede96d3dbb87dbee5b
+fingerprint function certify_ed/variational.py::_temple: de85112fe88f15c4b11f10a0b6346a99c445138c7cf250bd42d9d62f2f0a2e0c
+fingerprint function certify_ed/variational.py::_vstmt: 39efd149b13af46a85a78b8f53f2f883cf86357d6504fc86e12a02a9d7858394
+fingerprint function certify_ed/variational.py::certify_variational: 8cf1e1a71f97898804dee06977936b1c8a5521cef02c50ed803c471cd9aa06d5
+fingerprint function certify_ed/variational.py::format_variational: ce2536acd170099fc6d7681e3b8553565d0b1e8be3208d21e4dfeb983aaede28
+fingerprint function certify_ed/variational.py::gap_from_certificate: 3d49f040cbf1a3f51426ef403d99a4335d3269dc46a413917430ec016c02b7bb
+fingerprint function certify_ed/variational.py::state_from_dense: 2b2325a515b1fd6b6922274d0f342d030b05f9bbc2e30318c0beb1e76794f075
+fingerprint function certify_ed/variational.py::state_from_mps: fb9759e5afb5e0962d229525d62fde68fa14b9fb56391aa46a57015778c20d7a
+fingerprint function certify_ed/variational.py::state_from_sparse_ci: 8508a3e27976a64dda6b37de6b75628a759489378c57e832d361a74256203354
+output:
+A Rayleigh quotient enclosure and upper bound: 200 random + 0 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+B existence radius: 200 random + 0 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+C Temple lower bound (hypothesis true, equality case, orthogonal state, false hypothesis named): 200 random + 198 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+   negative control (rho = lambda_3 > lambda_2 declared): bound broken in 66/66 two-level cases
+D MPS contraction bound and Lemma 5: 66 random + 66 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+E tiny norms: 0 random + 30 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+F model shift with a stored operator that is not Hermitian (V1, V2, V3 for H_spec): 200 random + 198 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+   negative control (V1 without + sigma): bound broken in 66/66 shifted cases
+   negative control (V2 radius without sigma): bound broken in 66/66 shifted cases
+   negative control (V3 without the final - sigma): bound broken in 66/66 shifted cases
+   negative control (V3 without both sigma terms (r = r_stored, no final - sigma)): bound broken in 66/66 shifted cases
+   informational (V3 with r = r_stored and the final - sigma kept, rank-one shift cases): bound broken in 0/66; to first order in sigma the kept - sigma covers the missing sigma in r, so this edit alone is not detectable
+TOTAL: 866 random + 492 adversarial cases; violations: 0

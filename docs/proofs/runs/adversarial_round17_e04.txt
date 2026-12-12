@@ -1,0 +1,34 @@
+python docs/proofs/independent/adversarial_round17_e04.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 92e94b3 (commit 92e94b37139fe4c69b666404b3c805105217b644, no tracked changes in certify_ed); exit status 0; standard output below, overflow warnings of the probes at Ω not recorded; the script was corrected 3 time(s) for errors of its own checking code or of its controls before this run, each time on a request that named the failing lines)
+script: docs/proofs/independent/adversarial_round17_e04.py
+certify_ed.__version__: 3.3.1.dev0
+python: 3.11.17  numpy: 2.4.4  scipy: 1.17.1  mpmath: 1.4.1
+seed: 20261217  scale: 1.0  samples_per_segment: 12  mpmath dps: 60
+UNVERIFIED (D-12); one leg of the independent re-derivation, not a human check.
+
+== (d1) the accounting chain of Lemma 4 (6d86436), exact rationals ==
+  worst dimension on the checked set: d = 67108864, ratio − 1 = 6.5000 u (claim: >= 6 u)
+  checked 126, observations 1, violations 0
+
+== (c) Lemma 4 and Bound (ii): term_norm_bound, h1_norm_bound ==
+  checked 60, observations 0, violations 0
+  checked 40, observations 0, violations 0
+
+== (d2) term_norm_bound on strings of up to 12 letters ==
+  checked 88, observations 0, violations 0
+
+== (a) Lemma 3' at a grid point without certified ranks ==
+  checked 1188, observations 0, violations 0
+
+== (b) crossing statement: crossings_withheld, defect_points ==
+  checked 33, observations 0, violations 0
+
+  [Accounting chain (d1)] observation: largest d with the chain >= 1 + 6u is d = 94906266 (the paragraph states d <= 67108864; inside)
+
+== negative controls ==
+  rank condition removed: detected 17 of 17 (6 not applicable)
+  defect slack removed: cannot fire (no sample interval has its margin inside the window the defect term closes; 23 not applicable)
+  column sums removed from term_norm_bound: detected 1 of 1
+  per-letter margin removed (bare 1 + 4u): detected 1 of 1
+  unranked rule at the grid point only: detected 4 of 4 (19 not applicable)
+
+violations: 0; expectations not met: 0; wall time 6.1 s

@@ -1,0 +1,9 @@
+python docs/proofs/verify_thm1_fp-accounting.py --cases 2000 --seed 20261203 (2026-12-03, repeated 2026-12-08 with the same counts; Windows reference host,
+Python 3.11, NumPy 2.4.4, code at 8a60887)
+... 0 random cases
+negative control NC1 (guard with the division index k = w, one count short): fails in 2016 of 2016 widths (detected: True)
+negative control NC2 (np.abs moduli in Step 2): product below |a||x|(1 - u) in 12 of 27 cases (informational); with fp.modulus_up at or above it in 27 of 27
+scalar lemmas (L2), (L4), (L5), (L5'), (L6): 20000 random + 12 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+rel >= exact radius: 2000 random + 606 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+stage inequalities (S2)-(S5): 4000 random + 1200 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+RESULT: 0 violations

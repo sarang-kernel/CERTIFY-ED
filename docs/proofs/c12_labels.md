@@ -168,6 +168,10 @@ symmetries (`test_the_underflow_switch_reaches_every_label_function`); a cluster
 gives an INCONCLUSIVE cluster record with ε = +∞ and the enclosure [−∞, +∞]. `tests/test_proofs_props.py` runs
 `verify_c12_labels.py` and `verify_s4_quantum-numbers.py` at reduced size.
 
+The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
+`fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp.add_down`, `fp.div_up`, `fp.gamma_dot_up`, `fp.inf_norm_upper`,
+`fp.mul_down`, `fp.mul_up`, `fp.sub_down`, `fp.sub_up`, `fp._GUARD`.
+
 ## 4 Computational verification
 
 `docs/proofs/verify_c12_labels.py` checks Lemmas L and D in exact rational arithmetic (`fractions.Fraction`, no rounding
@@ -250,6 +254,25 @@ normal range (call site 0 in 120 records), the subnormal case at 0 of 196, J wit
 
 ## 6 Status
 
+Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 24b72fa (machine check:
+docs/proofs/runs/verify_c12_labels_24b72fa.txt; independent re-derivation: VERDICTS.md row c12_labels, GAP at e19a1c9;
+further re-derivation: docs/proofs/independent/c12_labels.md, GAP at 074da9b; further re-derivation:
+docs/proofs/independent/c12_labels.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
+docs/proofs/independent/c12_labels.md, AGREES at b1e3e76; further re-derivation: docs/proofs/independent/c12_labels.md,
+AGREES-WITH-REMARKS at 3cd2d34; further re-derivation: docs/proofs/independent/c12_labels.md, AGREES-WITH-REMARKS at
+3cd2d34; further re-derivation: docs/proofs/independent/c12_labels.md, AGREES at 24b72fa; machine-check exceptions:
+Corollary C12 is not exercised by the verify script and has no negative control there (its parts are Lemma D, which the
+script exercises with controls, and the checks of the code: the Hermitian test, the scan of S and the finiteness of M̂);
+review: round 17c; rests on: Lemmas F, K and X, Corollary C12′ and Assumption C of labels_underflow.md at 24b72fa, the
+model shift (Theorem A4) of appA_model-shift.md at 24b72fa, Theorem 2′ of thm2prime_eps-star.md at 24b72fa, Theorem 4 of
+docs/theory.md (no derivation document) and the growth of the S4 cluster bounds with the model shift (Theorems 2′ and 4
+for the operator used, hypothesis √(1 + η) + δ < 2.5), which has no derivation document; remarks: all resolved except
+the open conditions; open conditions: the eigensolver allowance; the norm of S given by the caller; a commutator bound
+given by the caller, checked for sign and real type only; g < 2²⁴ and (w_S + n + 8)u < 1/2 of Lemma D, which no test
+exercises; the parts of (M-RN) that the probes do not test; Assumption C for complex data). Not a human check. None of
+these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was
+written.
+
 Derived on 2026-12-02; machine-checked (sampled, exact rational checks: 37 701 + 55 000 cases, 0 violations; six
 negative controls detected, section 4); independent re-derivation: done 2026-12-02 (written before the original proof
 was read, not a human check; verdict GAP on Corollary C12, AGREES-WITH-REMARKS on Lemmas L and D,
@@ -263,3 +286,8 @@ hypothesis of the formation of M̂ is replaced by Lemma F and Corollary C12′ o
 decision is exact and the commutator bound holds in any range (Lemmas X and K there; UNVERIFIED, D-12); Sarang's check
 (D-12): pending. UNVERIFIED (D-12) until that check. Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance
 are outside this document and keep their status.
+
+Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a human
+check; docs/proofs/independent/c12_labels.md, last section; run docs/proofs/runs/adversarial_resolutions_upward.txt):
+Lemmas L and D AGREES, Corollary C12 AGREES-WITH-REMARKS (INT-01 named and checked in part: PARTLY RESOLVED), the call
+site AGREES (RESOLVED). UNVERIFIED (D-12).

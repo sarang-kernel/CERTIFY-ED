@@ -20,8 +20,9 @@ Parts:
   N  negative controls: s understated (0 claimed for tilted vectors) and a spectral lower bound above the lowest
      eigenvalue break the M5 enclosure; moment intervals shifted beyond their widths move the M6 bounds off the exact F;
      in part R, the interval with the rounding term removed (the projector term alone) misses the exact tau_j, and
-     two graded controls are counted: the rounding term halved, and at O near 2^-530 the rounding term without its
-     additive parts (umin_term, the term of exact_dot and T_N of norm2_upper set to 0), which must miss in some cases
+     one graded control is counted: at O near 2^-530 the rounding term without its additive parts (umin_term, the
+     term of exact_dot and T_N of norm2_upper set to 0), which must miss in some cases; the rounding term halved is
+     reported for information only (it measures the margin of the term and is not expected to miss)
 Run from the repository root: python docs/proofs/verify_C-07b.py [--cases N] [--seed S]
 """
 from __future__ import annotations
@@ -468,9 +469,10 @@ def main():
           f"{neg['shift_moved']}/{neg['shift_total']} queries and puts the exact F outside in {neg['shift_excludes']}")
     print(f"   negative control: with the rounding term removed (the projector term alone, s = eta = 0, exact "
           f"eigenvectors) the interval misses the exact tau_j in {neg['r_broken']}/{neg['r_total']} moments")
-    print(f"   graded controls in part R: with the rounding term halved the interval misses the exact tau_j in "
-          f"{neg['r_half_broken']}/{neg['r_half_total']} moments; at O near 2^-530 without the additive parts of the "
-          f"rounding term in {neg['r_add_broken']}/{neg['r_add_total']}")
+    print(f"   graded control in part R: at O near 2^-530 without the additive parts of the rounding term the "
+          f"interval misses the exact tau_j in {neg['r_add_broken']}/{neg['r_add_total']} moments")
+    print(f"   informational, the margin of the rounding term in part R: with the term halved the interval misses the "
+          f"exact tau_j in {neg['r_half_broken']}/{neg['r_half_total']} moments")
     fired = (neg["s0_broken"] > 0 and neg["low_broken"] > 0 and neg["shift_moved"] > 0 and neg["r_broken"] > 0
              and neg["r_add_broken"] > 0)
     total_r = cA.random + cB.random + cC.random + cR.random
