@@ -12,8 +12,7 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "experiments"))
-E = pytest.importorskip("e6_pin_check")
-from e6_mutation import describe, mutation_sites  # noqa: E402
+import e6_pin_check as E  # noqa: E402  (a plain import: a missing module fails the test instead of skipping it)
 
 
 @pytest.mark.parametrize("entry", E.PINNED, ids=lambda e: f"{e[0]}:{e[2]}:{e[1][:40]}")
@@ -22,14 +21,19 @@ def test_every_pinned_site_resolves_on_this_tree(entry):
     src = E._source(mod)
     idx = E.resolve(mod, text, desc, nth, src)
     assert idx is not None, f"site moved: {mod} {desc} {text!r}"
-    kind, node = mutation_sites(ast.parse(src))[idx]
-    assert describe(kind, node) == desc
-    assert src.splitlines()[node.lineno - 1].strip() == text
+    lines = src.splitlines()
+    # one source line with this text: a copy of the line inserted before it would move the n-th site silently
+    assert sum(line.strip() == text for line in lines) == 1, f"{mod}: {text!r} is not on exactly one line"
 
 
 def test_every_named_pin_test_exists():
+    """Each named test is a module-level function of its file (not a comment, a method or a nested function)."""
+    defined = {}
     for *_, tests, _ in E.PINNED:
         for t in tests:
             path, name = t.split("::")
-            with open(os.path.join(ROOT, path), encoding="utf-8") as fh:
-                assert f"def {name.split('[')[0]}(" in fh.read(), t
+            if path not in defined:
+                with open(os.path.join(ROOT, path), encoding="utf-8") as fh:
+                    tree = ast.parse(fh.read())
+                defined[path] = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+            assert name.split("[")[0] in defined[path], t

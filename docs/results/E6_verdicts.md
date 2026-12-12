@@ -442,6 +442,8 @@ lattice is 1. Since the bound is below lattice/2 at most one lattice point lies 
 certifies a wrong value; it fails to certify (INCONCLUSIVE) wherever the lattice is not 1. Input: S = diag(1.5, 0),
 lattice 1/2: est 1.5, mutant snaps to 0.5. Test:
 `tests/test_e6_verdicts.py::test_quantum_number_snapped_to_a_half_integer_lattice`.
+Since `fix/numerics-3.4` the site is in `_label_decision` (`labels = [round(x / L) * L for x in e]`, eigenspace.py:262
+at 3.4.0, site 132); the pin table follows it (`fix/e6-pin-sites`).
 
 **V37.** `certify (S2 accuracy target)`, constant 1.0->2.0; 3.2.3 `certify.py:1109` (site 476); head `certify.py:1337`
 (site 538). Verdict: **soundness-relevant**. adapter.norm_upper() or 1.0 is reached when the norm bound is 0.0 (the
@@ -475,6 +477,8 @@ in which probe vector such an operator receives before that error. No test.
 < lattice/3: values with a bound in [lattice/3, lattice/2) are no longer certified (CERTIFIED to INCONCLUSIVE);
 conservative. Input: one vector e_0, S = diag(1, 0, 0), lattice 1, planted sin theta 0.42 (bound 0.3528). Test:
 `tests/test_e6_verdicts.py::test_quantum_number_certified_below_half_the_lattice_spacing`.
+Since `fix/numerics-3.4` the site is in `_label_decision` (`half = L / 2`, eigenspace.py:261 at 3.4.0, site 88); the
+pin table follows it (`fix/e6-pin-sites`).
 
 **V42.** `certify (S4 cluster interval)`, Or->And; 3.2.3 `certify.py:1407` (site 741); head `certify.py:1654` (site
 828). Verdict: **test gap**. A cluster whose interval [a - eps, b + eps] meets another claimed pair or the window edge

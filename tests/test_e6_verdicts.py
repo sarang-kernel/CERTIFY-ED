@@ -585,7 +585,7 @@ def test_commutes_signed_permutation_on_commuting_and_anticommuting_pairs():
     assert commutes_signed_permutation(sp.diags([1.0, -1.0]).tocsr(), swap, plus) is False   # anticommutes
 
 
-# ---------------------------------------------------------------- eigenspace.py:257, 258 quantum-number lattice (3.2.3)
+# -------------------------------------- eigenspace.py:261, 262 (_label_decision) quantum-number lattice (3.2.3)
 
 def _cert(g, eta=0.0, s=0.0, projector_error=0.0):
     return EigenspaceCertificate(list(range(g)), [0.0] * g, 1.0, 0.0, eta, s, projector_error)
