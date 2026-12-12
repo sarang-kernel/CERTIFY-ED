@@ -23,6 +23,9 @@ Parts:
   J  (since review round 17b) the affinity defects of tiny coefficient residues and of subnormal stored blocks against
      the exact norms; negative controls: the evaluation before round 17b, which squared e_t in binary64 and had no
      additive term for the blocks
+  K  (since review round 17c) the spacing at the call site of certified_sweep: the defects of the exact spacing and
+     the tubes against the exact eigenvalues of F_k(c) on grids whose spacings are not binary64 numbers; negative
+     control: the defect of fl(c_(k+1) - c_k)
 
 Run:  python docs/proofs/verify_E-04.py [seed]
 """
@@ -718,10 +721,61 @@ def part_J(n_cases=200):
     return cases + mcases, viol + mviol + int(det == 0) + int(mdet == 0)
 
 
+def part_K():
+    """Since review round 17c (reviewer A): the call site in certified_sweep. On families H(c) = (c - 1) S^z_0 + 1e-3
+    S^z_1 whose grid spacings are not binary64 numbers, the defect is that of the exact spacing and the tubes contain
+    the eigenvalues of F_k(c) = H(c_k) + (c - c_k) H1 (exact rationals) at the grid points and at their binary64
+    neighbours; negative control: the defect of fl(c_{k+1} - c_k), which the code used before, is 0 there."""
+    import math
+    from certify_ed.localops import LocalSpace
+    from certify_ed.spec import ModelSpec
+    loc = LocalSpace.spin_space("1/2")
+
+    def fam(c):
+        return ModelSpec.from_static(2, loc, [["z", [[c - 1.0, 0], [1e-3, 1]]]])
+    cases = viol = det = elig = 0
+    for cs in ([-0.1, 1.0], [0.3, 0.8, 1.3], [-0.7, 0.1, 0.9], [0.1, 0.2, 0.3, 0.4]):
+        rec = sweep.certified_sweep(fam, cs, k=2)
+        h1 = ModelSpec.from_dict(rec["h1_spec"])
+        b = [Fraction(complex(cp[0]).real) for cp in h1.terms[0].couplings]
+        for i in range(len(cs) - 1):
+            dcx = Fraction(cs[i + 1]) - Fraction(cs[i])
+            a0 = [Fraction(complex(cp[0]).real) for cp in fam(cs[i]).terms[0].couplings]
+            a1 = [Fraction(complex(cp[0]).real) for cp in fam(cs[i + 1]).terms[0].couplings]
+            e = [a1[t] - a0[t] - dcx * b[t] for t in range(2)]
+            need = sum(abs(x) for x in e) / 2                     # ||S^z||_2 = 1/2, distinct sites
+            cases += 1
+            if not Fraction(rec["affinity_defects"][i]) >= need:
+                viol += 1
+                print("  VIOLATION K (defect)", cs, i, rec["affinity_defects"][i], float(need))
+            if need > 0 and float(cs[i + 1] - cs[i]) == float(dcx) and Fraction(cs[i + 1] - cs[i]) != dcx:
+                elig += 1
+                old = sweep.affinity_defect(fam(cs[i]), fam(cs[i + 1]), cs[i + 1] - cs[i], h1)
+                det += int(Fraction(old) < need)
+            for c in (cs[i], cs[i + 1], float(np.nextafter(cs[i + 1], -np.inf)), float(np.nextafter(cs[i], np.inf))):
+                coef = [a0[t] + (Fraction(c) - Fraction(cs[i])) * b[t] for t in range(2)]
+                lam = sorted((s0 * coef[0] + s1 * coef[1]) / 2 for s0 in (1, -1) for s1 in (1, -1))
+                for level in range(2):
+                    try:
+                        lo, hi = sweep.tube_at(rec, level, c)["interval"]
+                    except ValueError as exc:
+                        if "empty intersection" not in str(exc):
+                            continue
+                        lo, hi = math.inf, -math.inf
+                    cases += 1
+                    if not Fraction(lo) <= lam[level] <= Fraction(hi):
+                        viol += 1
+                        print("  VIOLATION K (tube)", cs, i, c, level, lo, hi, float(lam[level]))
+    print(f"K  the spacing at the call site of certified_sweep: {cases} checks (defects and tubes), {viol} violations; "
+          f"negative control: the defect of fl(c_(k+1) - c_k) below the exact defect in {det} of {elig} segments whose "
+          f"spacing is not a binary64 number (expected > 0)")
+    return cases, viol + int(det == 0)
+
+
 if __name__ == "__main__":
     print(f"verify_E-04: seed {SEED}, mpmath dps {mp.mp.dps}")
     tot_c = tot_v = 0
-    for part in (part_AB, part_C, part_D, part_G, part_H, part_I, part_J):
+    for part in (part_AB, part_C, part_D, part_G, part_H, part_I, part_J, part_K):
         c, v = part()
         tot_c += c
         tot_v += v
