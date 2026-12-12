@@ -592,14 +592,16 @@ def _cert(g, eta=0.0, s=0.0, projector_error=0.0):
 
 
 def test_quantum_number_snapped_to_a_half_integer_lattice():
-    """Line 257, Div->Mult: est * lattice instead of est / lattice; S = diag(1.5, 0), lattice 1/2."""
+    """Div->Mult in the lattice label (3.2.3 line 168; now _label_decision): x * L instead of x / L; S = diag(1.5, 0),
+    lattice 1/2."""
     rec = certify_quantum_numbers(_cert(1), np.eye(2)[:, :1], sp.diags([1.5, 0.0]).tocsr(), "S", lattice=0.5,
                                   commutation_certified=True)
     assert rec["status"] == "CERTIFIED" and rec["certified_values"] == [1.5]
 
 
 def test_quantum_number_certified_below_half_the_lattice_spacing():
-    """Line 258, constant 2 -> 3: bound in [1/3, 1/2) of the lattice (s planted, 2 s^2 ||S|| = 0.3528)."""
+    """Constant 2 -> 3 in half the lattice spacing (3.2.3 line 169; now _label_decision): bound in [1/3, 1/2) of the
+    lattice (s planted, 2 s^2 ||S|| = 0.3528)."""
     rec = certify_quantum_numbers(_cert(1, s=0.42), np.eye(3)[:, :1], sp.diags([1.0, 0.0, 0.0]).tocsr(), "S",
                                   lattice=1.0, commutation_certified=True)
     assert 1 / 3 <= rec["bound"] < 1 / 2
