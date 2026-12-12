@@ -287,9 +287,9 @@ shape and missing-vector errors, and 20 planted rotations.
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 24b72fa (machine
-check: docs/proofs/runs/verify_E-07_24b72fa.txt; independent re-derivation: VERDICTS.md row E-07_davis_kahan, GAP at
-404ced2; further re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 036e388; further
+Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 24b72fa (machine check:
+docs/proofs/runs/verify_E-07_24b72fa.txt; independent re-derivation: VERDICTS.md row E-07_davis_kahan, GAP at 404ced2;
+further re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 036e388; further
 re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
 docs/proofs/independent/E-07_davis_kahan.md, AGREES at 92e94b3; further re-derivation:
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
@@ -297,11 +297,16 @@ docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 3cd2d34; fur
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: Lemma 1, Lemma 2
 (i) and (ii), Lemma 3, Proposition 2 (b), Proposition 3 and Lemma 5 (a) and (c) have no negative control, because parts
-A, B, D, E and F check true instances only; Lemma 5 (b) is not exercised by the script). Leg (3) is missing: from this
-line only, since review round 17c ended with three APPROVE verdicts for this document at b06fbf3 (the content and the
-mapped functions are unchanged since) and the full Status line stands on the status branch docs/d62-proofs-final. None
-of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was
-written.
+A, B, D, E and F check true instances only; Lemma 5 (b) is not exercised by the script; review: round 17c; rests on:
+Lemma D of c12_labels.md at 24b72fa, Lemmas K and F, Corollary C12′ and Assumption C of labels_underflow.md at 24b72fa,
+the model shift (Theorem A4) of appA_model-shift.md at 24b72fa, Theorem 2 of thm2_polar-factor.md at 24b72fa, Theorem 2′
+of thm2prime_eps-star.md at 24b72fa, Theorem 6 of docs/theory.md and Proposition 7 of docs/theory.md (neither has a
+derivation document) and the growth of the S4 cluster bounds with the model shift (Theorems 2′ and 4 for the operator
+used, hypothesis √(1 + η) + δ < 2.5), which has no derivation document; remarks: all resolved except the open
+conditions; open conditions: the eigensolver allowance of Lemma 5 (b) (LAPACK); the norm of S given by the caller; a
+commutator bound given by the caller, checked for sign and real type only; Assumption C for complex data). Not a human
+check. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when
+each entry was written.
 
 Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative
 controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

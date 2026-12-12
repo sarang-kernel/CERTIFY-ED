@@ -359,11 +359,11 @@ rounding of the spacing, and a block that is not exactly Hermitian is refused.
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to bba2abe (machine
-check: docs/proofs/runs/verify_E-04_bba2abe.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals,
-ERROR at e4948e7; further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at
-036e388; further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 83b6907;
-further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 92e94b3; further
+Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to bba2abe (machine check:
+docs/proofs/runs/verify_E-04_bba2abe.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals, ERROR at
+e4948e7; further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 036e388;
+further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 83b6907; further
+re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 92e94b3; further
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 3cd2d34; further
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 24b72fa; further
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 05b3795; further
@@ -372,10 +372,12 @@ re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-
 exceptions: Proposition 2 in count form and the sector family of Hermitian parts have no negative control (parts B and E
 check true instances); the defect of scan B has no control of its own beyond the control that removes the defect slack
 of both scans; the remainder term of the block defect for a spacing that is not a binary64 number and the Hermiticity
-refusal of `matrix_affinity_defect` are exercised by tests/test_sweep_e04.py (two tests), not by the script). Leg (3) is
-missing: review round 17c ended with REQUEST_CHANGES for this document, whose findings are answered at the evidence
-commit, and round 17d has not yet ended. None of these is a re-derivation by an author. The record below keeps the
-status labels of D-12 that held when each entry was written.
+refusal of `matrix_affinity_defect` are exercised by tests/test_sweep_e04.py (two tests), not by the script; review:
+round 17d; rests on: the builder shift (Lemmas A1′ to A3′) of appA_model-shift.md at bba2abe, Corollary 5 of
+cor5_pairing.md at bba2abe, Lemma A of labels_underflow.md at bba2abe, for `fp.umin_term`, and Lemmas C and N of
+s4_quantum-numbers.md at bba2abe, for `fp.upper_float` and `fp.mul_up`; remarks: all resolved except the open
+conditions; open conditions: none). Not a human check. None of these is a re-derivation by an author. The record below
+keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative
 controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

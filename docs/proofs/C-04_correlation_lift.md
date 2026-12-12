@@ -193,17 +193,24 @@ E 2 929 cases, 0 violations; the negative control of part E is detected in every
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 24b72fa (machine
-check: docs/proofs/runs/verify_C-04_24b72fa.txt; independent re-derivation: VERDICTS.md row C-04_correlation_lift, GAP
-at 9a19157; further re-derivation: docs/proofs/independent/C-04_correlation_lift.md, AGREES at 036e388; further
+Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 24b72fa (machine check:
+docs/proofs/runs/verify_C-04_24b72fa.txt; independent re-derivation: VERDICTS.md row C-04_correlation_lift, GAP at
+9a19157; further re-derivation: docs/proofs/independent/C-04_correlation_lift.md, AGREES at 036e388; further
 re-derivation: docs/proofs/independent/C-04_correlation_lift.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
 docs/proofs/independent/C-04_correlation_lift.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
 docs/proofs/independent/C-04_correlation_lift.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/C-04_correlation_lift.md, AGREES at 24b72fa; machine-check exceptions: Lemma 0, Proposition 1
 and the conclusion have no negative control, because parts A, B and D of the script check true instances only (the
-control of part E covers Lemma 1)). Leg (3) is missing: review round 17c ended with REQUEST_CHANGES from reviewers A and
-B, whose findings concern an open condition of the full Status line (the content and the mapped functions are unchanged
-since 24b72fa), and round 17d has not yet ended. None of these is a re-derivation by an author. The record below keeps
+control of part E covers Lemma 1); review: round 17d; rests on: Assumption C of labels_underflow.md at 24b72fa,
+Hypothesis H and Lemmas A1′ to A3′ of appA_model-shift.md at 24b72fa, Theorem 2′ of thm2prime_eps-star.md at 24b72fa,
+Proposition 15 of P15_summed_bounds.md at 24b72fa, the audit quantities ι and ν of `sectors.audit_sector` (Theorem 8 of
+thm8_rho.md at 24b72fa), Theorem 6 of docs/theory.md (no derivation document) and the growth of the S4 cluster bounds
+with the model shift (Theorems 2′ and 4 for the operator used, hypothesis √(1 + η) + δ < 2.5), which has no derivation
+document; remarks: all resolved except the open conditions; open conditions: Assumption C for complex data (the order of
+evaluation of the sparse and BLAS kernels, which the library does not check); Hypothesis H of appA_model-shift.md on the
+sector path with a caller-supplied H_full_ref, where S1 does not test Hermiticity; the no-underflow hypothesis of Lemma
+1 for V, O and the products that `compress_operator` forms (OV, Vᴴ(OV) and the product of the moduli of V, O and V),
+which the code does not check). Not a human check. None of these is a re-derivation by an author. The record below keeps
 the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (240 random + 14 adversarial cases, 0 violations);

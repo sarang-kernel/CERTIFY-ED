@@ -285,9 +285,9 @@ and the CLI.
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 3f7d41b (machine
-check: docs/proofs/runs/verify_E-05_3f7d41b.txt; independent re-derivation: VERDICTS.md row E-05_variational, GAP at
-e9d20be; further re-derivation: docs/proofs/independent/E-05_variational.md, AGREES at 036e388; further re-derivation:
+Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 3f7d41b (machine check:
+docs/proofs/runs/verify_E-05_3f7d41b.txt; independent re-derivation: VERDICTS.md row E-05_variational, GAP at e9d20be;
+further re-derivation: docs/proofs/independent/E-05_variational.md, AGREES at 036e388; further re-derivation:
 docs/proofs/independent/E-05_variational.md, GAP at 83b6907; further re-derivation:
 docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 06d6731; further re-derivation:
 docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
@@ -299,10 +299,15 @@ docs/proofs/independent/E-05_variational.md, GAP at 05b3795; further re-derivati
 docs/proofs/independent/E-05_variational.md, GAP at da00e1e; further re-derivation:
 docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 3f7d41b; machine-check exceptions: V4 (the
 producer's stochastic estimates) is not exercised, since no bound rests on it; the operator check of
-`gap_from_certificate` is exercised by tests/test_variational.py (four test cases), not by the script). Leg (3) is
-missing: review round 17c ended with REQUEST_CHANGES for this document, whose findings are answered at the evidence
-commit, and round 17d has not yet ended. None of these is a re-derivation by an author. The record below keeps the
-status labels of D-12 that held when each entry was written.
+`gap_from_certificate` is exercised by tests/test_variational.py (four test cases), not by the script; review: round
+17d; rests on: Assumption C of labels_underflow.md at 3f7d41b, Hypothesis H and the model shift (Theorem A4) of
+appA_model-shift.md at 3f7d41b, Corollary 5 of cor5_pairing.md at 3f7d41b and Lemmas C, N and V of s4_quantum-numbers.md
+at 3f7d41b, for `fp.upper_float`, `fp.mul_up` and the Lemma 5 term; remarks: all resolved except the open conditions;
+open conditions: Assumption C for complex data; the no-underflow hypothesis on ψ and H, which the scan checks on the
+stored entries only (a product of entries above 2⁻⁹⁰⁰ can still underflow; the relative bounds E_N and E_D of Lemma 3
+(i) and the corner quotients of Lemma 3 (iii) are the ones it affects); the gap declared by the producer where V3 is
+CERTIFIED_UNDER_HYPOTHESIS). Not a human check. None of these is a re-derivation by an author. The record below keeps
+the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (666 random + 294 adversarial cases, 0 violations; negative
 control broken 66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
