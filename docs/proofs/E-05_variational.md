@@ -72,12 +72,12 @@ CERTIFIED unconditionally; V2 an eigenvalue in [θ_lo − r, θ_hi + r], CERTIFI
 CERTIFIED when ρ is a certified lower bound on λ₂ read from a certificate of a 'lowest' claim on the same operator,
 which the code checks (since review round 17c): the same matrix hash for a stored matrix, the same spec hash, a
 recorded dimension equal to that of the whole space of the spec and radii that refer to the declared model for an
-operator built from a spec, and no sector block (second smallest lower endpoint of its S2 enclosures when k ≥ 2 — two
-distinct eigenvalues lie in two distinct enclosures, Corollary 5 — or S3's `next_eigenvalue_lower_bound` when k = 1),
-and status CERTIFIED_UNDER_HYPOTHESIS with the named hypothesis `declared_gap` (ρ ≤ λ₂, the producer's source text)
-when the producer declares a gap and no usable certificate is given, and status NOT_CHECKED (reason code
-NEEDS_DEPENDENCY, no bound) when neither is given; V4 producer-declared stochastic estimates, status DECLARED (reason
-code DECLARED_ESTIMATE), nothing rests on them.
+operator built from a spec, no sector block, and S1 of the certificate CERTIFIED where its radii refer to the declared
+model (second smallest lower endpoint of its S2 enclosures when k ≥ 2 — two distinct eigenvalues lie in two distinct
+enclosures, Corollary 5 — or S3's `next_eigenvalue_lower_bound` when k = 1), and status CERTIFIED_UNDER_HYPOTHESIS
+with the named hypothesis `declared_gap` (ρ ≤ λ₂, the producer's source text) when the producer declares a gap and no
+usable certificate is given, and status NOT_CHECKED (reason code NEEDS_DEPENDENCY, no bound) when neither is given; V4
+producer-declared stochastic estimates, status DECLARED (reason code DECLARED_ESTIMATE), nothing rests on them.
 
 **Complex data (Assumption C).** For complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS
 kernels form and round each complex product before they add it (Assumption C of `docs/proofs/labels_underflow.md`,
@@ -177,11 +177,11 @@ of the record (since review round 17c; before, only the spec hash and the dimens
 of another stored matrix of the same dimension gave V3 CERTIFIED with a false bound, reviewers A and C): for a stored
 matrix A the certificate must record the same `matrix_sha256`; when its radii refer to the declared model they enclose
 the eigenvalues of H_spec with ‖A − H_spec‖₂ at most its model shift ε (the bound its S1 certifies, Theorem A4 of
-appA_model-shift.md), so λ₂(A) ≥ λ₂(H_spec) − ε (Weyl) and the code takes ρ − ε rounded down; for an operator built
-from a spec the certificate must have the same spec hash, record the dimension `spec.dim` of the whole space of the
-spec (a certificate that does not record its dimension is refused, so that no block of the same spec qualifies) and
-refer to the declared model, and then ρ bounds λ₂(H_spec), the operator of Proposition 1. A certificate of a sector
-block is refused. ∎
+appA_model-shift.md; the code requires S1 CERTIFIED, so a model shift that S1 does not certify is not used), so λ₂(A)
+≥ λ₂(H_spec) − ε (Weyl) and the code takes ρ − ε rounded down; for an operator built from a spec the certificate must
+have the same spec hash, record the dimension `spec.dim` of the whole space of the spec (a certificate that does not
+record its dimension is refused, so that no block of the same spec qualifies) and refer to the declared model with S1
+CERTIFIED, and then ρ bounds λ₂(H_spec), the operator of Proposition 1. A certificate of a sector block is refused. ∎
 
 **Correction (2026-11-18), complex moduli in Lemmas 3 and 4; UNVERIFIED (D-12).** Lemma 3 (i) uses
 |H||ψ| ≤ â/(1 − γ_w) and bounds |ψ|ᵀâ through the computed dot, and Lemma 4 uses P_L ≤ P̂/(1 − γ_M). Both steps take
