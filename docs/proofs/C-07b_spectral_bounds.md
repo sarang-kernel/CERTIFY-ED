@@ -10,10 +10,10 @@ docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 218ff9c
 docs/proofs/independent/C-07b_spectral_bounds.md, AGREES at 78eb202; further re-derivation:
 docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: Lemma 7 has
 no control that isolates its rounding bound, which part A exercises inside the enclosure of Lemma 5; the Corollary (the
-envelope over several energies) is not exercised by the script). Leg (3) is missing: review round 17b ended without
-three APPROVE verdicts for any document, and round 17c, whose task names the twelve documents of this branch and their
-mapped functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps the status
-labels of D-12 that held when each entry was written.
+envelope over several energies) is not exercised by the script). Leg (3) is missing: from this line only, since review
+round 17c ended with three APPROVE verdicts for this document at b06fbf3 (the content and the mapped functions are
+unchanged since) and the full Status line stands on the status branch docs/d62-proofs-final. None of these is a
+re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
 
 Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
 `docs/proofs/independent/C-07b_spectral_bounds.md`, adversarial script
