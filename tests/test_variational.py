@@ -260,3 +260,21 @@ def test_a_gap_certificate_of_another_matrix_is_refused(A, B, psi):
     g = stmt(same, "V3.temple_lower")["evidence"]["gap_certificate"]
     assert g["ok"] and g["rho"] <= np.linalg.eigvalsh(A)[1]
 
+
+def test_the_rayleigh_interval_takes_a_relative_8u_step_outward(heis, monkeypatch):
+    """E-05 Lemma 3 (iii): the corners of the Rayleigh interval are widened by a relative 8u (4u until review round
+    17b); the step is pinned by comparing with the corners themselves (U = 0 in the module)."""
+    import certify_ed.enclosure as enc
+    from certify_ed.enclosure import OperatorAdapter, rayleigh_interval
+    spec, H, w, V = heis
+    rng = np.random.default_rng(3)
+    psi = V[:, 0] + 1e-3 * rng.standard_normal(256)
+    lo, hi, th, _ = rayleigh_interval(OperatorAdapter(H), psi)
+    monkeypatch.setattr(enc, "U", 0.0)
+    lo0, hi0, th0, _ = rayleigh_interval(OperatorAdapter(H), psi)
+    assert th == th0 and lo0 <= th <= hi0
+    from fractions import Fraction as Fr
+    u = Fr(1, 2 ** 53)
+    # 8u|c| rounded to the binary64 grid: within half an ulp (at most u|c|) of 8u|c|; a 4u step stays below 5u|c|
+    assert 6 * u * abs(Fr(lo0)) < Fr(lo0) - Fr(lo) < 9 * u * abs(Fr(lo0))
+    assert 6 * u * abs(Fr(hi0)) < Fr(hi) - Fr(hi0) < 9 * u * abs(Fr(hi0))

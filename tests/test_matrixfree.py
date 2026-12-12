@@ -99,6 +99,10 @@ def test_certify_matrix_free_end_to_end_on_memmap_vector(tmp_path):
     assert st["S1.model_fidelity"]["evidence"]["model_shift_bound"] == 0.0
     hyp = st["S1.model_fidelity"]["evidence"]["amplitude_hypothesis"]
     assert hyp["terms_per_row"] == spec.n_terms and "exactly representable" in st["S1.model_fidelity"]["summary"]
+    # S1 names the no-underflow hypothesis of the matrix-free passes, which no scan checks (D-02 H-uf; review rounds
+    # 17b and 17c)
+    assumed = " ".join(st["S1.model_fidelity"]["assumptions"])
+    assert "no product of the matrix-free passes below 2^-1022, assumed and not scanned" in assumed
     assert st["S2.eigenpairs"]["status"] == "CERTIFIED"
     assert c.arrays["radius"][0] < 1e-13
     assert st["S3.completeness"]["status"] == "NOT_CHECKED"
