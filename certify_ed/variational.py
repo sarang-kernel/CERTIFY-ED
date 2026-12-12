@@ -206,6 +206,7 @@ def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int, operator: Opti
         return out
     s2ev = (cert.statement("S2.eigenpairs") or {}).get("evidence") or {}
     declared = s2ev.get("radius_refers_to") == "declared model (spec)"
+    s1_ok = cert.status_of("S1.model_fidelity") == "CERTIFIED"      # the model shift is the bound S1 certifies
     shift = 0.0
     if operator.get("kind") == "matrix":
         mine, theirs = operator.get("matrix_sha256"), (subj.get("operator") or {}).get("matrix_sha256")
@@ -214,15 +215,14 @@ def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int, operator: Opti
             return out
         if declared:
             shift = float(s2ev.get("model_shift") or 0.0)
-            if not math.isfinite(shift) or shift < 0:
-                out["reason"] = "the certificate's model shift is not a finite non-negative number"
+            if not math.isfinite(shift) or shift < 0 or not s1_ok:
+                out["reason"] = "the certificate's model shift is not a finite non-negative bound certified by S1"
                 return out
     elif operator.get("kind") == "spec":
-        # the certificate's own dimension, recorded and equal to spec.dim, not only the record's (an independent
-        # re-derivation of round 17c: a certificate that omits it skipped the check above)
-        if spec is None or not declared or dim is None or int(dim) != int(spec.dim) or int(n) != int(spec.dim):
+        # the certificate's own recorded dimension (a certificate that omits it skipped the check above) and n
+        if spec is None or not (declared and s1_ok) or dim is None or {int(dim), int(n)} != {int(spec.dim)}:
             out["reason"] = ("for an operator built from a spec the certificate must record the dimension of the "
-                             "whole space of the same spec and radii that refer to the declared model")
+                             "whole space of the same spec and radii of the declared model, with S1 CERTIFIED")
             return out
     else:
         out["reason"] = f"unknown operator kind {operator.get('kind')!r}"

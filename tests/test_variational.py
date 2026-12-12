@@ -281,6 +281,28 @@ def test_a_spec_gap_certificate_needs_its_own_dimension_of_the_whole_space(heis)
     assert g["ok"] is False and "dimension" in g["reason"]
 
 
+def test_a_gap_certificate_with_declared_radii_needs_s1_certified(heis):
+    """Radii that refer to the declared model contain the model shift that S1 certifies; a certificate whose S1 is not
+    CERTIFIED is refused on both branches (an independent re-derivation of round 17c: before, a false model shift
+    with S1 not CERTIFIED gave V3 CERTIFIED for a stored matrix)."""
+    import copy
+    spec, H, w, V = heis
+    rng = np.random.default_rng(5)
+    psi = V[:, 0] + 1e-4 * rng.standard_normal(256)
+    cases = [(certify(Claim(w[:1], V[:, :1], kind="lowest"), spec, Options()), None),
+             (certify(Claim(w[:1], V[:, :1], operator=H, kind="lowest"), spec, Options()), H)]
+    for cert, op in cases:
+        s2 = next(s for s in cert.body["statements"] if s["id"] == "S2.eigenpairs")
+        if s2["evidence"].get("radius_refers_to") != "declared model (spec)":
+            continue
+        g = stmt(certify_variational(op, psi, spec=spec, gap_certificate=cert), "V3.temple_lower")
+        assert g["evidence"]["gap_certificate"]["ok"], g["evidence"]["gap_certificate"]["reason"]
+        bad = copy.deepcopy(cert)
+        next(s for s in bad.body["statements"] if s["id"] == "S1.model_fidelity")["status"] = "INCONCLUSIVE"
+        g = stmt(certify_variational(op, psi, spec=spec, gap_certificate=bad), "V3.temple_lower")
+        assert g["evidence"]["gap_certificate"]["ok"] is False and "S1" in g["evidence"]["gap_certificate"]["reason"]
+
+
 def test_the_rayleigh_interval_takes_a_relative_8u_step_outward(heis, monkeypatch):
     """E-05 Lemma 3 (iii): the corners of the Rayleigh interval are widened by a relative 8u (4u until review round
     17b); the step is pinned by comparing with the corners themselves (U = 0 in the module)."""
