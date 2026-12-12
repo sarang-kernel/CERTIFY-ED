@@ -229,16 +229,47 @@ def test_a_file_named_in_a_mapping_maps_every_function_in_it():
     assert "certify_ed/fp.py::_GUARD" in mapped and "certify_ed/fp.py::up" in mapped
 
 
-def test_the_full_status_line_needs_a_listed_round_with_three_approvals_covering_the_document():
+def _evidence(fields):
+    """The evidence part of a Status line from its parsed fields, the same in the interim and in the full form."""
+    chain = "".join(f"; further re-derivation: {f}, {v} at {c}" for f, v, c in fields["further"])
+    return (f"content and mapped functions identical to {fields['commit']} (machine check: docs/proofs/runs/"
+            f"{fields['run']}; independent re-derivation: VERDICTS.md row {fields['row']}, {fields['verdict']} at "
+            f"{fields['at']}{chain}; machine-check exceptions: {fields['exceptions']}")
+
+
+def _with_status(text, line):
+    """The document with its Status line (interim or full, wrapped over several lines) replaced by line."""
+    lines = text.split("\n")
+    after = text[:text.index("## 6")].count("\n")
+    start = next(k for k, s in enumerate(lines) if s.startswith("Status:") and k > after)
+    end = next(k for k in range(start, len(lines) + 1) if k == len(lines) or not lines[k].strip())
+    return "\n".join(lines[:start] + [line] + lines[end:])
+
+
+def _final_e04(rests, round_="T1"):
+    """The Status line of E-04, interim or full in the tree (reviewers A and C, round 17b), turned into a full one
+    that cites a round of the test's own table."""
     text, record = _e04()
-    status = RR.status_paragraph(text)
-    evidence = status[status.index("content and mapped functions identical to"):status.index("). Leg (3) is missing")]
-    commit = re.search(r"identical to ([0-9a-f]{7,40})", evidence).group(1)
-    rests = ", ".join(f"the statements used of {n}.md at {commit}" for n in ("appA_model-shift", "fp_modulus-up"))
-    line = (f"Status: Verified under D-62 on 2026-12-09; {evidence}; review: round 99; rests on: {rests}; remarks: all "
-            "resolved except the open conditions; open conditions: none). Not a human check.")
-    head, sep, _ = text.partition("## 6 Status")
-    final = head + sep + "\n\n" + line + "\n"
+    fields = RR.parse_status(RR.status_paragraph(text))
+    line = (f"Status: Verified under D-62 on 2026-12-09; {_evidence(fields)}; review: round {round_}; rests on: "
+            f"{rests}; remarks: all resolved except the open conditions; open conditions: none). Not a human check.")
+    rounds = (f"| {round_} | docs/d62-proofs | {fields['commit']} | E-04_parameter_intervals | APPROVE | APPROVE | "
+              "APPROVE | 2026-12-09 |")
+    return _with_status(text, line), record, rounds, fields["commit"]
+
+
+def _all_rests(name, commit):
+    """A 'rests on' field that names every document the content of name names, and every cited THEORY_ONLY label."""
+    text = _read(f"docs/proofs/{name}.md")
+    parts = [f"the statements used of {n}.md at {commit}" for n in RR.named_documents(text, RR.ROOT, name)]
+    parts += [f"{label} of docs/theory.md (no derivation document)" for label in RR.cited_labels(text)
+              if label in RR.THEORY_ONLY]
+    return ", ".join(parts)
+
+
+def test_the_full_status_line_needs_a_listed_round_with_three_approvals_covering_the_document():
+    commit = RR.parse_status(RR.status_paragraph(_e04()[0]))["commit"]
+    final, record, _, _ = _final_e04(_all_rests("E-04_parameter_intervals", commit), "99")
     approved = (RR._git(ROOT, "rev-parse", "HEAD") or "0000000").strip()
     table = ("| Round | Branch | Approved head | Documents covered | Reviewer A | Reviewer B | Reviewer C | Date |\n"
              "|---|---|---|---|---|---|---|---|\n")
@@ -253,20 +284,6 @@ def test_the_full_status_line_needs_a_listed_round_with_three_approvals_covering
     assert any("among the documents" in p for p in RR.check_document(E04, text=final, record=record, rounds=other)[1])
 
 
-def _final_e04(rests):
-    """The interim Status line of E-04 turned into a full one that cites a round of the test's own table."""
-    text, record = _e04()
-    fields = RR.parse_status(RR.status_paragraph(text))
-    head = re.search(r"Status: UNVERIFIED \(D-12\)\.\s+Legs\s+\(1\)\s+and\s+\(2\)\s+of\s+D-62\s+hold;", text)
-    tail = re.search(r"\)\.\s+Leg\s+\(3\)\s+is\s+missing:[^.]*\.", text)
-    full = (text[:head.start()] + "Status: Verified under D-62 on 2026-12-09;" + text[head.end():tail.start()]
-            + f"; review: round T1; rests on: {rests}; remarks: all resolved except the open conditions; open "
-            + "conditions: none). Not a human check." + text[tail.end():])
-    rounds = (f"| T1 | docs/d62-proofs | {fields['commit']} | E-04_parameter_intervals | APPROVE | APPROVE | APPROVE "
-              "| 2026-12-09 |")
-    return full, record, rounds, fields["commit"]
-
-
 def test_the_rests_on_field_is_checked():
     """Reviewer C F34-C-14: every derivation document named in the content of a document with the status has the
     status in the same tree or is named under 'rests on'; each commit there is the evidence commit; the content of each
@@ -274,7 +291,7 @@ def test_the_rests_on_field_is_checked():
     document; and the other branch: a named document that has the status needs no entry."""
     probe = _final_e04("x")[3]
     named = RR.named_documents(_read(E04), RR.ROOT, "E-04_parameter_intervals")
-    assert named == ["appA_model-shift", "fp_modulus-up"], named
+    assert {"appA_model-shift", "cor5_pairing", "fp_modulus-up"} <= set(named), named
     rests = ", ".join(f"the statements used of {n}.md at {probe}" for n in named)
     full, record, rounds, ev = _final_e04(rests)
     assert RR.check_document(E04, text=full, record=record, rounds=rounds) == ("final", [])
@@ -292,7 +309,63 @@ def test_the_rests_on_field_is_checked():
     carried = full.replace(f", the statements used of fp_modulus-up.md at {ev}", "")
     assert RR.check_document(E04, text=carried, record=record, rounds=rounds)[1]
     status = "Status: Verified under D-62 on 2026-12-09; " + RR.status_paragraph(full).split("2026-12-09; ", 1)[1]
-    fp_text = re.sub(r"(?m)^Status: .*$", status, _read("docs/proofs/fp_modulus-up.md"), count=1)
+    fp_text = _with_status(_read("docs/proofs/fp_modulus-up.md"), status)
     assert RR.parse_status(RR.status_paragraph(fp_text))["form"] == "final"
     assert RR.check_document(E04, text=carried, record=record, rounds=rounds,
                              documents={"fp_modulus-up": fp_text})[1] == []
+
+
+# (document, the entry left out of its 'rests on' field, the problem the check must report)
+CITED = [
+    ("D-03_ozaki_draft", "thm2_polar-factor.md", "thm2_polar-factor.md is named in the content (as Theorem 2)"),
+    ("int05_underflow", "thm8_rho.md", "thm8_rho.md is named in the content (as Theorem 8)"),
+    ("E-04_parameter_intervals", "cor5_pairing.md", "cor5_pairing.md is named in the content (as Corollary 5)"),
+    ("E-05_variational", "cor5_pairing.md", "cor5_pairing.md is named in the content (as Corollary 5)"),
+    ("C-04_correlation_lift", "Theorem 6 of docs/theory.md", "Theorem 6 of docs/theory.md is cited in the content"),
+]
+
+
+def test_the_rests_on_field_sees_statements_cited_by_label():
+    """Reviewers A, B and C, round 17b: a statement of another document cited by its label (Theorem 2, Theorem 2′,
+    Theorem 8, Corollary 5, Proposition 15, ...) counts like its file, and a statement of docs/theory.md without a
+    derivation document is named under 'rests on' by its label. Five negative controls: each omission of round 17b."""
+    for name, entry, problem in CITED:
+        path = f"docs/proofs/{name}.md"
+        text = _read(path)
+        commit = RR.parse_status(RR.status_paragraph(text))["commit"]
+        rests = _all_rests(name, commit)
+        fields = {"commit": commit, "rests": rests, "rests_on": RR._REST.findall(rests)}
+        assert RR.check_rests_on(path, fields, text) == [], name
+        kept = [p for p in rests.split(", ") if entry not in p]
+        assert len(kept) == len(rests.split(", ")) - 1, (name, entry)
+        less = ", ".join(kept)
+        fields = {"commit": commit, "rests": less, "rests_on": RR._REST.findall(less)}
+        assert any(problem in p for p in RR.check_rests_on(path, fields, text)), (name, entry)
+
+
+def test_documents_named_only_as_users_are_declared_as_such():
+    """Reviewer A, round 17b: fp_modulus-up names the documents that use the upper moduli; a 'rests on' field can
+    declare them as users only, and without the declaration the check reports them."""
+    path = "docs/proofs/fp_modulus-up.md"
+    text = _read(path)
+    commit = RR.parse_status(RR.status_paragraph(text))["commit"]
+    named = RR.named_documents(text, RR.ROOT, "fp_modulus-up")
+    assert "C-07_moments" in named and "thm2_polar-factor" not in named
+    users = ", ".join(f"{n}.md" for n in named)
+    rests = f"none ({users} are named in the content as users of this document only)"
+    fields = {"commit": commit, "rests": rests, "rests_on": RR._REST.findall(rests)}
+    assert RR.check_rests_on(path, fields, text) == []
+    fewer = rests.replace("C-07_moments.md, ", "")
+    fields = {"commit": commit, "rests": fewer, "rests_on": RR._REST.findall(fewer)}
+    problems = RR.check_rests_on(path, fields, text)
+    assert any("C-07_moments.md is named in the content but neither" in p for p in problems), problems
+
+
+def test_a_comparison_that_cannot_be_made_is_a_problem():
+    """Reviewer A, round 17b: without the commit in the repository the check reports that it could not compare."""
+    current = {"content docs/proofs/E-04_parameter_intervals.md": "0"}
+    problems = RR._same_at(RR.ROOT, "0123456789abcdef0123456789abcdef01234567", current, "the last re-derivation")
+    assert problems and "not checked" in problems[0]
+    fields = {"commit": "0123456", "rests": "the statements used of cor5_pairing.md at 0123456",
+              "rests_on": [("cor5_pairing", "0123456")]}
+    assert any("not checked" in p for p in RR.check_rests_on(E04, fields, _read(E04)))
