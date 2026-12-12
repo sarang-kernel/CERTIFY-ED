@@ -498,3 +498,25 @@ evidence commits (24b72fa, E-05 at d9cce03) with run records and further re-deri
 ended with no document approved by three reviewers and did not carry leg (3) for any document, since its reviews read
 the mapped functions in part; round 17c reads every document and its mapped functions in full, and the final Status
 lines wait on `docs/d62-proofs-final` for it.
+
+Stage 4 (12 December), the answer to review round 17c: two changes of the code. `sweep.affinity_defect` and
+`sweep.matrix_affinity_defect` use the exact spacing c_{k+1} − c_k (a dyadic rational) of the interpolants F_k in
+place of its binary64 rounding, whose error had made the tube miss λ(F_0) by about 4·10⁻¹⁷ (reviewer A); the block
+defect adds |Δc − fl(Δc)|·‖H₁‖ and refuses a block that is not exactly Hermitian. `variational.gap_from_certificate`
+accepts a certificate only of the operator of the record (the same matrix hash, or for a spec operator the same spec
+hash, the whole space and radii of the declared model, with the model shift subtracted from ρ for a stored matrix);
+before, a certificate of another matrix of the same dimension gave V3 CERTIFIED with a false bound (reviewers A and C).
+The documents that map the changed functions (E-04, E-05, fp_modulus-up and s4_quantum-numbers, the last through
+`certify_variational`) have new evidence commits, run records and re-derivations and wait for round 17d.
+
+Open for 3.5.0 (reviewer B, round 17c): `tools/run_record.py` checks the 'rests on' field against the documents the
+content names; a document that a mapped function cites in its docstring or in the comments above it (for example
+`fp.umin_term`, Lemma A of `labels_underflow.md`, which E-04 uses) is not seen. The tool should scan those docstrings
+and comments and treat each name like a name in the content (named under 'rests on', declared as a user, or with the
+final status). For this round the scan was made by hand for the twelve documents of `docs/d62-proofs`: E-04 and E-05,
+whose evidence is renewed, name under 'rests on' the statements they use that it found (Lemma A of
+`labels_underflow.md` for E-04; Lemmas C and N of `s4_quantum-numbers.md` for `fp.upper_float` and `fp.mul_up`, and
+Lemma V for E-05); for fp_modulus-up and the other documents it found references of the same kind (`fp.mul_up`, `fp.upper_float`, `fp.lower_float`,
+`enclosure.rayleigh_interval`, `certify._subspace_shift`, `certify._cluster_bound`, `_underflow_operands`, the
+label functions of `davis_kahan.py`), some of them to documents that use the function rather than prove it; their
+classification is part of this item, and no bound of an approved document changes with it.
