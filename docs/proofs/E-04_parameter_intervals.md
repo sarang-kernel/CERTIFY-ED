@@ -375,24 +375,24 @@ of both scans). Leg (3) is missing: review round 17c ended with REQUEST_CHANGES 
 answered at the evidence commit, and round 17d has not yet ended. None of these is a re-derivation by an author. The
 record below keeps the status labels of D-12 that held when each entry was written.
 
-Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative controls
-detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check;
-verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending. Correction for complex moduli on 2026-11-18
-(end of section 3; UNVERIFIED, D-12). Completion on 2026-12-08: Lemma 3 for branches, Lemma 3′ with the defects, the
-crossing statement, Proposition 1 without ranks, Bound (i) without symmetry, Lemma 4's hypothesis and the sector
-family of Hermitian parts (the ERROR and the remarks of the independent re-derivation; sections 1 to 5; code in
-`certify_ed/sweep.py` with `tests/test_sweep_e04.py`; UNVERIFIED, D-12); re-derivation of the completion: done
-2026-12-08 (written before the completed proof was read, not a human check; Proposition 1 without ranks, Lemma 3, the
-crossing statement and Bound (i) AGREES, Lemma 3′ AGREES-WITH-REMARKS, the ERROR resolved; observations on the input
-contract (letters outside Lemma 4, negative defects); docs/proofs/independent/E-04_parameter_intervals.md, last
-section; run docs/proofs/runs/adversarial_completions_e04_e05_e07.txt). Review round 17 (2026-12-08; UNVERIFIED,
-D-12): a crossing interval is given only where the ranks of both eigenvalues are certified at every grid point of the
-two runs and between them (otherwise an entry of `crossings_withheld` with the reason), the defect of scan B enters
-the defect point, Lemma 4 holds without its hypothesis (`term_norm_bound` with the row and the column sums), and Bound
-(ii) is restated; eleven test functions in `tests/test_sweep_e04.py`, eight single-line mutants detected; parts G and
-I of the verify script rewritten (section 4). These changes have no independent re-derivation of their own; on review
-request the author replaced the control e04_unranked_right of the completions script, which could not fire, by
-e04_unranked_rule_point_only (detected in 5 of 5 cases).
+Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative
+controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
+Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Completion on 2026-12-08: Lemma 3 for branches, Lemma 3′ with the defects, the crossing statement, Proposition 1
+without ranks, Bound (i) without symmetry, Lemma 4's hypothesis and the sector family of Hermitian parts (the ERROR
+and the remarks of the independent re-derivation; sections 1 to 5; code in `certify_ed/sweep.py` with
+`tests/test_sweep_e04.py`; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written before the
+completed proof was read, not a human check; Proposition 1 without ranks, Lemma 3, the crossing statement and Bound (i)
+AGREES, Lemma 3′ AGREES-WITH-REMARKS, the ERROR resolved; observations on the input contract (letters outside Lemma 4,
+negative defects); docs/proofs/independent/E-04_parameter_intervals.md, last section; run
+docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
+Review round 17 (2026-12-08; UNVERIFIED, D-12): a crossing interval is given only where the ranks of both eigenvalues
+are certified at every grid point of the two runs and between them (otherwise an entry of `crossings_withheld` with the
+reason), the defect of scan B enters the defect point, Lemma 4 holds without its hypothesis (`term_norm_bound` with the
+row and the column sums), and Bound (ii) is restated; eleven test functions in `tests/test_sweep_e04.py`, eight
+single-line mutants detected; parts G and I of the verify script rewritten (section 4). These changes have no
+independent re-derivation of their own; on review request the author replaced the control e04_unranked_right of the
+completions script, which could not fire, by e04_unranked_rule_point_only (detected in 5 of 5 cases).
 
 Review round 17, further re-derivation (2026-12-08): the proof of Lemma 4 charges the m − 1 product roundings and the
 letters' u to the slack of `inf_norm_upper` (6d86436; remark F1 of the re-derivation at 83b6907), re-derived at 92e94b3

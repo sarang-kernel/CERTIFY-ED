@@ -302,17 +302,17 @@ missing: review round 17c ended with REQUEST_CHANGES for this document, whose fi
 commit, and round 17d has not yet ended. None of these is a re-derivation by an author. The record below keeps the
 status labels of D-12 that held when each entry was written.
 
-Derived on 2026-10-30; machine-checked (666 random + 294 adversarial cases, 0 violations; negative control broken
-66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check;
-verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending. Correction for complex moduli on 2026-11-18
-(end of section 2; UNVERIFIED, D-12). Completion on 2026-12-03: Lemma 3 (v) proved for H_spec directly, statement r ≥
-r_stored + σ, the GAP of the independent re-derivation (sections 1, 2, 3, 4, 5; UNVERIFIED, D-12); re-derivation of
-the completion: done 2026-12-08 (written before the completed proof was read, not a human check; Lemma 3 (v) AGREES
-for V1, V2 and V3, the GAP resolved; docs/proofs/independent/E-05_variational.md, last section; run
-docs/proofs/runs/adversarial_completions_e04_e05_e07.txt). Review round 17 (2026-12-08): part F of the verify script
-gained 66 rank-one shift cases and the negative control that removes both σ terms (66 of 66, section 4); on review
-request the author marked the two controls of the completions script without σ in r informational, with the reason the
-re-derivation gives.
+Derived on 2026-10-30; machine-checked (666 random + 294 adversarial cases, 0 violations; negative
+control broken 66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
+Correction for complex moduli on 2026-11-18 (end of section 2; UNVERIFIED, D-12).
+Completion on 2026-12-03: Lemma 3 (v) proved for H_spec directly, statement r ≥ r_stored + σ, the GAP of the independent
+re-derivation (sections 1, 2, 3, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written
+before the completed proof was read, not a human check; Lemma 3 (v) AGREES for V1, V2 and V3, the GAP resolved;
+docs/proofs/independent/E-05_variational.md, last section; run
+docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
+Review round 17 (2026-12-08): part F of the verify script gained 66 rank-one shift cases and the negative control that
+removes both σ terms (66 of 66, section 4); on review request the author marked the two controls of the completions
+script without σ in r informational, with the reason the re-derivation gives.
 
 Review round 17, further re-derivation (2026-12-08): hypothesis H-cdot on the complex inner products of the kernels,
 stated after the proof of Lemma 4 and cited in Lemmas 3 and 4 (6d86436; the GAP of the re-derivation at 83b6907 on the
