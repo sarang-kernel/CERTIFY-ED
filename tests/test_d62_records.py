@@ -307,7 +307,9 @@ def test_the_rests_on_field_is_checked():
                                  documents={"appA_model-shift": changed})[1]
     assert any("appA_model-shift.md, named under 'rests on', changed after" in p for p in problems), problems
     carried = full.replace(f", the statements used of fp_modulus-up.md at {ev}", "")
-    assert RR.check_document(E04, text=carried, record=record, rounds=rounds)[1]
+    fp_final = RR.parse_status(RR.status_paragraph(_read("docs/proofs/fp_modulus-up.md")))["form"] == "final"
+    # in a tree where fp_modulus-up has the status (the status commit) the entry is not needed
+    assert bool(RR.check_document(E04, text=carried, record=record, rounds=rounds)[1]) != fp_final
     status = "Status: Verified under D-62 on 2026-12-09; " + RR.status_paragraph(full).split("2026-12-09; ", 1)[1]
     fp_text = _with_status(_read("docs/proofs/fp_modulus-up.md"), status)
     assert RR.parse_status(RR.status_paragraph(fp_text))["form"] == "final"
