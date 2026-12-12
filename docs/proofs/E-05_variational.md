@@ -283,8 +283,8 @@ enlarges the Temple correction by (2r_stored σ + σ²)/(ρ − σ − θ_hi), w
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to d9cce03 (machine
-check: docs/proofs/runs/verify_E-05_d9cce03.txt; independent re-derivation: VERDICTS.md row E-05_variational, GAP at
+Status: UNVERIFIED (D-12). Legs (1) and (2) of D-62 hold; content and mapped functions identical to 3f7d41b (machine
+check: docs/proofs/runs/verify_E-05_3f7d41b.txt; independent re-derivation: VERDICTS.md row E-05_variational, GAP at
 e9d20be; further re-derivation: docs/proofs/independent/E-05_variational.md, AGREES at 036e388; further re-derivation:
 docs/proofs/independent/E-05_variational.md, GAP at 83b6907; further re-derivation:
 docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 06d6731; further re-derivation:
@@ -292,11 +292,15 @@ docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 3cd2d34; fur
 docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/E-05_variational.md, AGREES at 78eb202; further re-derivation:
 docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 24b72fa; further re-derivation:
-docs/proofs/independent/E-05_variational.md, AGREES at d9cce03; machine-check exceptions: V4 (the producer's stochastic
-estimates) is not exercised, since no bound rests on it). Leg (3) is missing: review round 17b ended without three
-APPROVE verdicts for any document, and round 17c, whose task names the twelve documents of this branch and their mapped
-functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps the status labels of
-D-12 that held when each entry was written.
+docs/proofs/independent/E-05_variational.md, AGREES at d9cce03; further re-derivation:
+docs/proofs/independent/E-05_variational.md, GAP at 05b3795; further re-derivation:
+docs/proofs/independent/E-05_variational.md, GAP at da00e1e; further re-derivation:
+docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 3f7d41b; machine-check exceptions: V4 (the
+producer's stochastic estimates) is not exercised, since no bound rests on it; the operator check of
+`gap_from_certificate` is exercised by tests/test_variational.py (four test cases), not by the script). Leg (3) is
+missing: review round 17c ended with REQUEST_CHANGES for this document, whose findings are answered at the evidence
+commit, and round 17d has not yet ended. None of these is a re-derivation by an author. The record below keeps the
+status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (666 random + 294 adversarial cases, 0 violations; negative control broken
 66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check;

@@ -250,10 +250,10 @@ docs/proofs/independent/D-02_matrix-free.md, AGREES at 78eb202; further re-deriv
 docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: Theorem D-02 (a),
 Lemma N, Lemma M1 and the corrected Lemma M3 as the code implements it have no negative control, because V1 to V6 check
 true instances and the control of V6 tests the scalar inequality only; the sharpness of Lemma M2 and the hypotheses
-recorded in the certificate are not exercised by the script). Leg (3) is missing: review round 17b ended without three
-APPROVE verdicts for any document, and round 17c, whose task names the twelve documents of this branch and their mapped
-functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps the status labels of
-D-12 that held when each entry was written.
+recorded in the certificate are not exercised by the script). Leg (3) is missing: from this line only, since review
+round 17c ended with three APPROVE verdicts for this document at b06fbf3 (the content and the mapped functions are
+unchanged since) and the full Status line stands on the status branch docs/d62-proofs-final. None of these is a
+re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-31; machine-checked (182 random + 18 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).

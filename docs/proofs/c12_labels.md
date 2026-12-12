@@ -263,9 +263,10 @@ AGREES-WITH-REMARKS at 3cd2d34; further re-derivation: docs/proofs/independent/c
 3cd2d34; further re-derivation: docs/proofs/independent/c12_labels.md, AGREES at 24b72fa; machine-check exceptions:
 Corollary C12 is not exercised by the verify script and has no negative control there (its parts are Lemma D, which the
 script exercises with controls, and the checks of the code: the Hermitian test, the scan of S and the finiteness of
-M̂)). Leg (3) is missing: review round 17b ended without three APPROVE verdicts for any document, and round 17c, whose
-task names the twelve documents of this branch and their mapped functions, has not yet ended. None of these is a
-re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
+M̂)). Leg (3) is missing: from this line only, since review round 17c ended with three APPROVE verdicts for this
+document at b06fbf3 (the content and the mapped functions are unchanged since) and the full Status line stands on the
+status branch docs/d62-proofs-final. None of these is a re-derivation by an author. The record below keeps the status
+labels of D-12 that held when each entry was written.
 
 Derived on 2026-12-02; machine-checked (sampled, exact rational checks: 37 701 + 55 000 cases, 0 violations; six
 negative controls detected, section 4); independent re-derivation: done 2026-12-02 (written before the original proof

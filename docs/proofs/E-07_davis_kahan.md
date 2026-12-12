@@ -297,10 +297,11 @@ docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 3cd2d34; fur
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: Lemma 1, Lemma 2
 (i) and (ii), Lemma 3, Proposition 2 (b), Proposition 3 and Lemma 5 (a) and (c) have no negative control, because parts
-A, B, D, E and F check true instances only; Lemma 5 (b) is not exercised by the script). Leg (3) is missing: review
-round 17b ended without three APPROVE verdicts for any document, and round 17c, whose task names the twelve documents of
-this branch and their mapped functions, has not yet ended. None of these is a re-derivation by an author. The record
-below keeps the status labels of D-12 that held when each entry was written.
+A, B, D, E and F check true instances only; Lemma 5 (b) is not exercised by the script). Leg (3) is missing: from this
+line only, since review round 17c ended with three APPROVE verdicts for this document at b06fbf3 (the content and the
+mapped functions are unchanged since) and the full Status line stands on the status branch docs/d62-proofs-final. None
+of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was
+written.
 
 Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative
 controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

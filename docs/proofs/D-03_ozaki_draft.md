@@ -282,10 +282,10 @@ re-derivation: docs/proofs/independent/D-03_ozaki_draft.md, AGREES at b1e3e76; f
 docs/proofs/independent/D-03_ozaki_draft.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: (H1) to (H4) have
 no negative control, being exercised by refusals and adversarial cases only; the bound `upper` of Theorem R and its term
 corrected after the GAP have no control that perturbs them; `rel_bound` and the consequence (`residual_report`, the
-cluster bound) are not exercised by the script). Leg (3) is missing: review round 17b ended without three APPROVE
-verdicts for any document, and round 17c, whose task names the twelve documents of this branch and their mapped
-functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps the status labels of
-D-12 that held when each entry was written.
+cluster bound) are not exercised by the script). Leg (3) is missing: from this line only, since review round 17c ended
+with three APPROVE verdicts for this document at b06fbf3 (the content and the mapped functions are unchanged since) and
+the full Status line stands on the status branch docs/d62-proofs-final. None of these is a re-derivation by an author.
+The record below keeps the status labels of D-12 that held when each entry was written.
 
 Derived 11 November 2026 (draft); machine-checked (1000 random + 14 adversarial cases, 4 negative controls detected,
 0 violations); independent re-derivation: done 2026-12-08 (paragraph below); Sarang's check (D-12): pending.

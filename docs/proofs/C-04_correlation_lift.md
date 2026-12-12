@@ -201,10 +201,10 @@ docs/proofs/independent/C-04_correlation_lift.md, AGREES-WITH-REMARKS at 3cd2d34
 docs/proofs/independent/C-04_correlation_lift.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/C-04_correlation_lift.md, AGREES at 24b72fa; machine-check exceptions: Lemma 0, Proposition 1
 and the conclusion have no negative control, because parts A, B and D of the script check true instances only (the
-control of part E covers Lemma 1)). Leg (3) is missing: review round 17b ended without three APPROVE verdicts for any
-document, and round 17c, whose task names the twelve documents of this branch and their mapped functions, has not yet
-ended. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when
-each entry was written.
+control of part E covers Lemma 1)). Leg (3) is missing: review round 17c ended with REQUEST_CHANGES from reviewers A and
+B, whose findings concern an open condition of the full Status line (the content and the mapped functions are unchanged
+since 24b72fa), and round 17d has not yet ended. None of these is a re-derivation by an author. The record below keeps
+the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (240 random + 14 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
