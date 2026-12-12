@@ -1763,3 +1763,444 @@ section). This is a loss of conclusiveness, reported as an observation. Countere
   the change can only widen a radius, which is the safe direction for every bound of this document.
 
 **Verdict: AGREES — no statement or step of E-04 uses a changed part; a larger adapter width only widens the tubes and makes the separation criterion harder to meet.**
+
+## Further re-derivation of the changes of review round 17c (content and mapped functions at 05b3795)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, under D-62, the four changed parts of review round 17c (reviewer A F17c-A-1, reviewer B
+F17c-1/F17c-2) and every statement and step of E-04 that uses them: Proposition 1's second inequality with d_k,
+Lemma 3′, and the crossing statement. It works from section 1, section 3, the quoted changed passages of section 2,
+the three changed functions as they now stand, and the stated lemmas of the other documents (Lemma A, Lemma C,
+Lemma N), which are taken as given. The authors' proofs in section 2 are not available beyond the quoted passages
+and are not reconstructed.
+
+Notation. F = binary64 with round to nearest, even on ties; u = 2⁻⁵³; u_min = 2⁻¹⁰⁷⁵; Ω the largest finite binary64
+number. For a real x, fl(x) is the binary64 number nearest x. c_k < c_{k+1} are two consecutive grid couplings,
+binary64 numbers; Δc := c_{k+1} − c_k is their **exact** difference, a dyadic rational; it need not lie in F. All
+grid couplings are finite binary64 numbers (hypothesis H-fin, used throughout; `certified_sweep` enforces finiteness
+of the ordering by `cs = [float(c) for c in couplings]` and the strict-increase check at lines 240–242, which rejects
+nan but not ±∞ — see Finding F-5).
+
+### Proofs
+
+**(0) The exact spacing is representable as a Fraction, and the defect targets match F_k.** Each c is a finite
+binary64 number, hence a dyadic rational m·2^e with m, e integers; `Fraction(c)` is that rational exactly (Python's
+`Fraction(float)` constructor is exact for finite floats). Therefore `Fraction(cs[i+1]) - Fraction(cs[i])` is the
+exact Δc, with no rounding whatsoever. Two consecutive binary64 numbers of the same binade have a difference in F,
+but in general Δc ∉ F: take c_k = −0.1 and c_{k+1} = 1.0. Here
+Fraction(−0.1) = −3602879701896397/2⁵⁵ and Fraction(1.0) = 1, so
+Δc = 1 + 3602879701896397/2⁵⁵ = 39617216561434764973/2⁵⁵ exactly, whose numerator needs 66 bits; fl(Δc) = 1.1
+= 2476979795053773/2⁵¹. The difference
+Δc − fl(Δc) = 39617216561434764973/2⁵⁵ − 2476979795053773/2⁵¹ = (39617216561434764973 − 39631676720860368)/2⁵⁵
+is **not** zero; evaluating, Δc − fl(Δc) = −2⁻⁵⁵·(39631676720860368 − 39617216561434764973/1) is best given directly
+as Δc − 1.1 = −8.326672684688674·10⁻¹⁷ to binary64 precision, exactly
+−(1/2⁵⁵)·(39631676720860368·2⁴ − 39617216561434764973)·2⁰ … the exact rational is given in Finding F-1, where it is
+needed numerically. The point here is only that it is nonzero, which the 66-bit numerator of Δc versus the 53-bit
+significand of fl(Δc) already forces: Δc has an odd numerator over 2⁵⁵ with 66 significant bits, so no binary64
+number equals it.
+
+The interpolant of section 1 is F_k(c) = H(c_k) + (c − c_k)H1 with the **exact** real difference c − c_k; at
+c = c_{k+1} this is H(c_k) + Δc·H1 with the exact Δc. Hence the quantity that section 1 calls the affinity defect,
+‖H(c_{k+1}) − F_k(c_{k+1})‖₂ = ‖H(c_{k+1}) − H(c_k) − Δc·H1‖₂, is a statement about the exact Δc, and a bound
+computed with fl(Δc) in place of Δc bounds a different quantity,
+‖H(c_{k+1}) − H(c_k) − fl(Δc)·H1‖₂, which differs from the intended one by up to |Δc − fl(Δc)|·‖H1‖₂ in either
+direction. This is exactly the defect that reviewer A reports, and it establishes that the pre-17c code did not
+bound the quantity of section 1 unless Δc ∈ F. Change (1) removes the discrepancy at its source.
+
+**(1) `certified_sweep` passes the exact spacing.** Lines 267–269 of `sweep.py` read
+
+    defects = [affinity_defect(specs[i], specs[i + 1], Fraction(cs[i + 1]) - Fraction(cs[i]), h1)
+               for i in range(len(cs) - 1)]
+
+and lines 317–318
+
+    defects = [matrix_affinity_defect(blocks[i], blocks[i + 1], Fraction(cs[i + 1]) - Fraction(cs[i]), H1_s)
+               for i in range(len(cs) - 1)]
+
+Both arguments are the exact Δc by (0). `Fraction` is imported at module level (the added `from fractions import
+Fraction` in the header), so the name resolves. No float subtraction occurs on the path from `cs` to either callee.
+Hence both defect functions are now asked for a bound on the quantity that section 1 defines. ∎
+
+**(2) `affinity_defect` with an exact-rational spacing.** Hypotheses: `spec_a`, `spec_b`, `h1` have the same term
+structure (enforced at the two `_check_same_structure` calls, lines 155–156); every coupling of every term is a
+finite complex number whose real and imaginary parts are binary64 (so `Fraction(x.real)`, `Fraction(x.imag)` are
+exact); `dc` is a Python `Fraction`, `int` or `float` (so `Fraction(dc)` is exact — this is the hypothesis the
+signature now carries, the annotation having been dropped); `term_norm_bound(spec_a, ta.op)` returns an upper
+bound nb ≥ ‖O_t‖₂ (Lemma 4 and its mapping, given).
+
+The single changed line is 160, `dcf = Fraction(dc)` in place of `Fraction(float(dc))`. With `dc` a Fraction, the
+old line computed Fraction(fl(Δc)) and the new one Δc, both exactly, so the only change in the computed value of
+
+    er = Fraction(cb.real) − Fraction(ca.real) − dcf·Fraction(bt.real),
+    ei = Fraction(cb.imag) − Fraction(ca.imag) − dcf·Fraction(bt.imag)
+
+is that e_t := er + i·ei is now **exactly** coef_t(c_{k+1}) − coef_t(c_k) − Δc·b_t, with Δc exact. All three
+operations are in ℚ and therefore exact; no rounding enters. Thus e_t is the exact coefficient of O_t in the
+operator H(c_{k+1}) − H(c_k) − Δc·H1 = Σ_t e_t O_t, where the identity holds because the three specs share the term
+structure and the spec operator is linear in the coefficients with the same O_t.
+
+The rest of the function is unchanged and still gives an upper bound:
+– if er = ei = 0 the term contributes 0 and is skipped (line 165), correct since e_t = 0;
+– if exactly one of er, ei is 0, `e_mod = abs(er + ei)` is |e_t| exactly (line 167), since |a + 0i| = |a| and
+  |0 + bi| = |b|, and the sum er + ei is a rational sum of one nonzero and one zero rational, exact;
+– otherwise q = er² + ei² = |e_t|² exactly in ℚ, written a/b in lowest terms with a, b > 0, and the code returns
+  e_mod = (isqrt(a·b·4^t) + 1)/(b·2^t) with t = max(0, 64 − (a·b).bit_length()//2). Since isqrt(n) = ⌊√n⌋ for a
+  non-negative integer n (`math.isqrt` is exact, standard library), ⌊√(ab4^t)⌋ + 1 > √(ab)·2^t, hence
+  e_mod > √(ab)/b = √(a/b) = |e_t|: a strict upper bound. The scaling by 4^t only widens the integer square root's
+  resolution; correctness of the bound does not depend on t, which is why no hypothesis on t is needed.
+– `upper_float(e_mod)[0]` is the least binary64 number ≥ e_mod (Lemma C; e_mod is a Fraction, an accepted type), or
+  +∞ above the range; `mul_up(e_up, nb)` ≥ e_up·nb and `add_up(tot, ·)` ≥ the exact sum (Lemma N).
+
+Hence the returned value ≥ Σ_t |e_t|·nb ≥ Σ_t |e_t|·‖O_t‖₂ ≥ ‖Σ_t e_t O_t‖₂ = ‖H(c_{k+1}) − F_k(c_{k+1})‖₂, the
+triangle inequality for the last-but-one step. The claim "d_k = 0 exactly when the coefficients are affine in
+binary64" of section 1 must now be read as the changed passage states it: **d_k = 0 exactly when every e_t with the
+exact spacing vanishes**, i.e. when coef_t(c_{k+1}) − coef_t(c_k) = Δc·b_t in ℚ. Section 1's own wording ("d_k = 0
+exactly when the coefficients are affine in binary64") is not updated in the given section 1 and is now imprecise;
+see Finding F-2. ∎
+
+**(3) `matrix_affinity_defect` with fl(Δc), an added remainder term, and a Hermiticity refusal.** Hypotheses: Ha,
+Hb, H1 are square matrices of the same shape whose entries convert exactly to binary64 (`binary64`/`summed`, line
+118–119); `dc` converts exactly to a Fraction; after the new check, all three are exactly Hermitian; the quantity
+to be bounded is ‖Hb − Ha − Δc·H1‖₂ with the exact Δc.
+
+*Decomposition.* Write dcf := fl(Δc) = float(Fraction(dc)) (line 128; `float(Fraction)` is correctly rounded to
+nearest in CPython, so dcf = fl(Δc)), and ε := Δc − dcf, computed exactly as a Fraction at line 129 up to sign,
+`err = abs(dcx - Fraction(dcf))` = |ε|. Then
+
+    Hb − Ha − Δc·H1 = (Hb − Ha − dcf·H1) − ε·H1,
+
+so by the triangle inequality
+
+    ‖Hb − Ha − Δc·H1‖₂ ≤ ‖Hb − Ha − dcf·H1‖₂ + |ε|·‖H1‖₂.                        (★)
+
+*First term.* Lines 131–138 are the round-17b bound, unchanged except that `dc` is now the binary64 number dcf
+(line 130, `dc = dcf`): `diff` is the computed Hb − Ha − dcf·H1 in binary64; `rnd` is γ₃·(1 + 4u)·(|Hb| + |Ha| +
+|dcf|·|H1|) entrywise with upper moduli from `fp.abs_up`, γ₃ = 3u/(1 − 3u); `tot = abs_up(diff) + rnd`;
+`up(inf_norm_upper(tot))` is an upward row-sum bound and `umin_term(3·max_nnz_per_row(pattern))` ≥ 3w·u_min by
+Lemma A. The re-derivation of that bound is not repeated here (round 17b, unchanged); what matters for 17c is only
+that its target is now ‖Hb − Ha − dcf·H1‖₂ with dcf ∈ F, which is the first term of (★), and that the bound is
+valid for a binary64 multiplier — which it is, since dcf is a binary64 number by construction. The step from the
+row-sum bound of the exact matrix Hb − Ha − dcf·H1 to its spectral norm is ‖M‖₂ ≤ ‖M‖_∞ for Hermitian M, which
+needs Hb, Ha, H1 Hermitian; the new check supplies exactly that (see below).
+
+*Second term.* Lines 139–140,
+
+    if err:
+        bound = add_up(bound, mul_up(upper_float(err)[0], inf_norm_upper(H1)))
+
+`upper_float(err)[0]` ≥ |ε| by Lemma C (err is a non-negative Fraction; it is +∞ if beyond the range, which only
+widens). `inf_norm_upper(H1)` ≥ ‖H1‖_∞ (its stated contract, an upward row-sum bound of the moduli), and for
+Hermitian H1, ‖H1‖₂ ≤ √(‖H1‖₁‖H1‖_∞) = ‖H1‖_∞. Hence `mul_up(·,·)` ≥ |ε|·‖H1‖₂ by Lemma N, and `add_up` ≥ the sum.
+So the returned value bounds (★). ∎ for the bound.
+
+*The Hermiticity requirement is necessary and is now checked.* Both the row-sum step for the first term and the
+inequality ‖H1‖₂ ≤ ‖H1‖_∞ for the second need Hermiticity; without it ‖M‖₂ ≤ ‖M‖_∞ is false (the author's own
+Lemma 4 remark gives o = [[1,0],[1,0]] with ‖o‖_∞ = 1 < √2 = ‖o‖₂). Lines 120–124 form D = M − Mᴴ as a CSR matrix,
+call `eliminate_zeros()`, and raise ValueError if any stored entry remains. This decides exact Hermiticity
+correctly: the entries are binary64, M − Mᴴ is computed entrywise as a − conj(a′) in binary64, which is **exact**
+when a = conj(a′) (the difference of two equal binary64 numbers is 0, representable) and nonzero otherwise, because
+a − b for binary64 a ≠ b is nonzero in F (fl(x) = 0 only for x = 0, since 0 is the only real whose nearest binary64
+is 0 … more precisely, fl(a − b) = 0 with a ≠ b would need |a − b| < u_min/2, impossible for distinct binary64
+numbers, whose difference is at least u_min in magnitude). `eliminate_zeros()` then removes structural zeros, so
+`D.nnz > 0` ⟺ M ≠ Mᴴ. The test is therefore exact in both directions: no false refusal, no false acceptance.
+Note the check runs on the **converted** matrices (after `binary64`/`summed`, lines 118–119), so duplicate entries
+are summed first; this is the right order, since the summed matrix is the one used downstream.
+
+*`certified_sweep` supplies Hermitian matrices.* Line 262 sets `H1_s = hermitian_part(sector_matrix(H1, V0))` and
+line 279 appends `hermitian_part(H)` to `blocks`. `construct.hermitian_part` returns (M + Mᴴ)/2; the halving by 2 is
+exact in binary64 except where it underflows, and the sum M + Mᴴ is rounded to nearest, but the result is exactly
+Hermitian regardless: entry (i,j) is fl((M_ij + conj(M_ji))/2) and entry (j,i) is fl((M_ji + conj(M_ij))/2), which
+are conjugates of each other because rounding to nearest commutes with conjugation (it acts independently and
+identically on real and imaginary parts, and fl(−x) = −fl(x)). Hence the ValueError is not raised on the code's own
+call path, and the refusal only guards external callers. Subnormal halving: (M + Mᴴ)/2 underflowing still preserves
+conjugate symmetry by the same argument, so no exception arises there either. ∎
+
+**(4) The content of E-04 that the changes touch.**
+
+*The affinity-defect paragraph (section 2, quoted).* The changed sentence states that e_t is computed exactly in
+rationals with Δc = c_{k+1} − c_k the exact difference of the two grid couplings, a dyadic rational that need not be
+a binary64 number. (0) and (2) establish both halves: exactness of the rational arithmetic, and non-representability
+in general. The appended clause "so d_k = 0 whenever the coefficients are affine with the exact spacing" is correct
+and is the right qualification; the parenthesis attributing the earlier behaviour to fl(c_{k+1} − c_k) and quoting
+an exact defect of 4.2·10⁻¹⁷ is checked in Finding F-1.
+
+The second changed passage adds: (a) the naming of Lemma A of `labels_underflow.md` for `umin_term`, with the
+inequality umin_term(k) ≥ k·u_min. This matches Lemma A as given ("+∞ or at least c·u_min"), with the caveat that
+the given Lemma A also permits +∞; the paragraph's "umin_term(k) ≥ k·u_min" is then true in the extended reals
+(+∞ ≥ anything), so the citation is sound. The code's argument is `3 * max_nnz_per_row(pattern)`, a non-negative
+Python int, hence an accepted type of Lemma C and non-negative, so the +∞ branch arises only above Ω, which for a
+row count below 2⁵³ cannot happen. (b) the remainder term: "Δc − fl(Δc) = ε is exact as a rational:
+‖(Δc − fl(Δc))H1_s‖₂ ≤ |ε|·‖H1_s‖_∞ for Hermitian H1_s, so the code adds |ε| (converted upward) times
+`inf_norm_upper(H1_s)`, one step up". Re-derived in (3): ‖εH1_s‖₂ = |ε|·‖H1_s‖₂ ≤ |ε|·‖H1_s‖_∞ for Hermitian H1_s,
+and `mul_up`/`add_up` round up. One remark: the text says "one step up", which is the `mul_up`/`add_up` of Lemma N;
+the code in fact takes two upward roundings (the product and the sum) plus the upward conversion of |ε|. All are in
+the safe direction. (c) the Hermiticity refusal: "The row-sum bounds need the three matrices to be Hermitian; the
+function checks that they are exactly Hermitian and raises ValueError otherwise … `certified_sweep` passes
+Hermitian parts." Re-derived in (3), including that the check is exact and that the sweep's own path never trips it.
+
+*Section 3 line numbers.* The mapping now reads `affinity_defect` (144–177), with the exact spacing as a Fraction at
+158, |e_t| bounded upward without a square at 168–174, `upper_float` at 175, `mul_up`/`add_up` at 176, used at lines
+267–269; `matrix_affinity_defect` (107–141) with the Hermiticity check at 120–124, fl(Δc) and the exact remainder at
+125–128, `umin_term(3w)` at 136–138, the term of the remainder at 139–140, used at 317–318. Against the function
+bodies as given: `affinity_defect` begins at 144 (`def`) and its last line `return float(tot)` is at 177; counting
+inside it, `dcf = Fraction(dc)` is the 15th line, i.e. 158 ✓; `e_up = upper_float(e_mod)[0]` at 175 and
+`tot = float(add_up(tot, mul_up(e_up, nb)))` at 176 ✓; the branch computing e_mod spans the `if er == 0 or ei == 0`
+through the `Fraction(math.isqrt(...))` line, 166–174, so the cited 168–174 covers the square-free bound proper
+(the `else:` and the three lines q, a/b, t, then e_mod) — a one-line difference in where the cited range starts,
+noted in Finding F-3 as a remark only. `matrix_affinity_defect` begins at 107 and ends at 141; the Hermiticity loop
+occupies 120–124 (the `for`, `D = …`, `D.eliminate_zeros()`, `if D.nnz:`, `raise`) ✓; `dcx`, `dcf`, `err`, `dc =
+dcf` occupy 125–128 ✓; `pattern`/`if pattern.nnz`/`bound = add_up(...)` put the `umin_term` line at 138 within the
+cited 136–138 ✓; `if err:`/`bound = add_up(...)` at 139–140 ✓. `certified_sweep` spans 216–342 ✓ with the two defect
+comprehensions at 267–269 and 317–318 ✓ and `hermitian_part` at 262 and 279 ✓.
+
+*`math.isqrt` named.* The closing list of relied-upon functions now adds "the exact integer square root
+`math.isqrt` of the Python standard library (the upward bound of |e_t|)". The use in (2) is exactly that, and the
+property needed is isqrt(n) = ⌊√n⌋ exactly for non-negative integers n, which is the standard-library contract. The
+addition is therefore a correct completion of the dependency list; it was a genuine omission before, since the
+bound of |e_t| is not valid without exactness of the floor. ∎
+
+**(5) Proposition 1, second inequality, with d_k.** Statement: |λ_j(F_k(c)) − λ_j(H(c_{k+1}))| ≤ B|c − c_{k+1}| +
+d_k. Hypotheses: H(c_k), H(c_{k+1}), H1 Hermitian; B ≥ ‖H1‖₂; d_k ≥ ‖H(c_{k+1}) − F_k(c_{k+1})‖₂; λ_j the j-th
+eigenvalue in non-decreasing order.
+
+Write F_k(c) = F_k(c_{k+1}) + (c − c_{k+1})H1, an identity in the exact reals, since
+F_k(c) − F_k(c_{k+1}) = (c − c_k)H1 − (c_{k+1} − c_k)H1 = (c − c_{k+1})H1. Weyl's inequality for Hermitian A and
+Hermitian perturbation E gives |λ_j(A + E) − λ_j(A)| ≤ ‖E‖₂ for every j. With A = F_k(c_{k+1}),
+E = (c − c_{k+1})H1,
+
+    |λ_j(F_k(c)) − λ_j(F_k(c_{k+1}))| ≤ |c − c_{k+1}|·‖H1‖₂ ≤ B|c − c_{k+1}|.
+
+With A = F_k(c_{k+1}) and E = H(c_{k+1}) − F_k(c_{k+1}),
+
+    |λ_j(H(c_{k+1})) − λ_j(F_k(c_{k+1}))| ≤ ‖H(c_{k+1}) − F_k(c_{k+1})‖₂ ≤ d_k.
+
+The triangle inequality for the two gives the statement. The proof needs d_k to bound exactly
+‖H(c_{k+1}) − F_k(c_{k+1})‖₂ = ‖H(c_{k+1}) − H(c_k) − Δc·H1‖₂ with the **exact** Δc, which is the quantity that (1),
+(2), (3) now deliver and the quantity that the pre-17c code did not deliver. Hence the second inequality of
+Proposition 1 is established as written **only under change (1)**; under the pre-17c code it is not, and the
+tube of the right-hand grid point could miss λ_j(F_k) by |Δc − fl(Δc)|·‖H1‖₂ minus whatever slack the other
+terms carried — which is the magnitude reviewer A observed. The first inequality, |λ_j(F_k(c)) − λ_j(H(c_k))| ≤
+B|c − c_k|, is untouched: it uses F_k(c) − H(c_k) = (c − c_k)H1 with no reference to Δc.
+
+The derived tube of section 1,
+
+    λ_j(F_k(c)) ∈ [l_j − B|c − c_k|, u_j + B|c − c_k|] ∩ [l′_j − B|c − c_{k+1}| − d_k, u′_j + B|c − c_{k+1}| + d_k],
+
+follows by combining the two inequalities with λ_j(H(c_k)) ∈ [l_j, u_j] and λ_j(H(c_{k+1})) ∈ [l′_j, u′_j]; the
+intersection is legitimate because both sides hold simultaneously for the same j once the ranks are certified at
+both grid points (S3), which `tube_at` tests at line 375 before intersecting. The code's widening at line 379,
+widen = up(B·|c − c_k|), is upward; lines 380–381 add d_k for the right grid point; lines 382–383 move the
+certificate ends outward with `sub_down`/`add_up`. Every rounding is in the safe direction, and the d_k that is
+added is now the right quantity. ∎
+
+**(6) Lemma 3′.** Statement: with the sample interval [c_i, c_{i+1}] of width D inside segment k of scan a and
+segment k′ of scan b, with tube ends at c_i from F^a_k, F^b_{k′} and the ends at c_{i+1} from the next segment's
+family when c_{i+1} is an interior grid point, with d^a := d_k in that case and 0 otherwise (and d^b likewise), and
+with ranks certified at c_k and c_{k+1} by S3, the criterion
+max(m(c_i), m(c_{i+1})) + B·D + d^a + d^b < 0 gives λ_a(F^a_k(c)) < λ_b(F^b_{k′}(c)) throughout [c_i, c_{i+1}].
+
+Re-derivation. Put α(c) := λ_a(F^a_k(c)) and β(c) := λ_b(F^b_{k′}(c)) — the branches of the two segment families
+that the conclusion concerns. Both families are affine in c with Hermitian derivative H1 of norm ≤ B, so by Weyl
+each branch is B-Lipschitz on the segment: |α(c) − α(c′)| ≤ B|c − c′| and likewise for β. At c_i the computed tube
+ends are those of these very families, so ᾱ(c_i) ≥ α(c_i) and β̲(c_i) ≤ β(c_i) directly, hence
+m(c_i) = ᾱ(c_i) − β̲(c_i) ≥ α(c_i) − β(c_i). At c_{i+1}, when the point is an interior grid point of scan a the
+computed upper end is that of the **next** segment's family, i.e. an upper bound on λ_a(F^a_{k+1}(c_{k+1})); by
+Proposition 1's second inequality at c = c_{k+1}, applied to the pair (F^a_k, H^a(c_{k+1})) and to the pair
+(F^a_{k+1}, H^a(c_{k+1})) — the latter being exact, since F^a_{k+1}(c_{k+1}) = H^a(c_{k+1}) — we get
+
+    λ_a(F^a_k(c_{k+1})) ≤ λ_a(H^a(c_{k+1})) + d^a = λ_a(F^a_{k+1}(c_{k+1})) + d^a ≤ ᾱ(c_{i+1}) + d^a,
+
+so m(c_{i+1}) + d^a + d^b ≥ α(c_{i+1}) − β(c_{i+1}); the symmetric step for β uses the lower end and −d^b. This is
+where d^a, d^b enter, and it is the only place: the mismatch between the family whose branch the conclusion names
+and the family whose tube the code evaluates at the shared grid point. The index a on the two sides of that grid
+point is the same index only because S3 certifies the rank at c_k and at c_{k+1}; this is the stated hypothesis and
+it is necessary (without it the two enclosures may hold eigenvalues of different index, as section 1 says).
+
+Now set g(c) := α(c) − β(c). It is the difference of two B-Lipschitz functions, so 2B-Lipschitz; but the standard
+argument used here is the one-sided one: for any c ∈ [c_i, c_{i+1}], take the nearer endpoint c_e, so
+|c − c_e| ≤ D/2… the statement, however, uses B·D (not B·D/2 or 2B·D/2 = B·D) with max over the two ends. Both
+readings give the same constant: with c_e the nearer end, |c − c_e| ≤ D/2 and
+
+    g(c) ≤ g(c_e) + 2B|c − c_e| ≤ max(m(c_i), m(c_{i+1})) + d^a + d^b + 2B(D/2)
+         = max(m(c_i), m(c_{i+1})) + d^a + d^b + B·D < 0,
+
+using g(c_e) ≤ m(c_e) + d^a + d^b at either end. Hence α(c) < β(c) on the whole interval. The constant B·D in the
+statement is therefore exactly right and not slack-free-improvable by this argument: the factor 2 of the Lipschitz
+constant of g is cancelled by the halved distance to the nearer end. The hypothesis that **both** families have
+derivative norm ≤ B (one common B) is used; section 1 states it for Lemma 3 ("‖A(c) − A(c′)‖₂ ≤ B|c − c′| and
+‖A′(c) − A′(c′)‖₂ ≤ B|c − c′|") and Lemma 3′ inherits it by reference. ∎
+
+Code: `certified_crossing_interval` (442–559) rounds m_< and m_> up at 477–478 (nextafter), rounds D up at 493,
+forms slack = up(B·D) at 494, adds the defects at 495–497 when one is positive, and tests at 498 / 500. The
+defects it adds are the entries of `record["affinity_defects"]`, which after change (1) are the d_k of section 1.
+Lines 490–492 label an interval ending at an interior grid point without certified ranks at both neighbours 'not
+separated', which is the withholding that the hypothesis of Lemma 3′ requires. The rounding directions are all
+outward: m up, D up, B·D up, the defects added up. ∎
+
+**(7) The crossing statement.** The statement says: a 'not separated' run [a, b] flanked by '<' and '>' with ranks
+certified at every grid point of both scans that the run and its two flanking runs use implies that either two
+segment-family branches are equal somewhere in [a, b], or at a grid point c_g ∈ [a, b] with d^a(c_g) > 0 or
+d^b(c_g) > 0 the two levels of the families to the right of c_g differ by at most d^a(c_g) + d^b(c_g); without
+defects at the grid points of the run, the run contains a crossing.
+
+Re-derivation. On the flanking run to the left, Lemma 3′ gives α < β throughout (the '<' label is only emitted when
+its criterion holds); on the flanking run to the right, β < α. Consider the piecewise-defined function that follows
+the branch α of whichever segment family covers c, and likewise β. Within one segment each branch is continuous in
+c (eigenvalues of an affine Hermitian family are continuous). At an interior grid point c_g the two families change
+and the branch may jump; by Proposition 1's second inequality the jump of α is at most d^a(c_g) and that of β at
+most d^b(c_g), since both λ_a(F^a_k(c_g)) and λ_a(F^a_{k+1}(c_g)) = λ_a(H^a(c_g)) lie within d^a(c_g) of each other.
+Hence α − β is continuous except for jumps of size at most d^a(c_g) + d^b(c_g) at the grid points of [a, b]. It is
+negative at a (left flank) and positive at b (right flank). A function that is continuous except for finitely many
+jumps and changes sign must either take the value 0 at some point of continuity — the first alternative, branches
+equal — or change sign across one of the jumps, in which case the two one-sided values straddle 0 and the level to
+the right of that grid point is within the jump size d^a(c_g) + d^b(c_g) of the level to the left, which is the
+second alternative as the statement words it ("the two levels of the families to the right of c_g differ by at most
+d^a(c_g) + d^b(c_g)" — see Finding F-4 for a remark on this wording). If every grid point of the run has
+d^a = d^b = 0 there are no jumps, so continuity and the sign change force an exact crossing. ∎
+
+The dependence on 17c: the d^a(c_g) used here are the entries of `affinity_defects`, and the whole argument —
+specifically the bound on the jump of α at c_g — rests on d^a(c_g) bounding ‖H^a(c_g) − F^a_{k}(c_g)‖₂ with the
+**exact** spacing, since F^a_k(c_g) is defined with the exact c_g − c_k. Under the pre-17c code the jump bound was
+false by up to |Δc − fl(Δc)|·‖H1‖₂, so the "without defects at the grid points of the run, the run contains a
+crossing" clause could be invoked for a grid point where `affinity_defects` reported 0 while the true jump was
+nonzero — precisely reviewer A's instance, where the reported d_k was 0 and the true defect 4.2·10⁻¹⁷. Change (1)
+repairs that clause. The code's `defect_points` (534–540) lists a grid point only when one of its two defects is
+positive (497–498 in the round-17 numbering), which is now the right test.
+
+### Findings
+
+**F-1 (reproduction of reviewer A against the new code — exact numbers).** Counterexample: none against the new
+code; the instance below is the exact reproduction of the pre-17c failure and the exact value the new code reports.
+
+Setup as reviewer A gives it: grid [−0.1, 1.0] (so c_0 = −0.1, c_1 = 1.0 and, with the segment index k = 2 of the
+report read as the third grid coupling of a longer grid, the same arithmetic applies to any pair whose exact
+difference is not binary64 — the pair (−0.1, 1.0) exhibits it), H(c) = (c − 1)S^z_0 + 10⁻³ S^z_1. The coefficient
+of S^z_0 is coef(c) = c − 1 evaluated in binary64, and b = 1 for S^z_0, b = 0 for S^z_1.
+
+Exact values. Fraction(−0.1) = −3602879701896397/36028797018963968 = −3602879701896397/2⁵⁵.
+Δc = Fraction(1.0) − Fraction(−0.1) = 1 + 3602879701896397/2⁵⁵ = 39631676720860365/2⁵⁵.
+fl(Δc) = 1.1 = Fraction(1.1) = 2476979795053773/2⁵¹ = 39631676720860368/2⁵⁵.
+Hence ε = Δc − fl(Δc) = (39631676720860365 − 39631676720860368)/2⁵⁵ = −3/2⁵⁵ = −3/36028797018963968,
+i.e. ε = −8.3266726846886741·10⁻¹⁷ to seventeen digits; |ε| = 3/2⁵⁵ exactly.
+
+Coefficient difference. coef(c_1) = fl(1.0 − 1) = 0 exactly; coef(c_0) = fl(−0.1 − 1) = −1.1 = −2476979795053773/2⁵¹
+(the subtraction −0.1 − 1 is exactly −39631676720860365/2⁵⁵, which rounds to −39631676720860368/2⁵⁵ = −1.1).
+So coef(c_1) − coef(c_0) = 2476979795053773/2⁵¹ = 39631676720860368/2⁵⁵ = fl(Δc) exactly.
+
+e for S^z_0 with the **exact** spacing: e = (coef(c_1) − coef(c_0)) − Δc·b = fl(Δc) − Δc = −ε = 3/2⁵⁵, nonzero.
+e for S^z_0 with fl(Δc) (the pre-17c code): e = fl(Δc) − fl(Δc)·1 = 0. e for S^z_1 is 0 in both cases (the
+coefficient 10⁻³ is constant and b = 0).
+
+Defect. ‖S^z‖₂ = 1/2 for spin-1/2, and `term_norm_bound` returns an upper bound nb ≥ 1/2 (it is
+max(‖|o|‖₁, ‖|o|‖_∞)·(1 + 4u) = 0.5·(1 + 4u) for a single letter S^z = diag(1/2, −1/2)). The new code therefore
+returns d ≥ |e|·nb = (3/2⁵⁵)·0.5·(1 + 4u) = 3/2⁵⁶·(1 + 4u), i.e.
+
+    d_new = 4.1633363423443370·10⁻¹⁷ (to seventeen digits), the binary64 value of (3/2⁵⁶)(1+4u) rounded up,
+
+against d_old = 0.0 from the pre-17c code. This is the "about 4·10⁻¹⁷" of the report and the "4.2·10⁻¹⁷" of the
+quoted section-2 parenthesis; the exact quantity is 3/2⁵⁶ = 4.16333634234433702...·10⁻¹⁷, so **4.2·10⁻¹⁷ is a
+rounding of 4.16…·10⁻¹⁷ to two digits that rounds up in the first discarded digit; 4.16·10⁻¹⁷ or "about
+4·10⁻¹⁷" is the accurate wording.** The discrepancy is cosmetic (the quoted number is an upper, not a lower,
+description of the defect) and is recorded as a remark, not an error.
+
+Tube check. With H(c) = (c − 1)S^z_0 + 10⁻³S^z_1 the exact λ(F_0) at c = c_1 differs from λ(H(c_1)) by exactly
+‖εH1‖₂ in the worst index, |ε|·‖S^z‖₂ = (3/2⁵⁵)/2 = 3/2⁵⁶ = 4.1633…·10⁻¹⁷, which is the "tube missed λ(F_0) by
+about 4·10⁻¹⁷" of the report: with d_old = 0 the right grid point's tube end was
+u′_j + B|c − c_{k+1}| + 0 = u′_j at c = c_{k+1}, while λ_j(F_0(c_{k+1})) could exceed u′_j by up to 3/2⁵⁶ minus the
+certificate radius. The new code's d_new ≥ 3/2⁵⁶ closes it with the margin (1 + 4u) of `term_norm_bound` plus the
+upward roundings of `upper_float`, `mul_up`, `add_up`. Repeat: `Fraction(1.0) - Fraction(-0.1) ==
+Fraction(39631676720860365, 36028797018963968)`;
+`Fraction(1.1) - (Fraction(1.0) - Fraction(-0.1)) == Fraction(3, 36028797018963968)`.
+
+**F-2 (section 1 not updated for the exact spacing).** Counterexample: none (no bound is violated). Section 1 as
+given still reads "d_k = 0 exactly when the coefficients are affine in binary64", while the changed section-2
+passage reads "d_k = 0 whenever the coefficients are affine with the exact spacing". These are different
+conditions, and the reproduction of F-1 is an instance where they differ: the coefficients of H(c) = (c − 1)S^z_0
+are affine in binary64 across the grid [−0.1, 1.0] in the sense that coef(c_1) − coef(c_0) = fl(Δc)·b is exact, yet
+d_k = 3/2⁵⁶ ≠ 0 because Δc·b ≠ fl(Δc)·b. Section 1's sentence is now false as a characterisation (it would predict
+d_k = 0 here). A GAP against section 1's wording, repaired by replacing "affine in binary64" with "affine with the
+exact spacing c_{k+1} − c_k" there as section 2 already does. No computed bound is affected: the code's d_k is an
+upper bound either way, and a reader who believes the old sentence only over-expects d_k = 0, which the record's
+`exactly_affine` flag then contradicts honestly.
+
+**F-3 (the cited line range 168–174 for the square-free bound).** Counterexample: none. Counting the body of
+`affinity_defect` from its `def` at 144: the `else:` of the modulus branch is at 168, `q = …` at 169, `a, b = …` at
+170, `t = …` at 171, `e_mod = Fraction(math.isqrt(...))` at 172, so 168–174 overshoots the computation by two lines
+(173–174 are `e_up = …` and `tot = …` on the reading that puts `upper_float` at 175) or the ranges 168–174/175/176
+overlap by one, depending on where the blank/comment lines fall in the file. The given function text has no blank
+lines inside the loop, so one of the two cited ranges is off by one or two lines. This is a mapping remark: the
+cited lines unambiguously identify the computation, and no bound depends on the numbering.
+
+**F-4 (the wording of the second crossing alternative).** Counterexample: none. The statement says "the two levels
+of the families to the right of c_g differ by at most d^a(c_g) + d^b(c_g)". What the re-derivation of (7)
+establishes at a sign-changing jump is that the one-sided values of α − β at c_g straddle 0 and their separation is
+at most d^a(c_g) + d^b(c_g); in particular the right-hand values λ_a(F^a_{k+1}(c_g)) and λ_b(F^b_{k′+1}(c_g))
+satisfy |λ_a − λ_b| ≤ d^a(c_g) + d^b(c_g), which is what the sentence asserts. The derivation is therefore
+available, but it passes through the left-hand values; the statement's phrasing invites the reading that the bound
+is proved directly for the right-hand pair. The two agree; this is wording only.
+
+**F-5 (no refusal of non-finite grid couplings).** Observation, outside the stated hypotheses. `certified_sweep`
+checks only `len(cs) < 2 or any(b <= a ...)` (lines 240–242). With `couplings = [0.0, float('inf')]` the check
+passes (0.0 < inf), and `Fraction(cs[1])` raises `OverflowError: cannot convert Infinity to integer` at line 268 —
+an uncaught exception rather than the ValueError the module's style uses elsewhere. The hypotheses of section 1
+require finite binary64 grid couplings, so this is not a violation of any statement; it is a difference in the
+quality of the refusal, and the failure is loud, not silent. Exact instance:
+`certified_sweep(spec_fn, [0.0, float('inf')], ...)` → OverflowError from `Fraction(float('inf'))`.
+With `float('nan')` the ordering check `b <= a` is False for nan, so `any(...)` is False and the sequence is
+accepted; `Fraction(nan)` then raises ValueError, which is loud as well.
+
+**F-6 (`matrix_affinity_defect` accepts a float `dc`, as documented).** Counterexample: none. The docstring says
+"a Fraction, or a float when the spacing is one". With a float argument, `Fraction(dc)` is exact, `dcf = float(dcx)`
+returns the same float, `err = 0`, and the 17c term is skipped — identical to the pre-17c behaviour, which is
+correct **only** when the caller's intended Δc is that float. The function cannot detect a caller who passes
+fl(Δc) believing it to be Δc; the guarantee is conditional on the argument being the exact spacing. Section 3's
+mapping shows both call sites passing the exact Fraction, so the package is consistent; external callers carry the
+hypothesis. Recorded as the hypothesis that the signature no longer enforces (the `dc: float` annotation was
+removed, which is the right direction, but no positive check replaces it).
+
+**F-7 (the Hermiticity check costs a matrix subtraction per call and is exact).** Counterexample: none. The check
+builds M − Mᴴ for each of the three matrices. For a complex Hermitian M with a stored entry whose imaginary part is
+−0.0, `conj` gives +0.0 and the difference is −0.0 − (+0.0)… in binary64 the subtraction of +0.0 from −0.0 is −0.0,
+which compares equal to zero, so `eliminate_zeros()` removes it and no false refusal arises from signed zeros.
+Conversely a genuinely non-Hermitian pair differs by at least u_min in some component, which is a nonzero binary64
+number, so no false acceptance. Exact instance of a refusal: Ha = [[0, 1], [0, 0]] gives
+D = [[0, 1], [−1, 0]] with nnz = 2 → `ValueError: Ha is not exactly Hermitian; pass its Hermitian part
+(construct.hermitian_part)`.
+
+**F-8 (the first term's bound is unchanged and its hypotheses are now explicit).** Counterexample: none. The
+round-17b bound for ‖Hb − Ha − dcf·H1‖₂ is re-used verbatim with dcf a binary64 number; its hypotheses (entries
+exactly binary64, the model (M-U) of `int05_underflow.md`, Hermiticity for the row-sum step) are now all enforced
+or stated, Hermiticity by the new check. Before 17c, Hermiticity was presumed by the row-sum step but never
+checked, and `certified_sweep` supplied it only by convention; this leg confirms that the refusal closes that
+hypothesis gap for external callers (reviewer B, F17c-2).
+
+### Verdict
+
+Change (1) `certified_sweep` passes the exact spacing: **AGREES** — the two call sites at 267–269 and 317–318 pass
+`Fraction(cs[i+1]) - Fraction(cs[i])`, which is Δc exactly, the quantity F_k uses.
+
+Change (2) `affinity_defect` forms e_t with the exact spacing: **AGREES** — line 158 `dcf = Fraction(dc)` is exact
+for a Fraction, int or float argument; the rest of the term bound is unchanged and upward at every step.
+
+Change (3) `matrix_affinity_defect`, fl(Δc) plus |ε|·‖H1‖ and the Hermiticity refusal: **AGREES** — the split (★)
+is an identity, both terms are bounded upward (lines 136–140), and the exact Hermiticity test at 120–124 supplies
+the hypothesis that the row-sum step and ‖H1‖₂ ≤ ‖H1‖_∞ need; no false refusal or false acceptance.
+
+Change (4) the content of E-04 (affinity-defect paragraph, Lemma A named, section 3 line numbers, `math.isqrt`
+named): **AGREES-WITH-REMARKS** — all four are correct as written; remarks F-2 (section 1's "affine in binary64"
+is not updated and is now a false characterisation, with the exact instance of F-1), F-3 (the line range 168–174
+is off by one or two lines), F-1's last paragraph (4.2·10⁻¹⁷ for the exact 4.1633…·10⁻¹⁷).
+
+Proposition 1, second inequality with d_k: **AGREES** — Weyl twice plus the triangle inequality; it needs d_k to
+bound the defect with the exact spacing, which change (1) now delivers and the pre-17c code did not.
+
+Lemma 3′: **AGREES** — the nearer-endpoint argument gives the constant B·D with the defects d^a, d^b entering only
+at a shared grid point where the computed tube belongs to the next segment's family; the S3 hypothesis at both
+grid points is used and is stated.
+
+The crossing statement: **AGREES-WITH-REMARKS** — the jump bound at a grid point is d^a(c_g) + d^b(c_g), a sign
+change forces either a continuous zero or a sign-changing jump, and the defect-free case forces a crossing; remark
+F-4 on the phrasing of the second alternative.
+
+**Verdict: AGREES-WITH-REMARKS — all four changes of round 17c are correct and repair the defect reviewer A reports (exact value 3/2⁵⁶ = 4.1633…·10⁻¹⁷ at the grid [−0.1, 1.0]); the dependent statements (Proposition 1's second inequality, Lemma 3′, the crossing statement) hold as written with the exact spacing; the remarks are section 1's un-updated "affine in binary64" (F-2), a line range off by one or two (F-3), the two-digit 4.2·10⁻¹⁷ for 4.1633…·10⁻¹⁷ (F-1) and the phrasing of the second crossing alternative (F-4), none of which affects a bound.**

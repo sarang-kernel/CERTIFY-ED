@@ -1944,3 +1944,447 @@ entrywise division, which are not `modulus_up` quantities. Counterexample: none.
 
 **Verdict: AGREES — the row does not rely on the corners of `rayleigh_interval`, so the widening from 4u to 8u
 leaves it unchanged.**
+
+## Further re-derivation of the changes of review round 17c (content and mapped functions at 05b3795)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope. This leg re-derives, from section 1 and section 3 of `fp_modulus-up.md` as they now stand, the diff of
+review round 17c, and the code quoted with the diff: (1) the corrected sentence of the "Single precision" item,
+the historical labelling of the line numbers of section 3, and the four precision helpers now named there, in
+their role for Lemma M and its corollary; (2) the three mapped functions changed in other documents
+(`sweep.matrix_affinity_defect`, `sweep.certified_sweep`, `variational.certify_variational` with `_temple` and
+`gap_from_certificate`), restricted to the question the round poses: whether every call of `abs_up`,
+`modulus_up`, or of a bound of the corollary, inside the changed functions still meets the corollary's
+hypotheses. The authors' section 2 is not given and is not reconstructed. Statements of other documents
+(`E-04_parameter_intervals.md`, `E-05_variational.md`) are used only through the hypotheses the corollary
+needs; their own correctness is out of scope.
+
+### Proofs
+
+**C1 (the corrected sentence: `abs_up` on a narrower sparse matrix with repeated entries).** The claim is: a
+direct call `abs_up(A)` with `A` sparse, `A.data.dtype` narrower than binary64 (float16, float32, complex64),
+and `A` not canonical, converts `A` exactly to binary64 before summing the repeated entries, so no sum is
+formed in the narrower precision. Proof from the quoted code, in the order it executes.
+
+(a) Entry. `abs_up` (fp.py 370–397) first normalises the format: if `A.format` is not one of csr, csc, bsr,
+coo, dia it calls `A.tocsr()`. Remark R1 below records that this conversion precedes the widening and can sum
+in the narrower precision for LIL/DOK input; it is outside the sentence's scope (the sentence speaks of a
+sparse matrix with repeated entries in a format that carries them, and LIL and DOK carry at most one value per
+position), but it is a hypothesis the sentence does not state.
+
+(b) Test. `needs_summing(A)` (precision.py 464–472) returns True exactly when `summed` would copy: for dia,
+when `np.unique(offsets).size != offsets.size`; for csr, csc, bsr, coo, when `has_canonical_format` is absent
+or false. Thus "`A` not canonical" in the sentence is precisely the branch taken.
+
+(c) Widening. Inside that branch the code is
+`A = summed(binary64(A, "fp.abs_up") if is_narrow_float(A.dtype) else A, "fp.abs_up")`. `is_narrow_float`
+(precision.py 95–100) is True exactly for `dt.kind in "fc"` with `_format_of(dt) == "narrower"`, i.e. for
+float16, float32, complex64 (and no other dtype: integer and boolean kinds "biu" are excluded by the kind
+test, binary64 and complex128 by `_format_of`). So for narrow floating data `binary64(A, ...)` is applied
+first, and its result is the argument of `summed`. Hence the order claimed by the corrected sentence holds:
+convert, then sum.
+
+(d) Exactness of the conversion. `binary64` with a sparse argument (precision.py 592ff.) computes
+`tgt = target_dtype(a.dtype, what)`; for narrow floating data `tgt` is not None, the kind is "f"/"c" so the
+integer branches are skipped, and it returns `_sparse_binary64(a, tgt)`. Exactness is not proved by the quoted
+code — `_sparse_binary64` is not quoted — but it follows from the format inclusion: every float16 and float32
+value is a binary64 number (5 and 8 exponent bits, 10 and 23 significand bits, all inside binary64's 11 and
+52, and the subnormal ranges of float16 and float32 lie inside the normal range of binary64), and every
+complex64 value has two such components. A conversion that rounds to nearest therefore returns the exact
+value, componentwise, for every finite input; ±∞ and nan map to themselves. This is the hypothesis **H-conv**
+("`precision.binary64` returns a binary64 object whose stored values equal the input values exactly for
+float16, float32 and complex64 data, position by position, and leaves the sparsity pattern — the positions
+and their multiplicity — unchanged"), which the sentence uses and does not state. Under H-conv the stored
+multiset at each position is unchanged by step (c)'s conversion; only the type of the stored numbers changes.
+
+(e) Summation in binary64. `summed` (precision.py 475–549) begins with `if not needs_summing(a): return a` and
+then `require_binary64(a, ...)`, with the comment "a narrower format would be summed in its own precision".
+So `summed` itself refuses narrow data; the widening in (c) is what makes the call legal. Note that
+`needs_summing` is re-evaluated inside `summed` on the *converted* matrix: by H-conv the pattern and the
+canonical flag carry over, so the converted matrix is still non-canonical and the copy is made. (If a
+conversion were to set `has_canonical_format` True on a non-canonical matrix, `summed` would return it
+unsummed; that is a property of `_sparse_binary64` and is recorded as remark R2, not as a defect of the
+sentence.) The summation itself is `_group_sums` over positions grouped by `np.lexsort((col, row))` (or by
+`coords[0]` in the 1-D case), on `v = np.asarray(coo.data)[order]` of binary64 dtype; the docstring of
+`summed` states that the value at a position is "the correctly rounded exact sum of the stored values (each
+real part on its own)". Under the hypothesis **H-sum** ("`_group_sums` returns, for binary64 data, the
+correctly rounded exact sum of the group, each real component separately"), which the document's "What is not
+claimed" item already asserts for `precision.summed` and which this leg does not re-prove, the summed entry at
+each position is `fl(Σ stored values)` in binary64, i.e. within one binary64 rounding of the exact sum. In
+particular the sum is **not** formed with u = 2⁻²⁴.
+
+(f) Moduli of the summed matrix. After the branch, `A` is the summed binary64 matrix. If
+`A.data.dtype.kind == "f"` the code returns `abs(A)`, exact for binary64 real data (the modulus of a real
+binary64 number is a binary64 number, and `abs` on sparse data negates stored values, which is exact). Else
+`data = modulus_up(A.data)` is applied to a binary64 complex (or, for integer/boolean input, integer/boolean)
+one-dimensional array, which is inside the Inputs clause of section 1, and the result is reassembled with
+copies of the index arrays, so the pattern is that of the summed matrix. Hence Lemma M applies entrywise to
+the summed matrix: for each stored position p, `abs_up(A)[p] ≥ |A_summed[p]|`, with (ii)–(iv) as stated.
+
+Conclusion for C1: the corrected sentence is established, under H-conv and H-sum, for every sparse input whose
+format is csr, csc, bsr, coo or dia. For LIL and DOK input the conversion to CSR precedes the widening (R1).
+
+**C2 (the four helpers and Lemma M / its corollary).** The round asks for the role of the four helpers in the
+chain "a narrower value converted exactly; repeated entries summed in binary64; the moduli taken of the summed
+matrix". From C1:
+
+- `precision.is_narrow_float` selects exactly the dtypes for which the conversion is both needed (products and
+  sums in those types are rounded with u = 2⁻²⁴ or 2⁻¹¹, which no bound of this document counts) and exact
+  (float16, float32, complex64 ⊂ binary64 valuewise). Its predicate is `dt.kind in "fc"` and
+  `_format_of(dt) == "narrower"`, so it is false for integer and boolean dtypes; those are handled by
+  `binary64`'s own integer path (`_exact_ints`, and `summed` on repeated integer entries before conversion)
+  and by `modulus_up`'s integer branch, and they do not need the narrow route.
+- `precision.binary64` performs the exact widening (H-conv).
+- `precision.needs_summing` decides whether a copy is needed at all; it is the same predicate `summed` uses, so
+  the two cannot disagree, and a canonical matrix (one stored value per position) is passed through untouched —
+  for such a matrix the moduli are those of the stored entries, and the summed matrix equals it.
+- `precision.summed` forms the binary64 sums (H-sum). Its output is canonical, so the result of `abs_up` is
+  canonical as well, and each stored position of the result carries one value.
+
+Role for Lemma M: Lemma M is stated for binary64 components. The chain above is what delivers binary64
+components to `modulus_up`. Without the widening, `modulus_up(A.data)` would receive a complex64 array; by the
+Inputs clause complex64 is accepted and widened exactly, so Lemma M would still hold for the *stored*
+float32/complex64 entries — but the entries would be those of a sum formed with u = 2⁻²⁴, i.e. the moduli
+would bound the wrong matrix. The widening before summing is therefore what makes the identity of the bounded
+matrix independent of the input precision: by H-conv and H-sum, the summed matrix is the same whatever the
+input's narrower format was, and equals the matrix `matrix_sha256` hashes after the entry points' own
+`binary64`/`summed` pair.
+
+Role for the corollary: the corollary bounds `fl(Σ_j m_ij m_j)` from below by `(1 − γ_w) Σ_j |a_ij||x_j| −
+w·2⁻¹⁰⁷⁵`, where `a_ij` are "the stored entries of row i of a matrix A". With the chain above, "the stored
+entries" are the stored entries of the *summed* matrix, and `m_ij = abs_up(A)[i, j] ≥ |a_ij|` by Lemma M (i).
+The corollary's hypotheses are: the `m_ij`, `m_j` are finite binary64 numbers; `wu < 1/2`; the products and
+additions are rounded once each in binary64. The chain supplies the second half of the first hypothesis
+(binary64) for every input dtype it covers; finiteness is *not* supplied — Lemma M (iii) permits m = ∞ — and
+the document's "Risks and limits" already requires each caller to treat a non-finite bound as no bound. So the
+chain closes the precision hypothesis of the corollary and leaves its finiteness hypothesis to the caller.
+This is a genuine strengthening of the corollary's applicability: before the change, a direct `abs_up` call on
+a narrow non-canonical sparse matrix produced moduli of a matrix whose entries had been summed with u = 2⁻²⁴,
+so the m_ij bounded a matrix other than the one the caller's later binary64 products would use; the corollary
+was then being applied with an `a_ij` that was not the entry of the matrix in the product. The statement of
+the corollary itself is unchanged and needs no change.
+
+**C3 (historical line numbers of section 3).** The change labels the numbers of the table "historical" and
+gives the ranges at the evidence commit: `_modulus_up_scaled` 247–264, `modulus_up` 267–316, `_modulus_up_into`
+319–343, `_modulus_up_block` 346–367, `abs_up` 370–397, the constants `U`/`_GUARD` at 34–35 and
+`_SMALLEST_NORMAL`, `_SAFE_LO`, `_SAFE_HI`, `_CHUNK` at 242–244. This is a bibliographic claim about one
+commit, not a mathematical one; nothing in Lemma M or the corollary depends on it. Two checks are available
+from the material given here: the `abs_up` range 370–397 is exactly the range of the code quoted under "the
+code named by the corrected sentence" (28 lines, 370 to 397 inclusive, and the quoted body is 28 lines), which
+agrees; and the table's own `abs_up` row still carries "370–397", so the row and the new prose agree. The other
+ranges cannot be checked from the given material: `fp.py` lines 29–30, 143–145, 151–164, 191–266 and 242–264
+are not quoted. Note the table rows retain the *old* numbers (constants at 29–30 and 143–145; `modulus_up` at
+191–242; `_modulus_up_scaled` at 151–164; `_modulus_up_block` at 248–266), which is consistent with the new
+prose only under the reading "the table's numbers are those of branch `fix/upper-moduli`; the prose gives the
+evidence commit's". The prose says "The other numbers are historical", i.e. all numbers except the `abs_up`
+row's — which is the reading just given. Under that reading the passage is coherent. Finding F3 records that
+the two sets overlap confusingly (the table's `modulus_up` range 191–242 and the new `_SMALLEST_NORMAL …
+_CHUNK` range 242–244 share line 242, and the table's `_modulus_up_block` range 248–266 overlaps the new
+`_modulus_up_scaled` range 247–264) — harmless, since the two sets refer to different commits, but worth a
+word in the text.
+
+**C4 (`sweep.matrix_affinity_defect`: the calls of `abs_up` and the corollary's hypotheses).** The function
+now takes `dc` as a `Fraction` (or a float), checks exact Hermiticity, and adds a term for the rounding of
+`dc`. The question is whether every `abs_up`/`modulus_up` call and every corollary-backed bound inside it still
+meets the corollary's hypotheses. Walk the body (sweep.py 107–141).
+
+(a) Normalisation. `Ha, Hb, H1 = (sp.csr_matrix(summed(binary64(M if sp.issparse(M) else np.asarray(M), name),
+name)) for M, name in ...)`. So each matrix is widened exactly (H-conv) and summed (H-sum) *before* the CSR
+conversion — which is the order the corollary needs, since scipy's own CSR conversion from COO adds repeated
+entries in stored order and in the data's precision. After this line each of `Ha`, `Hb`, `H1` is a canonical
+binary64 CSR matrix. The three later `abs_up` calls therefore hit the `needs_summing` → False path of
+`abs_up`, so no second summation occurs and the moduli are those of exactly the matrices used in `diff`. This
+is the key invariant and it is preserved by the round-17c edit (the edit inserts the Hermiticity loop and the
+`Fraction` handling between the normalisation and the arithmetic, and touches neither).
+
+(b) Hermiticity check. `D = (M - M.conj().T).tocsr(); D.eliminate_zeros(); if D.nnz: raise ValueError`. The
+subtraction of two canonical binary64 CSR matrices is exact position by position when the two entries are
+equal (`a − a = 0` exactly, and `a − conj(b)` is a binary64 subtraction, exact iff the result is representable;
+the check accepts only when every difference is exactly 0, in which case exactness is trivial). So the check
+passes iff `M[p] = conj(M[q])` exactly for every pair of transposed positions p, q, including the structural
+zeros (a stored value at p with no stored value at q leaves a nonzero in D and is rejected). The check is
+therefore sound: no non-Hermitian matrix passes. It is also complete for the quantity it guards: the docstring
+uses "the row-sum bound of |H1| (≥ ‖H1‖₂ for Hermitian H1)", which is the inequality ‖H1‖₂ ≤
+√(‖H1‖₁‖H1‖_∞) = ‖H1‖_∞ for Hermitian H1 — the identity ‖H1‖₁ = ‖H1‖_∞ needs exact Hermiticity, and the
+check supplies it. Likewise the main bound's use of `inf_norm_upper(tot)` as a bound on ‖·‖₂ needs it for
+`Hb − Ha − dc·H1`, which is Hermitian when the three are (the check covers `H1` and both blocks; `dc` is
+real after `dcf = float(dcx)`, so `dc·H1` is Hermitian). Before the change the function asserted no
+Hermiticity; this is a strengthening, not a weakening. One hypothesis is used and not stated in the docstring:
+**H-herm-real** — `dc` real. `Fraction(dc)` raises `TypeError` for a complex `dc`, so it holds.
+
+(c) The `abs_up` calls. `rnd = (abs_up(Hb) + abs_up(Ha) + abs(dc) * abs_up(H1)).tocsr() * (g3 * (1 + 4*U))`
+and `tot = (abs_up(diff) + rnd).tocsr()`. Four calls. For `Hb`, `Ha`, `H1`: canonical binary64 CSR, so
+`needs_summing` is False, `abs_up` returns `abs(M)` for real data (exact) or `modulus_up(M.data)` for complex
+data (Lemma M entrywise). For `diff = (Hb - Ha - dc*H1).tocsr()`: scipy's sparse `+`/`-` and scalar `*`
+produce a canonical CSR result (the binary ops go through a canonical kernel, and the operands are canonical),
+so again `needs_summing` is False. Hypothesis **H-canon** — "the sparse result of scipy's `-`, `+`, `*scalar`
+and `.tocsr()` on canonical CSR operands is canonical" — is used here and is not stated in the document; it
+holds for SciPy 1.17.1 but is a library property, not a theorem of this document. If it failed, `abs_up` would
+sum again, which would be harmless here (the operands are binary64 and `summed` would be a no-op on distinct
+positions) but would change the stored order; no bound would be invalidated.
+
+(d) The corollary's hypotheses at the row sums. `inf_norm_upper(tot)` forms row sums of the entrywise upper
+bounds — this is the corollary's row-sum form with w the number of stored entries of the row. The hypotheses:
+(α) each m is a finite binary64 number. Binary64: yes, by (a) and (c). Finite: *not guaranteed* — Lemma M (iii)
+allows ∞, and `abs(dc)*abs_up(H1)` or the scaling by `g3*(1+4u)` can overflow. The document's "Risks and
+limits" says `matrix_affinity_defect` "return[s] a non-finite bound" in that case, which is the caller's rule
+(`NONFINITE_BOUND`), so the hypothesis is respected by refusal, not by proof. (β) `wu < 1/2`: w ≤ n, and a
+stored CSR matrix has n < 2⁵³ rows in practice, so `wu < 1/2` unless n ≥ 2⁵² — an edge the document does not
+state and that no stored matrix reaches. (γ) products and additions rounded once each in binary64: yes, these
+are NumPy/SciPy binary64 ufunc operations. (δ) no intermediate value infinite: as (α). So the calls meet the
+corollary's hypotheses exactly as before the change; the change does not touch them.
+
+(e) The new `dc`-rounding term. The claim implicit in the new code is: with `dcx` the exact spacing,
+`dcf = float(dcx)`, `err = |dcx − Fraction(dcf)|`, the bound must cover ‖H_b − H_a − dcx·H1‖₂, while the
+computed `diff` uses `dcf`. Write Δ := dcx − dcf (exact rational). Then
+H_b − H_a − dcx·H1 = (H_b − H_a − dcf·H1) − Δ·H1, so
+‖H_b − H_a − dcx·H1‖₂ ≤ ‖H_b − H_a − dcf·H1‖₂ + |Δ|·‖H1‖₂ ≤ (the old bound) + err·‖H1‖_∞,
+using ‖H1‖₂ ≤ ‖H1‖_∞ for Hermitian H1 (b). The code adds exactly
+`mul_up(upper_float(err)[0], inf_norm_upper(H1))` with `add_up`, i.e. an upward-rounded product of an upward
+binary64 bound on the rational `err` with an upward bound on ‖H1‖_∞. Each of the three roundings (the
+conversion of `err`, the product, the sum) is in the safe direction. The term is added only `if err:`, i.e.
+only when `dcx ≠ dcf`; when `err == 0` the exact spacing *is* the float and nothing is needed. So the new term
+is correct and conservative, under **H-upper** ("`upper_float(x)[0] ≥ x` for a positive rational x",
+"`mul_up(a,b) ≥ ab`", "`add_up(a,b) ≥ a+b`", "`inf_norm_upper(M) ≥ ‖M‖_∞`") — all four are specifications of
+`fp` helpers that this document names but does not restate.
+
+One remark: `inf_norm_upper(H1)` is called on the matrix `H1`, *not* on `abs_up(H1)`. For complex `H1` the row
+sums of `|H1|` require upper moduli, and `inf_norm_upper` is listed in section 3 as "row sums of |A|", i.e. it
+takes the moduli itself (and the mapping table lists `fp.inf_norm_upper` as a `modulus_up`/`abs_up` call site,
+direction "upper"). Under that reading the call is correct. Under the other reading — that `inf_norm_upper`
+expects an already-nonnegative matrix — the call would be wrong for complex `H1`. The section-3 entry settles
+it in favour of the first reading, and `tot` is passed to the same function while already being nonnegative,
+so the function must handle both. Recorded as remark R4, no violation.
+
+(f) The underflow term. `umin_term(3 * max_nnz_per_row(pattern))` with `pattern` the boolean union of the three
+patterns. The corollary's `w·2⁻¹⁰⁷⁵` term is of this shape; the docstring derives 3 u_min per stored entry
+from model (M-U). The round-17c edit does not change it, and the new `err` term is added *after* it with
+`add_up`, so the ordering of the two upward additions does not lose the underflow term. No new underflow source
+appears: `err·‖H1‖_∞` is a single product of two binary64 numbers, and `mul_up` is specified to round up, which
+covers an underflowing product (`mul_up` of two positives is ≥ the exact product; if the exact product is
+subnormal, correct rounding to nearest can land below it, so **H-mulup** — "`mul_up` adds the outward step for
+subnormal results too" — is needed, and is the specification of `fp.mul_up`, not re-proved here).
+
+**C5 (`sweep.certified_sweep`: the exact spacing).** Two lines change: the defect lists now pass
+`Fraction(cs[i+1]) - Fraction(cs[i])` instead of `cs[i+1] - cs[i]`. `cs[i]` are binary64 couplings, hence
+dyadic rationals, so `Fraction(cs[i])` is exact and the difference is the *exact* spacing — in general not a
+binary64 number (e.g. c₀ = 1, c₁ = 1 + 2⁻⁵², spacing 2⁻⁵² exactly representable; but c₀ = 0.1, c₁ = 0.3 gives
+Fraction spacing 0.3 − 0.1 exactly, whereas `fl(0.3 − 0.1)` = 0.19999999999999998 ≠ 0.3 − 0.1 as rationals —
+see F5 for the exact instance). The family of the record is "F_k(c) = H(c_k) + (c − c_k) H1 on each segment
+[c_k, c_{k+1}]", so the defect that the record needs is the one at the *exact* endpoint difference
+c_{k+1} − c_k, and the old code supplied the defect at `fl(c_{k+1} − c_k)` — a different quantity whenever the
+subtraction rounds. The change is therefore a correction, and it is in the conservative direction for the
+record: `affinity_defect` now computes `e_t` exactly in rationals with the exact `dc` (`dcf = Fraction(dc)`,
+no longer `Fraction(float(dc))`), and `matrix_affinity_defect` adds the `err` term of C4(e). Both routes now
+bound the quantity the family declares.
+
+Effect on `abs_up`/corollary hypotheses: none of the three changed lines introduces or removes an `abs_up` or
+`modulus_up` call; they change only the type and value of the scalar `dc`. In `matrix_affinity_defect` the
+scalar is immediately reduced to `dcf = float(dcx)` before any matrix arithmetic (C4(e)), so every sparse
+operation downstream is binary64 as before, and the corollary's hypotheses are unaffected. In
+`affinity_defect` the scalar enters only the exact rational computation of `e_t`, not a floating product with
+a matrix. So C5 preserves every hypothesis checked in C4. A hypothesis is used and not stated: **H-dyadic** —
+`cs[i]` are binary64 floats (or at least objects `Fraction` accepts exactly). `certified_sweep` builds `cs`
+from the user's `couplings` sequence; `Fraction` accepts a Python `float`, `int`, `Fraction` and `Decimal`
+exactly, but raises `TypeError` for a `numpy.float64` on some paths and for a complex. The document does not
+state what `couplings` may contain. R5 records this.
+
+**C6 (`variational.certify_variational` → `_temple` → `gap_from_certificate`: the operator entry).**
+`certify_variational` now passes `op_rec` as the extra argument of `_temple`, which forwards it to
+`gap_from_certificate` as `operator`. The new checks in `gap_from_certificate` are: refuse when `operator is
+None`; refuse when the certificate's subject names a sector; for `kind == "matrix"`, require a matching
+`matrix_sha256` and, when the certificate's radii refer to the declared model, read a finite non-negative
+`model_shift` and subtract it from ρ with `sub_down`; for `kind == "spec"`, require a spec, radii referring to
+the declared model, and `n == spec.dim`; refuse any other kind.
+
+Relevance to this document. `gap_from_certificate` and `_temple` take no modulus: they operate on scalars
+already certified elsewhere. So the direct question — "does each call of `abs_up`, `modulus_up` or a bound of
+the corollary in the changed functions still meet the corollary's hypotheses?" — has the answer "there are no
+such calls in the changed region of `variational.py`". What the change does affect is the *provenance* of ρ,
+hence the soundness of the V3 (Temple) statement, which is `E-05_variational.md`'s business, not this
+document's. Two points are nonetheless in scope because they concern a quantity this document's `abs_up` path
+feeds:
+
+(i) The subtraction `rho = float(sub_down(rho, shift))` is in the safe direction: Temple needs ρ ≤ λ₂, so a
+*lower* bound on λ₂ is required, and `sub_down` rounds down, giving `sub_down(ρ, σ) ≤ ρ − σ`. If the
+certificate's enclosures refer to the shifted model H_ref = H_spec + σ·I (σ ≥ 0, as the check enforces), then
+λ₂(H_spec) = λ₂(H_ref) − σ ≥ ρ − σ ≥ sub_down(ρ, σ). Correct. The guard `if not math.isfinite(shift) or
+shift < 0` refuses a nan or negative shift; a nan would otherwise propagate into ρ and make the Temple
+comparison `theta < rho` false, so the refusal is belt-and-braces but correct.
+
+(ii) The `matrix_sha256` comparison identifies the certificate's operator with the record's. The document's
+"What is not claimed" item states that `matrix_sha256` hashes the *summed* matrix, and that `certify()` sums
+its private copy when it makes it. So a matrix with repeated entries hashes the same from either entry point,
+and the comparison is between two summed matrices — precisely the matrices whose moduli `abs_up` bounds.
+Without the round-17c change, a certificate of a *different* matrix (or of a sector block of the same spec)
+could supply ρ, and the Temple bound would use a λ₂ of the wrong operator; with it, the identity of the
+operator is pinned by the same hash that pins the matrix the moduli refer to. This is consistent with the
+chain of C1–C2 and strengthens it: the hash and the moduli refer to the same object by construction.
+
+Hypotheses used and not stated: **H-shift** ("`model_shift` in the S2 evidence is the σ with H_ref = H_spec +
+σ·I, and the radii referring to 'declared model (spec)' means the enclosures bound eigenvalues of H_spec"),
+and **H-hash** ("`matrix_sha256` is collision-free for the matrices in play"). Neither is this document's to
+prove; both are needed for (i) and (ii).
+
+### Findings
+
+**F1 (R1 — `tocsr()` before the widening in `abs_up`).** In `abs_up` the format normalisation
+`if A.format not in ("csr","csc","bsr","coo","dia"): A = A.tocsr()` runs *before* `needs_summing` and before
+the widening. For a LIL or DOK matrix this is harmless (one value per position, so the conversion sums
+nothing). But the guard list omits formats that scipy can produce with repeated entries and that are not in
+the list — there are none in SciPy 1.17.1 (lil, dok hold one value per position; the other five formats are in
+the list), so no instance exists today. The sentence as corrected says "a narrower sparse matrix with repeated
+entries"; for every such matrix in a format SciPy supports, the widening does precede the summation.
+Counterexample: none. Remark only: the code's correctness here rests on a property of the SciPy format set
+(no non-listed format carries repeated entries), which the document does not state. If a future format did,
+`tocsr()` would sum in the narrower precision before `is_narrow_float` is ever consulted. A one-line
+reordering (`A = binary64(A, ...) if is_narrow_float(A.dtype) else A` before the format test) would remove the
+dependence.
+
+**F2 (R2 — the canonical flag across the conversion).** `summed` is called on `binary64(A, ...)` and
+re-evaluates `needs_summing` on it. If `_sparse_binary64` were to set `has_canonical_format = True` on a
+non-canonical input, `summed` would return the matrix unsummed and the moduli would be those of the *stored*
+narrow-converted entries, not of the summed ones — the very failure the sentence denies. `_sparse_binary64` is
+not quoted, so this leg cannot close it. It is checkable by computation; the exact instance to run:
+`A = scipy.sparse.coo_matrix((np.array([2**24, -(2**24)+2], dtype=np.float32), (np.array([0,0]),
+np.array([1,1]))), shape=(2,2))` — `A.has_canonical_format` is False, the two stored float32 values at (0,1)
+are 16777216.0 and −16777214.0, exact in float32 and in binary64, and their exact sum is 2.0. Then
+`certify_ed.precision.needs_summing(certify_ed.precision.binary64(A, "t"))` must be `True`, and
+`certify_ed.fp.abs_up(A).toarray()[0,1]` must equal 2.0 (not 16777216.0, and not a float32-summed value).
+Counterexample: none found in the quoted code; the check is listed because the decisive function is not given.
+
+**F3 (the two sets of line numbers in section 3 overlap).** The table keeps the numbers of branch
+`fix/upper-moduli` and the new prose gives those of the evidence commit, and the two sets collide on concrete
+lines: the table's `modulus_up` row says 191–242 while the new prose puts `_SMALLEST_NORMAL, _SAFE_LO,
+_SAFE_HI, _CHUNK` at 242–244; the table's `_modulus_up_block` row says 248–266 while the prose puts
+`_modulus_up_scaled` at 247–264. A reader who takes both as describing one file reads a contradiction. The
+`abs_up` row (370–397) is the single row that carries the evidence commit's numbers, and the prose says so.
+Counterexample: none (no mathematical claim depends on it). Suggested wording: "the table's numbers are those
+of `fix/upper-moduli` except the `abs_up` row; at the evidence commit the functions are at …".
+
+**F4 (H-conv and H-sum are used and not stated by the corrected sentence).** The sentence asserts that
+`abs_up` "converts such a matrix exactly to binary64 first". The exactness of `precision.binary64` on float16,
+float32 and complex64 data, and the fact that `precision.summed` forms the correctly rounded exact sum in
+binary64, are the two hypotheses on which the whole claim rests. Both are asserted elsewhere in the document
+(the Inputs clause says complex64 components "are widened to binary64 exactly"; the "What is not claimed"
+duplicate-entries item says the summed entry is "the correctly rounded exact sum of the stored entries"), so
+the document does carry them, but the corrected sentence does not point at them and the helpers it names are
+not given specifications in section 3 (the table gives one-line glosses: "is the data narrower than binary64",
+"the exact conversion", "repeated or unsorted indices", "the summed copy"). "The exact conversion" is close to
+a specification; the other three are descriptions of intent. Counterexample: none. The gloss of
+`precision.binary64` should read "the exact conversion of float16, float32 and complex64 data to binary64
+(value-preserving; the pattern unchanged)" so that C1 can be read off section 3.
+
+**F5 (`certified_sweep`: the exact spacing differs from `fl` of the difference — exact instance).** Take
+couplings `cs = [0.1, 0.3]`. As binary64, c₀ = 3602879701896397/2⁵⁵ and c₁ = 5404319552844595/2⁵⁴ =
+10808639105689190/2⁵⁵. The exact spacing is c₁ − c₀ = 7205759403792793/2⁵⁵, while
+`fl(c₁ − c₀) = 0.19999999999999998` = 7205759403792793/2⁵⁵ — these agree here. A spacing where they differ:
+`cs = [1.0, 1.0 + 2**-52 + 2**-105]` is not representable; use instead c₀ = 2⁻¹⁰⁷⁴ and c₁ = 1.0. Then
+c₁ − c₀ = 1 − 2⁻¹⁰⁷⁴ exactly, which is not a binary64 number (it lies strictly between 1 − 2⁻⁵³ and 1), and
+`fl(c₁ − c₀) = 1.0` by round to nearest. So `Fraction(1.0) - Fraction(5e-324)` =
+`Fraction(2**1074 - 1, 2**1074)` while the old code passed `1.0`. With this pair the old `matrix_affinity_defect`
+bounded ‖H_b − H_a − 1.0·H1‖₂ and the record declared the family at spacing 1 − 2⁻¹⁰⁷⁴; the new code bounds
+the declared quantity and adds `err·‖H1‖_∞` with `err = 2⁻¹⁰⁷⁴`. The change is a correction of a real
+mismatch, not cosmetic. (A less extreme instance: c₀ = 1.0, c₁ = 3.0000000000000004 = 3 + 2⁻⁵¹; the exact
+spacing is 2 + 2⁻⁵¹, which *is* binary64, so err = 0 there — the mismatch needs a spacing whose exact value
+has more than 53 significant bits, which requires the two couplings to have very different exponents, as
+above.) Counterexample to the new code: none.
+
+**F6 (`matrix_affinity_defect`: `inf_norm_upper(H1)` versus `inf_norm_upper(abs_up(H1))`).** The new term uses
+`inf_norm_upper(H1)` directly on the (possibly complex) matrix. Section 3 lists `fp.inf_norm_upper` under
+"row sums of |A|", direction "upper", i.e. the function takes the moduli itself and must therefore use
+`abs_up`/`modulus_up` internally for complex data. Under that specification the call is correct. The function
+body is not quoted here, so the leg cannot confirm it; the exact instance to run:
+`H1 = scipy.sparse.csr_matrix(np.array([[0, 3+4j],[3-4j, 0]]))` — `certify_ed.fp.inf_norm_upper(H1)` must be
+≥ 5 (and in fact ≥ 5 by Lemma M (i) applied to 3+4j, whose modulus is exactly 5 so that
+`modulus_up(3+4j) = 5·(1+8u)` rounded, i.e. 5.000000000000001 or 5.000000000000002). If instead
+`inf_norm_upper` summed the raw complex values it would return a complex or a wrong real number. Counterexample:
+none. Remark only.
+
+**F7 (the finiteness hypothesis of the corollary is not discharged inside `matrix_affinity_defect`).** The
+corollary requires the moduli to be *finite* binary64 numbers. `abs_up` can return ∞ (Lemma M (iii): an entry
+within a relative 12u of Ω), and the scaling by `g3*(1+4u)` or the product `abs(dc)*abs_up(H1)` can overflow a
+finite modulus to ∞. The function then returns a non-finite bound, which "Risks and limits" says it does, and
+the caller must treat it as no bound. The round-17c edit adds one more overflow path: `mul_up(upper_float(err)
+[0], inf_norm_upper(H1))` overflows when `err·‖H1‖_∞` exceeds Ω — possible with a huge `H1` and an `err` near
+2⁻¹⁰⁷⁴·… no: `err < ulp(dcf)/2 ≤ 2⁻⁵³|dcf|`, so `err` is tiny relative to `dc` but can still be large in
+absolute terms when `dc` is huge (e.g. `dc` = Fraction(2**1000) + Fraction(1,3) gives err = 1/3 and a product
+that overflows for ‖H1‖_∞ > 3Ω). The result is then ∞ and the existing rule applies. Exact instance:
+`dc = Fraction(2**1000*3 + 1, 3)`, `H1 = csr_matrix([[1e308]])` (Hermitian, binary64) — `err = Fraction(1,3)`,
+`err·‖H1‖_∞ = 3.33e307`, finite, so this one does *not* overflow; to overflow take `H1 = csr_matrix([[1e308]])`
+and `dc = Fraction(2**1000*10 + 9, 10)` giving `err = 0.9` and `0.9·1e308` finite again. In fact
+`err < 1` is not forced: `err = |dc − fl(dc)|` can be as large as `ulp(dc)/2`, which for `dc ≈ 2¹⁰⁰⁰` is
+≈ 2⁹⁴⁷. With `H1 = csr_matrix([[1e308]])` and `dc = Fraction(2**1000) + Fraction(2**946)` (so
+`fl(dc) = 2**1000` and `err = 2**946`), `err·‖H1‖_∞ ≈ 2⁹⁴⁶·10³⁰⁸ ≫ Ω`, and the bound is ∞. That is the
+documented non-finite outcome, not a violation. Counterexample: none.
+
+**F8 (H-canon is a SciPy property, not a theorem of the document).** C4(c) uses that `(Hb - Ha - dc*H1).tocsr()`
+is canonical. SciPy's CSR arithmetic kernels produce sorted, duplicate-free output, so `abs_up`'s
+`needs_summing` test returns False and no second summation occurs. If a future SciPy returned a non-canonical
+result, `abs_up` would call `summed` on it; the operands are binary64, so `summed` would be a value-preserving
+regrouping (`fl` of a sum of already-distinct positions is the identity) and no bound would change. Hence the
+dependence is benign. Counterexample: none.
+
+**F9 (`certified_sweep`: what `couplings` may contain).** `Fraction(cs[i+1]) - Fraction(cs[i])` needs each
+`cs[i]` to be a type `Fraction` accepts exactly. `Fraction` accepts `int`, `float`, `Fraction`, `Decimal`,
+and numeric strings; it raises `TypeError` for `numpy.float64` on Python 3.11 with Fraction's
+`__new__` unless the value exposes `as_integer_ratio` (`numpy.float64` does since NumPy 1.25, so
+`Fraction(np.float64(0.1))` succeeds on NumPy 2.4.4 and is exact). The document states nothing about the
+type of `couplings`. Exact instance that would fail: `couplings = [Decimal("0.1"), Decimal("0.3")]` is
+accepted by `Fraction` and *exact*, but `cs` is also written into the record as `"couplings": cs` and compared
+with floats elsewhere; `couplings = ["0.1", "0.3"]` is accepted by `Fraction` and would silently produce an
+exact decimal spacing while the rest of the sweep treats the entries as floats. Neither is a violation of a
+bound of this document. Counterexample: none.
+
+**F10 (`gap_from_certificate`: no modulus, no corollary use).** The changed region of `variational.py` contains
+no call of `abs_up`, `modulus_up` or `inf_norm_upper`, and uses no bound of the corollary. Its one
+floating-point operation of interest, `sub_down(rho, shift)`, rounds in the safe direction for a lower bound
+on λ₂. Counterexample: none.
+
+**F11 (the `operator is None` refusal reaches `_temple`'s other callers).** `_temple`'s new parameter has
+default `None`, and `gap_from_certificate` refuses when `operator is None`. Any caller of
+`gap_from_certificate` outside `certify_variational` that does not pass an operator now gets `ok=False` with
+reason "no operator to compare the certificate's operator with", where before it could get a ρ. This is a
+tightening (a bound that was accepted is now refused), so no certified statement becomes weaker in the unsafe
+direction. It does mean a previously CERTIFIED V3 can become INCONCLUSIVE; the document under re-derivation
+does not record V3 statuses, so nothing here contradicts it. Counterexample: none.
+
+### Verdict
+
+- **C1, the corrected sentence (`abs_up` converts a narrower sparse matrix exactly to binary64 before summing):**
+  AGREES-WITH-REMARKS — established from the quoted code for every SciPy sparse format that can carry repeated
+  entries, under H-conv (`precision.binary64` exact and pattern-preserving on float16/float32/complex64) and
+  H-sum (`precision.summed` forms the correctly rounded binary64 sum). Remarks F1 (the `tocsr()` normalisation
+  precedes the widening; harmless for today's format set, not stated as a hypothesis), F2 (the canonical flag
+  across the conversion is not closed by the quoted code; exact instance given), F4 (H-conv and H-sum are used
+  and not pointed at by the sentence).
+- **C2, the role of the four helpers for Lemma M and its corollary:** AGREES — `is_narrow_float` selects exactly
+  the dtypes that are both narrow and exactly embeddable, `binary64` widens exactly, `needs_summing` is the same
+  predicate `summed` uses, `summed` forms the binary64 sums; the chain delivers the binary64-component
+  hypothesis of Lemma M and the binary64 half of the corollary's "finite binary64 numbers", and makes the
+  bounded matrix independent of the input's narrower format. The corollary's finiteness hypothesis is left to
+  the caller, as the document already says.
+- **C3, the historical line numbers:** AGREES-WITH-REMARKS — a bibliographic claim, no bound depends on it; the
+  `abs_up` range 370–397 matches the quoted code. Remark F3 (the table's numbers and the new prose's numbers
+  overlap on concrete lines and should be separated in the wording).
+- **C4, `sweep.matrix_affinity_defect`:** AGREES-WITH-REMARKS — the four `abs_up` calls still see canonical
+  binary64 CSR matrices (the `binary64`→`summed`→`csr_matrix` order is preserved by the edit), so the
+  corollary's hypotheses are met exactly as before; the new exact-Hermiticity check supplies the ‖·‖₂ ≤ ‖·‖_∞
+  step the bound already used; the new term `add_up(bound, mul_up(upper_float(err)[0], inf_norm_upper(H1)))`
+  bounds |dc − fl(dc)|·‖H1‖₂ upward, every rounding outward, and is added only when err ≠ 0. Remarks F6
+  (`inf_norm_upper(H1)` on complex data relies on section 3's "row sums of |A|" specification; exact instance
+  given), F7 (a new overflow path, which lands in the documented non-finite outcome; exact instance given),
+  F8 (H-canon).
+- **C5, `sweep.certified_sweep` (exact spacing):** AGREES — the exact dyadic spacing replaces `fl` of the
+  difference, which is the quantity the record's family declares; no `abs_up`/`modulus_up` call is added or
+  removed, and the scalar is reduced to a binary64 float before any matrix arithmetic, so every hypothesis
+  checked in C4 is preserved. Remark F9 (the admissible types of `couplings` are not stated).
+- **C6, `variational.certify_variational` passing the operator entry to `_temple`:** AGREES-WITH-REMARKS —
+  the changed region takes no modulus and uses no bound of the corollary, so the question the round poses has
+  the answer "no such call"; the one arithmetic step, `sub_down(rho, shift)`, rounds in the safe direction for
+  a lower bound on λ₂, and the `matrix_sha256` comparison pins the same summed matrix whose moduli `abs_up`
+  bounds. Remarks: H-shift and H-hash are borrowed from other documents; F11 (a tightening that can turn a V3
+  from CERTIFIED to INCONCLUSIVE).
+
+**Verdict: AGREES-WITH-REMARKS — every changed part is established under the hypotheses named (H-conv, H-sum, H-upper, H-mulup, H-canon, H-dyadic, H-shift, H-hash); no bound is below the exact quantity and no rounding is in the unsafe direction; the remarks concern the unstated exactness hypotheses of the two precision helpers, the `tocsr()` normalisation that precedes the widening, the overlapping line-number sets of section 3, and one computational check (F2) that the quoted code does not close.**

@@ -1215,3 +1215,194 @@ the three checks Corollary S4′ names (scan of S, finiteness of M̂, n ≤ 2²�
 label branch, `_label_decision` realises every clause of Lemma X in exact rational arithmetic, and `umin_term`
 establishes Lemma A under its stated assumption on `ldexp`; the remarks are the untested g < 2²⁴ (F2) and the
 looser parenthetical wording of the scan condition in the document against the component test in the code (F1).**
+
+## Further re-derivation of the changes of review round 17c (content and mapped functions at 05b3795)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, from section 1 and section 3 of `s4_quantum-numbers.md` as quoted, the diff of
+`certify_ed/variational.py` since 3cd2d34, and the present text of `certify_variational`, whether any statement or
+step of that document is affected by the one-line change of review round 17c. The authors' proofs (section 2) were
+not given and are not reconstructed. The document itself is unchanged; what changed is a mapped function, so the
+question is one of code mapping only: does the changed function still compute what section 1 says it computes, in
+the places section 3 maps to it?
+
+### Scope of the change
+
+The diff touches three places:
+
+1. `gap_from_certificate` gains a fourth parameter `operator` (default `None`) and, inside, a block of identity
+   checks on the certificate's operator, plus a model-shift subtraction `rho = float(sub_down(rho, shift))` and an
+   `operator_identity` field.
+2. `_temple` gains a trailing parameter `operator: Optional[Dict[str, Any]] = None` and forwards it:
+   `g = gap_from_certificate(gap_certificate, spec, n, operator)`.
+3. `certify_variational` passes `op_rec` as the last argument of its single call to `_temple`
+   (line ending `assume, refers_to, op_rec))` in the `else:` branch after the V2 statement).
+
+That is the whole of it. No other line of `certify_variational` is changed by the diff, and the present text of
+`certify_variational` agrees with that: between the `if e_up > 0:` test and `dth = float(up(float(div_up(num,
+den))))` every line is as before, and the argument list of `_contraction_error_upper` is unchanged.
+
+## Proofs
+
+**Lemma V (the Lemma 5 term) — unaffected.** Section 3 maps Lemma V to two code regions: `_contraction_error_upper`
+(for e, by Lemma C) and, inside `certify_variational`, "the block after `if e_up > 0`", delimited explicitly as
+`d = float(sub_down(xl, e))` to `dth = float(up(float(div_up(num, den))))`. Write out the quantities that block
+reads and the ones the change touches, and check that the two sets are disjoint.
+
+The block reads exactly: `e` (= `e_up`, from `_contraction_error_upper(st.contraction_error)`), `x` (through
+`xn = float(norm2_upper(x))` and `xl = float(norm2_lower(x))`), `r_stored`, `Hn = adapter.norm_upper() or
+float("inf")`, and `th_lo`, `th_hi` (through `max(abs(th_lo), abs(th_hi))`). It writes `d`, `den`, `num`, `dth`
+and then the two record fields `rec["state"]["theta_source_vs_contracted"]` and `rec["state"]["note"]`.
+
+Each of those six read quantities is fixed before the `if e_up > 0:` test and is not written anywhere in the diff:
+
+- `e_up`, `e_valid` come from `e_up, e_valid = _contraction_error_upper(st.contraction_error)` in the state block,
+  well above the gap machinery; `_contraction_error_upper` is untouched by the diff.
+- `x` is `st.vector`, fixed in the state block.
+- `r_stored = float(up(r_hat + max(th_hi - th, th - th_lo)))` and `th_lo, th_hi, th, r_hat = ri` come from
+  `rayleigh_interval(adapter, x)`; `adapter` is built in the operator block.
+- `Hn` is `adapter.norm_upper()`, the same call whose value was already stored as `op_rec["norm_upper_bound"]`;
+  `op_rec` is a dict that records that value, and passing the dict to `_temple` neither recomputes nor mutates it.
+- `th_lo`, `th_hi` as above.
+
+Conversely, the change writes only inside `gap_from_certificate` (the local `out`, `shift`, `rho`, `src`) and the
+`ev["gap_certificate"]` entry of the V3 statement built by `_temple`. `_temple` is called **after** the Lemma V
+block, at the end of the same `else:` branch, and its return value is appended to `statements`; it does not return
+into any name the Lemma V block reads. In particular `op_rec` is passed by reference but `gap_from_certificate`
+only calls `.get(...)` on it (`operator.get("kind")`, `operator.get("matrix_sha256")`), never `__setitem__`, so
+`op_rec["norm_upper_bound"]` — the only field of `op_rec` that the Lemma V arithmetic depends on, through the
+separate call `adapter.norm_upper()` — is in any case unchanged. Hence every input of the Lemma V evaluation has
+the same value as before the change, and the evaluation is the same sequence of operations on the same values:
+
+    d = pred(fl(xl − e)),  den = pred(fl(d · d)) when d > 0,
+    N = succ(fl(succ(fl(succ(fl(2·r_stored · xn)) · e)) + succ(fl(succ(fl(succ(fl(Hn + M)) · e)) · e)))),
+    θ_d = up(succ(fl(N / den)))  when den > 0, +∞ otherwise,
+
+with M = max(|th_lo|, |th_hi|). This is literally the evaluation Lemma V states, term for term, and the direction
+of each step is as the statement requires (`sub_down`, `mul_down` downward for the denominator; `mul_up`,
+`add_up`, `div_up`, `up` upward for the numerator and the quotient). The statement of Lemma V, its hypotheses
+(r, x̄, H̄, M ≥ 0, e > 0, finiteness), and its constants are therefore established exactly as before, with no
+step of its derivation using anything the change touches. Verdict for Lemma V: unaffected.
+
+One point deserves naming because the change makes the two neighbours in the source closer in appearance than in
+dependence. `2.0 * r_stored` uses the **stored** residual radius, not `r = add_up(r_stored, sigma)`; the model
+shift σ enters `r` and `upper` but not the Lemma V numerator. The change does not touch this choice (it is outside
+the diff), and Lemma V as stated takes "r the stored residual radius", so the mapping is consistent with the
+statement. Whether the Lemma 5 term *ought* to use the shifted radius when the operator comes from a spec is a
+question for E-05, not for s4; this leg records it as an observation below and does not treat it as a defect of
+s4, since s4's Lemma V names the stored radius explicitly.
+
+**The Lemma 5 term (the use of Lemma V in the surrounding account) — unaffected.** The clause of Lemma V that
+converts the floating-point bound into a statement about the source state reads: with r the stored residual
+radius, x̄ ≥ ‖ψ̂‖ ≥ x̲, e ≥ ‖ψ − ψ̂‖, H̄ ≥ ‖H‖ and M ≥ |θ(ψ̂)|, the right-hand side is at least the Lemma 5 bound
+of E-05 and θ_d bounds |θ(ψ) − θ(ψ̂)|. The five hypotheses of that clause are supplied by code that the diff does
+not touch:
+
+- x̄ = `norm2_upper(x)` ≥ ‖ψ̂‖ ≥ `norm2_lower(x)` = x̲ by the specification of those helpers;
+- e ≥ ε by Lemma C applied in `_contraction_error_upper` (unchanged function, unchanged call site);
+- H̄ = `adapter.norm_upper()` ≥ ‖H‖ by the adapter's specification (unchanged; and, as argued above, the passing
+  of `op_rec` to `_temple` does not disturb the value);
+- M = max(|th_lo|, |th_hi|) ≥ |θ(ψ̂)| because `rayleigh_interval` returns th_lo ≤ θ(ψ̂) ≤ th_hi, so |θ(ψ̂)| is at
+  most the larger modulus of the two ends (unchanged call);
+- r = r_stored ≥ r(ψ̂) from the Theorem 1 radius with the θ-displacement added, as before.
+
+None of these is a gap-certificate quantity. The gap certificate enters only V3 (Temple), through ρ, and ρ appears
+nowhere in the Lemma 5 term. The recorded field `rec["state"]["theta_source_vs_contracted"]` is written before
+`_temple` is called and is not overwritten afterwards. Verdict: unaffected.
+
+**The conversions of Lemma C — unaffected, with one remark.** Section 3 maps Lemma C to `fp.upper_float` and to
+`variational._contraction_error_upper`. Neither appears in the diff. `_contraction_error_upper` is still called
+once, with `st.contraction_error`, in the state block, and its two outputs `e_up`, `e_valid` are used exactly as
+before (`state_rec["contraction_error"] = e_up`; the `if e_up > 0` guard; the `if not e_valid` note). The change
+introduces no new call of `upper_float` and no new conversion of a caller-supplied real number: every new read is
+a dict lookup (`s2ev.get("model_shift")`, `operator.get("matrix_sha256")`, `subj.get("sector")`) or a hash
+comparison.
+
+The one new numeric conversion in the diff is `shift = float(s2ev.get("model_shift") or 0.0)`, guarded by
+`if not math.isfinite(shift) or shift < 0: … return out`. This is **not** a Lemma C conversion in the sense of
+section 1: the value comes from a certificate record (a JSON number already in binary64 range, or `None` which the
+`or 0.0` maps to 0.0), not from the caller's arbitrary Python object, and section 3 does not map it to Lemma C.
+It is therefore outside the scope of s4. Two remarks on it, recorded as observations and not as defects of s4:
+`float(...)` raises `TypeError` on a string or a list, which `math.isfinite` would never see; and the Python truth
+test `or 0.0` maps a stored `0.0`, `False` or `""` alike to 0.0, which is harmless here since 0.0 is the
+no-shift case and a `shift` of 0 leaves ρ untouched (`if shift > 0:`).
+
+The subtraction itself, `rho = float(sub_down(rho, shift))`, is rounded in the safe direction for a *lower* bound
+on λ₂: by Lemma N, `sub_down(a, b)` = pred(fl(a − b)) ≤ a − b exactly, so the recorded ρ is at most the true
+shifted value, which is what a lower bound on λ₂ requires. This is consistent with Lemma N as stated, though
+Lemma N's role here belongs to E-05's V3 account, not to any statement of s4. Verdict: unaffected.
+
+**Statements of s4 not mapped to `certify_variational`.** Lemma N, Lemma G, Lemma Q, Lemma E and Corollary S4 are
+mapped by section 3 to `fp.add_up`/`add_down`/`sub_up`/`sub_down`/`mul_up`/`mul_down`/`div_up`,
+`fp.gamma_dot_up`, `eigenspace.quantum_number_bound` and `eigenspace.certify_quantum_numbers`. The diff touches
+none of these modules. Lemma N is used *by* the new line `sub_down(rho, shift)`, but as a consumer: a new call
+site of an unchanged function cannot alter the lemma. Verdict: unaffected.
+
+## Findings
+
+**F1. The Lemma V block is causally independent of the change.** The six quantities the block reads (`e_up`, `x`,
+`r_stored`, `Hn`, `th_lo`, `th_hi`) are all assigned before the `if e_up > 0:` test, and the diff assigns to none
+of them. `op_rec` is read-only inside `gap_from_certificate` (only `.get`), and `_temple` is called after the
+block. Counterexample: none.
+
+**F2. Order of evaluation.** Could the new argument change the *order* in which the Lemma V quantities are
+computed, e.g. by making `_temple` run earlier? No: the call `statements.append(_temple(..., op_rec))` is the last
+statement of the `else:` branch, after `if e_up > 0:` has completed; passing an extra already-built argument does
+not reorder evaluation. Exact instance to repeat: with any dense Hermitian `A`, an MPS `psi` with a positive
+contraction error and `gap_certificate=None`, the record's `state.theta_source_vs_contracted` is bit-identical
+before and after the change, because with `gap_certificate=None` `_temple` never calls `gap_from_certificate` at
+all (`if gap_certificate is not None:`), so the two versions execute the same instructions. Counterexample: none.
+
+**F3. `op_rec` is not mutated by the new code path.** `gap_from_certificate` performs `operator.get("kind")`,
+`operator.get("matrix_sha256")` and nothing else on the passed dict; it writes only to its local `out`. Hence
+`op_rec["norm_upper_bound"]`, the recorded copy of `adapter.norm_upper()`, is untouched, and in any case the
+Lemma V block calls `adapter.norm_upper()` directly rather than reading `op_rec`. Counterexample: none.
+
+**F4. The change is strictly restrictive on V3, hence cannot weaken any s4 bound.** Before the change,
+`gap_from_certificate` returned `ok=True` on a certificate whose operator was never compared with the record's.
+After it, `ok=True` requires in addition: an `operator` argument, no `sector` in the subject, a matching
+`matrix_sha256` (kind "matrix") or spec identity with `n == spec.dim` and declared-model radii (kind "spec"), a
+finite non-negative `model_shift`, and the shift subtracted downward. Every new branch ends in `return out` with
+`ok` left False. So the set of certificates accepted shrinks and each accepted ρ is replaced by a value ≤ the old
+one. No statement of s4 constrains ρ, so this is neutral for s4 and a tightening for E-05. Counterexample: none.
+
+**F5. Observation (outside s4): `2.0 * r_stored` versus the shifted radius.** In the spec branch (σ > 0) the
+Lemma V numerator uses `r_stored`, the radius before the model shift is added, while V1 and V2 use the shifted
+`r`. Lemma V of s4 states "r the stored residual radius" and so is satisfied as written; whether the Lemma 5
+clause "r ≥ r(ψ̂), the residual radius of E-05" is the stored or the shifted radius when the operator is built
+from a spec is a question of E-05's definitions and is not decided here. Exact instance to repeat: build a spec
+operator whose `_builder_shift` is σ > 0 and a trial state with a positive contraction error; then
+`rec["theta"]["residual_radius_stored"] < rec["theta"]["residual_radius"]` while the Lemma V numerator uses the
+former. This is unchanged by review round 17c and is reported as an observation only. Counterexample: none.
+
+**F6. Observation (outside s4): `float(s2ev.get("model_shift") or 0.0)` may raise.** For a certificate record
+whose `S2.eigenpairs` evidence carries `model_shift` as a string or a list, `float(...)` raises `TypeError` or
+`ValueError` inside `gap_from_certificate`, which `certify_variational` does not catch, so the call fails instead
+of returning a NOT-CERTIFIED V3. Exact instance: a certificate body with
+`statements["S2.eigenpairs"]["evidence"] = {"radius_refers_to": "declared model (spec)", "model_shift": "0.5"}`,
+a `subject.operator.matrix_sha256` equal to the record's, `claim.kind == "lowest"`, S2 and S3 CERTIFIED, passed as
+`gap_certificate` with a stored matrix operator: `float("0.5")` succeeds, but `"abc"` or `[0.5]` raises. This is a
+robustness remark about E-05's gap path; no statement or step of s4 depends on it. Counterexample: none (no s4
+bound is violated).
+
+## Verdict
+
+- Lemma V (the Lemma 5 term), the evaluation: **AGREES** — the block `d = float(sub_down(xl, e))` …
+  `dth = float(up(float(div_up(num, den))))` is unchanged, reads only quantities fixed before the change, and
+  realises the stated sequence of outward-rounded steps with the stated constants.
+- The Lemma 5 term, the conversion to a bound on |θ(ψ) − θ(ψ̂)|: **AGREES** — its five hypotheses are supplied by
+  `norm2_upper`, `norm2_lower`, `_contraction_error_upper`, `adapter.norm_upper` and `rayleigh_interval`, none of
+  which the change touches.
+- The conversions of Lemma C (`_contraction_error_upper` and its call site): **AGREES-WITH-REMARKS** — unchanged
+  and correctly used; the new `float(s2ev.get("model_shift") or 0.0)` is not a Lemma C conversion and lies outside
+  section 3's mapping, but its fragility (F6) and its truth-test (`or 0.0`) are recorded.
+- `gap_from_certificate` / `_temple` / the new argument of the `_temple` call, as they bear on s4:
+  **AGREES-WITH-REMARKS** — read-only use of `op_rec`, strictly restrictive on V3, with `sub_down` rounded in the
+  direction a lower bound on λ₂ requires (Lemma N); the remarks are F5 and F6, both outside s4's statements.
+- Lemma N, Lemma G, Lemma Q, Lemma E, Corollary S4: **AGREES** — not mapped to `certify_variational`; untouched.
+
+**Verdict: AGREES-WITH-REMARKS — the change of review round 17c adds an operator-identity check on the gap
+certificate used by V3 and leaves every quantity of Lemma V and of the Lemma C conversions bit-for-bit as before,
+so no statement or step of s4_quantum-numbers.md is affected; the remarks (the fragile `float(... or 0.0)` and the
+stored-versus-shifted radius in the Lemma 5 numerator) concern E-05, not s4.**

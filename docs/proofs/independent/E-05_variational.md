@@ -1688,3 +1688,412 @@ sentence re-derived here. Counterexample: none (the preamble is not content and 
 corrected numeral repairs the F4 defect of the preceding section, still exceeds the at most six absorbed
 relative errors u by a factor above 2·10⁷, and alters no computed quantity, so Lemma 3 (i), (iii), (iv), (v) and
 V1–V3 stand unchanged with the same constants.**
+
+## Further re-derivation of the changes of review round 17c (content and mapped functions at 05b3795)
+
+Not a human check. UNVERIFIED (D-12).
+
+Scope of this leg. Re-derived here are (1) the operator-identity gate added to `gap_from_certificate`, with the
+subtraction of the certificate's model shift; (2) the passing of the record's operator entry through
+`certify_variational` into `_temple` and on to `gap_from_certificate`; (3) the changed content of E-05, namely the
+clause added to the statement of V3, the sentences appended to the proof of Lemma 5' (the "ρ bounds λ₂" paragraph
+quoted in the diff), the section 3 line numbers at the evidence commit, and the remark that for a spec operator the
+quantity of Lemma 5 is the floating-point build H_ref and not H_spec. Also re-derived is every statement and step of
+E-05 that uses these: Proposition 1 when ρ comes from a certificate, and the status rule of V3. Section 2 of the
+document was not read; the one changed passage that lies in section 2 is quoted in the diff and is used only as the
+text whose claim is re-derived here. Lemmas 1, 2, 4, the floating-point content of Lemma 3 (i)–(iv), and statements
+V1, V2, V4 are unchanged by this round and are not re-derived; they are used only where named.
+
+Notation. H is the operator of the record: either a stored matrix A (binary64 entries as stored), or the operator
+built from a declared spec, for which the floating-point build is H_ref and the mathematical object of the
+statements is the Hermitian H_spec with ‖H_ref − H_spec‖₂ ≤ σ, σ the model shift of the record
+(`certify._builder_shift`,
+section 3). λ₁ ≤ λ₂ ≤ … are the eigenvalues of the Hermitian operator in question, counted with multiplicity. u = 2⁻⁵³.
+`sub_down(x, y)` returns a binary64 lower bound on the exact x − y (Lemma N).
+
+### Proofs
+
+**(1a) The gate is sound for a stored matrix: identity of the operator.** The claim to be established is that, when
+`gap_from_certificate` returns ok = True for a record whose operator entry has kind `matrix`, the returned ρ is a
+lower bound on λ₂ of the stored matrix A of the record. The certificate's own guarantee, taken as given from the
+documents of S2/S3 (Corollary 5 and S3's `next_eigenvalue_lower_bound`), is of the form: ρ_cert ≤ λ₂(B), where B is
+*the operator the certificate refers to*. Nothing in that guarantee names A. Therefore the step from ρ_cert ≤ λ₂(B)
+to ρ_cert ≤ λ₂(A) needs the hypothesis B = A (or a perturbation bound between them), and this is exactly the
+hypothesis that was absent before this round. The code supplies it by requiring
+
+    operator["matrix_sha256"] is truthy and equals (subj["operator"] or {})["matrix_sha256"],
+
+so that the certificate's subject records the same SHA-256 digest of the stored matrix as the record does. Under the
+hypothesis that `matrix_sha256` is a collision-free digest of the stored matrix in its canonical serialisation — a
+hypothesis the document does not state and which this leg names explicitly as **H-hash** — equality of digests gives
+B = A and hence ρ_cert ≤ λ₂(A). The refusal when `mine` is falsy (absent, empty) is necessary: without it, two
+records that both omit the digest would compare equal under `mine != theirs` alone if both were None, and the gate
+would pass with no identity established at all. The code's `if not mine or mine != theirs` covers both.
+
+**(1b) The shift subtraction for a stored matrix.** When the certificate's S2 evidence has
+`radius_refers_to == "declared model (spec)"`, its enclosures (and therefore the quantity ρ_cert derived from their
+lower endpoints, or from S3's next-eigenvalue bound) refer to H_spec of the certificate's model, not to the stored
+matrix B = A that produced them; the two are related by ‖A − H_spec‖₂ ≤ ε, with ε the certificate's recorded
+`model_shift`. Then ρ_cert ≤ λ₂(H_spec). Weyl's inequality for Hermitian matrices gives, for every index j,
+
+    |λ_j(A) − λ_j(H_spec)| ≤ ‖A − H_spec‖₂ ≤ ε,
+
+so λ₂(A) ≥ λ₂(H_spec) − ε ≥ ρ_cert − ε. The code computes ρ = `sub_down(ρ_cert, ε)`, which by Lemma N is a binary64
+lower bound on the exact ρ_cert − ε; hence ρ ≤ ρ_cert − ε ≤ λ₂(A), the required direction. The guard
+`if not math.isfinite(shift) or shift < 0` refuses a non-finite or negative recorded shift, and only ε > 0 triggers
+the subtraction; ε = 0 leaves ρ untouched, which is correct since the two operators then coincide in the bound. The
+hypothesis needed and **not stated in the changed text** is that the certificate's recorded `model_shift` is an
+upper bound on ‖A − H_spec‖₂ in the spectral norm (name: **H-shift-2norm**); if a producer recorded a shift in
+another norm, or a shift that bounds only the entrywise difference, the Weyl step fails. The document's phrase "with
+‖A − H_spec‖₂ at most its model shift ε" asserts this as part of the meaning of `model_shift`; this leg records it
+as a hypothesis on the certificate's producer, not as something the code checks. **This is a GAP in the changed
+text as written**, in the weak sense that the hypothesis is assumed of an external artefact and is unchecked — the
+inequality itself is correct once it is granted.
+
+Both A and H_spec must moreover be Hermitian for Weyl; A is the stored matrix, which the record's own S-statements
+treat as Hermitian, and H_spec is Hermitian by the definition of the model. The changed text does not repeat this;
+it is inherited from the surrounding document.
+
+**(1c) The gate for an operator built from a spec.** Here the record's operator has kind `spec`, the record's
+mathematical object is H_spec of the record's declared spec, and Proposition 1 is applied to H_spec (Lemma 3 (v)).
+The code requires three things jointly:
+
+  (i) `spec is not None` and, from the pre-existing check at the top of the function,
+      `subj["spec_sha256"] == spec.sha256()` — the certificate concerns the same declared model;
+  (ii) `declared`, i.e. the certificate's S2 radii refer to the declared model — so ρ_cert ≤ λ₂(H_spec) and not
+      λ₂ of some floating-point build H_ref of the certificate's producer;
+  (iii) `int(n) == int(spec.dim)` — the certificate's claim concerns the whole space of the spec.
+
+Granting (i) and the hypothesis **H-spec-hash** (the spec digest determines the mathematical model H_spec), (ii)
+gives ρ_cert ≤ λ₂(H_spec) for *that* model, which by (i) is the record's model. (iii) is needed because a spec can
+be block-decomposed: a certificate of a block of dimension n of the same spec would satisfy (i) and (ii) and would
+bound λ₂ of the block, which can exceed λ₂(H_spec) (the second eigenvalue of a block is in general not the second
+eigenvalue of the whole). With n = spec.dim the only subspace of that dimension is the whole space, so the
+certificate's operator is H_spec. Hence ρ_cert ≤ λ₂(H_spec), the quantity of Proposition 1 for a spec record, and no
+shift subtraction is required or performed (shift stays 0.0). The exclusion of a sector certificate (`subj["sector"]
+is not None` → refuse) is the second, independent half of the same argument and is applied before the kind split, so
+it also protects the matrix branch.
+
+Remark on sufficiency of (iii): dimension equality alone would not establish "whole space" if a spec could present
+a *proper* invariant block of dimension exactly spec.dim; it cannot, since a proper subspace has dimension < dim. So
+(iii) together with the sector refusal is sufficient under the stated reading. The condition is however **stronger
+than needed in one direction and weaker in another**: it is stronger in that a certificate of the whole space
+recorded with `sector = None` but a dimension field absent would already have passed the earlier dimension check
+vacuously (`dim is not None` guard); see Finding F3.
+
+**(1d) The refusal without an operator entry.** `if operator is None: refuse`. This is the step that makes the
+preceding arguments available at all: with `operator = None` there is no object against which to compare the
+certificate's subject, and the pre-17c behaviour (accept on spec hash and dimension only) is exactly the
+unsound path. The refusal is therefore necessary, and since `gap_from_certificate` is public API with
+`operator` defaulting to None, an external caller that does not pass it gets a refusal and not a false bound: the
+default is fail-closed. This is the correct direction for a safety gate.
+
+**(1e) The unknown-kind branch.** `else: reason = f"unknown operator kind {operator.get('kind')!r}"` and refuse.
+Any operator entry that is neither `matrix` nor `spec` yields no bound. Fail-closed, correct.
+
+**(2) The plumbing.** `certify_variational` calls `_temple(..., refers_to, op_rec)` (variational.py 483–484) and
+`_temple` calls `gap_from_certificate(gap_certificate, spec, n, operator)` (line 520 of the function body as given).
+The argument added at the call site is `op_rec`, the record's operator entry, and it is received by `_temple` as its
+new trailing parameter `operator` and forwarded unchanged. Two things must hold for the gate to bite: (a) the new
+parameter is positional-last in both signatures and the call sites pass it positionally in the right slot — in
+`_temple`'s signature the order is `(th_lo, th_hi, r, sigma, gap_hypothesis, gap_source, gap_certificate, spec, n,
+assume, refers_to, operator)` and the call passes `(th_lo, th_hi, r, sigma, gap_hypothesis, gap_source,
+gap_certificate, spec, n, assume, refers_to, op_rec)`, which matches slot for slot; (b) `op_rec` is the record's
+operator entry, i.e. the dict that carries `kind` and, for a stored matrix, `matrix_sha256`. (b) is not visible in
+the given excerpt — `op_rec` is constructed elsewhere in `certify_variational` — so this leg states it as the
+hypothesis **H-oprec** and records it as unverified from the given material (Finding F1). Granting H-oprec, the
+record's V3 status is governed by the gate of (1a)–(1e).
+
+Note that the defaulting of `operator` to None in `_temple` as well means that any *other* caller of `_temple`
+inside the package that was not updated would silently produce `NOT_CHECKED` for V3 (reason: "no operator to compare
+the certificate's operator with") rather than a false bound. Again fail-closed; the given excerpt shows one call
+site only.
+
+**(3a) Proposition 1 with a certified ρ (stored matrix).** Proposition 1 is unchanged: for Hermitian H with
+eigenvalues λ₁ ≤ λ₂ ≤ …, trial vector ψ ≠ 0, θ = ⟨ψ, Hψ⟩/⟨ψ, ψ⟩, r² = ⟨ψ, H²ψ⟩/⟨ψ, ψ⟩ − θ², and any real ρ with
+θ < ρ ≤ λ₂,
+
+    λ₁ ≥ θ − r²/(ρ − θ).
+
+The round-17c change does not touch the inequality; it changes only *which* numbers may be substituted for ρ with
+status CERTIFIED. Chaining the pieces for a stored matrix A with σ = 0 (no model shift on the record side): the gate
+of (1a)–(1b) gives ρ_code ≤ λ₂(A), where ρ_code is the value returned in `g["rho"]`. The code then forms
+ρ_eff = ρ_code (σ = 0 branch: `float(rho)`), checks `th_hi < rho_eff`, and since θ ≤ θ_hi < ρ_eff = ρ_code the
+hypothesis θ < ρ of Proposition 1 holds with ρ := ρ_code; and ρ_code ≤ λ₂(A) is the second half. The monotone
+substitution step — that the bound is non-increasing in ρ when ρ is replaced by a smaller admissible value, so that
+using ρ_code ≤ λ₂ in place of λ₂ is safe, and that θ may be replaced by θ_lo ≤ θ and θ_hi ≥ θ in the right places —
+is the content of the existing Lemma 3 (v) / Proposition 1 chain and is unchanged. Explicitly: the map
+ρ ↦ θ − r²/(ρ − θ) is increasing in ρ on ρ > θ, so a smaller ρ gives a smaller (safer) bound; and
+t ↦ t − r²/(ρ_eff − t) is increasing in t on t < ρ_eff, so replacing θ by θ_lo ≤ θ in the first term and by θ_hi ≥ θ
+in the denominator's subtrahend both lower the result. Hence
+
+    λ₁(A) ≥ θ − r²/(ρ_code − θ) ≥ θ_lo − r²/(ρ_code − θ_hi),
+
+and the floating-point steps at 546–551 round every piece in the safe direction (r² up at 546, the denominator
+`sub_down(rho_eff, th_hi)` down at 547, the quotient up by `nextafter(·, inf)` at 547, the subtraction
+`sub_down(th_lo, corr)` down at 548, the relative 8u step away from zero at 551). The arithmetic of 546–551 is
+unchanged by this round and is re-derived here only to the extent of confirming the directions; the new content is
+solely that ρ_code is now certified to belong to the right operator.
+
+**(3b) Proposition 1 with a certified ρ (spec operator).** With σ > 0 the record's object is H_spec, the gate of
+(1c) gives ρ_code ≤ λ₂(H_spec), and the code computes ρ_eff = `sub_down(ρ_code, σ)` at 537. The statement of
+Lemma 3 (v) as it stands reads: if θ_hi < ρ − σ with ρ ≤ λ₂(H_spec), then
+
+    λ₁(H_spec) ≥ θ_lo − r²/(ρ − σ − θ_hi) − σ   for any r ≥ r_stored + σ,
+
+and the code passes r = r_stored + σ (line 426). Substituting ρ := ρ_code, which (1c) certifies satisfies
+ρ_code ≤ λ₂(H_spec), the hypothesis of Lemma 3 (v) is met exactly when the code's check `th_hi < rho_eff` passes,
+since ρ_eff ≤ ρ_code − σ by Lemma N and θ_hi < ρ_eff implies θ_hi < ρ_code − σ. (The implication runs in the safe
+direction: the code's ρ_eff is a *lower* bound on ρ_code − σ, so passing the code's check is at least as strong as
+the mathematical hypothesis. Conversely the code may refuse where the mathematics would allow — a loss of
+completeness, never of soundness.) The subsequent bound uses ρ_eff ≤ ρ_code − σ in the denominator, which by the
+monotonicity of (3a) only lowers the result; so the computed `lower` is at most the quantity of Lemma 3 (v), hence
+at most λ₁(H_spec). The two subtractions of σ — once inside ρ_eff at 537, once from `lower` at 549–550 — are the two
+distinct σ's of the displayed inequality (the shift of the Rayleigh quotient and the shift of the final bound) and
+are not a double count: the displayed formula contains ρ − σ − θ_hi in the denominator and a trailing − σ.
+
+Note that for a spec record the gate of (1c) forbids a shift subtraction inside `gap_from_certificate` (shift stays
+0.0 there, since the branch that sets it is the `matrix` branch). This is correct and not an omission: the
+certificate's radii already refer to the declared model (condition (ii)), so ρ_cert already bounds λ₂(H_spec)
+directly, and the record's own σ is applied afterwards by `_temple` at 537. Applying the certificate's model shift
+as well would be sound (it would only lower ρ) but is unnecessary; applying *neither* would be the error, and that
+is not what happens.
+
+**(3c) The V3 status rule.** The rule as changed reads: status CERTIFIED when ρ is a certified lower bound on λ₂
+read from a certificate of a 'lowest' claim on the same operator, "which the code checks (since review round 17c):
+the same matrix hash for a stored matrix, the same spec hash and the whole space of the spec with radii that refer
+to the declared model for an operator built from a spec, and no sector block"; CERTIFIED_UNDER_HYPOTHESIS with the
+named hypothesis `declared_gap` otherwise. Re-deriving the correspondence:
+
+  * CERTIFIED is set in `_temple` only on the path `g = gap_from_certificate(...)`, `if g["ok"]: rho = …;
+    certified = True`, and `status = "CERTIFIED" if certified else "CERTIFIED_UNDER_HYPOTHESIS"`. So CERTIFIED
+    requires `ok = True`, which by (1a)–(1e) requires exactly: an operator entry present; no sector; kind in
+    {matrix, spec}; for matrix, matching truthy `matrix_sha256`; for spec, `spec is not None`, `declared`, and
+    n == spec.dim; and, from the pre-existing checks, matching spec hash when a spec is declared, matching dimension
+    when the certificate records one, claim kind 'lowest', S2 and S3 CERTIFIED, finite radii. The changed sentence
+    of the statement names the first group; it does not name the pre-existing group, which is correct since the
+    sentence is about what round 17c added.
+  * The "otherwise" branch: if `g["ok"]` is False and `gap_hypothesis` is not None, ρ comes from the declared
+    hypothesis, `hyps` gains `{"name": "declared_gap", …}`, status is CERTIFIED_UNDER_HYPOTHESIS and the text
+    contains "UNDER THE DECLARED HYPOTHESIS". If `g["ok"]` is False and `gap_hypothesis` is None, ρ stays None and
+    the statement is NOT_CHECKED with reason code NEEDS_DEPENDENCY, the reason text including the gate's refusal
+    reason. The statement's word "otherwise" therefore covers two outcomes, CERTIFIED_UNDER_HYPOTHESIS and
+    NOT_CHECKED, and names only the first. See Finding F2: this is a wording imprecision, not an unsound bound,
+    because NOT_CHECKED carries no bound at all.
+  * Soundness of the whole rule: on the CERTIFIED path, ρ_code ≤ λ₂ of the record's operator by (1a)–(1c), so the
+    emitted bound is a true lower bound on λ₁ by (3a)/(3b) — no hypothesis is left for the reader to discharge, so
+    CERTIFIED is the right status. On the CERTIFIED_UNDER_HYPOTHESIS path, ρ is the producer's declared number; the
+    bound is true iff ρ ≤ λ₂, and the record names that hypothesis, which is what the status means. The two statuses
+    are therefore correctly separated by exactly the predicate "the code established the operator identity".
+
+**(3d) Lemma 5's quantity for a spec operator.** The changed section-3 text reads: "for a spec operator H is the
+floating-point build H_ref, not H_spec: `theta_source_vs_contracted` is an audit quantity, not a certified
+statement." Lemma 5 bounds |θ(ψ) − θ(ψ̂)| by (2 r(ψ̂)‖ψ̂‖e + (‖H‖ + |θ(ψ̂)|)e²)/(‖ψ̂‖ − e)², where r(ψ̂), θ(ψ̂) and
+‖H‖ are formed for the operator that the code actually applies. The code applies the stored build: `residuals` and
+`rayleigh_interval` act on H_ref, and the norm bound used at line 452 is the adapter's, i.e. a bound on ‖H_ref‖.
+Therefore the inequality the code's `dth` instantiates is Lemma 5 with H := H_ref, and the displayed quantity
+θ(ψ), θ(ψ̂) are Rayleigh quotients of H_ref. Writing H_spec there would be an error of two kinds: the residual r(ψ̂)
+the code has is the H_ref residual, and the norm bound is the H_ref norm bound; neither is adjusted by σ. The change
+therefore removes a mismatch rather than introducing one. Its consequence — that `theta_source_vs_contracted` is an
+audit quantity and not a certified statement — follows because the certified statements V1–V3 are about H_spec (for
+a spec record) while `dth` is about H_ref, and no σ-correction is applied to `dth`; so `dth` cannot be read as a
+statement about H_spec without adding σ-terms, and the document correctly declines to certify it. This leg confirms
+that the recorded status of `theta_source_vs_contracted` must not be CERTIFIED; the given excerpt does not show the
+line that sets it, so the confirmation is of the document's claim, not of the code (Finding F4).
+
+**(3e) The section 3 line numbers.** The changed section 3 asserts a line mapping "at the evidence commit of
+section 6". Checked against the function bodies given here: `gap_from_certificate` is stated as 174–259 and the
+given body is headed "lines 174–259"; `_temple` is stated as 507–561 and the given body is headed "lines 507–561".
+Within `gap_from_certificate` the claimed sub-ranges are: the operator identity at 197–227, the second smallest
+lower endpoint at 243, the k = 1 path at 248–253, the model shift subtracted at 254–256. Counting from 174 at the
+`def` line through the given body: the block that begins `if operator is None:` and ends with the `out[
+"operator_identity"] = …` assignment occupies the lines that follow the dimension check and precede the 'lowest'
+claim check — that is the 17c-added block, and it is the block the document calls "the operator identity". Its
+extent in the given text is 31 physical lines, which is consistent with 197–227 only if the two-line
+`operator_identity` assignment is counted as the last of the range and the leading `if operator is None:` as the
+first; the count 227 − 197 + 1 = 31 matches exactly. `lows = np.sort(sub_down(mu, rad))` / `rho = float(lows[1])`
+falls at the position the document calls 243; the `else:` k = 1 path spans six lines, consistent with 248–253; the
+`if shift > 0:` block spans three lines, consistent with 254–256. The last line of the function (`return out`) is
+then 259. The mapping is **consistent with the given text**, but this leg cannot verify absolute line numbers
+without the file: the given excerpts are headed with the ranges they are claimed to occupy, so the check is of
+internal consistency only (Finding F5). The same reservation applies to the variational.py numbers 398–417, 425–428,
+478, 483–484 and to the enclosure.py numbers 817–867, which no given text pins down.
+
+**(4) The two reproductions of the reviewers' findings, against the new code.** Both are decided here by following
+the code path exactly; each is an exact instance a reader can repeat.
+
+*Reproduction A (reviewer A, F17c-A-3).* Record: operator a stored matrix A = diag(0, 1, 2, 3) (n = 4), trial state
+ψ = (1, 0.3, 0, 0), no spec (spec = None), σ = 0. Certificate: a 'lowest' claim on B = diag(0, 10, 20, 30) with
+S2 and S3 CERTIFIED, k = 2, enclosures centred at 0 and 10 with tiny radii, so the second smallest lower endpoint is
+ρ_cert ≈ 10 (exactly: with radii 0, `sub_down(10.0, 0.0) = 10.0`, so ρ_cert = 10.0). The certificate's subject
+records `operator = {"dimension": 4, "matrix_sha256": h_B}` and no sector.
+
+  Pre-17c: `spec is None` so the spec-hash check is skipped; `dim = 4 == n`; claim kind 'lowest'; S2/S3 CERTIFIED;
+  mu.size = 2 ≥ 2; ρ = 10.0 returned with ok = True. `_temple` with θ_hi ≈ (0·1² + 1·0.3²)/(1 + 0.09) =
+  0.09/1.09 = 0.0825688073394495…, r ≈ 0.27…, ρ_eff = 10.0: the check 0.0826 < 10.0 passes, corr ≈ 0.0749/9.917 ≈
+  0.00756, lower ≈ 0.0826 − 0.00756 ≈ 0.0750 > 0 = λ₁(A), **status CERTIFIED with a false lower bound** — λ₁(A) = 0
+  is below the certified 0.075. This is the reviewers' finding, reproduced exactly: the true second eigenvalue of A
+  is λ₂(A) = 1, and Temple with the true ρ = 1 gives 0.0826 − 0.0749/0.9174 ≈ −0.00907 ≤ 0, as it must.
+
+  At 05b3795: `operator` is passed as the record's entry `{"kind": "matrix", "matrix_sha256": h_A}` with h_A ≠ h_B.
+  Execution reaches `if operator.get("kind") == "matrix":`, sets `mine = h_A`, `theirs = h_B`, and since
+  `mine != theirs` returns with ok = False and reason "the certificate's matrix hash differs from the stored
+  operator's (or it records none)". `_temple` then has `g["ok"]` False; with no `gap_hypothesis` the statement is
+  NOT_CHECKED (NEEDS_DEPENDENCY) carrying that reason; with a declared `gap_hypothesis = ρ` the statement is
+  CERTIFIED_UNDER_HYPOTHESIS and names `declared_gap`. **Exact outcome: no CERTIFIED V3, no bound asserted
+  unconditionally. The finding is closed by the change.**
+
+*Reproduction B (reviewer C, F38-C-29).* Record: operator the stored matrix A′ = diag(0, 0.1, 6, 7, 8, 9) (n = 6),
+ψ = e₀ + 0.6e₁ = (1, 0.6, 0, 0, 0, 0), σ = 0. Certificate: a 'lowest' claim with k = 2 on B′ = diag(0, 5, 6, 7, 8, 9),
+S2/S3 CERTIFIED, enclosures at 0 and 5 with radii 0, so ρ_cert = 5.0; subject records dimension 6, `matrix_sha256`
+h_{B′}, no sector.
+
+  Pre-17c: accepted, ρ = 5.0. θ = (0·1 + 0.1·0.36)/(1 + 0.36) = 0.036/1.36 = 0.0264705882352941…; r² = ⟨ψ,H²ψ⟩/⟨ψ,ψ⟩
+  − θ² = (0 + 0.01·0.36)/1.36 − θ² = 0.0026470588235294… − 0.00070069… = 0.0019463667820069…; Temple with ρ = 5:
+  λ₁ ≥ 0.0264705882 − 0.0019463668/(5 − 0.0264705882) = 0.0264705882 − 0.000391244 = 0.0260793…, i.e. a certified
+  λ₁ ≥ 0.026, while λ₁(A′) = 0. **False.** With the true ρ = λ₂(A′) = 0.1 the bound is
+  0.0264705882 − 0.0019463668/(0.1 − 0.0264705882) = 0.0264705882 − 0.0264705882 = 0 exactly (the two-level
+  equality case of Proposition 1, ψ lying in the span of e₀, e₁), which is the sharp and true statement.
+
+  At 05b3795: the same matrix-hash comparison fires (h_{A′} ≠ h_{B′}), ok = False, reason as above, V3 is
+  NOT_CHECKED or CERTIFIED_UNDER_HYPOTHESIS. **Exact outcome: the false CERTIFIED is gone.** Note that this
+  instance is the sharper of the two: the true Temple bound with the correct ρ is exactly 0, so any ρ above λ₂
+  produces a strictly positive, strictly false lower bound — the gate is doing load-bearing work, not merely
+  tightening slack.
+
+  Both reproductions assume H-oprec (the record's operator entry carries kind `matrix` and the stored matrix's
+  digest) and H-hash (distinct matrices give distinct digests). Under those hypotheses the outcomes above are forced
+  by the code as given.
+
+**(5) Completeness of the gate: what it does not catch.** Re-derived here for the record, since the statement now
+claims "which the code checks". The gate establishes operator identity for kind `matrix` (by digest) and for kind
+`spec` (by spec digest plus whole-space). It does *not* check that the certificate's trial-space convention,
+ordering or basis matches the record's; it relies on the digest covering the canonical serialisation. It does not
+check that the certificate's k eigenvalues are the k *lowest* of the record's operator beyond what the 'lowest'
+claim and S3 CERTIFIED already assert. And for kind `matrix` with `declared` true, it trusts the certificate's
+recorded `model_shift` (H-shift-2norm). These are the hypotheses the changed text leans on; the first two are
+inherited from the certificate's own documents and are outside this leg's scope, the third is new with this round
+and is recorded as Finding F6.
+
+### Findings
+
+**F1 — `op_rec` is not exhibited (hypothesis H-oprec unverified from the given material).** The call
+`_temple(..., refers_to, op_rec)` at variational.py 483–484 passes `op_rec`, but the construction of `op_rec` in
+`certify_variational` is not in the given excerpt. The whole soundness argument of (1a)–(1c) rests on `op_rec`
+carrying `kind` ∈ {matrix, spec} and, for matrix, the digest of the *stored* matrix of this record. If `op_rec`
+were, for instance, built from the certificate's own subject, the gate would compare the certificate with itself and
+pass vacuously. Counterexample: none — no instance inside the hypotheses is exhibited; this is an unverified
+hypothesis, not a demonstrated failure. Severity: the gate is only as sound as `op_rec`.
+
+**F2 — "otherwise" in the V3 status sentence covers two statuses, only one named.** The changed statement says
+status is "CERTIFIED_UNDER_HYPOTHESIS with the named hypothesis `declared_gap` … otherwise". The code's otherwise
+splits: with `gap_hypothesis` present → CERTIFIED_UNDER_HYPOTHESIS; with `gap_hypothesis` None → NOT_CHECKED with
+reason code NEEDS_DEPENDENCY (`_temple`, the `if rho is None:` branch). Exact instance: a record with
+`gap_certificate` a certificate whose matrix hash differs and `gap_hypothesis = None` produces
+`{"id": "V3.temple_lower", "status": "NOT_CHECKED", "reason_code": "NEEDS_DEPENDENCY"}`, not
+CERTIFIED_UNDER_HYPOTHESIS. No bound is asserted on that path, so no bound is wrong; the statement's wording is
+incomplete. Remark only.
+
+**F3 — the dimension check is vacuous when the certificate records no dimension.** `dim = (subj.get("operator") or
+{}).get("dimension")`; `if dim is not None and int(dim) != int(n)`. A certificate whose subject omits `dimension`
+skips that check. For kind `matrix` this is harmless: the digest comparison then carries the identity, and a digest
+match implies the same matrix and hence the same dimension. For kind `spec` the later check `int(n) != int(spec.dim)`
+compares n with the *record's* spec dimension, not with the certificate's, so a certificate of the same spec that
+omits `dimension` and in fact concerns a block would pass (i) and (iii) — (iii) tests the record's n against
+spec.dim, which says nothing about the certificate. The sector refusal is then the only thing standing between such
+a certificate and acceptance. Exact instance: spec S with `S.dim = 6`, record n = 6 (whole space); certificate of
+the same spec, `subject = {"spec_sha256": S.sha256(), "operator": {}}` (no `dimension`), `sector = None`, S2 radii
+"declared model (spec)", concerning in truth a 4-dimensional invariant block of S with second block-eigenvalue 5
+while λ₂(H_spec) = 0.1. Then (i) passes, `dim is None` so the dimension check is skipped, `sector is None` so the
+sector refusal does not fire, `declared` is true, and `int(n) == int(spec.dim)` is 6 == 6, true. ok = True with
+ρ = 5 > λ₂(H_spec) = 0.1 — a false certified bound. Whether such a certificate can be produced by the package is
+outside what the given material shows; the producer would have to omit `dimension` and record `sector = None` for a
+block. **If the package's own S-certificates always record `sector` for a block, this instance is unreachable and
+the finding is an observation about the gate's logic rather than a live defect.** The changed text's parenthesis
+"(dimension `spec.dim`, so that no other block of the same spec and dimension qualifies)" asserts the stronger
+reading that the certificate's dimension is being compared; the code compares the record's n. **This is a GAP: the
+step "the certificate concerns the whole space" is not established by `int(n) == int(spec.dim)` alone.**
+
+**F4 — the status of `theta_source_vs_contracted` is asserted, not shown.** The changed section 3 says it "is an
+audit quantity, not a certified statement". The lines that emit it (438–458) are not in the given excerpt, so this
+leg re-derives only that it *must not* be CERTIFIED for a spec record (3d) and cannot confirm that the code records
+it as such. Counterexample: none.
+
+**F5 — absolute line numbers are self-reported.** Section 3 maps steps to line numbers at the evidence commit. The
+given function bodies are headed with the ranges 174–259 and 507–561, so the sub-ranges 197–227, 243, 248–253,
+254–256, and the extents of `_temple` at 537, 540, 546, 547, 548, 549–550, 551, are checked only for internal
+consistency with those headings — which they satisfy. The numbers 398–417, 425–428, 478, 483–484 (variational.py)
+and 817–867 (enclosure.py) are not pinned by any given text. Counterexample: none.
+
+**F6 — the certificate's `model_shift` is trusted in the spectral norm (H-shift-2norm).** For kind `matrix` with
+`declared` true, the Weyl step of (1b) needs ‖A − H_spec‖₂ ≤ ε with ε the recorded `model_shift`. The code checks
+only that ε is finite and non-negative. Exact instance of the failure mode (outside the hypotheses, hence an
+observation): a certificate recording `model_shift = 0.1` where the true spectral distance is 1.0, for
+A = diag(0, 1, 2, 3) and H_spec = diag(0, 2, 3, 4) with digest of A recorded; then ρ_cert = λ₂(H_spec) − 0 = 2,
+ρ = `sub_down(2.0, 0.1)` = 1.9 > λ₂(A) = 1, and V3 would certify λ₁ ≥ θ − r²/(1.9 − θ) with a ρ above λ₂(A). The
+instance violates the meaning of `model_shift`, so it is an observation about an unchecked external hypothesis, not
+a counterexample inside the stated hypotheses. The changed text states the hypothesis ("with ‖A − H_spec‖₂ at most
+its model shift ε") without marking it as unchecked.
+
+**F7 — no finding against the arithmetic of the shift subtraction.** `sub_down(rho, shift)` rounds down, the safe
+direction for a lower bound on λ₂, by Lemma N; `shift > 0` is the only trigger; a shift of exactly 0 leaves ρ alone,
+which is correct. Edge case checked: ρ_cert = 1.0, ε = 2⁻¹⁰⁷⁴ (the smallest positive subnormal). Exact arithmetic:
+1.0 − 2⁻¹⁰⁷⁴ is not a binary64 number; the two neighbours are `nextafter(1.0, -inf)` = 1 − 2⁻⁵³ and 1.0. Lemma N
+gives `sub_down` ≤ the exact value, so the returned value is 1 − 2⁻⁵³ (or smaller), which is below 1 − 2⁻¹⁰⁷⁴.
+Direction correct, with slack 2⁻⁵³ − 2⁻¹⁰⁷⁴. Counterexample: none.
+
+**F8 — the shift is subtracted after the k-branch, so it applies to both branches.** The `if shift > 0:` block sits
+after both the k ≥ 2 and k = 1 assignments to `rho`, so S3's `next_eigenvalue_lower_bound` is shifted too. This is
+required: that bound also refers to the certificate's declared model when `radius_refers_to` says so. Had the
+subtraction been placed inside the k ≥ 2 branch only, a k = 1 certificate with a declared-model radius convention
+would have given an unshifted ρ. The placement is correct. Counterexample: none.
+
+**F9 — `declared` is read from S2's evidence only.** `s2ev = (cert.statement("S2.eigenpairs") or {}).get("evidence")
+or {}` and `declared = s2ev.get("radius_refers_to") == "declared model (spec)"`. The k = 1 path takes ρ from S3's
+evidence, whose radius convention is assumed to agree with S2's. If a certificate could record S2 radii against the
+stored matrix and an S3 next-eigenvalue bound against the declared model, `declared` would be False, no shift would
+be subtracted, and ρ would be a bound for the wrong operator. Exact instance (outside the hypotheses, since the
+S2/S3 documents presumably fix one convention per certificate): S2 evidence `radius_refers_to = "stored matrix"`,
+S3 evidence `next_eigenvalue_lower_bound = 2.0` referring to H_spec with ‖A − H_spec‖₂ = 0.5 and λ₂(A) = 1.5; then
+shift = 0, ρ = 2.0 > 1.5 = λ₂(A). Observation, not a violation inside the stated hypotheses.
+
+**F10 — fail-closed defaults.** `operator: Optional[Dict[str, Any]] = None` in both `gap_from_certificate` and
+`_temple`. Any caller that does not pass it gets a refusal, never a bound. The default is the safe one.
+Counterexample: none.
+
+### Verdict
+
+* **(1) The operator-identity gate in `gap_from_certificate` (refusal without an operator entry; sector refusal;
+  matrix branch by `matrix_sha256`; spec branch by spec hash, whole space and declared-model radii; the shift
+  subtraction, rounded down):** AGREES-WITH-REMARKS — the matrix branch, the sector refusal, the None refusal, the
+  unknown-kind refusal and the `sub_down` shift subtraction are re-derived with the same constants and the same
+  rounding direction; the remarks are the unchecked external hypotheses H-hash and H-shift-2norm (F6) and the
+  convention coupling of F9.
+* **(1c) The spec branch's "whole space" step as the text states it:** GAP — the code tests `int(n) ==
+  int(spec.dim)`, which compares the *record's* dimension with the spec's and does not establish that the
+  *certificate* concerns the whole space; the dimension check that would do so is skipped when the certificate's
+  subject omits `dimension` (F3). The conclusion is true under the extra hypothesis that a block certificate always
+  records a sector, which the changed text does not state.
+* **(2) The passing of the record's operator entry (`certify_variational` → `_temple` → `gap_from_certificate`):**
+  AGREES-WITH-REMARKS — the signatures and the call line up slot for slot and the forwarding is unchanged; the
+  remark is that `op_rec`'s construction is not exhibited (F1), so the chain is sound conditional on H-oprec.
+* **(3a)/(3b) Proposition 1 with a certified ρ, stored matrix and spec operator:** AGREES — the monotonicity in ρ
+  and in θ, the substitution of ρ_code for λ₂, the two σ's of the spec route and every rounding direction at
+  537–551 are re-derived with the same constants; the gate supplies exactly the hypothesis ρ ≤ λ₂ that Proposition 1
+  needs.
+* **(3c) The V3 status rule:** AGREES-WITH-REMARKS — CERTIFIED iff the gate returned ok, which is exactly the
+  predicate the changed sentence describes; the remark is that "otherwise" silently covers NOT_CHECKED as well as
+  CERTIFIED_UNDER_HYPOTHESIS (F2), which asserts no bound and so cannot be unsound.
+* **(3d) Lemma 5's quantity for a spec operator (H_ref, not H_spec):** AGREES — the code's `dth` is built from the
+  H_ref residual and the adapter's H_ref norm bound with no σ-correction, so H_ref is the operator of the
+  inequality, and the consequence that `theta_source_vs_contracted` cannot be a certified statement about H_spec
+  follows; the emitting lines are not in the given material (F4).
+* **(3e) The section 3 line numbers at the evidence commit:** AGREES-WITH-REMARKS — internally consistent with the
+  ranges the given excerpts are headed with (174–259, 507–561, and the sub-ranges); the remaining numbers are not
+  pinned by any given text (F5).
+* **(4) The two reproductions:** AGREES — both reviewers' instances are reproduced exactly and both are refused by
+  the new code at the matrix-hash comparison, with V3 falling to NOT_CHECKED or CERTIFIED_UNDER_HYPOTHESIS; the
+  second instance shows the gate is load-bearing (the true bound there is exactly 0, so any ρ above λ₂ certifies a
+  strictly false positive lower bound).
+
+**Verdict: GAP — the gate closes both reported findings and every re-derived bound rounds in the safe direction, but the spec branch's "whole space" step is not established as the changed text states it: `int(n) == int(spec.dim)` compares the record's dimension, not the certificate's, and the certificate's dimension check is skipped when its subject omits `dimension`, so acceptance of a whole-space certificate rests on the unstated hypothesis that a block certificate always records a sector (F3); the matrix branch, the shift subtraction and Proposition 1 with a certified ρ are AGREES.**
