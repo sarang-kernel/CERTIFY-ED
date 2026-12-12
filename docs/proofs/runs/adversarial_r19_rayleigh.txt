@@ -1,4 +1,4 @@
-python docs/proofs/independent/adversarial_r19_rayleigh.py --scale 1 (2026-12-12, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at e716491 (commit e71649145983daf9953b9bbd86996d6b8ce447aa; certify_ed equals that of 24b72fa, no tracked changes in certify_ed); exit status 0; standard output below, warnings of the probes not recorded; the script was corrected three times, on requests that named the failing lines: a stand-in adapter replaced by `enclosure.OperatorAdapter`, the non-finite branch of the reimplementation, and controls that cannot fire printed as such; no change of what the code computes)
+python docs/proofs/independent/adversarial_r19_rayleigh.py --scale 1 (2026-12-12, Windows reference host, Python 3.11, NumPy 2.4.4; clean checkout (git worktree, PYTHONPATH set to it, no tracked changes) of branch docs/d62-proofs at e7a853f (commit e7a853ff404aa84de5e408291e55a6587aa99601; certify_ed equals that of 24b72fa); exit status 0; standard output below, warnings of the probes not recorded; the script was corrected three times, on requests that named the failing lines: a stand-in adapter replaced by `enclosure.OperatorAdapter`, the non-finite branch of the reimplementation, and controls that cannot fire printed as such; no change of what the code computes; this record replaces the first one, committed at e9f0797, whose header named e716491 although that run was made in the working tree at d9cce03, with the script not yet committed; the output is the same apart from the wall time)
 
 adversarial_r19_rayleigh.py - one leg of the independent re-derivation, UNVERIFIED (D-12), not a human check
 certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; mpmath 1.4.1
@@ -28,4 +28,4 @@ negative controls:
   control 'step lowered to the pre-17b 4u': cannot fire - the realised relative step 4u(1 +- u) is above 3.01u for every binary64 endpoint, so C4 holds for this variant; the shortfall of the 4u step is of order u^2 against the 3.01u accounting and no binary64 rounding grid realises it
   counted controls detected: 3 of 3
 
-violations: 0; expectations not met: 0; wall time 61.8 s
+violations: 0; expectations not met: 0; wall time 152.5 s
