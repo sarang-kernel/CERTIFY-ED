@@ -258,10 +258,21 @@ def _final_e04(rests, round_="T1"):
     return _with_status(text, line), record, rounds, fields["commit"]
 
 
-def _all_rests(name, commit):
-    """A 'rests on' field that names every document the content of name names, and every cited THEORY_ONLY label."""
+def _all_rests(name, commit, documents=None):
+    """A 'rests on' field that names every document the content of name names, and every cited THEORY_ONLY label. A
+    named document whose content changed after commit cannot be named there; it stands in documents (when given) with
+    a full Status line, the other way the check accepts (review round 17c changed fp_modulus-up.md)."""
     text = _read(f"docs/proofs/{name}.md")
-    parts = [f"the statements used of {n}.md at {commit}" for n in RR.named_documents(text, RR.ROOT, name)]
+    parts = []
+    for n in RR.named_documents(text, RR.ROOT, name):
+        other = _read(f"docs/proofs/{n}.md")
+        if documents is not None and RR._content_at(RR.ROOT, n, commit) != RR.content_fingerprint(other):
+            f = RR.parse_status(RR.status_paragraph(other))
+            documents[n] = _with_status(other, f"Status: Verified under D-62 on 2026-12-12; {_evidence(f)}; review: "
+                                        "round T1; rests on: none; remarks: all resolved except the open conditions; "
+                                        "open conditions: none). Not a human check.")
+            continue
+        parts.append(f"the statements used of {n}.md at {commit}")
     parts += [f"{label} of docs/theory.md (no derivation document)" for label in RR.cited_labels(text)
               if label in RR.THEORY_ONLY]
     return ", ".join(parts)
@@ -355,14 +366,15 @@ def test_the_rests_on_field_sees_statements_cited_by_label():
         path = f"docs/proofs/{name}.md"
         text = _read(path)
         commit = RR.parse_status(RR.status_paragraph(text))["commit"]
-        rests = _all_rests(name, commit)
+        documents = {}
+        rests = _all_rests(name, commit, documents)
         fields = {"commit": commit, "rests": rests, "rests_on": RR._REST.findall(rests)}
-        assert RR.check_rests_on(path, fields, text) == [], name
+        assert RR.check_rests_on(path, fields, text, documents=documents) == [], name
         kept = [p for p in rests.split(", ") if entry not in p]
         assert len(kept) == len(rests.split(", ")) - 1, (name, entry)
         less = ", ".join(kept)
         fields = {"commit": commit, "rests": less, "rests_on": RR._REST.findall(less)}
-        assert any(problem in p for p in RR.check_rests_on(path, fields, text)), (name, entry)
+        assert any(problem in p for p in RR.check_rests_on(path, fields, text, documents=documents)), (name, entry)
 
 
 def test_documents_named_only_as_users_are_declared_as_such():
