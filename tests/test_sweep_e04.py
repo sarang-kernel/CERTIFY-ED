@@ -182,7 +182,8 @@ def test_term_norm_bound_needs_no_hypothesis_on_the_letters(monkeypatch):
 
 
 # review round 17b (reviewers A F17b-A-5 and C F38-C-7): the affinity defect of a coefficient residue |e_t| below about
-# 2^-537 was 2^-1074, since e_t^2 was converted to binary64 before the square root; |e_t| is now bounded without a square
+# 2^-537 was 2^-1074, since e_t^2 was converted to binary64 before the square root; |e_t| is now bounded
+# without a square
 
 def _one_term(c, op="x"):
     base = ce.tfim_chain(3, J=1.0, h=1.0)
