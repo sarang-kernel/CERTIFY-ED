@@ -69,8 +69,10 @@ vector, so ψ̂ is a legitimate trial state in its own right); Lemma 5 is record
 
 **Statements of the record** (`certify_ed.variational`, schema `certify-ed/variational/1.0`): V1 λ₁ ≤ θ_hi (+σ),
 CERTIFIED unconditionally; V2 an eigenvalue in [θ_lo − r, θ_hi + r], CERTIFIED; V3 the Temple bound, with status
-CERTIFIED when ρ is a certified lower bound on λ₂ read from a certificate of a 'lowest' claim on the same operator
-(second smallest lower endpoint of its S2 enclosures when k ≥ 2 — two distinct eigenvalues lie in two distinct
+CERTIFIED when ρ is a certified lower bound on λ₂ read from a certificate of a 'lowest' claim on the same operator,
+which the code checks (since review round 17c): the same matrix hash for a stored matrix, the same spec hash and the
+whole space of the spec with radii that refer to the declared model for an operator built from a spec, and no sector
+block (second smallest lower endpoint of its S2 enclosures when k ≥ 2 — two distinct eigenvalues lie in two distinct
 enclosures, Corollary 5 — or S3's `next_eigenvalue_lower_bound` when k = 1), and status CERTIFIED_UNDER_HYPOTHESIS
 with the named hypothesis `declared_gap` (ρ ≤ λ₂, the producer's source text) otherwise; V4 producer-declared
 stochastic estimates, status DECLARED (reason code DECLARED_ESTIMATE), nothing rests on them.
@@ -168,7 +170,15 @@ enclosures contain k distinct eigenvalues (Corollary 5) and no other eigenvalue 
 threshold, so {λ₁, …, λ_k} are the eigenvalues in the enclosures. If k ≥ 2, λ₁ and λ₂ lie in two distinct enclosures
 I_a, I_b, so λ₂ ≥ max(lo_a, lo_b) ≥ the second smallest lower endpoint. If k = 1, λ₂ ≥ `next_eigenvalue_lower_bound`
 is S3's gap statement. The certificate's radii already contain its model shift (`radius_refers_to`), so ρ bounds
-λ₂ of the operator the certificate refers to; the record requires the same spec hash and dimension. ∎
+λ₂ of the operator the certificate refers to, and the code accepts the certificate only when that operator is the
+operator of the record (since review round 17c; before, only the spec hash and the dimension were compared, and a
+certificate of another stored matrix of the same dimension gave V3 CERTIFIED with a false bound, reviewers A and C):
+for a stored matrix A the certificate must record the same `matrix_sha256`; when its radii refer to the declared
+model they enclose the eigenvalues of H_spec with ‖A − H_spec‖₂ at most its model shift ε, so λ₂(A) ≥ λ₂(H_spec) − ε
+(Weyl) and the code takes ρ − ε rounded down; for an operator built from a spec the certificate must have the same
+spec hash, concern the whole space of the spec (dimension `spec.dim`, so that no other block of the same spec and
+dimension qualifies) and refer to the declared model, and then ρ bounds λ₂(H_spec), the operator of Proposition 1.
+A certificate of a sector block is refused. ∎
 
 **Correction (2026-11-18), complex moduli in Lemmas 3 and 4; UNVERIFIED (D-12).** Lemma 3 (i) uses
 |H||ψ| ≤ â/(1 − γ_w) and bounds |ψ|ᵀâ through the computed dot, and Lemma 4 uses P_L ≤ P̂/(1 − γ_M). Both steps take
@@ -181,33 +191,32 @@ its spare count (γ_w ≤ γ_{w+1}).
 
 ## 3 Where the code implements it
 
-`certify_ed/variational.py` (branch `track/variational`):
+`certify_ed/variational.py` (line numbers at the evidence commit of section 6):
 
 * Lemma 3 (i)–(iv): `enclosure.rayleigh_interval` (enclosure.py lines 817–867; E_N at 847, E_D at 848, the four
-  corners 856–857, the outward 8u at 862–863, r̂ from `residuals` at 865), called at variational.py line 334 (only
-  when the no-underflow scan at 325–332 found nothing); r_stored at 348 (`up`); r = r_stored + σ at 349 (`add_up`);
-  the V1 upper bound at 350–351 (`add_up` with σ, then one `nextafter` outward); the V2 interval at 376
+  corners 856–857, the outward 8u at 862–863, r̂ from `residuals` at 865; N̂ and D̂ from `fp.exact_dot` at 834 and
+  836), called at variational.py line 411 (only
+  when the no-underflow scan at 398–410 found nothing); r_stored at 425 (`up`); r = r_stored + σ at 426 (`add_up`);
+  the V1 upper bound at 427–428 (`add_up` with σ, then one `nextafter` outward); the V2 interval at 478
   (`sub_down`/`add_up` with r).
-* Proposition 1 and Lemma 3 (v): `_temple` (405–460): ρ_eff = ρ − σ rounded down at 435, the hypothesis check θ_hi < ρ_eff
-  at 438 (INCONCLUSIVE otherwise, never a bound), r² rounded up (+ ULP_MIN for a subnormal product) at 444, the
-  correction r²/(ρ_eff − θ_hi) rounded up at 445 (its denominator rounded down by `sub_down`), lower = θ_lo − correction
-  rounded down at 446, − σ at 448, and a relative 8u step away from zero at 449. Status CERTIFIED only when
-  `gap_from_certificate` (168–217: second smallest lower endpoint at 202, k = 1 path at 211) returned a certified ρ;
-  CERTIFIED_UNDER_HYPOTHESIS with `hypotheses = [{'name': 'declared_gap', ...}]` and the words "UNDER THE DECLARED
-  HYPOTHESIS" in the summary otherwise; `_vstmt` asserts that a statement under hypothesis names one, and
-  `schema.validate_record` rejects a record that does not.
-* Lemma 4: `state_from_mps` (101–149): M accumulated at 140, γ_M at 145, the entrywise bound at 146 (`up(γ_M)`, division
-  by 1 − γ_M), e at 147 (`norm2_upper`); SIZE_LIMIT above 2²² at 130–132. Lemma 5: lines 355–369 (`dth` at 363, with
-  `norm2_upper`/`norm2_lower` for ‖ψ̂‖ and the adapter's norm bound for ‖H‖).
-* Model shift σ: `certify._builder_shift` at line 267 (with `certify._NORMAL_MIN`, the threshold of its branch test);
-  the no-underflow scan at 325–332 (state entries, operator entries or norm bound and σ); its findings make V1–V3
-  INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (334–341).
-* V4: lines 385–396, status DECLARED with reason code DECLARED_ESTIMATE (`scope.REASON_CODES`).
-* At 8a60887 (branch `docs/d62-proofs`): `rayleigh_interval` at enclosure.py 815–862 (N̂ = the real part of
-  `exact_dot` at 833, D̂ at 835, E_N at 845); in variational.py r_stored at 387, r = r_stored + σ at 388, the V1 bound
-  at 389–390, the V2 interval at 440, `_temple` at 469–523 (ρ_eff at 499, the check θ_hi < ρ_eff at 502, the
-  correction at 508–509, − σ at 511–512, the 8u step at 513). The proof of (v) of 2026-12-03 uses exactly these
-  values; the docstring of `_temple` now names the H_spec route (no change in behaviour).
+* Proposition 1 and Lemma 3 (v): `_temple` (507–561): ρ_eff = ρ − σ rounded down at 537, the hypothesis check
+  θ_hi < ρ_eff at 540 (INCONCLUSIVE otherwise, never a bound), r² rounded up (+ ULP_MIN for a subnormal product) at
+  546, the correction r²/(ρ_eff − θ_hi) rounded up at 547 (its denominator rounded down by `sub_down`), lower = θ_lo −
+  correction rounded down at 548, − σ at 549–550, and a relative 8u step away from zero at 551. Status CERTIFIED only
+  when `gap_from_certificate` (174–259: the operator identity at 197–227, the second smallest lower endpoint at 243,
+  the k = 1 path at 248–253, the model shift subtracted at 254–256) returned a certified ρ; it receives the record's
+  operator entry from `certify_variational` (call at 483–484); CERTIFIED_UNDER_HYPOTHESIS with `hypotheses =
+  [{'name': 'declared_gap', ...}]` and the words "UNDER THE DECLARED HYPOTHESIS" in the summary otherwise; `_vstmt`
+  asserts that a statement under hypothesis names one, and `schema.validate_record` rejects a record that does not.
+* Lemma 4: `state_from_mps` (106–155): M accumulated at 146, γ_M at 151, the entrywise bound at 152 (`up(γ_M)`,
+  division by 1 − γ_M), e at 153 (`norm2_upper`); SIZE_LIMIT above 2²² at 136–138. Lemma 5: lines 438–458 (`dth` at
+  452, with `norm2_upper`/`norm2_lower` for ‖ψ̂‖ and the adapter's norm bound for ‖H‖; for a spec operator H is the
+  floating-point build H_ref, not H_spec: `theta_source_vs_contracted` is an audit quantity, not a certified
+  statement).
+* Model shift σ: `certify._builder_shift` at line 324 (with `certify._NORMAL_MIN`, the threshold of its branch test);
+  the no-underflow scan at 398–410 (state entries, operator entries or norm bound and σ); its findings make V1–V3
+  INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (412–417).
+* V4: lines 486–497, status DECLARED with reason code DECLARED_ESTIMATE (`scope.REASON_CODES`).
 
 Rounding directions: every upper bound is rounded up (`up`, `add_up`, `nextafter(·, inf)`), the lower bound of V3
 down (`sub_down`, the relative 8u step away from zero), the Temple denominator ρ_eff − θ_hi down (`sub_down`,
