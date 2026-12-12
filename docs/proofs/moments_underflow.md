@@ -369,3 +369,8 @@ h_k scan) stated in section 1; R-2 (an example where up() alone fails) in sectio
 the proof; R-4 (the shortfall needs no factor) in the code comment; R-1, R-9, R-10, R-13 and R-14 agree with the
 proofs as written (E2 gives z ≤ (1 + u)fl(z) at or above λ; the γ̄_{g+1} part of R_k is spare; the Gershgorin and
 propagation arguments are in section 2). R-6 (an assertion of `_GUARD` in the script) is left to the script.
+
+Status: UNVERIFIED (D-12). Missing under D-62: a further independent re-derivation that agrees with the resolution of
+the GAP on Lemma M5, a run record of its machine check made from a clean checkout by `tools/run_record.py`, the commit
+of the content that each of its independent re-derivations covered, and a review round with three APPROVE verdicts
+whose task named the document and its mapped functions.

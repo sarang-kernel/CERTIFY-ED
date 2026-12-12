@@ -1,0 +1,82 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_C-07b.py --seed 20261208
+document: docs/proofs/C-07b_spectral_bounds.md
+date: 2026-12-08
+commit: 06d673166bb3f735e4d97f0776ea7231c372e450
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 641 s
+environment: Windows; Python 3.11.17; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction); mpmath at 60 digits for irrational values
+fingerprint script docs/proofs/verify_C-07b.py: bfe77fa8abe3a63c638848c516d47ece372ce9aa32e8a3a46d0d75e01038db2a
+fingerprint content docs/proofs/C-07b_spectral_bounds.md: 782030bd874f8c800442e9ee9cc8bb167606f73ccd4b27b16b77beda1082955b
+fingerprint function certify_ed/fp.py::TINY_BOUND: 678c8cfcf5de4e5106279aebab91367af52e0f0c12afdecc36a6545b2c07bab7
+fingerprint function certify_ed/fp.py::U: db6e1584256de2e7cd808257f82c85e89a288f930b806f3ab7bfdd2d2f3f02d7
+fingerprint function certify_ed/fp.py::UNDERFLOW_THRESHOLD: 14e112970b09e7090765fa89f28601ad2e375b1d06364a751f41d6644816c333
+fingerprint function certify_ed/fp.py::_GUARD: 540cb42965d8a8740f4f071029e42fbd8a9c6e029fdf5aefca5eaff53c2c2e63
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::exact_dot: cd21ac344908f709c1bcc5a7037424c0c2cb9b7c7c80a78edeedde6a16ee2def
+fingerprint function certify_ed/fp.py::gamma: e5b7b60bc070d808f2c9085b4738be3215ae96aba9e9d5b7a0a6367251a3b4f1
+fingerprint function certify_ed/fp.py::gamma_dot: e3502d418170c9140d698a0aa67e049ac380e10e07c68dbfa34b80ea2b9eaaa3
+fingerprint function certify_ed/fp.py::max_nnz_per_row: 7d6034518dc17d1f9062908fde2765aa9b074debb66a366d29e16b65a4effd25
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::norm2_upper: 3dd275c9302fde1f3b51db5a4f2f01fb9ecd5956563681dceac579178728abc2
+fingerprint function certify_ed/fp.py::sub_down: 8ccc164073a6321d5b35eda1d6951e435fc05cb1413bed2715ec1fae972a6a15
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/moments.py::_sum_bounds: 63113bc5a0683ea9f2c119823fce9ea2453633e0ccb1c6b8b114466fa8655705
+fingerprint function certify_ed/spectral_bounds.py::DERIVATION: 45ea9ed5a16d08da17624f89b8b9b856b24805e79898e5faff5a28ba479a1b78
+fingerprint function certify_ed/spectral_bounds.py::GIVEN_ASSUMPTION: fbc0523710ec6c58aad6a3c3890009fdcf768d30ca16dacfa06378b6fc4b12f0
+fingerprint function certify_ed/spectral_bounds.py::INTERVALS_COMPARED: d7803a71838dfb64628027b7e60f311ae321ed536f71227d900416e8712333c0
+fingerprint function certify_ed/spectral_bounds.py::INTERVALS_GIVEN: 75acf5f3ee8e3b7258ac84dfda1929eaa2cbe94bb20e16324bf3ce934d37b551
+fingerprint function certify_ed/spectral_bounds.py::INTERVALS_UNRECORDED: 36326425b7f3cb0a1a07cb5dfcd766f0c94cbcc6e1507101eaf9aaf6ceae9ce0
+fingerprint function certify_ed/spectral_bounds.py::SPECTRAL_STATEMENT_IDS: fd465a9751bea53cfe253252133fbca6323750c27cc0f508214f333e45b7d449
+fingerprint function certify_ed/spectral_bounds.py::_ATTEMPTS: 5e470521809e3b319a3606b00642295c8844332ba6b50e57272cc7da38c55d4a
+fingerprint function certify_ed/spectral_bounds.py::_CAP: ea6c04e36f5cdb1e653d458f837cb69b1300915a2613a863b7e33622c74c04d4
+fingerprint function certify_ed/spectral_bounds.py::_DISCS: 450b68bf22583f412a0be48f792c482f0ee9d15f5d3d5d8fea1a035f461eb108
+fingerprint function certify_ed/spectral_bounds.py::_DYADIC_BITS: 83e56432e95dd1664743f312651763e3dbf90b0779891fbd755ccade784bfa18
+fingerprint function certify_ed/spectral_bounds.py::_EXCHANGE_ROUNDS: b7f62084cccbfd4f9af9a1a94ba011e1bea9559cecf3807925e175ac27969089
+fingerprint function certify_ed/spectral_bounds.py::_GRID_FACTOR: 7ddf1ee9c4e0dab929511187a813a2a3817d60562ee82e2ee4f210eaad662fda
+fingerprint function certify_ed/spectral_bounds.py::_HEURISTICS: 86e7eef29a5c65c9f0116e3261106088d259c4e64d22114d3ebcf823de0f059f
+fingerprint function certify_ed/spectral_bounds.py::_LP_METHOD: c7193dd0d9f3ed7aaf8635b405706c8188136e441a24bef731cf7b0616f95b01
+fingerprint function certify_ed/spectral_bounds.py::_MAX_DEPTH: c2bba559ab9a450e2a4a243fe15636759f220b50f6daaa62cbeb944b18ad7b69
+fingerprint function certify_ed/spectral_bounds.py::_PREC: 117f12f7025c4a876705f30d699c036cd1fc64dcd7d3ac4584cc195172ee4ad3
+fingerprint function certify_ed/spectral_bounds.py::__all__: 89962185b0b683de9e47cbdb5b7238043f5d4eb13844baa0af07f492ccb131fb
+fingerprint function certify_ed/spectral_bounds.py::_bernstein_int: 925a2392cffd3dd630cc2cdf8aa526b48e610fc8a3798898af23929af991cc04
+fingerprint function certify_ed/spectral_bounds.py::_bound_from: d5e31f68b298a5f9e5902af02f499893197cbba2ae7f748e15fd2603cdad0ed7
+fingerprint function certify_ed/spectral_bounds.py::_cheb_monomials: ad0805e049b8caeebc75fd016621cab00aaa8f65b6245dff7500966e93ad76c3
+fingerprint function certify_ed/spectral_bounds.py::_chebyshev_free_nodes: b287e57250e6be479d2aab9b3fde35c2e2da4c01ea70b838893e7a2d2809871e
+fingerprint function certify_ed/spectral_bounds.py::_chebyshev_moments: d893f6e9aaface0e5b86f8e8cbb173d8c0a57ac10ec07309c2fe363c58d271b8
+fingerprint function certify_ed/spectral_bounds.py::_dyadic: 9989148e1cdd642d19581334ab942d82743abd8ab0cd8b88e51482179faa92cd
+fingerprint function certify_ed/spectral_bounds.py::_estimate: 3715c637629f5783f29152565af2d6cf47b2ebd26f3c57e813a46aea815480ee
+fingerprint function certify_ed/spectral_bounds.py::_finish: 35055bd58d968bfa854a2766ed104b5083df4b82f100eca64f1f9d9610309613
+fingerprint function certify_ed/spectral_bounds.py::_float_violation: 02d440d9cba067382bf97dc1e22c129842fccf130aeb60d9fe98ed39e5f93b7b
+fingerprint function certify_ed/spectral_bounds.py::_gap: 762af175d3aae352ae5a5728781f2dcfa6311972c4c22a6bc67034c757ba71b8
+fingerprint function certify_ed/spectral_bounds.py::_gershgorin: 75ce6979252134e4e0f96bc4a7e611cd29e0fea683859c3866c10049528542d7
+fingerprint function certify_ed/spectral_bounds.py::_hermite_step: 9fde44073b6eb73efdb2ce411bf8df4181b8d692f4afacb00854bb0773d7863a
+fingerprint function certify_ed/spectral_bounds.py::_jacobi_from_moments: 01b8c4f441618cd040f6ebb3a3fef805fbd803e851c3b18f94e9a085dbae3123
+fingerprint function certify_ed/spectral_bounds.py::_lowest_lower_bound: cf45c8b5b79cfc743b4168daee1ca30bd31504945ac55471c8b232cc5d47486a
+fingerprint function certify_ed/spectral_bounds.py::_lp_polynomial: e364f22b173b64452345d45397ef74b85981ad4b36603cefe77f78a2f2e81b81
+fingerprint function certify_ed/spectral_bounds.py::_nonneg_bernstein: dc3cf49ff054f5596493c48194e8f63f215364833be348e0d20d2ead45e1c934
+fingerprint function certify_ed/spectral_bounds.py::_nonneg_pieces: 1c2fc8016425f21996283a76c186daab8bcb316524c31c8f6dc4edf3467dcb6b
+fingerprint function certify_ed/spectral_bounds.py::_one_side: 3b8a217e07772c5d7e352653306982491b70dabc1e9849f5f2e8e2963e87a907
+fingerprint function certify_ed/spectral_bounds.py::_prove_and_bound: dc39d9b9dfcae58962e681fdebd3f6b70e9ca8e1a2fa3062a998f462b04501ab
+fingerprint function certify_ed/spectral_bounds.py::_prove_majorant: 97d4c84d7f38842c38d16942301cfd5baeedcaf6634ef1d8d70e075e3211f42e
+fingerprint function certify_ed/spectral_bounds.py::_radau_hermite: 9c68a7f7b622abf6a975ef51fcef5782899b38f80f780372bf64ecbf8560ec44
+fingerprint function certify_ed/spectral_bounds.py::_scan_points: e04b4df6bb6fdff0167e8865b0b190adb8ca5cc191648f16e3cc8e30af6feb64
+fingerprint function certify_ed/spectral_bounds.py::_spectrum_labels: b3c04f1bf21cdc756cbd287658109887305d699e4c61fc9ec266a7b7dbb45021
+fingerprint function certify_ed/spectral_bounds.py::_split: 0e3264ca213f75e863deb6d7f33851d6c202761a8dee0b3b24ef105a8e68fc15
+fingerprint function certify_ed/spectral_bounds.py::certified_chebyshev_moments: 0e582a57483411569da5243f157475a67e484e02fc1ffdba0bf556e3c8cb0caf
+fingerprint function certify_ed/spectral_bounds.py::chebyshev_interval: 5aa3506d876814171695f687e35ac3c7093b490655ee3ee6e76a329568be201a
+fingerprint function certify_ed/spectral_bounds.py::distribution_bounds: bd1681e577d40cec7dd0927cf1bcc3a38ca7e5953591fdc9629c230cdd1b478f
+fingerprint function certify_ed/spectral_bounds.py::format_spectral: a08084ce8adb167e42086084ac4d9a9d14471f6452999b17703d0ee115bccb4c
+fingerprint function certify_ed/spectral_bounds.py::spectral_bounds_from_certificate: 532b16c6cedb13617fed64b0f924203385f0a1ee0d4db1b266998d0b4a5679d3
+output:
+# verify_C-07b.py --cases 60 --seed 20261208; commit 06d673166bb3f735e4d97f0776ea7231c372e450; tracked changes False; Python 3.11.17, NumPy 2.4.4, mpmath 1.4.1
+A exact tau_j = tr(P O T_j(A) O)/g inside the M5 intervals; spectral interval holds the spectrum: 775 random + 425 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+B exact F(xi) between the M6 bounds (default candidates, Chebyshev-Hermite alone, linear program alone; atoms at the query point): 480 random + 520 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+C Bernstein proofs: no sign violation where proved; one-unit dips never proved: 49 random + 104 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+   negative control: s = eta = 0 claimed for tilted vectors breaks the M5 enclosure in 14/1014 moments; a spectral lower bound 20% of the span too high breaks it in 478/1014 moments
+   negative control: one moment interval shifted beyond its width moves the M6 bound in 213/260 queries and puts the exact F outside in 6
+TOTAL: 1304 random + 1049 adversarial cases; violations: 0

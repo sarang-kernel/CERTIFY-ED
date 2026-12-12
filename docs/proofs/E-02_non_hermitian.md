@@ -283,6 +283,10 @@ sections and status line, the verification script at reduced size, and the plant
 
 ## 6 Status
 
+Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
+`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
+round with three APPROVE verdicts whose task named the document and its mapped functions.
+
 Derived on 2026-11-11; machine-checked (2696 random + 547 adversarial cases, 0 violations; negative controls detected in
 36/36, 36/36, 34/36 and 200/200 cases); independent re-derivation: done 2026-11-11 (a second derivation written from section 1 and
 section 3 alone, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending. The code is

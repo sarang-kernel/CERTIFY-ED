@@ -1,0 +1,28 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_thm1_fp-accounting.py --cases 2000 --seed 20261203
+document: docs/proofs/thm1_fp-accounting.md
+date: 2026-12-08
+commit: aa4bc1687c0cf095c613036e642fd01aa223c5d8
+tracked changes: none
+exit status: 0
+wall time: 43 s
+platform: Windows; Python 3.11.17; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1
+fingerprint script docs/proofs/verify_thm1_fp-accounting.py: 23417accb47dad1fefaa68a84c6862a0ae23e63039c5bb37380bf17d707df57e
+fingerprint content docs/proofs/thm1_fp-accounting.md: e376a830086a23ab33403b50641c834e65a26079e0c5303916c323f4f8fa7892
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.__init__: 2a47070283e72636925a8aae3f17d726d8f49749fddcdcb1d11cdb08e23c94c3
+fingerprint function certify_ed/enclosure.py::_rounding_bound: b30fb9adec7547d04e529fe57690ae320b512a4485245791a8ec9dda81d7a646
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::gamma: e5b7b60bc070d808f2c9085b4738be3215ae96aba9e9d5b7a0a6367251a3b4f1
+fingerprint function certify_ed/fp.py::gamma_dot: e3502d418170c9140d698a0aa67e049ac380e10e07c68dbfa34b80ea2b9eaaa3
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::norm2_lower: 6028ee6b52922a640993d6a370cbfab5bb8fff1a718a826ce92c9e8b37366f59
+fingerprint function certify_ed/fp.py::norm2_upper: 3dd275c9302fde1f3b51db5a4f2f01fb9ecd5956563681dceac579178728abc2
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+output:
+  ... 0 random cases
+negative control NC1 (guard with the division index k = w, one count short): fails in 2016 of 2016 widths (detected: True)
+negative control NC2 (np.abs moduli in Step 2): product below |a||x|(1 - u) in 12 of 27 cases (informational); with fp.modulus_up at or above it in 27 of 27
+scalar lemmas (L2), (L4), (L5), (L5'), (L6): 20000 random + 12 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+rel >= exact radius: 2000 random + 606 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+stage inequalities (S2)-(S5): 4000 random + 1200 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+RESULT: 0 violations

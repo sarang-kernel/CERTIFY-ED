@@ -1,0 +1,47 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_E-04.py 20261208
+document: docs/proofs/E-04_parameter_intervals.md
+date: 2026-12-08
+commit: 5fb29f2b5cdbd351396c3370e03daca7d14a24f4
+tracked changes: none
+exit status: 0
+wall time: 49 s
+platform: Windows; Python 3.11.17; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1
+fingerprint script docs/proofs/verify_E-04.py: 67426de452d70f017461e285348715da92e7ddb02c1e1769f075ee2e52ae5db9
+fingerprint content docs/proofs/E-04_parameter_intervals.md: 17ba0fd0429b431c5153484b95c8dac719ec48edce258487331ef3570546d2b6
+fingerprint function certify_ed/certify.py::_builder_shift: a42ae6ede6a728d76c92c4380ee3ac8e7c028099836d12574b13e3db58c420c3
+fingerprint function certify_ed/certify.py::certify: aa1311665f4c305b79c563f0383892324ca066357b109f7999c3df89d269e33c
+fingerprint function certify_ed/cli.py::cmd_sweep: 6e530bee2c36b80527907eb56ed5c2b741670c3b50a7bfd2f951d3c6030ab344
+fingerprint function certify_ed/construct.py::hermitian_part: 969e32938421fcdfe3828f913c18b3028c4d14f27c226718d7abf0e544165f92
+fingerprint function certify_ed/crossings.py::_radii: 5bbe6d0b7a6aa5f59bcfc2b186449c37880857ba12e6b87ddb46a8265d402ea9
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::sub_down: 8ccc164073a6321d5b35eda1d6951e435fc05cb1413bed2715ec1fae972a6a15
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/sweep.py::_crossing_statement: 0281fb2afcd7d42e3ab4956d6a719843ddc900ac0fb3ffdc0ed8657fad5c250c
+fingerprint function certify_ed/sweep.py::_end_defect: 730d1d746520abee913a064661bb98798fa8d15b899daedb7021b0dcb4733449
+fingerprint function certify_ed/sweep.py::_end_unranked: 08cbd3f0047bf2a27780b4ce1e5bffdccbabf6450d3bbbaec6c075faed27e693
+fingerprint function certify_ed/sweep.py::_unranked_points: 65fd23ed6103041ff40fd1f4fa518a1b1892e7ba3885952329ecc3210373242a
+fingerprint function certify_ed/sweep.py::affinity_defect: a0b86c07a9adebe02088add5466af04036ed10a08e39ece43b57ed0a1cc3a151
+fingerprint function certify_ed/sweep.py::certified_crossing_interval: 57e6794aa2c500bf4f2d7f41bc5d1069ae3b65792d60b99dbd06e33e05403716
+fingerprint function certify_ed/sweep.py::certified_sweep: b12d73aa8a4fc84f9811f2ed8b2894168a24c03cf264c7b87f3b39f5f82a8292
+fingerprint function certify_ed/sweep.py::derivative_spec: d794f98a56614091c20da39381c20417fadbf73e2fb0fbc6f23b82a1fed705df
+fingerprint function certify_ed/sweep.py::h1_norm_bound: d685830fad59da262d89dba6e5cb8ba1afb6c3cbf0e8aea6518f1e240802ea32
+fingerprint function certify_ed/sweep.py::matrix_affinity_defect: e81dcded2e0ee243dc0e6a4ef0d47debb2769a4802830d03bb55cfa6d9aec18b
+fingerprint function certify_ed/sweep.py::next_level_lower_bound_at: 16d3917d89a98b19a82bf08fd0d78ee60d0e8824913598b815e15f0d80cf6d80
+fingerprint function certify_ed/sweep.py::term_norm_bound: 27dd53d955beefcfaad850e6126bc288e76f0fb9d80ac313f6e8f14ee3597f20
+fingerprint function certify_ed/sweep.py::tube_at: 1e05e1660014d51a51d13bfeb2fdea54ca2d5328143acc5354e755bfc2c10fa8
+output:
+verify_E-04: seed 20261208, mpmath dps 50
+A  Weyl per sorted index: 87 cases (80 random + 7 adversarial), 0 violations
+B  counts below a shifting threshold: 261 cases, 0 violations
+C  Lemma 3 (sampling criterion): 400 cases (300 random + 100 adversarial), criterion held in 318 of them (each checked at 1001 points), 0 violations; near-equality kink cases: criterion held 50/50 (expected 50), failed as expected 50/50 (expected 50)
+D  term norm bound (all local spaces, strings of 1-3 letters): 108 cases, 0 violations
+G  Lemma 3', crossings across grid points with defects, tubes and crossings with ranks at some points: 220 cases, 0 violations (11 sign changes explained by a recorded defect point; 28 crossings withheld for want of ranks); negative controls: defect slack omitted detected in 10 cases, unranked rule omitted detected in 10 cases, unranked rule at the grid point only detected in 10 cases, unranked rule at the point before only detected in 10 cases, crossings without the rank condition detected in 23 cases, unranked tubes intersected detected in 388 cases (each expected > 0)
+H  Bound (i) for a build that is not Hermitian: 60 cases, 0 violations; negative control (row sums alone) below ||A||_2 in 19 cases (expected > 0)
+I  Lemma 4 without a hypothesis on the letters: 54 letters (33 of six local spaces, [[1, 0], [1, 0]], 20 random), 0 violations; negative control: the row sums alone fall below ||o||_2 on [[1, 0], [1, 0]]: True (expected True)
+E  end to end (TFIM N=4 k=2, XXZ N=6 S^z=0 k=1; exactly affine: False, True): 300 tube evaluations at random couplings, 0 violations
+F  negative controls: wrong B (B/20): 50 of 50 random couplings violated or inconsistent (expected > 0); wrong declared H1 = 0: exactly_affine = False, affinity defect = 2 (||H(0.8) - H(0.3)||_2 = 2)
+TOTAL: 1490 cases, 0 violations; negative controls: wrong B detected at 50/50 points, wrong H1 flagged: True

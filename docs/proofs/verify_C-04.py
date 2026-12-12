@@ -6,6 +6,10 @@ Parts:
      delta = 1 - sqrt(1 - iota), with Q the exact polar factor of V (mpmath, 50 digits)
   C  Lemma 1 (compression rounding): ||fl(V^H O V)_h - V^H O V||_F <= rnd (compress_operator) in exact rationals
   D  end to end: the lifted record's interval contains tr(Pi_Q O) for a planted block decomposition
+  E  the constants of Lemma 1 (2026-12-03): sqrt(2) gamma_2 <= gamma_3, c_m = (1 + gamma_3)(1 + gamma_{m-1}) - 1 <=
+     gamma_{m+2}, and the composition (1 + c_a)(1 + c_b) - 1 <= gamma_{a+b+4} <= gammadot_{a+b} (complex) and
+     (1 + gamma_a)(1 + gamma_b) - 1 <= gamma_{a+b} (real), all in exact rationals; negative control: the shortcut
+     (1 + gammadot_a)(1 + gammadot_b) - 1 <= gammadot_{a+b} must fail for complex data
 Each part prints its case count and its violations.
 
 Run:  python docs/proofs/verify_C-04.py [seed]
@@ -277,10 +281,60 @@ def part_D(n_random=40):
     return cases, viol
 
 
+U_EXACT = Fraction(1, 2 ** 53)
+
+
+def gam(m):
+    """gamma_m = m u / (1 - m u), exact (gamma_0 = 0)."""
+    return Fraction(m) * U_EXACT / (1 - Fraction(m) * U_EXACT)
+
+
+def part_E():
+    """Lemma 1's constants in exact rationals (u = 2^-53): the complex inner-product constant, the composition of the
+    two stages, and the negative control (the composition with the project's complex gammadot_m = 2 gamma_{m+4})."""
+    widths = sorted(set(list(range(1, 65)) + [2 ** j for j in range(7, 27)] + [2 ** j - 1 for j in range(7, 27)]
+                        + [int(x) for x in rng.integers(65, 2 ** 26, 40)]))
+    cases = viol = 0
+    g2, g3 = gam(2), gam(3)
+    cases += 1
+    if not 2 * g2 * g2 <= g3 * g3:                       # sqrt(2) gamma_2 <= gamma_3
+        viol += 1
+        print("  VIOLATION E sqrt(2) gamma_2 > gamma_3")
+
+    def c_cplx(m):
+        return (1 + g3) * (1 + gam(m - 1)) - 1
+
+    for m in widths:
+        cases += 1
+        if not c_cplx(m) <= gam(m + 2):
+            viol += 1
+            print("  VIOLATION E c_m > gamma_{m+2} at m =", m)
+    pairs = [(a, b) for a in widths[::3] for b in widths[::5] if (a + b + 4) * U_EXACT < Fraction(1, 2)]
+    detected = 0
+    for a, b in pairs:
+        cases += 2
+        if not (1 + gam(a)) * (1 + gam(b)) - 1 <= gam(a + b):
+            viol += 1
+            print("  VIOLATION E real composition at", a, b)
+        lhs = (1 + c_cplx(a)) * (1 + c_cplx(b)) - 1
+        if not (lhs <= gam(a + b + 4) and gam(a + b + 4) <= 2 * gam(a + b + 4)):
+            viol += 1
+            print("  VIOLATION E complex composition at", a, b)
+        gd = (lambda m: 2 * gam(m + 4))
+        if (1 + gd(a)) * (1 + gd(b)) - 1 > gd(a + b):    # the false shortcut of the first version of the proof
+            detected += 1
+    print(f"E  Lemma 1 constants (exact rationals): {cases} cases ({len(widths)} widths, {len(pairs)} pairs), "
+          f"{viol} violations; negative control (shortcut with gammadot) fails in {detected} of {len(pairs)} pairs")
+    if detected == 0:
+        print("  NEGATIVE CONTROL NOT DETECTED")
+        viol += 1
+    return cases, viol
+
+
 if __name__ == "__main__":
     print(f"verify_C-04: seed {SEED}, mpmath dps {mp.mp.dps}")
     tot_c = tot_v = 0
-    for part in (part_A, part_B, part_C, part_D):
+    for part in (part_A, part_B, part_C, part_D, part_E):
         c, v = part()
         tot_c += c
         tot_v += v

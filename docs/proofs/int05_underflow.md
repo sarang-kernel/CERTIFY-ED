@@ -26,10 +26,11 @@ exact result z is finite and below the overflow threshold,
 this form (eq. (2.6) there, with the constant written as u times the underflow threshold); the statement above
 is proved below from the binary64 format and does not rely on that text.
 
-**Lemma U1 (dot products).** For a sum of k products Σ_j a_j b_j evaluated in any order, with or without FMA,
-|fl(Σ) − Σ| ≤ γ_k Σ_j |a_j b_j| + k(1 + γ_{k−1}) u_min. For complex data (each complex product four real
-products) the additive term is 4k(1 + γ_{k−1}) u_min in each component, hence ≤ 4√2 k(1 + γ_{k−1}) u_min ≤ 6k u_min in
-modulus; for non-negative real terms (|A||x|) the relative part has no cancellation.
+**Lemma U1 (dot products).** For a sum of k products Σ_j a_j b_j evaluated in any order, with or without FMA, |fl(Σ) −
+Σ| ≤ γ_k Σ_j |a_j b_j| + k(1 + γ_{k−1}) u_min. For complex data (each complex product four real products, two of which
+enter each component) the additive term is at most 2k(1 + γ_k) u_min in each component, hence at most 2√2 k(1 + γ_k)
+u_min ≤ 3k(1 + γ_k) u_min in modulus, the bound that `gram_additive_term` uses (factor 3); for non-negative real terms
+(|A||x|) the relative part has no cancellation.
 
 **Lemma U2 (a tiny product).** If |a||b| ≥ 2⁻⁹⁶⁸ and a, b are normal binary64 numbers, Dekker's TwoProduct
 (`fp._two_product`) returns p, e with p + e = ab exactly. If |fl(ab)| < 2⁻⁹⁶⁷ then |ab| < 2⁻⁹⁶⁶. If |fl(ab)| ≥ 2⁻⁹⁶⁷ and
@@ -71,13 +72,16 @@ entries), s := `np.linalg.norm(v)` satisfies
     s ≥ (‖v‖ √(1 − γ_N) − √(N u_min (1 + γ_N)))(1 − u),   s ≤ (‖v‖ √(1 + γ_N) + √(N u_min (1 + γ_N)))(1 + u),
 
 and with T_N := `norm_underflow_term(N)` ≥ √(N u_min)·√((1 + γ_N)/(1 − γ_N)):
-`norm2_upper(v)` ≥ ‖v‖ and `norm2_lower(v)` ≤ ‖v‖ for every v (any magnitude).
+`norm2_upper(v)` ≥ ‖v‖ and `norm2_lower(v)` ≤ ‖v‖ for every finite stored v (any magnitude). When the computed sum
+of squares fl(Σ v_j²) overflows, `norm2_upper(v)` = +∞ and `norm2_lower(v)` = 0 (the two inequalities above hold
+trivially, and the two bounds above for s do not apply, since s = +∞).
 
 **Lemma U4 (the residual entry).** With c_w := `residual_entry_count(w, cplx)` (section 3), the computed quantities
 of `enclosure.residuals` satisfy |Rc_i − r_i| ≤ E_i + c_w u_min for every entry i, for inputs of any magnitude.
 
 **Theorem U5 (Theorem 1-fl under (M-U)).** For every finite stored A, x ≠ 0, μ (no magnitude hypothesis),
-`rel_bound` ≥ ‖Ax − μx‖/‖x‖, where `rel` is formed as
+`rel_bound` ≥ ‖Ax − μx‖/‖x‖, where `rel_bound` is +∞ when `xl` = 0 (in particular when the squared norm of x
+overflows) or when `upper` is not finite, and otherwise `rel` is formed as
 
     upper = fl(fl(R_up + E_up) + A_{n,w}),  A_{n,w} := `residual_additive_term(n, w, cplx)` ≥ √n c_w u_min,
     rel = fl(fl(upper / xl)(1 + 4u)) + 2 ULP_MIN.
@@ -92,10 +96,14 @@ rel_new ≥ rel_old, and rel_new − rel_old ≤ D with
 about 10⁻¹⁴⁵ the two values are bit-identical.
 
 **Corollary U7 (the other additive terms).** With `gram_additive_term`, the `+ k ULP_MIN` of `_cluster_bound`,
-`compose.certify_low_energy`, `sectors.decomposition_shift` and `certify._subspace_shift`, and `norm2_upper` in
-place of `up(sqrt(sum of squares))`, the quantities η, ρ, ε*, D of Theorems 2, 2′ and 8 are upper bounds for
-inputs of any magnitude; the UNDERFLOW_RISK scan is reduced to the stored inputs and the model shift, on which
-the standard-model bounds of the remaining statements (inertia, Rayleigh quotients, Kato–Temple) rest.
+`compose.certify_low_energy`, `sectors.decomposition_shift` and `certify._subspace_shift`, and `norm2_upper` in place
+of `up(sqrt(sum of squares))`, the quantities η, ρ and ε* of Theorems 2 and 2′ and the parts of D of Theorem 8 that the
+named lines form are upper bounds for inputs of any magnitude (the η of `compose.certify_low_energy` and the audit
+defects of `sectors.audit_sector` that enter D are formed without additive terms and keep the standard-model
+hypothesis; harmless where η < 1, not treated here, reviewer C, round 17b); the UNDERFLOW_RISK scan is reduced to the
+stored inputs and the model shift. The standard-model bounds of the remaining statements (inertia, Rayleigh quotients,
+Kato–Temple) keep the no-underflow hypothesis as `docs/theory.md` section 1 states it, for their operands; the scan
+checks it on the stored operands only, and makes no claim about their products.
 
 ## 2 Proof
 
@@ -111,19 +119,16 @@ one of the subnormal numbers or 0, hence in F, and fl(x ± y) = x ± y: η = 0 a
 relative case applies with η = 0. For an FMA the exact xy + z is rounded once, so the same case analysis
 applies to it. ∎
 
-**Lemma U1.** Write p̂_j = a_j b_j(1 + δ_j) + η_j for the computed products (or, with FMA, attach (δ_j, η_j) to
-the operation that consumes the product). The partial sums involve only additions, whose errors are relative
-(η = 0 by (M-U)); each p̂_j passes through at most k − 1 of them, acquiring a factor (1 + θ^{(j)}), |θ^{(j)}| ≤ γ_{k−1}
-(Higham Lemma 3.1). Hence fl(Σ) = Σ_j a_j b_j(1 + δ_j)(1 + θ^{(j)}) + Σ_j η_j(1 + θ^{(j)}), and |(1 + δ_j)(1 + θ^{(j)}) − 1| ≤ γ_k
-(Lemma 3.3), |Σ_j η_j(1 + θ^{(j)})| ≤ k u_min(1 + γ_{k−1}). For complex products each component is a sum of two real
-products with one addition: two η's per component and four per complex product; the k complex terms and their
-additions give per component ≤ 2k u_min(1 + γ_{k−1}) and in modulus ≤ 2√2 k(1 + γ_{k−1}) u_min; the stated 6k u_min is a
-cruder bound used by `gram_additive_term` (factor 3 per n, see section 3) — wait: `gram_additive_term` uses
-3·n·(1 + γ_n), i.e. 3k(1 + γ_{k−1})u_min ≥ 2√2 k(1 + γ_{k−1})u_min, which is the bound just derived; the "4√2 k" above
-is the conservative count that also allows four separately rounded real products per complex product (the
-complex product via (ac − bd, ad + bc) with four roundings before the two additions). Both are ≥ the true
-additive term; `gram_additive_term` uses the factor 3 with four real products per entry counted as 2 per
-component, which is the actual arrangement (two products enter each component). ∎
+**Lemma U1.** Write p̂_j = a_j b_j(1 + δ_j) + η_j for the computed products (or, with FMA, attach (δ_j, η_j) to the
+operation that consumes the product). The partial sums involve only additions, whose errors are relative (η = 0 by
+(M-U)); each p̂_j passes through at most k − 1 of them, acquiring a factor (1 + θ^{(j)}), |θ^{(j)}| ≤ γ_{k−1} (Higham
+Lemma 3.1). Hence fl(Σ) = Σ_j a_j b_j(1 + δ_j)(1 + θ^{(j)}) + Σ_j η_j(1 + θ^{(j)}), and |(1 + δ_j)(1 + θ^{(j)}) − 1| ≤
+γ_k (Lemma 3.3), |Σ_j η_j(1 + θ^{(j)})| ≤ k u_min(1 + γ_{k−1}). For complex products each component is a sum of two
+real products with one addition, so two η's enter each component per complex term, and each passes through at most k
+additions (the one inside the complex product and the k − 1 between the terms): per component the additive part is at
+most 2k(1 + γ_k)u_min, in modulus at most 2√2 k(1 + γ_k)u_min ≤ 3k(1 + γ_k)u_min, which `gram_additive_term` uses
+(factor 3, section 3; the statement before review round 17b gave the cruder 4k(1 + γ_{k−1})u_min per component, and
+this proof reconciled the two in an editorial remark). ∎
 
 **Lemma U2.** *Grid argument.* Let a, b be normal with ulp(a) = 2^{e_a−52}, ulp(b) = 2^{e_b−52} (2^{e_a} ≤ |a| < 2^{e_a+1}).
 Veltkamp's split of a normal a (c = fl(Sa), a_h = fl(c − fl(c − a)), a_l = fl(a − a_h), S = 2²⁷ + 1): c and c − a have
@@ -198,7 +203,11 @@ as in Lemma U2. ∎
 
 **Lemma U3.** S = fl(Σ v_j²) is a dot product of N non-negative terms: by Lemma U1 (real components; a complex
 vector's norm is the real norm of its 2n components), S ∈ [‖v‖²(1 − γ_N) − N u_min(1 + γ_N), ‖v‖²(1 + γ_N) + N u_min(1 + γ_N)].
-If S ≤ 0 then s = 0 and the lower bound holds trivially (the right-hand side is ≤ 0 since ‖v‖²(1 − γ_N) ≤
+If S = +∞ (the sum overflows; its terms are non-negative, so a partial sum overflows only if S does) then s = +∞,
+`norm2_upper` returns +∞ ≥ ‖v‖ and `norm2_lower` returns 0 ≤ ‖v‖ by its first test (`math.isfinite(s)`; before the
+correction of 2026-10-30 it returned +∞, which is not a lower bound: the ERROR of the independent re-derivation).
+The square root of a finite S ≤ Ω is at most 2⁵¹² and the products of the bounds below stay finite. If S ≤ 0 then
+s = 0 and the lower bound holds trivially (the right-hand side is ≤ 0 since ‖v‖²(1 − γ_N) ≤
 N u_min(1 + γ_N)). Otherwise √S ≥ 2⁻⁵³⁷ is normal, so s = √S(1 + δ) with |δ| ≤ u and, with √(α − β) ≥ √α − √β for
 α ≥ β ≥ 0 and √(α + β) ≤ √α + √β,
 
@@ -219,8 +228,11 @@ w(1 + γ_{w−1})u_min (real; 4w(1 + γ_{w−1})u_min counted per real product f
 (2u_min complex); the subtraction is exact-or-relative and multiplies the accumulated additive part by at most
 (1 + u). Total additive part of |Rc_i − r_i|: ≤ (p_w(1 + γ_{w−1}) + p_μ)(1 + u)u_min ≤ P(1 + γ_{w+1})u_min with
 P = w + 1 (real) or 4w + 2 (complex), using (1 + γ_{w−1})(1 + u) ≤ 1 + γ_w ≤ 1 + γ_{w+1}. Step 2–3 (the computation of
-E_i, all operations on non-negative numbers): the w products of absHX_i leave an additive shortfall ≤
-w(1 + γ_{w−1})u_min, propagated to E_i by the factors 1/(1 − gw) ≤ 1 + 2γ_{w+1}, (1 + 4u), g, (1 + 4u): ≤ 2gw(1 + γ_w)(1 + 4u)u_min
+E_i, all operations on non-negative numbers): the moduli of complex components are upper moduli (`fp.modulus_up`,
+m ≥ |z| also for subnormal components, Lemma M (i) of `fp_modulus-up.md`), so they add no shortfall (the remark of
+the independent re-derivation on `hypot` moduli, settled since 2026-11-18); the w products of absHX_i leave an
+additive shortfall ≤ w(1 + γ_{w−1})u_min, propagated to E_i by the factors 1/(1 − gw) ≤ 1 + 2γ_{w+1}, (1 + 4u), g, (1 +
+4u): ≤ 2gw(1 + γ_w)(1 + 4u)u_min
 (using (1 + 2γ_{w+1})(1 + 4u) ≤ 2); the division and the first product each add ≤ u_min, propagated by g(1 + 4u)²
 at most; the product |x_i||μ| adds ≤ u_min, propagated by g(1 + 4u); the product with g adds ≤ u_min, propagated by
 (1 + 4u); the last product adds ≤ u_min. Total shortfall of E_i against its exact-arithmetic value: ≤
@@ -231,19 +243,25 @@ arithmetic on the stored inputs) ≥ e_i ≥ |Rc_i − r_i| − (additive part o
 
 which is the formula of `residual_entry_count`. ∎
 
-**Theorem U5.** By Lemma U4 and the triangle inequality, ‖Rc − r‖ ≤ ‖E‖ + ‖(c_w u_min)_{i=1..n}‖ = ‖E‖ + √n c_w u_min, so
-‖r‖ ≤ ‖Rc‖ + ‖E‖ + √n c_w u_min. By Lemma U3, R_up ≥ ‖Rc‖(1 + 3u) and E_up ≥ ‖E‖(1 + 3u) (the slack is the one of Λ4;
-T_N only adds). A_{n,w} = fl(ldexp(t, −1075)) + ULP_MIN with t = fl(√n · c_w · (1 + 8u)²) ≥ √n c_w(1 − u)^{k}(1 + 8u)² ≥
-√n c_w(1 + 10u) for the k ≤ 12 roundings of `residual_entry_count` and the product, and ldexp(t, −1075) is
-t·2⁻¹⁰⁷⁵ rounded to the grid (error ≤ u_min if subnormal, relative ≤ u if normal) so that
-ldexp(t, −1075) + ULP_MIN ≥ t·u_min ≥ √n c_w u_min(1 + 10u) (the addition of ULP_MIN is exact in the subnormal
-range and only rounds up otherwise). Step 5 of the accounting document with the extra non-negative summand:
-upper ≥ (R_up + E_up + A_{n,w})(1 − u)² and rel ≥ upper(1 − u)²(1 + 4u)/xl + 2ULP_MIN; the four relative roundings
-are covered as there ((1 + 4u) and the 3u slacks; A_{n,w} carries its own slack 10u), and the two absolute errors
-(if upper/xl or the product is subnormal, each ≤ u_min) by 2ULP_MIN = 4u_min. With xl ≤ ‖x‖ (Lemma U3):
-rel ≥ (‖Rc‖ + ‖E‖ + √n c_w u_min)/‖x‖ ≥ ‖r‖/‖x‖. ∎
+**Theorem U5.** The cases with an infinite radius first. If fl(Σ|x_j|²) overflows, `xl` = 0 by Lemma U3; if `xl` = 0
+for another reason (x too small to resolve), likewise; then `rel_bound` = +∞ (`np.where(xl > 0, …, inf)`), which bounds
+every radius. If Rc or E has an infinite or nan entry (A x or the bound overflows; ∞ − ∞ or ∞·0 gives nan), or their
+sums of squares overflow, then R_up or E_up is +∞ or nan by Lemma U3, `upper` is +∞ or nan, and `residuals` stores +∞
+for a nan `upper` or `rel` (the two `np.where(np.isnan(…), inf, …)` lines), so again `rel_bound` = +∞. Otherwise every
+quantity below is finite and nonnegative. By Lemma U4 and the triangle inequality, ‖Rc − r‖ ≤ ‖E‖ + ‖(c_w
+u_min)_{i=1..n}‖ = ‖E‖ + √n c_w u_min, so ‖r‖ ≤ ‖Rc‖ + ‖E‖ + √n c_w u_min. By Lemma U3, R_up ≥ ‖Rc‖(1 + 3u) and E_up ≥
+‖E‖(1 + 3u) (the slack is the one of Λ4; T_N only adds). A_{n,w} = fl(ldexp(t, −1075)) + ULP_MIN with t = fl(√n · c_w ·
+(1 + 8u)²) ≥ √n c_w(1 − u)^{k}(1 + 8u)² ≥ √n c_w(1 + 3u) for the k ≤ 12 roundings of `residual_entry_count` and the
+product ((1 − u)¹²(1 + 8u)² is about 1 + 4u; until review round 17b this line claimed 1 + 10u, see the erratum), and
+ldexp(t, −1075) is t·2⁻¹⁰⁷⁵ rounded to the grid (error ≤ u_min if subnormal, relative ≤ u if normal) so that ldexp(t,
+−1075) + ULP_MIN ≥ t·u_min ≥ √n c_w u_min(1 + 3u) (the addition of ULP_MIN is exact in the subnormal range and only
+rounds up otherwise). Step 5 of the accounting document with the extra non-negative summand: upper ≥ (R_up + E_up +
+A_{n,w})(1 − u)² and rel ≥ upper(1 − u)²(1 + 4u)/xl + 2ULP_MIN; the four relative roundings are covered as there: (1 −
+u)⁴(1 + 4u) ≥ 1 − 10u², which the slacks of the summands cover (3u for R_up and E_up, at least 3u for A_{n,w}), and the
+two absolute errors (if upper/xl or the product is subnormal, each ≤ u_min) by 2ULP_MIN = 4u_min. With xl ≤ ‖x‖ (Lemma
+U3): rel ≥ (‖Rc‖ + ‖E‖ + √n c_w u_min)/‖x‖ ≥ ‖r‖/‖x‖. ∎
 
-  *Erratum (10 Nov 2026, found by the Lean formalization `CertifyMathlib.Enclosure.FP.residual_enclosure_int05`, docs/lean/ENCLOSURE.md).* The inequality (1 − u)^k (1 + 8u)² ≥ 1 + 10u for k ≤ 12 used above is false: (1 − u)¹² (1 + 8u)² is about 1 + 4u. The conclusion is unaffected, because the proof needs only A_{n,w} ≥ √n c_w (1 + u) u_min, which holds (Lean `addTerm_ge`); the slack of A_{n,w} is about 4u, not 10u. Theorem U5 itself is kernel-checked for real data in that formalization; complex data are not formalized.
+  *Erratum (10 Nov 2026, found by the Lean formalization `CertifyMathlib.Enclosure.FP.residual_enclosure_int05`, docs/lean/ENCLOSURE.md; since review round 17b the proof above carries the corrected inequality).* The inequality (1 − u)^k (1 + 8u)² ≥ 1 + 10u for k ≤ 12 that the proof used until then is false: (1 − u)¹² (1 + 8u)² is about 1 + 4u. The conclusion is unaffected, because the proof needs only A_{n,w} ≥ √n c_w (1 + u) u_min, which holds (Lean `addTerm_ge`); the slack of A_{n,w} is about 4u, not 10u. Theorem U5 itself is kernel-checked for real data in that formalization; complex data are not formalized.
 
 **Theorem U6.** Monotonicity: fl is monotone (z ≤ z′ ⇒ fl(z) ≤ fl(z′)), T_N, A_{n,w}, ULP_MIN ≥ 0, and `norm2_lower`
 decreased or stayed (xl_new ≤ xl_old); so R_up_new ≥ R_up_old, E_up_new ≥ E_up_old, upper_new ≥ upper_old,
@@ -258,15 +276,16 @@ case). Bit identity for normal radii: when (R_up + E_up) ≥ 10⁻¹⁴⁵·xl, 
 are below half an ulp of the sums they are added to, so every fl(a + T) equals a, and the chains coincide
 bit for bit (the final + 2ULP_MIN likewise). ∎
 
-**Corollary U7.** Each named line replaces a `sqrt(sum of squares)` by `norm2_upper` (Lemma U3) or adds k·ULP_MIN
-after `up(...)` for a chain with k products whose results may be subnormal ((M-U): each such product has an
-absolute error ≤ u_min = ULP_MIN/2, and the additions of the chain are exact-or-relative with the relative part
-covered by `up`), or adds `gram_additive_term` for the additive part of a BLAS product (Lemma U1, g n (1 + γ_n)
-u_min per matrix, times 3 for complex data, as the Frobenius norm of the g × g matrix of entrywise bounds). The
-scan: the standard-model bounds that remain (inertia backward errors, `exact_dot`'s relative part — now
-underflow-safe by Lemma U2 — the Rayleigh-quotient and Kato–Temple arithmetic) take their operands from the
-stored inputs and the model shift, which the scan still covers; the Theorem 1 radius and the cluster bound no
-longer need the hypothesis. ∎
+**Corollary U7.** Each named line replaces a `sqrt(sum of squares)` by `norm2_upper` (Lemma U3) or adds k·ULP_MIN after
+`up(...)` for a chain with k products whose results may be subnormal ((M-U): each such product has an absolute error ≤
+u_min = ULP_MIN/2, and the additions of the chain are exact-or-relative with the relative part covered by `up`), or
+adds `gram_additive_term` for the additive part of a BLAS product (Lemma U1, g n (1 + γ_n) u_min per matrix, times 3
+for complex data, as the Frobenius norm of the g × g matrix of entrywise bounds). The scan: the standard-model bounds
+that remain (inertia backward errors, `exact_dot`'s relative part — now underflow-safe by Lemma U2 — the
+Rayleigh-quotient and Kato–Temple arithmetic) take their operands from the stored inputs and the model shift and keep
+the no-underflow hypothesis of `docs/theory.md` section 1, which the scan checks on those stored operands only (a
+product of two operands above 2⁻⁹⁰⁰ can be subnormal, reviewer A, round 17b); the Theorem 1 radius and the cluster
+bound no longer need the hypothesis. ∎
 
 ## 3 Where the code implements it
 
@@ -296,6 +315,12 @@ Lemma U4 for complex data concerns the absolute errors of the `hypot` moduli |a_
 Since 3.3.0.dev0 these moduli come from `fp.modulus_up`, which returns m ≥ |z| for subnormal components too (Lemma M
 of `docs/proofs/fp_modulus-up.md`: an upward step after the rescaling), so the moduli add no shortfall to absHX_i. The additive terms of the
 products remain as counted by c_w. No constant changes.
+
+The module-level constants of `certify_ed/fp.py` count as named with the file, whether a bound of this document uses
+them or not: `fp.EXACT_SUM_MIN_TERMS`, `fp.GUARD_RANGE_MAX`, `fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp.TINY_BOUND`,
+`fp.TINY_PRODUCT`, `fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._CHUNK`, `fp._GUARD`, `fp._HUGE_SCALE`,
+`fp._MIN_NORMAL`, `fp._SAFE_HI`, `fp._SAFE_LO`, `fp._SCAN_CHUNK_BYTES`, `fp._SMALLEST_NORMAL`, `fp._SPLITTER`,
+`fp._SQRT_HALF_2M537`, `fp._WIDE_CHUNK`, `fp._WIDE_RUN`.
 
 ## 4 Computational verification
 
@@ -355,6 +380,25 @@ does not depend on the chunks) and gives nan for a term that is not finite (same
 `docs/proofs/runs/int05_underflow_2026-11-22_chunked.txt`, with the head and the command at its top): the same counts;
 0 violations.
 
+Run of 2026-12-03 with the overflow case of Lemma U3 and Theorem U5 (U5o: vectors whose sum of squares overflows,
+entries up to 10³⁰⁰, real and complex, operators scaled up to 10³⁰⁰, and the counterexample of the independent
+re-derivation, real and complex; `--cases 3000 --seed 20261203`, output in
+`docs/proofs/runs/int05_underflow_2026-12-03.txt`): U5o 120 random + 5 adversarial checks, the other parts M 2 846,
+U1 750, U2 750 + 200, U2b 1 125 + 99, U3 200 750 + 23, U5 375 + 150, U6 375; 0 violations. Negative control: the
+`norm2_lower` of 3.2.0 (+∞ for an overflowing sum) makes the radius finite and below the exact one in 6 of the 6
+cases where it is defined.
+
+Run after review round 17 (same options; record named in section 6): two negative controls on the term T_N of Lemma U3
+are added. `norm2_lower` without T_N on vectors whose squares round up in the subnormal range (v_j = c_j·2⁻⁵³⁷ with
+c_j² ∈ (1/2, 1), so that fl(v_j²) = 2⁻¹⁰⁷⁴ > v_j²; for instance c_j = √0.75) exceeds the exact norm in 50 of 50 cases,
+and `norm2_upper` without T_N on vectors whose squares all flush to 0 (such as three entries 2⁻¹⁰⁷⁴ and seven entries
+2⁻⁶⁰⁰, where the computed norm is 0) falls below it in 50 of 50; `norm2_lower` and `norm2_upper` with T_N hold on the
+same vectors. The other counts are those of the run of 2026-12-03 (U3 200 750 + 125 adversarial checks, 102 of them
+new: the 100 vectors and the two controls); 0 violations. Before this round the only control of the verify script
+concerned the overflow branch; the control of the independent re-derivation that removes T_N (u3_no_T_N) removes it
+from the lower bound only where the computed norm is below the exact one, where the bound without T_N is at most the
+computed norm: that control cannot fire (vacuous by construction, not short), and the two controls above cover T_N.
+
 ## 5 Analytic cross-check
 
 (i) *Theorem U5 at normal magnitudes.* When every intermediate is normal, (M-U) is the standard model and the
@@ -377,10 +421,53 @@ scaled to 10⁻²⁵⁸, eigenvectors of norm 10¹²⁵, radius ≈ 10⁻²⁷�
 magnitude (Theorem U5), so the claim is now CERTIFIED where 3.2.0.dev0 reported UNDERFLOW_RISK; the exact
 eigenvalues lie inside the tiny intervals.
 
+(v) *The overflow case.* A = diag(1, 2), μ = 1 + 10⁻⁸, x = (10¹⁶⁰, 0): ‖x‖² = 10³²⁰ > Ω, so s = +∞, `xl` = 0 and the
+radius is +∞; the exact radius is 10⁻⁸, and the eigenvalue 1 lies within it. The 3.2.0 code returned `xl` = +∞ and
+the radius 2·ULP_MIN = 2⁻¹⁰⁷³, which no eigenvalue satisfies (the ERROR of the independent re-derivation). The scale
+of x matters, not of the residual: x = (10¹⁵⁴, 0) has ‖x‖² = 10³⁰⁸ < Ω and a finite radius about 10⁻⁸.
+
 ## 6 Status
+
+Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 24b72fa (machine check:
+docs/proofs/runs/verify_int05_underflow_24b72fa.txt; independent re-derivation: VERDICTS.md row int05_underflow, ERROR
+at 90730ad; further re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 036e388; further
+re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 33a1226; further re-derivation:
+docs/proofs/independent/int05_underflow.md, GAP at 83b6907; further re-derivation:
+docs/proofs/independent/int05_underflow.md, AGREES at 06d6731; further re-derivation:
+docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: (M-U), Lemmas U1,
+U2, U2b and U4, Theorem U6 and the corrected slack of Theorem U5 have no negative control in this script, whose controls
+cover U3 and U5; Corollary U7 is not exercised by the script; review: round 17c; rests on: the rounding counts of
+Theorem 2 of thm2_polar-factor.md at 24b72fa, Theorem 2′ of thm2prime_eps-star.md at 24b72fa and Theorem 8 of
+thm8_rho.md at 24b72fa, which Corollary U7 uses; remarks: all resolved except the open conditions; open conditions:
+(M-U) for the kernels; the hypotheses (H1) and (H2) of Lemma U2b (CPython division and math.fsum); for Corollary U7, the
+standard-model hypothesis of the η of `compose.certify_low_energy` and of the audit defects of `sectors.audit_sector`,
+and the no-underflow hypothesis of the remaining standard-model bounds, which the scan checks on the stored operands
+only). Not a human check. None of these is a re-derivation by an author. The record below keeps the status labels of
+D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
 Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Overflow case of Lemma U3 and Theorem U5 stated and proved on 2026-12-03 (`norm2_lower` = 0 and `rel_bound` = +∞ when
+the squared norm of x overflows; the ERROR of the independent re-derivation, corrected in the code on 2026-10-30);
+machine-checked by U5o (`docs/proofs/runs/int05_underflow_2026-12-03.txt`, negative control detected); re-derivation of
+the completion: done 2026-12-08 (written before the completed proof was read, not a human check; Lemma U3 AGREES,
+Theorem U5 AGREES-WITH-REMARKS, the ERROR resolved; docs/proofs/independent/int05_underflow.md, last section; run
+docs/proofs/runs/adversarial_completions_upward.txt) (UNVERIFIED, D-12).
 Lemma U2b (the top of the range) and the narrowed statement of Lemma U2 added on 2026-11-21 (UNVERIFIED, D-12):
-machine-checked by U2b of the verify script (counts in section 4); no independent re-derivation yet; Sarang's check
-(D-12): pending.
+machine-checked by U2b of the verify script (counts in section 4); no independent re-derivation at that time
+(re-derived on 2026-12-08, entry below); Sarang's check (D-12): pending.
+Independent re-derivation of Lemma U2b on 2026-12-08 (written before the original proof was read, not a human check;
+docs/proofs/independent/int05_underflow.md, section 'Re-derivation of Lemma U2b'; adversarial script
+docs/proofs/independent/adversarial_int05_U2b.py, run docs/proofs/runs/adversarial_int05_U2b.txt, 154 545 checks,
+0 violations, 5 of 5 counted controls detected): AGREES-WITH-REMARKS (implicit hypotheses of (ii) in the wording,
+slack in (i) and (iv), the complex tiny counts charged to both components). The correction of 2026-11-18 for the
+moduli of Lemma U4 and its paragraph rest on Lemma M (i) of `fp_modulus-up.md` (m ≥ |z|, also for subnormal
+components), whose own status covers them; the re-derivation of the completion takes U4 as given.
+Review round 17: two negative controls on T_N added to the verify script (section 4); item (v) of section 5 moved
+after item (iv).
+
+Review round 17, further re-derivation (2026-12-08): the Code paragraph says that the constants of fp.py count as named
+with the file whether a bound uses them or not (6d86436; the GAP of the re-derivation at 83b6907 on `_SAFE_LO` and
+`_SAFE_HI`), re-derived at 06d6731 (AGREES, the GAP resolved).

@@ -1,0 +1,49 @@
+python docs/proofs/independent/adversarial_int05_U2b.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 19dd855; the script was corrected 2 time(s) for errors of its own checking code before this run)
+adversarial_int05_U2b.py  (one leg of the independent re-derivation; UNVERIFIED (D-12), not a human check)
+certify_ed 3.3.1.dev0  Python 3.11.17  NumPy 2.4.4  SciPy 1.17.1  mpmath 1.4.1
+seed 20261208  scale 1.0
+
+U2b-i   (_two_product, intermediates and exactness): checked 50006, observations 0, violations 0
+U2b-ii  (_two_product_split at the top of the range): checked 92100, observations 0, violations 0
+U2b-iii (exact_sum: correctly rounded, nan beyond the range): checked 2145, observations 4, violations 0
+    observation exact sum beyond the range -> nan (allowed by (iii))
+    observation exact sum beyond the range -> nan (allowed by (iii))
+    observation exact sum beyond the range -> nan (allowed by (iii))
+    observation exact sum beyond the range -> nan (allowed by (iii))
+U2b-iv  (the complex error term): checked 942, observations 413, violations 0
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+    observation err below 2u(|re|+|im|) but above the defect [complex top]
+U2b-dot (exact_dot: finiteness and the bound): checked 9352, observations 2837, violations 0
+    observation non-finite result allowed by the statement [midpoint nan]
+    observation non-finite result allowed by the statement [midpoint mirror]
+    observation non-finite result allowed by the statement [overflowing product]
+    observation non-finite result allowed by the statement [real top]
+    observation non-finite result allowed by the statement [real top]
+    observation non-finite result allowed by the statement [real top]
+    observation non-finite result allowed by the statement [real top]
+    observation non-finite result allowed by the statement [real top]
+    observation non-finite result allowed by the statement [real top]
+    observation non-finite result allowed by the statement [real top]
+    observation non-finite result allowed by the statement [real top]
+    observation non-finite result allowed by the statement [real top]
+
+C1 (real err without the n_tiny TINY_BOUND term): detected 1508 of 1508
+C2 (2u|s| lowered to (u/2)|s|, residual just under a half ulp): detected 4012 of 4012
+C3 (clause (ii) ordering flipped: the larger factor scaled up): detected 4 of 4
+C4 (case (b): p, e not scaled back by 2^64): detected 5 of 5
+C5 (overflow boundary widened from 2^970 to 2^971): detected 3 of 3
+C6 (complex err with u in place of 2u): informational, not counted -- unbreakable, the component sums are correctly rounded so the defect is <= u(|re|+|im|); worst ratio 0.884 over 240 tight complex cases
+C7 (left-out threshold raised to 2^-900): informational, not counted -- unbreakable, the dropped mass is below 2^-900 while err contains 2u|s| with |s| >= 2^-967; worst ratio 1.860e-258 over 404 cases
+negative controls: detected 5 of 5 (C6, C7 informational, not counted)
+
+violations: 0; expectations not met: 0; wall time 39.0 s

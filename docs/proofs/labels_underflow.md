@@ -545,3 +545,7 @@ and C12′ rests on (reviewer A, round 15b); it is an open item. The fifteenth t
 A (`docs/proofs/independent/appA_model-shift_r16n.md` to `appA_model-shift_r16q.md`; not a human check) took the
 amended Corollary S4′ with the code: its proof AGREES-WITH-REMARKS, and the last two rounds AGREES-WITH-REMARKS
 overall; what was done with their remarks is in `docs/proofs/VERDICTS.md`.
+
+Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
+`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
+round with three APPROVE verdicts whose task named the document and its mapped functions.

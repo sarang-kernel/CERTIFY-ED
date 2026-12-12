@@ -411,3 +411,127 @@ across processes sets PYTHONHASHSEED.
 The structural check of the 2.1 schema file (`tests/test_records_3_4.py`) assumes that an added property names a key
 no 3.3.0 writer emitted; a stored certificate written from a spec without a producer matrix (S1 evidence with
 `operator_source`) is to be added for 3.5.0, so that such keys are exercised (reviewer C, round 19).
+
+## The proof-gap track of 3.4.0 (8 December 2026)
+
+Branch `docs/d62-proofs` completes the ten GAP and ERROR rows of `docs/proofs/VERDICTS.md`: the proofs of C-04, thm1,
+D-02 and int05 (upper moduli and the overflow case), E-07 (Lemma 1′ and the model shift), E-05 (Lemma 3 (v) for the
+declared model directly, with r ≥ r_stored + σ) and E-04 (Lemma 3 for eigenvalue branches, Lemma 3′ with the affinity
+defects, the crossing statement, Bound (i), the hypothesis of Lemma 4 and the sector family of Hermitian parts, with
+five changes in `certify_ed/sweep.py`), and re-derives the resolutions of fp_modulus-up, s4 and c12. Each completion
+and each resolution has a re-derivation written before the completed proof was read, an adversarial script and a run
+record; the verdicts are in the rows. `docs/proofs/C-07b_spectral_bounds.md` and `docs/proofs/D-03_ozaki_draft.md` now
+have independent re-derivations (both AGREES-WITH-REMARKS; for D-03 after the stored `upper` of Theorem R was rounded
+up in `certify_ed/ozaki.py`), so the two paragraphs above that say otherwise describe the state before this branch.
+
+Decision D-62 was adopted on 3 December and entered in the decision log on 8 December, on the branch docs/d62-adopt,
+which is to be merged before this branch. Review round 17 of this branch (head 65fed71) ended with one APPROVE and two
+REQUEST_CHANGES verdicts, so no document of the branch has the status of D-62 yet. As of 8 December, eleven of the
+twelve derivation documents that the branch changes state in their Status line, in the form of D-62 as amended on the
+branch docs/d62-adopt (d4dcfcf), that legs (1) and (2) hold: a run record of the verify script made by
+`tools/run_record.py` at 1e0fff0, 06d6731 or 92e94b3, commits whose content and mapped functions equal those of the
+head for that document (command, commit, exit status, the result with every counted negative control detected, and
+fingerprints of the script, of the content of the document and of its mapped functions), the chain of independent
+re-derivations with the commit of the content each covered, the last one at the content of the head, and the statements
+without a negative control named with their reasons as machine-check exceptions; leg (3) awaits round 17b.
+`tests/test_d62_records.py` checks each such line against its record, the fingerprints of the tree and the VERDICTS
+row, and accepts the status phrase of D-62 only in a Status line of the form the decision gives whose round is listed
+in `docs/proofs/REVIEW_ROUNDS.md` with three APPROVE verdicts. A further re-derivation of 8 December found the general
+sentence on trees of the corollary of `fp_modulus-up.md` false as closed in 074da9b (a count taken along one path fails
+for a product of two compound factors, with an exact instance); the count is now defined recursively, its re-derivation
+agrees, and since round 17 `verify_modulus-up.py` checks it. Lemma U2b of `int05_underflow.md` (2026-11-21) now has its
+independent re-derivation (AGREES-WITH-REMARKS), and the corrected stored `upper` of D-03 has one (AGREES). In E-04 a
+crossing interval is now given only where the ranks of both eigenvalues are certified on the two runs and between them;
+otherwise the record lists the interval under `crossings_withheld` with the reason.
+
+Still open after the branch as of 8 December (the Stage 2 paragraph below supersedes what this paragraph and the one
+above say on c12 and on the evidence commits): `c12_labels.md` stays UNVERIFIED (D-12), since the no-underflow
+hypothesis INT-01 for the products formed later (the label matrix of C-12, the iterates of M5) is checked by the 2⁻⁹⁰⁰
+scan only in part; the markings UNVERIFIED (D-12) in the headers and dated corrections of the changed documents are
+left to the relabelling after the merge; the code of E-04 does not check negative or non-finite defects in a scan
+record built by hand; `C-07b_spectral_bounds.md` has sections 1 to 3 only. In the final runs of the re-derivations two
+counted negative controls detected nothing and one fell short: `u3_no_T_N` (0 of 9 768) cannot fire as written, since
+it removes T_N from the lower bound only where the computed norm is already below the exact one, and T_N is covered
+since round 17 by two controls of `verify_int05_underflow.py` (50 of 50 each); `NC-B2′` (0 of 4 000) is left open by
+the re-derivation of s4 (the sampler may not reach the tight corner; no counterexample); `u5_old_norm2_lower` was
+detected in 9 of 100 cases. The two E-05 controls of the completions script without σ in r (0 of 160 each) are
+informational since round 17 (each single edit keeps slack to first order), and `verify_E-05.py` now detects the edit
+that removes both σ terms (66 of 66). The run records say so.
+
+Round 17, item 1 (8 December): the changes made after the last re-derivation of each document (the round-17 content of
+E-04, E-07, D-03, fp_modulus-up and s4, and the helpers and constants added to every code mapping at 83b6907 and
+b1e3e76) were re-derived; the results are in the last sections of the independent documents and in the VERDICTS rows,
+with records of the five scripts in `docs/proofs/runs/adversarial_round17_*.txt`. Four findings led to changes that
+were re-derived again at 06d6731 or 92e94b3: hypothesis H-cdot on the complex inner products of the kernels is now
+stated in C-07b and E-05 (the complex constant of `gamma_dot` dominates Higham's bound only under it); the proof of
+Lemma 4 of E-04 charges the product roundings of `term_norm_bound` to the slack of `inf_norm_upper`; every product and
+the quotient of `sin_theta_davis_kahan` take one step outward, since the bound was 0.0 where s_DK lies below the
+subnormal range; the Code paragraphs of thm1 and int05 no longer say that the bounds contain every constant of fp.py.
+One reported ERROR against (Λ5′) of thm1 was withdrawn by its re-derivation as an algebraic error of that leg. Open for
+round 17b: H-cdot is assumed and not checked by the package; C-07b counts the headroom of `fp.up` without stating that
+its arguments are normal numbers; whether `invariants.spec_invariants` counts the roundings of the products formed in
+`_site_factors`; section 1 of int05 does not say that the two routes of `exact_sum` agree; and the machine-check
+exceptions named in the Status lines, for which negative controls can still be added.
+
+Stage 2 (9 December): after the merges of integ/final and of main at 81835ab, c2af9f1 and 9eaa775, all twelve documents
+of the branch state that legs (1) and (2) of D-62 hold, c12 included, since Lemma F of `labels_underflow.md` replaces
+the no-underflow hypothesis INT-01 by a condition the code enforces; the final Status lines wait on
+`docs/d62-proofs-final` for round 17b. Open for round 17b: Assumption C (complex data) is assumed and not checked by
+the package; S1 does not test Hermiticity on the sector path with a caller-supplied H_full_ref nor on the matrix-free
+path, so Hypothesis H of `appA_model-shift.md` is an open condition there; a commutator bound given by the caller to
+the label checks is tested for sign and real type only; no test reaches g < 2²⁴ of S4 and Lemma D; the growth of the S4
+cluster bounds with the model shift still has no derivation document and is named under "rests on"; and the open
+conditions and machine-check exceptions that the final Status lines name.
+
+Stage 3 (9 to 12 December), the answer to review round 17b: four changes of the code. `sweep.affinity_defect` bounds the
+modulus of each coefficient residue from above without squaring it, so a residue below about 2⁻⁵³⁷ no longer counts as
+0, and `sweep.matrix_affinity_defect` adds 3 u_min per stored entry for the products of the blocks that underflow; the
+adapter of a matrix-free operator keeps the width W − 2 of `D-02_matrix-free.md` also for complex spin-1 strings with x
+and y letters, where the count of the spec branch was smaller; the corners of `enclosure.rayleigh_interval` step outward
+by 8u, which the rounding count of Lemma 3 of `E-05_variational.md` needs; and the S1 assumption string of the
+matrix-free path names the hypothesis H-uf of D-02. Each document names, under "rests on", the statements of other
+documents that it cites by label (Theorems 2, 2′ and 8, Corollary 5, Proposition 15, and Theorems 4 and 6 and
+Proposition 7 of `docs/theory.md`, which have no derivation document), and `tools/run_record.py` checks a cited label
+like a named file. New open conditions: no underflow of the products of C-04 and of the matrix-free passes of D-02,
+gradual underflow in the kernel threads for D-03, and the bounds a caller supplies to C-07b. Eleven documents have new
+evidence commits (24b72fa, E-05 at d9cce03) with run records and further re-derivations; s4 keeps 3cd2d34. Round 17b
+ended with no document approved by three reviewers and did not carry leg (3) for any document, since its reviews read
+the mapped functions in part; round 17c reads every document and its mapped functions in full, and the final Status
+lines wait on `docs/d62-proofs-final` for it.
+
+Stage 4 (12 December), the answer to review round 17c: two changes of the code. `sweep.affinity_defect` and
+`sweep.matrix_affinity_defect` use the exact spacing c_{k+1} − c_k (a dyadic rational) of the interpolants F_k in
+place of its binary64 rounding, whose error had made the tube miss λ(F_0) by about 4·10⁻¹⁷ (reviewer A); the block
+defect adds |Δc − fl(Δc)|·‖H₁‖ and refuses a block that is not exactly Hermitian. `variational.gap_from_certificate`
+accepts a certificate only of the operator of the record (the same matrix hash, or for a spec operator the same spec
+hash, the whole space and radii of the declared model, with the model shift subtracted from ρ for a stored matrix);
+before, a certificate of another matrix of the same dimension gave V3 CERTIFIED with a false bound (reviewers A and C).
+The documents that map the changed functions (E-04, E-05, fp_modulus-up and s4_quantum-numbers, the last through
+`certify_variational`) have new evidence commits, run records and re-derivations and wait for round 17d.
+
+Open for 3.5.0 (reviewer B, round 17c): `tools/run_record.py` checks the 'rests on' field against the documents the
+content names; a document that a mapped function cites in its docstring or in the comments above it (for example
+`fp.umin_term`, Lemma A of `labels_underflow.md`, which E-04 uses) is not seen. The tool should scan those docstrings
+and comments and treat each name like a name in the content (named under 'rests on', declared as a user, or with the
+final status). For this round the scan was made by hand for the twelve documents of `docs/d62-proofs`: E-04 and E-05,
+whose evidence is renewed, name under 'rests on' the statements they use that it found (Lemma A of
+`labels_underflow.md` for E-04; Lemmas C and N of `s4_quantum-numbers.md` for `fp.upper_float` and `fp.mul_up`, and
+Lemma V for E-05); for fp_modulus-up and the other documents it found references of the same kind (`fp.mul_up`, `fp.upper_float`, `fp.lower_float`,
+`enclosure.rayleigh_interval`, `certify._subspace_shift`, `certify._cluster_bound`, `_underflow_operands`, the
+label functions of `davis_kahan.py`), some of them to documents that use the function rather than prove it; their
+classification is part of this item, and no bound of an approved document changes with it.
+
+Open for 3.5.0 (round 17d; none changes a bound, and each change of a mapped docstring or of a verify script renews the
+evidence of its document). The docstring of `sweep.affinity_defect` gives as an example a field that enters one
+coefficient linearly on a grid of exact binary64 spacings, which is a typical case and not a guarantee (F-3′ of the
+re-derivation at bba2abe, reviewer B F17d-2). Part K of `docs/proofs/verify_E-04.py` should compare an interior grid
+point with the eigenvalues of the left interpolant, count a raised error as a violation and assert its number of
+checks (reviewer A F17d-A-1, reviewer B F17d-3), and `tests/test_sweep_e04.py` should pin the size of the remainder
+term with a block whose exact defect is positive (reviewer C F38-C-38). The docstring of
+`variational.gap_from_certificate` should name the S1 requirement, and its reasons should name the condition that
+failed (F1 to F3 of the re-derivation of E-05 at 3f7d41b, reviewer C F38-C-39); a certificate whose model shift is not a
+number should be refused rather than raise, and a test should cover a sector certificate (reviewer B F17d-6, F17d-7).
+`tools/run_record.round_documents` splits a row that names a part of a document ('E-04_parameter_intervals (sections 1
+and 3)') into names that match no document; REVIEW_ROUNDS.md should say how a part is written and the tool should read
+it (reviewer A F17d-A-2). Section 3 of `fp_modulus-up.md` gives the count of the moduli in
+`tests/abs_audit_allowlist.txt` of 18 November (157; 192 at 3.4.0) without its date (reviewer C F38-C-40).

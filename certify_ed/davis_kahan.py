@@ -13,6 +13,9 @@ E-07 (sin(Theta) with the residual, Frobenius form).  H' = Qhat^H A Qhat is Herm
 so the eigenvalues of H' lie within w' of [a, b] and the eigenvalues of A outside range P are at distance >= dist - w'
 from them; the Davis-Kahan sin(Theta) theorem (Frobenius version, proved in the document) then gives
     ||Qhat Qhat^H - P||_2 = ||(I - P) Qhat||_2 <= ||(I - P) Qhat||_F <= ||R||_F / (sqrt(1 - eta) (dist - w')) =: s_DK.
+With a model shift sigma > 0 (S1) the bound is (||R||_F + sqrt(1 + eta) sigma) / (sqrt(1 - eta) (dist - w')), w' with
+(1 + eta) sigma added to ||X^H R||; it rests on the spectral-norm Lemma 1' of the document (the Frobenius route of
+Lemma 1 would need sqrt(g (1 + eta)) sigma), and the record's statement says so.
 Theorem 6's bound s_6 = rho / (dist - eps) with rho = ||R|| + (||A|| + ||Lambda||) delta is kept; S4 uses min(s_6, s_DK)
 with both recorded (both are proven: Theorem 6 in the manuscript appendix, s_DK in the document).
 
@@ -59,17 +62,22 @@ def sin_theta_davis_kahan(R_fro: float, XR: float, eta: float, delta: float, spr
     if not (0 <= eta < 1) or not dist > 0:
         return {"bound": None, "reason": "eta >= 1 or no positive separation"}
     if model_shift > 0:
-        R_fro = float(add_up(R_fro, up(math.sqrt(1 + eta) * model_shift)))
-        XR = float(add_up(XR, up((1 + eta) * model_shift)))
+        R_fro = float(add_up(R_fro, mul_up(up(math.sqrt(1 + eta)), model_shift)))
+        XR = float(add_up(XR, mul_up(up(1 + eta), model_shift)))
     inv_sqrt = up(1.0 / math.sqrt(1.0 - eta))
     inv = up(1.0 / (1.0 - eta))
-    w_prime = float(up(XR * inv + delta * spread * inv_sqrt))
+    w_prime = float(up(add_up(mul_up(XR, inv), mul_up(mul_up(delta, spread), inv_sqrt))))
     gap = float(sub_down(dist, w_prime))
     if not gap > 0:
         return {"bound": None, "w_prime": w_prime, "gap": gap, "reason": "Ritz values not separated from the rest (dist <= w')"}
-    s = float(up(R_fro * inv_sqrt / gap))
-    return {"bound": s, "w_prime": w_prime, "gap": gap, "residual_term": float(up(R_fro * inv_sqrt)),
-            "statement": "||Qhat Qhat^H - P||_2 <= ||R||_F / (sqrt(1 - eta) (dist - w')) (Davis-Kahan sin Theta, Frobenius form)"}
+    s = float(up(div_up(mul_up(R_fro, inv_sqrt), gap)))
+    if model_shift > 0:
+        stmt = ("||Qhat Qhat^H - P||_2 <= (||R||_F + sqrt(1 + eta) sigma) / (sqrt(1 - eta) (dist - w')) with the model "
+                "shift sigma (Davis-Kahan sin Theta, spectral-norm form, Lemma 1' of docs/proofs/E-07_davis_kahan.md)")
+    else:
+        stmt = "||Qhat Qhat^H - P||_2 <= ||R||_F / (sqrt(1 - eta) (dist - w')) (Davis-Kahan sin Theta, Frobenius form)"
+    return {"bound": s, "w_prime": w_prime, "gap": gap, "residual_term": float(up(mul_up(R_fro, inv_sqrt))),
+            "statement": stmt}
 
 
 # ------------------------------------------------------------------------------------------------ C-12

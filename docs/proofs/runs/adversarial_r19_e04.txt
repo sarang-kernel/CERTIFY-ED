@@ -1,0 +1,35 @@
+python docs/proofs/independent/adversarial_r19_e04.py --scale 1 (2026-12-12, Windows reference host, Python 3.11, NumPy 2.4.4; clean checkout (git worktree, PYTHONPATH set to it, no tracked changes) of branch docs/d62-proofs at e7a853f (commit e7a853ff404aa84de5e408291e55a6587aa99601; certify_ed equals that of 24b72fa); exit status 0; standard output below, warnings of the probes not recorded; the script was corrected three times, on requests that named the failing lines: errors of its own checking code (local spaces built positionally and with a Pauli convention at spin ≠ 1/2, stand-in specs, float conversion of exact rationals, ldexp of a zero mantissa), and a check of the Lemma 3′ slack value replaced by a check of the decision it feeds (an underflowing slack cannot change a decision between binary64 numbers); no change of what the code computes; this record replaces the first one, committed at e9f0797, whose header named e716491 although that run was made in the working tree at e716491, the commit it named, with the script not yet committed; the output is the same apart from the wall time)
+
+adversarial_r19_e04.py -- one leg of the further independent re-derivation of E-04 (UNVERIFIED (D-12); not a human check)
+certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; SciPy 1.17.1; mpmath 1.4.1
+seed 20261217; scale 1.0; mpmath dps 60; irrational references: sqrt(a/b) for |e_t| and the spectral norms (lambda_max of the exact rational Gram matrix after an exact power-of-two rescaling), each with the explicit downward margin 1 - 1e-50
+
+isqrt bound (exact integers): checked 4000, observations 0, violations 0
+control isqrt_no_plus_one: detected 3095 of 3095
+upper_float(Fraction) >= exact (exact rationals): checked 3000, observations 0, violations 0
+mul_up / add_up >= exact (exact rationals): checked 8000, observations 0, violations 0
+umin_term(3w) >= 3 w u_min (exact rationals): checked 400, observations 0, violations 0
+control umin_factor_dropped: detected 366 of 366
+term_norm_bound >= ||O||_2, repeated sites included (mpmath 60 digits, margin 1-1e-50): checked 160, observations 0, violations 0
+control lemma4_rowsum_only: cannot fire -- the row-sum-only product never fell below the spectral norm on the package's letters
+Lemma 4 witness o = [[1,0],[1,0]]: max(row, column) >= ||o||_2 (exact rationals): checked 20, observations 0, violations 0
+control lemma4_rowsum_only_witness: detected 20 of 20
+affinity_defect >= Sigma |e_t| ||O_t|| (mpmath 60 digits, margin 1-1e-50): checked 450, observations 0, violations 0
+control affinity_no_plus_one: cannot fire -- no case had both residue parts nonzero with a non-square radicand
+control affinity_old_square: detected 100 of 100
+control affinity_no_mul_up: cannot fire -- mul_up never exceeded the plain product on the cases generated
+control affinity_no_add_up: cannot fire -- add_up never exceeded the plain sum on the cases generated
+matrix_affinity_defect >= ||H_b - H_a - dc H1||_2 (mpmath 60 digits, margin 1-1e-50): checked 180, observations 0, violations 0
+control matrix_no_umin: detected 2 of 2
+control matrix_no_rnd: detected 8 of 8
+the two additive terms of matrix_affinity_defect >= their exact requirements (exact rationals): checked 160, observations 0, violations 0
+control matrix_g3_lowered: detected 80 of 80
+control matrix_umin_one: detected 80 of 80
+matrix_affinity_defect >= 3 w u_min on an exactly zero difference (exact rationals): checked 60, observations 0, violations 0
+control matrix_no_umin_on_zero_difference: detected 1 of 1
+matrix_affinity_defect on non-Hermitian input (observations only, outside hypothesis): checked 40, observations 10, violations 0 | first: outside hypothesis (non-Hermitian): Hb=[[0j, (-2+0j)], [0j, (7+0j)]], got=7.000000000000018 < 7.2801098892805182711
+Lemma 3' separation decision: the code's decision equals the exact decision (exact rationals): checked 3974, observations 0, violations 0
+control slack_no_defects: detected 175 of 2122
+tube_at right-side widening >= exact B*|c-c_k| + d_k (exact rationals): checked 2971, observations 0, violations 0
+
+violations: 0; expectations not met: 0; wall time 200.3 s

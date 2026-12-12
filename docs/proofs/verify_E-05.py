@@ -8,6 +8,11 @@ Parts (exact rational arithmetic where the quantity is rational, mpmath at 60 di
      NEGATIVE CONTROL: rho = lambda_3 > lambda_2 (hypothesis false) on two-level mixtures must break the bound
   D  MPS contraction: ||psi_hat - psi_exact||_2 <= contraction_error (exact rational contraction) and Lemma 5
   E  tiny norms: psi scaled by 2^-600 keeps every bound valid; 2^-1000 is reported as UNDERFLOW_RISK
+  F  model shift (Lemma 3 (v), 2026-12-03): a stored H_ref that is not Hermitian (H_spec + E, E not Hermitian, at
+     rounding level or larger), sigma >= ||H_ref - H_spec||_2 (exact); the code's V1, V2, V3 values against the exact
+     eigenvalues of H_spec; NEGATIVE CONTROLS on H_ref = H_spec -+ sigma0 I + E: V1 without + sigma, V2 radius without
+     sigma, V3 without the final - sigma; (review round 17) on x in the span of the two lowest eigenvectors with a
+     rank-one shift that hides sigma of the residual: V3 without both sigma terms (r = r_stored, no final - sigma)
 Run from the repository root: python docs/proofs/verify_E-05.py [--cases N] [--seed S]
 """
 from __future__ import annotations
@@ -24,7 +29,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from _common import Counter, eigh, frac, to_mp  # noqa: E402
 
-from certify_ed.variational import certify_variational, state_from_mps  # noqa: E402
+from certify_ed.enclosure import OperatorAdapter, rayleigh_interval  # noqa: E402
+from certify_ed.fp import add_up, sub_down, up  # noqa: E402
+from certify_ed.variational import _temple, certify_variational, state_from_mps  # noqa: E402
 
 mp.mp.dps = 60
 
@@ -75,6 +82,26 @@ def exact_quadratic(H, x):
 
 def stmt(rec, sid):
     return next(s for s in rec["statements"] if s["id"] == sid)
+
+
+def shifted_values(H_ref, x, sigma, rho):
+    """The code's V1 bound, V2 interval and V3 record for a stored H_ref (not necessarily Hermitian) and a model
+    shift sigma: rayleigh_interval and _temple as called by certify_variational, with the radius r = r_stored + sigma
+    and the upper bound of variational.py lines 384-390 and 440 (at 8a60887)."""
+    th_lo, th_hi, th, r_hat = rayleigh_interval(OperatorAdapter(H_ref), x)
+    r_stored = float(up(r_hat + max(th_hi - th, th - th_lo)))
+    r = float(add_up(r_stored, sigma))
+    upper = float(np.nextafter(float(add_up(th_hi, sigma)), np.inf))
+    v2 = (float(sub_down(th_lo, r)), float(add_up(th_hi, r)))
+    v3 = _temple(th_lo, th_hi, r, sigma, rho, "verify: exact lambda_2 of H_spec rounded down", None, None,
+                 H_ref.shape[0], [], "verify")
+    return dict(th_lo=th_lo, th_hi=th_hi, r_stored=r_stored, r=r, upper=upper, v2=v2, v3=v3)
+
+
+def exact_shift(H_ref, H_spec):
+    """An upper bound (exact 2-norm at 60 digits, rounded up by a relative 1e-12) on ||H_ref - H_spec||_2."""
+    D = to_mp(H_ref) - to_mp(H_spec)
+    return float(max(mp.svd_c(D, compute_uv=False)) * (1 + mp.mpf(10) ** -12))
 
 
 def main():
@@ -246,6 +273,106 @@ def main():
         cE.add(True, all(s["status"] == "INCONCLUSIVE" and s["evidence"].get("reason_code") == "UNDERFLOW_RISK"
                          for s in rec2["statements"][:3]), f"tiny {case}: 2^-1000 entries not reported as UNDERFLOW_RISK")
 
+    # ---- F model shift with a stored operator that is not Hermitian (Lemma 3 (v), the direct H_spec route)
+    cF = Counter()
+    ncF = {"V1 without + sigma": [0, 0], "V2 radius without sigma": [0, 0], "V3 without the final - sigma": [0, 0]}
+    for case in range(a.cases):
+        n = int(rng.integers(2, 7))
+        cplx = bool(case % 2)
+        H_spec = rand_herm(rng, n, cplx, float(10.0 ** rng.integers(-2, 3)))
+        lam, Q = eigh(to_mp(H_spec))
+        v0 = np.array([complex(Q[i, 0]) for i in range(n)])
+        if not cplx:
+            v0 = np.real(v0).copy()
+        sc = float(np.linalg.norm(H_spec, 2))
+        E = rng.standard_normal((n, n)) + 1j * rng.standard_normal((n, n))
+        E *= sc * (2.0 ** -52 if case % 3 == 0 else 10.0 ** rng.uniform(-8, -2)) / np.linalg.norm(E, 2)
+        H_ref = H_spec + E
+        x = v0 + float(10.0 ** rng.uniform(-8, -1)) * (rng.standard_normal(n) + 1j * rng.standard_normal(n))
+        if case % 4 == 0:
+            x = rng.standard_normal(n) + 1j * rng.standard_normal(n)
+        sigma = exact_shift(H_ref, H_spec)
+        rho = float(lam[1])
+        if mp.mpf(rho) > lam[1]:
+            rho = float(np.nextafter(rho, -np.inf))
+        v = shifted_values(H_ref, x, sigma, rho)
+        ok = mp.mpf(lam[0]) <= mp.mpf(v["upper"])
+        ok = ok and any(mp.mpf(v["v2"][0]) <= lv <= mp.mpf(v["v2"][1]) for lv in lam)
+        if v["v3"]["status"] == "CERTIFIED_UNDER_HYPOTHESIS":
+            ok = ok and mp.mpf(v["v3"]["evidence"]["lower_bound"]) <= lam[0]
+        else:
+            ok = ok and v["v3"]["status"] == "INCONCLUSIVE"
+        cF.add(False, ok, f"model shift case {case}: a V1/V2/V3 value fails for H_spec (sigma {sigma:.3e})")
+    for case in range(max(10, a.cases // 3)):
+        # adversarial: H_ref = H_spec + s sigma0 I + E (E not Hermitian, rounding level), psi the ground state of H_spec
+        n = int(rng.integers(3, 7))
+        H_spec = rand_herm(rng, n, True)
+        lam, Q = eigh(to_mp(H_spec))
+        v0 = np.array([complex(Q[i, 0]) for i in range(n)])
+        s0 = float(min(lam[1] - lam[0], 1) * 10.0 ** rng.uniform(-4, -2))
+        E = rng.standard_normal((n, n)) + 1j * rng.standard_normal((n, n))
+        E *= 2.0 ** -52 / np.linalg.norm(E, 2)
+        rho = float(lam[1])
+        if mp.mpf(rho) > lam[1]:
+            rho = float(np.nextafter(rho, -np.inf))
+        for sgn in (-1.0, 1.0):
+            H_ref = H_spec + sgn * s0 * np.eye(n) + E
+            sigma = exact_shift(H_ref, H_spec)
+            v = shifted_values(H_ref, v0, sigma, rho)
+            ok = mp.mpf(lam[0]) <= mp.mpf(v["upper"])
+            ok = ok and any(mp.mpf(v["v2"][0]) <= lv <= mp.mpf(v["v2"][1]) for lv in lam)
+            s3 = v["v3"]
+            if s3["status"] == "CERTIFIED_UNDER_HYPOTHESIS":
+                ok = ok and mp.mpf(s3["evidence"]["lower_bound"]) <= lam[0]
+            cF.add(True, ok, f"shifted case {case}, sign {sgn}: a V1/V2/V3 value fails for H_spec")
+            if sgn < 0:
+                ncF["V1 without + sigma"][1] += 1
+                ncF["V1 without + sigma"][0] += int(mp.mpf(v["th_hi"]) < lam[0])
+                lo, hi = sub_down(v["th_lo"], v["r_stored"]), add_up(v["th_hi"], v["r_stored"])
+                ncF["V2 radius without sigma"][1] += 1
+                ncF["V2 radius without sigma"][0] += int(not any(mp.mpf(lo) <= lv <= mp.mpf(hi) for lv in lam))
+            elif s3["status"] == "CERTIFIED_UNDER_HYPOTHESIS":
+                ncF["V3 without the final - sigma"][1] += 1
+                lb = mp.mpf(s3["evidence"]["lower_bound"]) + mp.mpf(sigma)
+                ncF["V3 without the final - sigma"][0] += int(lb > lam[0])
+
+    # adversarial (review round 17, C F33-8): x = cos(phi) v_0 + sin(phi) v_1 (Temple is an equality for H_spec on
+    # this span) and H_ref = H_spec + E with the rank-one E = -c (H_spec - theta I) x x^H / ||x||^2, which leaves the
+    # Rayleigh quotient unchanged and makes the stored residual (1 - c) r_spec while sigma = ||E||_2 = c r_spec: the
+    # stored radius understates the residual of H_spec by sigma, and r^2 / (rho - sigma - theta) is the larger term
+    ncF["V3 without both sigma terms (r = r_stored, no final - sigma)"] = [0, 0]
+    v3_r_only = [0, 0]
+    for case in range(max(10, a.cases // 3)):
+        n = int(rng.integers(2, 6))
+        H_spec = rand_herm(rng, n, True)
+        lam, Q = eigh(to_mp(H_spec))
+        if lam[1] - lam[0] < mp.mpf(10) ** -3:
+            continue
+        v0 = np.array([complex(Q[i, 0]) for i in range(n)])
+        v1 = np.array([complex(Q[i, 1]) for i in range(n)])
+        phi = float(rng.uniform(0.02, 0.25))
+        x = np.cos(phi) * v0 + np.sin(phi) * v1
+        theta = complex(np.vdot(x, H_spec @ x)).real / float(np.vdot(x, x).real)
+        res = H_spec @ x - theta * x
+        c = float(rng.uniform(0.3, 0.8))
+        H_ref = H_spec - c * np.outer(res, x.conj()) / float(np.vdot(x, x).real)
+        sigma = exact_shift(H_ref, H_spec)
+        rho = float(lam[1])
+        if mp.mpf(rho) > lam[1]:
+            rho = float(np.nextafter(rho, -np.inf))
+        v = shifted_values(H_ref, x, sigma, rho)
+        s3 = v["v3"]
+        ok = mp.mpf(lam[0]) <= mp.mpf(v["upper"]) and any(mp.mpf(v["v2"][0]) <= lv <= mp.mpf(v["v2"][1]) for lv in lam)
+        if s3["status"] == "CERTIFIED_UNDER_HYPOTHESIS":
+            ok = ok and mp.mpf(s3["evidence"]["lower_bound"]) <= lam[0]
+            den = mp.mpf(rho) - mp.mpf(sigma) - mp.mpf(v["th_hi"])
+            both = mp.mpf(v["th_lo"]) - mp.mpf(v["r_stored"]) ** 2 / den
+            ncF["V3 without both sigma terms (r = r_stored, no final - sigma)"][1] += 1
+            ncF["V3 without both sigma terms (r = r_stored, no final - sigma)"][0] += int(both > lam[0])
+            v3_r_only[1] += 1
+            v3_r_only[0] += int(both - mp.mpf(sigma) > lam[0])
+        cF.add(True, ok, f"rank-one shift case {case}: a V1/V2/V3 value fails for H_spec")
+
     ok = True
     ok &= cA.report("A Rayleigh quotient enclosure and upper bound")
     ok &= cB.report("B existence radius")
@@ -254,8 +381,15 @@ def main():
     ok &= neg_control_broken == neg_control_total
     ok &= cD.report("D MPS contraction bound and Lemma 5")
     ok &= cE.report("E tiny norms")
-    total_r = cA.random + cB.random + cC.random + cD.random + cE.random
-    total_a = cA.adversarial + cB.adversarial + cC.adversarial + cD.adversarial + cE.adversarial
+    ok &= cF.report("F model shift with a stored operator that is not Hermitian (V1, V2, V3 for H_spec)")
+    for name, (hit, tot) in ncF.items():
+        print(f"   negative control ({name}): bound broken in {hit}/{tot} shifted cases")
+        ok &= hit > 0
+    print(f"   informational (V3 with r = r_stored and the final - sigma kept, rank-one shift cases): bound broken in "
+          f"{v3_r_only[0]}/{v3_r_only[1]}; to first order in sigma the kept - sigma covers the missing sigma in r, "
+          f"so this edit alone is not detectable")
+    total_r = cA.random + cB.random + cC.random + cD.random + cE.random + cF.random
+    total_a = cA.adversarial + cB.adversarial + cC.adversarial + cD.adversarial + cE.adversarial + cF.adversarial
     print(f"TOTAL: {total_r} random + {total_a} adversarial cases; violations: {0 if ok else 'see above'}")
     return 0 if ok else 1
 
