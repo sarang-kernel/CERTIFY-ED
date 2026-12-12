@@ -189,8 +189,10 @@ states (not re-checked here).
   obtained a false S2 certificate of `certify()` for the float32 2 × 2 matrix [[1, 2⁻³⁰], [2⁻³⁰, 1]] with x = (1, 1)
   (enclosure [0.999999999999999, 1.000000000000001], eigenvalues 1 ∓ 2⁻³⁰), at the base of this change too. Not covered
   here. The entry points close it by converting every narrower operator and vector to binary64, or refusing it, before a
-  bound is formed (`certify_ed/precision.py`; CHANGELOG, 'Single-precision inputs'); a direct call of `abs_up` on a
-  narrower sparse matrix with repeated entries still sums them in that precision.
+  bound is formed (`certify_ed/precision.py`; CHANGELOG, 'Single-precision inputs'); `abs_up` itself converts a narrower sparse matrix
+  exactly to binary64 before it sums repeated entries (`precision.binary64`, `precision.needs_summing`,
+  `precision.is_narrow_float`), so a direct call does not sum in the narrower precision either (until review round
+  17c this sentence said that it did; reviewers B and C).
 - Cost. On large arrays one `modulus_up` pass takes about four times as long as one `np.abs` pass (section 4); a call
   on a small array costs a fixed overhead of tens of microseconds (section 4). Its temporaries beyond the float64
   result are bounded by about 12 MiB (six arrays of 2¹⁸ float64 numbers) whatever the size and memory layout of the
@@ -319,7 +321,12 @@ while |z| = 1.414·2⁻¹⁰⁷⁴.
 
 `certify_ed/fp.py` (line numbers of branch `fix/upper-moduli`, where this document was added; the routing change edits
 only the comment above these functions and `inf_norm_upper` below them; the `abs_up` row, rewritten in review round
-17b, gives the lines and the behaviour of the evidence commit of section 6).
+17b, gives the lines and the behaviour of the evidence commit of section 6). The other numbers are historical: at
+the evidence commit the functions are at `_modulus_up_scaled` 247–264, `modulus_up` 267–316, `_modulus_up_into`
+319–343, `_modulus_up_block` 346–367 and `abs_up` 370–397, the constants U and _GUARD at 34–35 and
+_SMALLEST_NORMAL, _SAFE_LO, _SAFE_HI, _CHUNK at 242–244. The `abs_up` row relies on four functions of the
+precision module: `precision.is_narrow_float` (is the data narrower than binary64), `precision.binary64` (the
+exact conversion), `precision.needs_summing` (repeated or unsorted indices) and `precision.summed` (the summed copy).
 
 | proof object | function | lines | code |
 |---|---|---|---|
