@@ -523,13 +523,15 @@ LABEL_DOCUMENTS = {"Theorem 1": "thm1_fp-accounting", "Theorem 2": "thm2_polar-f
                    "Proposition 16": "P16_thermo_intervals", "Proposition 16′": "C06_truncated_thermodynamics",
                    "Lemma 17": "L17_dyadic_exp_ln"}
 THEORY_ONLY = ("Theorem 4", "Theorem 6", "Proposition 7")
-_CITED = re.compile(r"\b(Theorem|Corollar|Proposition|Lemma)(?:s|y|ies)? (\d+[′']?(?:(?:, and |, | and )\d+[′']?)*)"
-                    r"(?![\d′']|\.\d)")
+# a prime is ′ or an apostrophe that no letter follows ("Theorem 2's" cites Theorem 2; review round 17c, reviewer C)
+_PRIME = r"(?:′|'(?![A-Za-z]))"
+_CITED = re.compile(r"\b(Theorem|Corollar|Proposition|Lemma)(?:s|y|ies)? (\d+" + _PRIME + r"?(?:(?:, and |, | and )\d+"
+                    + _PRIME + r"?)*)(?![\d′]|'(?![A-Za-z])|\.\d)")
 # documents that the content names only as users of the document (call sites, places that cite it), declared in the
 # 'rests on' field as '(X.md, Y.md and Z.md are named in the content as users of this document only)'; the round
 # checks the declaration (review round 17b, reviewer A)
 _USERS = re.compile(r"\(([^()]*)\bnamed in the content as users of this document only\)")
-_OWN = re.compile(r"\*\*(Theorem|Corollary|Proposition|Lemma) (\d+[′']?)")
+_OWN = re.compile(r"\*\*(Theorem|Corollary|Proposition|Lemma) (\d+" + _PRIME + "?)")
 
 
 def _without_user_tables(part: str) -> str:
