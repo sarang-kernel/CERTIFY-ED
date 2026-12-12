@@ -15,11 +15,13 @@ couplings). On the segment [c_k, c_{k+1}] the certified object is the affine int
 
     F_k(c) := H(c_k) + (c − c_k) H1,
 
-where H(c_k) is the exact spec operator at c_k (the operator the certificate at c_k refers to) and H1 the exact
-spec operator of the derivative spec. The *affinity defect* d_k is an upper bound on ‖H(c_{k+1}) − F_k(c_{k+1})‖₂
-= ‖H(c_{k+1}) − H(c_k) − (c_{k+1} − c_k)H1‖₂; d_k = 0 exactly when the coefficients are affine in binary64. B is an
-upper bound on ‖H1‖₂. For a sector scan H(c_k) and H1 are the Hermitian parts of the stored blocks V₀ᴴHV₀ and V₀ᴴH1V₀
-(`construct.hermitian_part`; the matrices that the certificates at the grid points concern, section 3).
+where H(c_k) is the exact spec operator at c_k (the operator the certificate at c_k refers to) and H1 the exact spec
+operator of the derivative spec. The *affinity defect* d_k is an upper bound on ‖H(c_{k+1}) − F_k(c_{k+1})‖₂ =
+‖H(c_{k+1}) − H(c_k) − (c_{k+1} − c_k)H1‖₂; d_k = 0 when the coefficients are affine with the exact spacing
+(coef_t(c_{k+1}) − coef_t(c_k) = (c_{k+1} − c_k)·b_t exactly; before review round 17c this sentence said 'affine in
+binary64', which is not the same). B is an upper bound on ‖H1‖₂. For a sector scan H(c_k) and H1 are the Hermitian
+parts of the stored blocks V₀ᴴHV₀ and V₀ᴴH1V₀ (`construct.hermitian_part`; the matrices that the certificates at the
+grid points concern, section 3).
 
 **Proposition 1 (Weyl tube).** For every c and every index j,
 
@@ -88,18 +90,18 @@ letter of the spin, fermion and boson local spaces satisfies.)
 
 **Proposition 1.** F_k(c) − H(c_k) = (c − c_k)H1 is Hermitian with ‖(c − c_k)H1‖₂ ≤ |c − c_k| B. Weyl's inequality
 (Horn & Johnson, *Matrix Analysis*, Theorem 4.3.1; for Hermitian A, E: |λ_j(A + E) − λ_j(A)| ≤ ‖E‖₂ for every j) gives
-the first inequality. For the second, F_k(c) − H(c_{k+1}) = (F_k(c) − F_k(c_{k+1})) + (F_k(c_{k+1}) − H(c_{k+1})), of norm
-≤ |c − c_{k+1}| B + d_k; Weyl again. The tube statement follows by substituting the enclosures; the intersection of
-two sets both containing λ_j(F_k(c)) contains it. Without S3, Theorem 1 at c_k gives an index i with
-λ_i(H(c_k)) ∈ [l_j, u_j], and the first inequality with j := i gives the tube for λ_i(F_k(c)). The enclosure at c_{k+1}
-gives in the same way a tube for λ_{i′}(F_k(c)) with an index i′ that need not equal i, so the two tubes are
-intersected only when S3 fixes i = i′ = j at both points. ∎
+the first inequality. For the second, F_k(c) − H(c_{k+1}) = (F_k(c) − F_k(c_{k+1})) + (F_k(c_{k+1}) − H(c_{k+1})), of
+norm ≤ |c − c_{k+1}| B + d_k; Weyl again. The tube statement follows by substituting the enclosures; the intersection
+of two sets both containing λ_j(F_k(c)) contains it. Without S3, Theorem 1 at c_k gives an index i with λ_i(H(c_k)) ∈
+[l_j, u_j], and the first inequality with j := i gives the tube for λ_i(F_k(c)). The enclosure at c_{k+1} gives in the
+same way a tube for λ_{i′}(F_k(c)) with an index i′ that need not equal i, so the two tubes are intersected only when
+S3 fixes i = i′ = j at both points. ∎
 
-**Proposition 2.** By Proposition 1 with E := F_k(c) − H(c_k), λ_j(F_k(c)) ∈ [λ_j(H(c_k)) − B|c − c_k|,
-λ_j(H(c_k)) + B|c − c_k|] for every j. If λ_j(F_k(c)) < σ − B|c − c_k| then λ_j(H(c_k)) ≤ λ_j(F_k(c)) + B|c − c_k| < σ, so
-every index counted on the left is counted in the middle; if λ_j(H(c_k)) < σ then λ_j(F_k(c)) ≤ σ + B|c − c_k|, so
-every index counted in the middle is counted on the right. For the gap statement: λ_{k+1}(H(c_k)) ≥ L and Weyl
-give λ_{k+1}(F_k(c)) ≥ L − B|c − c_k|. ∎
+**Proposition 2.** By Proposition 1 with E := F_k(c) − H(c_k), λ_j(F_k(c)) ∈ [λ_j(H(c_k)) − B|c − c_k|, λ_j(H(c_k)) +
+B|c − c_k|] for every j. If λ_j(F_k(c)) < σ − B|c − c_k| then λ_j(H(c_k)) ≤ λ_j(F_k(c)) + B|c − c_k| < σ, so every
+index counted on the left is counted in the middle; if λ_j(H(c_k)) < σ then λ_j(F_k(c)) ≤ σ + B|c − c_k|, so every
+index counted in the middle is counted on the right. For the gap statement: λ_{k+1}(H(c_k)) ≥ L and Weyl give
+λ_{k+1}(F_k(c)) ≥ L − B|c − c_k|. ∎
 
 **Lemma 3.** μ := α − β is 2B-Lipschitz on [c_i, c_{i+1}]: by Weyl's inequality |α(c) − α(c′)| ≤ ‖A(c) − A(c′)‖₂ ≤
 B|c − c′|, and likewise for β. With μ ≤ m at the two ends, μ(c) ≤ m(c_i) + 2B(c − c_i) and μ(c) ≤ m(c_{i+1}) +
@@ -163,8 +165,8 @@ bound; the m − 1 products need no further factor, and the final (1 + 4u) and `
 coef_t(c_k) − Δc b_t, so by the triangle inequality and Lemma 4 the norm is ≤ Σ_t |e_t| ‖O_t‖₂; e_t is computed
 *exactly* in rationals: the coefficients are binary64 numbers and Δc = c_{k+1} − c_k is the exact difference of the
 two grid couplings, a dyadic rational that need not be a binary64 number (since review round 17c; before, the code
-took fl(c_{k+1} − c_k), the spacing of another interpolant, and reported d_k = 0 where the exact defect was 4.2·10⁻¹⁷,
-reviewer A), so d_k = 0 whenever the coefficients are affine with the exact spacing.
+took fl(c_{k+1} − c_k), the spacing of another interpolant, and reported d_k = 0 where the exact defect was 3·2⁻⁵⁶ ≈
+4.16·10⁻¹⁷, reviewer A), so d_k = 0 whenever the coefficients are affine with the exact spacing.
 |e_t| is bounded from above without a square in binary64 (since review round 17b; before, e_t² was converted to
 binary64, which loses digits for |e_t| below 2⁻⁵¹¹ and is 0 below about 2⁻⁵³⁷, so d_k was not an upper bound there,
 reviewers A and C): |e_t| itself when e_t is real or imaginary, otherwise r = (⌊√(ab·4^t)⌋ + 1)/(b·2^t) ≥ √(ab)/b =
@@ -248,12 +250,12 @@ S1 audits V₀ at every grid point, and the lift to the full operator (sector li
 points only and recorded per point; between grid points the tube is a statement about the block family. The caveat
 is in the record.
 
-**Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Bound (ii) evaluates `inf_norm_upper(np.abs(M))` on the
-letters and |b_t| on the couplings, and the affinity defect uses |Hb| + |Ha| + |dc||H1| and |diff|, all with the moduli
-taken as exact. For complex data these came from `numpy.abs`, whose error is not bounded (`docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0
-`sweep` takes them from `fp.modulus_up` and `fp.abs_up` (≥ the exact moduli, Lemma M there), so the bounds hold as
-written. For the letters of the three local spaces the complex entries are purely imaginary, whose modulus is exact
-either way. No constant changes.
+**Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Bound (ii) evaluates `inf_norm_upper(np.abs(M))` on
+the letters and |b_t| on the couplings, and the affinity defect uses |Hb| + |Ha| + |dc||H1| and |diff|, all with the
+moduli taken as exact. For complex data these came from `numpy.abs`, whose error is not bounded
+(`docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0 `sweep` takes them from `fp.modulus_up` and `fp.abs_up` (≥ the
+exact moduli, Lemma M there), so the bounds hold as written. For the letters of the three local spaces the complex
+entries are purely imaginary, whose modulus is exact either way. No constant changes.
 
 The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
 `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.gamma`, `fp.upper_float`, `fp.mul_up`, `fp.umin_term`,
@@ -311,11 +313,12 @@ point only, at the point before only, for the first scan only; the defect of the
 sum; tubes intersected when one point is ranked; the defect filter with ≥ in place of >; crossings given without the
 rank condition; relations from unranked tubes written for λ_a (eight mutants, eight detected).
 
-Run after review rounds 17b and 17c (seed 20261208, record named in section 6): A 87, B 261, C 400, D 108, E 300, G 220, H 60, I 54, J 250, K 72 cases, total 1 812, 0 violations; every negative control detected. The total of 1 740
-of the run at 24b72fa counted parts A to J (reviewers A and C, round 17c: section 4 did not describe part J then).
+Run after review rounds 17b and 17c (seed 20261208, record named in section 6): A 87, B 261, C 400, D 108, E 300, G
+220, H 60, I 54, J 250, K 72 cases, total 1 812, 0 violations; every negative control detected. The total of 1 740 of
+the run at 24b72fa counted parts A to J (reviewers A and C, round 17c: section 4 did not describe part J then).
 `tests/test_sweep_e04.py` adds three tests in round 17c: the affinity defect uses the exact spacing (reviewer A's grid
-and family: the defect is now positive and at least the exact residue times ‖S^z‖₂ = 1/2), the block defect covers the rounding of the spacing, and a
-block that is not exactly Hermitian is refused.
+and family: the defect is now positive and at least the exact residue times ‖S^z‖₂ = 1/2), the block defect covers the
+rounding of the spacing, and a block that is not exactly Hermitian is refused.
 
 ## 5 Analytic cross-check
 
@@ -369,24 +372,24 @@ of both scans). Leg (3) is missing: review round 17b ended without three APPROVE
 17c, whose task names the twelve documents of this branch and their mapped functions, has not yet ended. None of these
 is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was written.
 
-Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative
-controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
-Completion on 2026-12-08: Lemma 3 for branches, Lemma 3′ with the defects, the crossing statement, Proposition 1
-without ranks, Bound (i) without symmetry, Lemma 4's hypothesis and the sector family of Hermitian parts (the ERROR
-and the remarks of the independent re-derivation; sections 1 to 5; code in `certify_ed/sweep.py` with
-`tests/test_sweep_e04.py`; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written before the
-completed proof was read, not a human check; Proposition 1 without ranks, Lemma 3, the crossing statement and Bound (i)
-AGREES, Lemma 3′ AGREES-WITH-REMARKS, the ERROR resolved; observations on the input contract (letters outside Lemma 4,
-negative defects); docs/proofs/independent/E-04_parameter_intervals.md, last section; run
-docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
-Review round 17 (2026-12-08; UNVERIFIED, D-12): a crossing interval is given only where the ranks of both eigenvalues
-are certified at every grid point of the two runs and between them (otherwise an entry of `crossings_withheld` with the
-reason), the defect of scan B enters the defect point, Lemma 4 holds without its hypothesis (`term_norm_bound` with the
-row and the column sums), and Bound (ii) is restated; eleven test functions in `tests/test_sweep_e04.py`, eight
-single-line mutants detected; parts G and I of the verify script rewritten (section 4). These changes have no
-independent re-derivation of their own; on review request the author replaced the control e04_unranked_right of the
-completions script, which could not fire, by e04_unranked_rule_point_only (detected in 5 of 5 cases).
+Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative controls
+detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check;
+verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending. Correction for complex moduli on 2026-11-18
+(end of section 3; UNVERIFIED, D-12). Completion on 2026-12-08: Lemma 3 for branches, Lemma 3′ with the defects, the
+crossing statement, Proposition 1 without ranks, Bound (i) without symmetry, Lemma 4's hypothesis and the sector
+family of Hermitian parts (the ERROR and the remarks of the independent re-derivation; sections 1 to 5; code in
+`certify_ed/sweep.py` with `tests/test_sweep_e04.py`; UNVERIFIED, D-12); re-derivation of the completion: done
+2026-12-08 (written before the completed proof was read, not a human check; Proposition 1 without ranks, Lemma 3, the
+crossing statement and Bound (i) AGREES, Lemma 3′ AGREES-WITH-REMARKS, the ERROR resolved; observations on the input
+contract (letters outside Lemma 4, negative defects); docs/proofs/independent/E-04_parameter_intervals.md, last
+section; run docs/proofs/runs/adversarial_completions_e04_e05_e07.txt). Review round 17 (2026-12-08; UNVERIFIED,
+D-12): a crossing interval is given only where the ranks of both eigenvalues are certified at every grid point of the
+two runs and between them (otherwise an entry of `crossings_withheld` with the reason), the defect of scan B enters
+the defect point, Lemma 4 holds without its hypothesis (`term_norm_bound` with the row and the column sums), and Bound
+(ii) is restated; eleven test functions in `tests/test_sweep_e04.py`, eight single-line mutants detected; parts G and
+I of the verify script rewritten (section 4). These changes have no independent re-derivation of their own; on review
+request the author replaced the control e04_unranked_right of the completions script, which could not fire, by
+e04_unranked_rule_point_only (detected in 5 of 5 cases).
 
 Review round 17, further re-derivation (2026-12-08): the proof of Lemma 4 charges the m − 1 product roundings and the
 letters' u to the slack of `inf_norm_upper` (6d86436; remark F1 of the re-derivation at 83b6907), re-derived at 92e94b3
