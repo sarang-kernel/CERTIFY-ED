@@ -70,12 +70,14 @@ vector, so ψ̂ is a legitimate trial state in its own right); Lemma 5 is record
 **Statements of the record** (`certify_ed.variational`, schema `certify-ed/variational/1.0`): V1 λ₁ ≤ θ_hi (+σ),
 CERTIFIED unconditionally; V2 an eigenvalue in [θ_lo − r, θ_hi + r], CERTIFIED; V3 the Temple bound, with status
 CERTIFIED when ρ is a certified lower bound on λ₂ read from a certificate of a 'lowest' claim on the same operator,
-which the code checks (since review round 17c): the same matrix hash for a stored matrix, the same spec hash and the
-whole space of the spec with radii that refer to the declared model for an operator built from a spec, and no sector
-block (second smallest lower endpoint of its S2 enclosures when k ≥ 2 — two distinct eigenvalues lie in two distinct
-enclosures, Corollary 5 — or S3's `next_eigenvalue_lower_bound` when k = 1), and status CERTIFIED_UNDER_HYPOTHESIS
-with the named hypothesis `declared_gap` (ρ ≤ λ₂, the producer's source text) otherwise; V4 producer-declared
-stochastic estimates, status DECLARED (reason code DECLARED_ESTIMATE), nothing rests on them.
+which the code checks (since review round 17c): the same matrix hash for a stored matrix, the same spec hash, a
+recorded dimension equal to that of the whole space of the spec and radii that refer to the declared model for an
+operator built from a spec, and no sector block (second smallest lower endpoint of its S2 enclosures when k ≥ 2 — two
+distinct eigenvalues lie in two distinct enclosures, Corollary 5 — or S3's `next_eigenvalue_lower_bound` when k = 1),
+and status CERTIFIED_UNDER_HYPOTHESIS with the named hypothesis `declared_gap` (ρ ≤ λ₂, the producer's source text)
+when the producer declares a gap and no usable certificate is given, and status NOT_CHECKED (reason code
+NEEDS_DEPENDENCY, no bound) when neither is given; V4 producer-declared stochastic estimates, status DECLARED (reason
+code DECLARED_ESTIMATE), nothing rests on them.
 
 **Complex data (Assumption C).** For complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS
 kernels form and round each complex product before they add it (Assumption C of `docs/proofs/labels_underflow.md`,
@@ -93,9 +95,9 @@ the eigenvalues, hence in [λ₁, λ_n]. ∎
 **Proposition 1.** Every eigenvalue λ_j satisfies (λ_j − λ₁)(λ_j − ρ) ≥ 0: for j = 1 the first factor is 0; for j ≥ 2,
 λ_j ≥ λ₂ ≥ ρ and λ_j ≥ λ₁, so both factors are ≥ 0. Hence the Hermitian operator (H − λ₁)(H − ρ) is positive
 semidefinite and ⟨ψ, (H − λ₁)(H − ρ)ψ⟩ ≥ 0, i.e. ⟨ψ, H²ψ⟩ − (λ₁ + ρ)⟨ψ, Hψ⟩ + λ₁ρ⟨ψ, ψ⟩ ≥ 0. Dividing by ⟨ψ, ψ⟩ and
-using Lemma 2: r² + θ² − (λ₁ + ρ)θ + λ₁ρ ≥ 0, i.e. λ₁(ρ − θ) ≥ ρθ − θ² − r² = θ(ρ − θ) − r². Since ρ − θ > 0,
-λ₁ ≥ θ − r²/(ρ − θ). Equality case: for ψ = cos a · v₁ + sin a · v₂ only j = 1, 2 carry weight and (λ_j − λ₁)(λ_j − λ₂) = 0
-for both, so the inequality is an equality when ρ = λ₂. ∎
+using Lemma 2: r² + θ² − (λ₁ + ρ)θ + λ₁ρ ≥ 0, i.e. λ₁(ρ − θ) ≥ ρθ − θ² − r² = θ(ρ − θ) − r². Since ρ − θ > 0, λ₁ ≥ θ −
+r²/(ρ − θ). Equality case: for ψ = cos a · v₁ + sin a · v₂ only j = 1, 2 carry weight and (λ_j − λ₁)(λ_j − λ₂) = 0 for
+both, so the inequality is an equality when ρ = λ₂. ∎
 
 **Lemma 3.** (i) *Numerator.* ⟨ψ, Hψ⟩ = ⟨ψ, ŷ⟩ + ⟨ψ, Hψ − ŷ⟩. Each entry of ŷ is an inner product of at most w terms,
 so |ŷ − Hψ| ≤ γ̇_w |H||ψ| entrywise (Higham 2002, eq. (3.5); the complex constant of `gamma_dot` dominates the
@@ -160,25 +162,26 @@ error of m terms is then at most (1 + √2γ₂)(1 + γ_{m−1}) − 1 ≤ √2�
 (Lemma 3.3). A kernel that added the real products of different terms in one running sum would be outside H-cdot; its
 constant would be √2γ_{2m}.
 
-**Lemma 5.** Write ψ = ψ̂ + d with ‖d‖ ≤ e, θ̂ = θ(ψ̂). Then θ(ψ) − θ̂ = ⟨ψ, (H − θ̂)ψ⟩/⟨ψ, ψ⟩ and
-⟨ψ, (H − θ̂)ψ⟩ = ⟨ψ̂, (H − θ̂)ψ̂⟩ + 2 Re⟨d, (H − θ̂)ψ̂⟩ + ⟨d, (H − θ̂)d⟩, whose first term vanishes by the definition of θ̂.
-Cauchy–Schwarz: |2 Re⟨d, (H − θ̂)ψ̂⟩| ≤ 2e‖(H − θ̂)ψ̂‖ = 2e r(ψ̂)‖ψ̂‖ and |⟨d, (H − θ̂)d⟩| ≤ (‖H‖ + |θ̂|)e². The denominator
-satisfies ‖ψ‖ ≥ ‖ψ̂‖ − e > 0. ∎
+**Lemma 5.** Write ψ = ψ̂ + d with ‖d‖ ≤ e, θ̂ = θ(ψ̂). Then θ(ψ) − θ̂ = ⟨ψ, (H − θ̂)ψ⟩/⟨ψ, ψ⟩ and ⟨ψ, (H − θ̂)ψ⟩ =
+⟨ψ̂, (H − θ̂)ψ̂⟩ + 2 Re⟨d, (H − θ̂)ψ̂⟩ + ⟨d, (H − θ̂)d⟩, whose first term vanishes by the definition of θ̂.
+Cauchy–Schwarz: |2 Re⟨d, (H − θ̂)ψ̂⟩| ≤ 2e‖(H − θ̂)ψ̂‖ = 2e r(ψ̂)‖ψ̂‖ and |⟨d, (H − θ̂)d⟩| ≤ (‖H‖ + |θ̂|)e². The
+denominator satisfies ‖ψ‖ ≥ ‖ψ̂‖ − e > 0. ∎
 
 **Statement V3 from a certificate (ρ certified).** For a 'lowest' claim with S2 and S3 CERTIFIED, the k claimed
 enclosures contain k distinct eigenvalues (Corollary 5) and no other eigenvalue lies below the certified count
 threshold, so {λ₁, …, λ_k} are the eigenvalues in the enclosures. If k ≥ 2, λ₁ and λ₂ lie in two distinct enclosures
 I_a, I_b, so λ₂ ≥ max(lo_a, lo_b) ≥ the second smallest lower endpoint. If k = 1, λ₂ ≥ `next_eigenvalue_lower_bound`
-is S3's gap statement. The certificate's radii already contain its model shift (`radius_refers_to`), so ρ bounds
-λ₂ of the operator the certificate refers to, and the code accepts the certificate only when that operator is the
-operator of the record (since review round 17c; before, only the spec hash and the dimension were compared, and a
-certificate of another stored matrix of the same dimension gave V3 CERTIFIED with a false bound, reviewers A and C):
-for a stored matrix A the certificate must record the same `matrix_sha256`; when its radii refer to the declared
-model they enclose the eigenvalues of H_spec with ‖A − H_spec‖₂ at most its model shift ε, so λ₂(A) ≥ λ₂(H_spec) − ε
-(Weyl) and the code takes ρ − ε rounded down; for an operator built from a spec the certificate must have the same
-spec hash, concern the whole space of the spec (dimension `spec.dim`, so that no other block of the same spec and
-dimension qualifies) and refer to the declared model, and then ρ bounds λ₂(H_spec), the operator of Proposition 1.
-A certificate of a sector block is refused. ∎
+is S3's gap statement. The certificate's radii already contain its model shift (`radius_refers_to`), so ρ bounds λ₂ of
+the operator the certificate refers to, and the code accepts the certificate only when that operator is the operator
+of the record (since review round 17c; before, only the spec hash and the dimension were compared, and a certificate
+of another stored matrix of the same dimension gave V3 CERTIFIED with a false bound, reviewers A and C): for a stored
+matrix A the certificate must record the same `matrix_sha256`; when its radii refer to the declared model they enclose
+the eigenvalues of H_spec with ‖A − H_spec‖₂ at most its model shift ε (the bound its S1 certifies, Theorem A4 of
+appA_model-shift.md), so λ₂(A) ≥ λ₂(H_spec) − ε (Weyl) and the code takes ρ − ε rounded down; for an operator built
+from a spec the certificate must have the same spec hash, record the dimension `spec.dim` of the whole space of the
+spec (a certificate that does not record its dimension is refused, so that no block of the same spec qualifies) and
+refer to the declared model, and then ρ bounds λ₂(H_spec), the operator of Proposition 1. A certificate of a sector
+block is refused. ∎
 
 **Correction (2026-11-18), complex moduli in Lemmas 3 and 4; UNVERIFIED (D-12).** Lemma 3 (i) uses
 |H||ψ| ≤ â/(1 − γ_w) and bounds |ψ|ᵀâ through the computed dot, and Lemma 4 uses P_L ≤ P̂/(1 − γ_M). Both steps take
@@ -195,28 +198,28 @@ its spare count (γ_w ≤ γ_{w+1}).
 
 * Lemma 3 (i)–(iv): `enclosure.rayleigh_interval` (enclosure.py lines 817–867; E_N at 847, E_D at 848, the four
   corners 856–857, the outward 8u at 862–863, r̂ from `residuals` at 865; N̂ and D̂ from `fp.exact_dot` at 834 and
-  836), called at variational.py line 411 (only
-  when the no-underflow scan at 398–410 found nothing); r_stored at 425 (`up`); r = r_stored + σ at 426 (`add_up`);
-  the V1 upper bound at 427–428 (`add_up` with σ, then one `nextafter` outward); the V2 interval at 478
+  836), called at variational.py line 413 (only
+  when the no-underflow scan at 400–412 found nothing); r_stored at 427 (`up`); r = r_stored + σ at 428 (`add_up`);
+  the V1 upper bound at 429–430 (`add_up` with σ, then one `nextafter` outward); the V2 interval at 480
   (`sub_down`/`add_up` with r).
-* Proposition 1 and Lemma 3 (v): `_temple` (507–561): ρ_eff = ρ − σ rounded down at 537, the hypothesis check
-  θ_hi < ρ_eff at 540 (INCONCLUSIVE otherwise, never a bound), r² rounded up (+ ULP_MIN for a subnormal product) at
-  546, the correction r²/(ρ_eff − θ_hi) rounded up at 547 (its denominator rounded down by `sub_down`), lower = θ_lo −
-  correction rounded down at 548, − σ at 549–550, and a relative 8u step away from zero at 551. Status CERTIFIED only
-  when `gap_from_certificate` (174–259: the operator identity at 197–227, the second smallest lower endpoint at 243,
-  the k = 1 path at 248–253, the model shift subtracted at 254–256) returned a certified ρ; it receives the record's
-  operator entry from `certify_variational` (call at 483–484); CERTIFIED_UNDER_HYPOTHESIS with `hypotheses =
+* Proposition 1 and Lemma 3 (v): `_temple` (509–563): ρ_eff = ρ − σ rounded down at 539, the hypothesis check
+  θ_hi < ρ_eff at 542 (INCONCLUSIVE otherwise, never a bound), r² rounded up (+ ULP_MIN for a subnormal product) at
+  548, the correction r²/(ρ_eff − θ_hi) rounded up at 549 (its denominator rounded down by `sub_down`), lower = θ_lo −
+  correction rounded down at 550, − σ at 551–552, and a relative 8u step away from zero at 553. Status CERTIFIED only
+  when `gap_from_certificate` (174–261: the operator identity at 197–229, the second smallest lower endpoint at 245,
+  the k = 1 path at 250–255, the model shift subtracted at 256–258) returned a certified ρ; it receives the record's
+  operator entry from `certify_variational` (call at 485–486); CERTIFIED_UNDER_HYPOTHESIS with `hypotheses =
   [{'name': 'declared_gap', ...}]` and the words "UNDER THE DECLARED HYPOTHESIS" in the summary otherwise; `_vstmt`
   asserts that a statement under hypothesis names one, and `schema.validate_record` rejects a record that does not.
 * Lemma 4: `state_from_mps` (106–155): M accumulated at 146, γ_M at 151, the entrywise bound at 152 (`up(γ_M)`,
-  division by 1 − γ_M), e at 153 (`norm2_upper`); SIZE_LIMIT above 2²² at 136–138. Lemma 5: lines 438–458 (`dth` at
-  452, with `norm2_upper`/`norm2_lower` for ‖ψ̂‖ and the adapter's norm bound for ‖H‖; for a spec operator H is the
+  division by 1 − γ_M), e at 153 (`norm2_upper`); SIZE_LIMIT above 2²² at 136–138. Lemma 5: lines 440–460 (`dth` at
+  454, with `norm2_upper`/`norm2_lower` for ‖ψ̂‖ and the adapter's norm bound for ‖H‖; for a spec operator H is the
   floating-point build H_ref, not H_spec: `theta_source_vs_contracted` is an audit quantity, not a certified
   statement).
-* Model shift σ: `certify._builder_shift` at line 324 (with `certify._NORMAL_MIN`, the threshold of its branch test);
-  the no-underflow scan at 398–410 (state entries, operator entries or norm bound and σ); its findings make V1–V3
-  INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (412–417).
-* V4: lines 486–497, status DECLARED with reason code DECLARED_ESTIMATE (`scope.REASON_CODES`).
+* Model shift σ: `certify._builder_shift` at line 326 (with `certify._NORMAL_MIN`, the threshold of its branch test);
+  the no-underflow scan at 400–412 (state entries, operator entries or norm bound and σ); its findings make V1–V3
+  INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (414–419).
+* V4: lines 488–499, status DECLARED with reason code DECLARED_ESTIMATE (`scope.REASON_CODES`).
 
 Rounding directions: every upper bound is rounded up (`up`, `add_up`, `nextafter(·, inf)`), the lower bound of V3
 down (`sub_down`, the relative 8u step away from zero), the Temple denominator ρ_eff − θ_hi down (`sub_down`,
@@ -261,24 +264,22 @@ and the CLI.
 
 ## 5 Analytic cross-check
 
-1. *Exact eigenvector.* ψ = v₁ exactly: θ = λ₁, r = 0, V1 gives λ₁ ≤ λ₁ + rounding, V2 the interval [λ₁ − rounding,
-   λ₁ + rounding], and Temple λ₁ ≥ λ₁ − 0 for any ρ ∈ (λ₁, λ₂]: the three statements collapse to the S2 enclosure of
-   an exact eigenpair, as they must (the 8-site singlet in the tests: width ≈ 10⁻¹³).
-2. *Two-level mixture.* ψ = cos a · v₁ + sin a · v₂, ρ = λ₂: θ = c²λ₁ + s²λ₂, r² = c²s²(λ₂ − λ₁)², ρ − θ = c²(λ₂ − λ₁), so
-   θ − r²/(ρ − θ) = c²λ₁ + s²λ₂ − s²(λ₂ − λ₁) = λ₁: Temple is attained (part C, 66 cases to 10⁻⁶ of the floating-point
-   slack) and cannot be improved without further hypotheses.
-3. *Kato–Temple of the code (Theorem 3).* For an isolating interval (α, β) around λ_j, `enclosure.kato_temple` gives
-   λ_j ≥ θ − r²/(β − θ): with j = 1 and β = λ₂ (α = −∞) this is Proposition 1 — the S2 sharpening and the variational
-   lower bound are the same inequality, the former with β certified by S3, the latter with ρ declared or read from a
-   certificate.
-4. *First-order perturbation.* For ψ = v₁ + εd (d ⊥ v₁, ‖d‖ = 1): θ − λ₁ = ε²(⟨d, Hd⟩ − λ₁)/(1 + ε²) = O(ε²) while
-   r = O(ε), so the Rayleigh excess is second order and the Temple correction r²/(ρ − θ) is second order too: the
-   upper and lower bounds close at the same rate, which is what part A/C show (perturbations 10⁻⁸ … 10⁻¹).
-5. *A model shift by a multiple of the identity.* H_ref = H_spec − σ₀I and ψ = v₁(H_spec): θ_r = λ₁ − σ₀, r_stored is
-   rounding only, and V1 without + σ, V2 with radius r_stored, and (for H_ref = H_spec + σ₀I) V3 without the final − σ
-   each exclude λ₁(H_spec) (part F, negative controls). Each of these σ terms is needed. The σ inside r is not needed
-   when H_ref is Hermitian (the earlier proof); the direct route uses it, and it enlarges the Temple correction by
-   (2r_stored σ + σ²)/(ρ − σ − θ_hi), which the recorded bounds have always contained.
+1. *Exact eigenvector.* ψ = v₁ exactly: θ = λ₁, r = 0, V1 gives λ₁ ≤ λ₁ + rounding, V2 the interval [λ₁ − rounding, λ₁
++ rounding], and Temple λ₁ ≥ λ₁ − 0 for any ρ ∈ (λ₁, λ₂]: the three statements collapse to the S2 enclosure of an
+exact eigenpair, as they must (the 8-site singlet in the tests: width ≈ 10⁻¹³). 2. *Two-level mixture.* ψ = cos a · v₁
++ sin a · v₂, ρ = λ₂: θ = c²λ₁ + s²λ₂, r² = c²s²(λ₂ − λ₁)², ρ − θ = c²(λ₂ − λ₁), so θ − r²/(ρ − θ) = c²λ₁ + s²λ₂ −
+s²(λ₂ − λ₁) = λ₁: Temple is attained (part C, 66 cases to 10⁻⁶ of the floating-point slack) and cannot be improved
+without further hypotheses. 3. *Kato–Temple of the code (Theorem 3).* For an isolating interval (α, β) around λ_j,
+`enclosure.kato_temple` gives λ_j ≥ θ − r²/(β − θ): with j = 1 and β = λ₂ (α = −∞) this is Proposition 1 — the S2
+sharpening and the variational lower bound are the same inequality, the former with β certified by S3, the latter with
+ρ declared or read from a certificate. 4. *First-order perturbation.* For ψ = v₁ + εd (d ⊥ v₁, ‖d‖ = 1): θ − λ₁ =
+ε²(⟨d, Hd⟩ − λ₁)/(1 + ε²) = O(ε²) while r = O(ε), so the Rayleigh excess is second order and the Temple correction
+r²/(ρ − θ) is second order too: the upper and lower bounds close at the same rate, which is what part A/C show
+(perturbations 10⁻⁸ … 10⁻¹). 5. *A model shift by a multiple of the identity.* H_ref = H_spec − σ₀I and ψ =
+v₁(H_spec): θ_r = λ₁ − σ₀, r_stored is rounding only, and V1 without + σ, V2 with radius r_stored, and (for H_ref =
+H_spec + σ₀I) V3 without the final − σ each exclude λ₁(H_spec) (part F, negative controls). Each of these σ terms is
+needed. The σ inside r is not needed when H_ref is Hermitian (the earlier proof); the direct route uses it, and it
+enlarges the Temple correction by (2r_stored σ + σ²)/(ρ − σ − θ_hi), which the recorded bounds have always contained.
 
 ## 6 Status
 
@@ -297,17 +298,17 @@ APPROVE verdicts for any document, and round 17c, whose task names the twelve do
 functions, has not yet ended. None of these is a re-derivation by an author. The record below keeps the status labels of
 D-12 that held when each entry was written.
 
-Derived on 2026-10-30; machine-checked (666 random + 294 adversarial cases, 0 violations; negative
-control broken 66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 2; UNVERIFIED, D-12).
-Completion on 2026-12-03: Lemma 3 (v) proved for H_spec directly, statement r ≥ r_stored + σ, the GAP of the independent
-re-derivation (sections 1, 2, 3, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written
-before the completed proof was read, not a human check; Lemma 3 (v) AGREES for V1, V2 and V3, the GAP resolved;
-docs/proofs/independent/E-05_variational.md, last section; run
-docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
-Review round 17 (2026-12-08): part F of the verify script gained 66 rank-one shift cases and the negative control that
-removes both σ terms (66 of 66, section 4); on review request the author marked the two controls of the completions
-script without σ in r informational, with the reason the re-derivation gives.
+Derived on 2026-10-30; machine-checked (666 random + 294 adversarial cases, 0 violations; negative control broken
+66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check;
+verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending. Correction for complex moduli on 2026-11-18
+(end of section 2; UNVERIFIED, D-12). Completion on 2026-12-03: Lemma 3 (v) proved for H_spec directly, statement r ≥
+r_stored + σ, the GAP of the independent re-derivation (sections 1, 2, 3, 4, 5; UNVERIFIED, D-12); re-derivation of
+the completion: done 2026-12-08 (written before the completed proof was read, not a human check; Lemma 3 (v) AGREES
+for V1, V2 and V3, the GAP resolved; docs/proofs/independent/E-05_variational.md, last section; run
+docs/proofs/runs/adversarial_completions_e04_e05_e07.txt). Review round 17 (2026-12-08): part F of the verify script
+gained 66 rank-one shift cases and the negative control that removes both σ terms (66 of 66, section 4); on review
+request the author marked the two controls of the completions script without σ in r informational, with the reason the
+re-derivation gives.
 
 Review round 17, further re-derivation (2026-12-08): hypothesis H-cdot on the complex inner products of the kernels,
 stated after the proof of Lemma 4 and cited in Lemmas 3 and 4 (6d86436; the GAP of the re-derivation at 83b6907 on the
