@@ -216,9 +216,9 @@ its spare count (γ_w ≤ γ_{w+1}).
   454, with `norm2_upper`/`norm2_lower` for ‖ψ̂‖ and the adapter's norm bound for ‖H‖; for a spec operator H is the
   floating-point build H_ref, not H_spec: `theta_source_vs_contracted` is an audit quantity, not a certified
   statement).
-* Model shift σ: `certify._builder_shift` at line 326 (with `certify._NORMAL_MIN`, the threshold of its branch test);
-  the no-underflow scan at 400–412 (state entries, operator entries or norm bound and σ); its findings make V1–V3
-  INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (414–419).
+* Model shift σ: `certify._builder_shift`, called at variational.py line 326 (with `certify._NORMAL_MIN`, the
+  threshold of its branch test); the no-underflow scan at 400–412 (state entries, operator entries or norm bound and
+  σ); its findings make V1–V3 INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (414–419).
 * V4: lines 488–499, status DECLARED with reason code DECLARED_ESTIMATE (`scope.REASON_CODES`).
 
 Rounding directions: every upper bound is rounded up (`up`, `add_up`, `nextafter(·, inf)`), the lower bound of V3
