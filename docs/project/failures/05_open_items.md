@@ -482,3 +482,19 @@ path, so Hypothesis H of `appA_model-shift.md` is an open condition there; a com
 the label checks is tested for sign and real type only; no test reaches g < 2²⁴ of S4 and Lemma D; the growth of the S4
 cluster bounds with the model shift still has no derivation document and is named under "rests on"; and the open
 conditions and machine-check exceptions that the final Status lines name.
+
+Stage 3 (9 to 12 December), the answer to review round 17b: four changes of the code. `sweep.affinity_defect` bounds the
+modulus of each coefficient residue from above without squaring it, so a residue below about 2⁻⁵³⁷ no longer counts as
+0, and `sweep.matrix_affinity_defect` adds 3 u_min per stored entry for the products of the blocks that underflow; the
+adapter of a matrix-free operator keeps the width W − 2 of `D-02_matrix-free.md` also for complex spin-1 strings with x
+and y letters, where the count of the spec branch was smaller; the corners of `enclosure.rayleigh_interval` step outward
+by 8u, which the rounding count of Lemma 3 of `E-05_variational.md` needs; and the S1 assumption string of the
+matrix-free path names the hypothesis H-uf of D-02. Each document names, under "rests on", the statements of other
+documents that it cites by label (Theorems 2, 2′ and 8, Corollary 5, Proposition 15, and Theorems 4 and 6 and
+Proposition 7 of `docs/theory.md`, which have no derivation document), and `tools/run_record.py` checks a cited label
+like a named file. New open conditions: no underflow of the products of C-04 and of the matrix-free passes of D-02,
+gradual underflow in the kernel threads for D-03, and the bounds a caller supplies to C-07b. Eleven documents have new
+evidence commits (24b72fa, E-05 at d9cce03) with run records and further re-derivations; s4 keeps 3cd2d34. Round 17b
+ended with no document approved by three reviewers and did not carry leg (3) for any document, since its reviews read
+the mapped functions in part; round 17c reads every document and its mapped functions in full, and the final Status
+lines wait on `docs/d62-proofs-final` for it.
