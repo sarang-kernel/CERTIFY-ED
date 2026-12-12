@@ -171,11 +171,17 @@ def _as_state(psi, widened: Optional[list] = None) -> TrialState:
 
 # ------------------------------------------------------------------------------------------------ gap sources
 
-def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int) -> Dict[str, Any]:
+def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int, operator: Optional[Dict[str, Any]] = None
+                         ) -> Dict[str, Any]:
     """A certified lower bound on lambda_2 from a certificate of a 'lowest' claim on the same operator: the second
     smallest lower endpoint of the S2 enclosures when k >= 2 (two distinct eigenvalues lie in distinct enclosures,
     so lambda_2 is at least the second smallest lower endpoint; Corollary 5), or S3's next_eigenvalue_lower_bound
-    when k = 1. Needs S2 and S3 CERTIFIED, the same spec hash (when a spec is declared) and the same dimension.
+    when k = 1. Needs S2 and S3 CERTIFIED and the operator of the certificate to be the operator of the record
+    (since review round 17c; `operator` is the record's operator entry, which certify_variational passes): a stored
+    matrix is compared by matrix_sha256, and when the certificate's radii refer to the declared model its model shift
+    is subtracted (rounded down) so that rho bounds lambda_2 of the stored matrix; an operator built from a spec needs
+    the same spec hash, the whole space (dimension spec.dim, so no other block of the spec qualifies) and radii that
+    refer to the declared model. A certificate of a sector block, or without an operator to compare with, is refused.
     Returns {'ok': bool, 'rho': float | None, 'reason': str, ...}."""
     body = cert.body
     subj = body.get("subject", {})
@@ -192,6 +198,35 @@ def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int) -> Dict[str, A
     if dim is not None and int(dim) != int(n):
         out["reason"] = f"the certificate's operator has dimension {dim}, the trial state {n}"
         return out
+    if operator is None:
+        out["reason"] = "no operator to compare the certificate's operator with"
+        return out
+    if subj.get("sector") is not None:
+        out["reason"] = "the certificate concerns a sector block, not the operator of the record"
+        return out
+    s2ev = (cert.statement("S2.eigenpairs") or {}).get("evidence") or {}
+    declared = s2ev.get("radius_refers_to") == "declared model (spec)"
+    shift = 0.0
+    if operator.get("kind") == "matrix":
+        mine, theirs = operator.get("matrix_sha256"), (subj.get("operator") or {}).get("matrix_sha256")
+        if not mine or mine != theirs:
+            out["reason"] = "the certificate's matrix hash differs from the stored operator's (or it records none)"
+            return out
+        if declared:
+            shift = float(s2ev.get("model_shift") or 0.0)
+            if not math.isfinite(shift) or shift < 0:
+                out["reason"] = "the certificate's model shift is not a finite non-negative number"
+                return out
+    elif operator.get("kind") == "spec":
+        if spec is None or not declared or int(n) != int(spec.dim):
+            out["reason"] = ("for an operator built from a spec the certificate must concern the whole space of "
+                             "the same spec with radii that refer to the declared model")
+            return out
+    else:
+        out["reason"] = f"unknown operator kind {operator.get('kind')!r}"
+        return out
+    out["operator_identity"] = ("matrix_sha256" if operator.get("kind") == "matrix"
+                                else "spec_sha256 and the whole space")
     if body.get("claim", {}).get("kind") != "lowest":
         out["reason"] = "the certificate must be about a 'lowest' claim (its S3 certifies the ranks)"
         return out
@@ -216,6 +251,9 @@ def gap_from_certificate(cert, spec: Optional[ModelSpec], n: int) -> Dict[str, A
             return out
         rho = float(nlb)
         src = "S3 next_eigenvalue_lower_bound (k = 1)"
+    if shift > 0:
+        rho = float(sub_down(rho, shift))
+        src += f"; minus the certificate's model shift {shift!r} (its radii refer to the declared model)"
     out.update(ok=True, rho=rho, source=src, k=int(mu.size),
                refers_to=((cert.statement("S2.eigenpairs") or {}).get("evidence") or {}).get("radius_refers_to"))
     return out
@@ -443,7 +481,7 @@ def certify_variational(operator=None, psi=None, spec: Optional[ModelSpec] = Non
                                              {"interval": [lo_ex, hi_ex], "radius": r, "refers_to": refers_to},
                                              assumptions=assume))
                     statements.append(_temple(th_lo, th_hi, r, sigma, gap_hypothesis, gap_source, gap_certificate, spec, n,
-                                              assume, refers_to))
+                                              assume, refers_to, op_rec))
     # V4: declared estimates
     if declared:
         d = {k: (float(v) if isinstance(v, (int, float, np.floating, np.integer)) and k != "samples" else v)
@@ -467,7 +505,7 @@ def certify_variational(operator=None, psi=None, spec: Optional[ModelSpec] = Non
 
 
 def _temple(th_lo: float, th_hi: float, r: float, sigma: float, gap_hypothesis, gap_source: str, gap_certificate,
-            spec, n: int, assume: list, refers_to: str) -> dict:
+            spec, n: int, assume: list, refers_to: str, operator: Optional[Dict[str, Any]] = None) -> dict:
     """V3: lambda_1 >= theta - r^2 / (rho - theta) with the hypothesis theta < rho <= lambda_2 (Temple 1928, Kato 1949).
 
     With the operator built from a spec (model shift sigma) Temple applies to H_spec itself (the stored H_ref need not
@@ -479,7 +517,7 @@ def _temple(th_lo: float, th_hi: float, r: float, sigma: float, gap_hypothesis, 
     rho = None
     certified = False
     if gap_certificate is not None:
-        g = gap_from_certificate(gap_certificate, spec, n)
+        g = gap_from_certificate(gap_certificate, spec, n, operator)
         ev["gap_certificate"] = {k: v for k, v in g.items()}
         if g["ok"]:
             rho = float(g["rho"])

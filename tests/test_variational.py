@@ -233,3 +233,30 @@ def test_cli_variational(tmp_path, heis):
     assert stmt(rec, "V3.temple_lower")["status"] == "CERTIFIED_UNDER_HYPOTHESIS"
     assert stmt(rec, "V4.declared_estimates")["status"] == "DECLARED"
     assert "hypothesis declared_gap" in format_variational(rec)
+
+
+def _lowest_certificate(M, k):
+    w, V = np.linalg.eigh(M)
+    cert = certify(Claim(w[:k], V[:, :k], operator=M, kind="lowest"), None, Options())
+    assert cert.status_of("S2.eigenpairs") == "CERTIFIED" and cert.status_of("S3.completeness") == "CERTIFIED"
+    return cert
+
+
+@pytest.mark.parametrize("A, B, psi", [
+    (np.diag([0.0, 1.0, 2.0, 3.0]), np.diag([0.0, 10.0, 20.0, 30.0]), [1.0, 0.3, 0.0, 0.0]),       # reviewer A, 17c
+    (np.diag([0.0, 0.1, 6.0, 7.0, 8.0, 9.0]), np.diag([0.0, 5.0, 6.0, 7.0, 8.0, 9.0]),             # reviewer C, 17c
+     [1.0, 0.6, 0.0, 0.0, 0.0, 0.0]),
+])
+def test_a_gap_certificate_of_another_matrix_is_refused(A, B, psi):
+    """Reviewers A and C, round 17c (F17c-A-3, F38-C-29): a 'lowest' certificate of another stored matrix of the same
+    dimension gave V3 CERTIFIED with a false lower bound; the matrix hash is now compared."""
+    cert = _lowest_certificate(B, 2)
+    rec = certify_variational(A, np.array(psi), gap_certificate=cert)
+    v3 = stmt(rec, "V3.temple_lower")
+    assert v3["status"] != "CERTIFIED"
+    assert v3["evidence"]["gap_certificate"]["ok"] is False
+    assert "matrix hash" in v3["evidence"]["gap_certificate"]["reason"]
+    same = certify_variational(A, np.array(psi), gap_certificate=_lowest_certificate(A, 2))
+    g = stmt(same, "V3.temple_lower")["evidence"]["gap_certificate"]
+    assert g["ok"] and g["rho"] <= np.linalg.eigvalsh(A)[1]
+
