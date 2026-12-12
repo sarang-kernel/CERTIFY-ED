@@ -520,3 +520,18 @@ Lemma V for E-05); for fp_modulus-up and the other documents it found references
 `enclosure.rayleigh_interval`, `certify._subspace_shift`, `certify._cluster_bound`, `_underflow_operands`, the
 label functions of `davis_kahan.py`), some of them to documents that use the function rather than prove it; their
 classification is part of this item, and no bound of an approved document changes with it.
+
+Open for 3.5.0 (round 17d; none changes a bound, and each change of a mapped docstring or of a verify script renews the
+evidence of its document). The docstring of `sweep.affinity_defect` gives as an example a field that enters one
+coefficient linearly on a grid of exact binary64 spacings, which is a typical case and not a guarantee (F-3′ of the
+re-derivation at bba2abe, reviewer B F17d-2). Part K of `docs/proofs/verify_E-04.py` should compare an interior grid
+point with the eigenvalues of the left interpolant, count a raised error as a violation and assert its number of
+checks (reviewer A F17d-A-1, reviewer B F17d-3), and `tests/test_sweep_e04.py` should pin the size of the remainder
+term with a block whose exact defect is positive (reviewer C F38-C-38). The docstring of
+`variational.gap_from_certificate` should name the S1 requirement, and its reasons should name the condition that
+failed (F1 to F3 of the re-derivation of E-05 at 3f7d41b, reviewer C F38-C-39); a certificate whose model shift is not a
+number should be refused rather than raise, and a test should cover a sector certificate (reviewer B F17d-6, F17d-7).
+`tools/run_record.round_documents` splits a row that names a part of a document ('E-04_parameter_intervals (sections 1
+and 3)') into names that match no document; REVIEW_ROUNDS.md should say how a part is written and the tool should read
+it (reviewer A F17d-A-2). Section 3 of `fp_modulus-up.md` gives the count of the moduli in
+`tests/abs_audit_allowlist.txt` of 18 November (157; 192 at 3.4.0) without its date (reviewer C F38-C-40).

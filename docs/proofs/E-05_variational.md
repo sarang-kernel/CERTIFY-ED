@@ -264,22 +264,24 @@ and the CLI.
 
 ## 5 Analytic cross-check
 
-1. *Exact eigenvector.* ψ = v₁ exactly: θ = λ₁, r = 0, V1 gives λ₁ ≤ λ₁ + rounding, V2 the interval [λ₁ − rounding, λ₁
-+ rounding], and Temple λ₁ ≥ λ₁ − 0 for any ρ ∈ (λ₁, λ₂]: the three statements collapse to the S2 enclosure of an
-exact eigenpair, as they must (the 8-site singlet in the tests: width ≈ 10⁻¹³). 2. *Two-level mixture.* ψ = cos a · v₁
-+ sin a · v₂, ρ = λ₂: θ = c²λ₁ + s²λ₂, r² = c²s²(λ₂ − λ₁)², ρ − θ = c²(λ₂ − λ₁), so θ − r²/(ρ − θ) = c²λ₁ + s²λ₂ −
-s²(λ₂ − λ₁) = λ₁: Temple is attained (part C, 66 cases to 10⁻⁶ of the floating-point slack) and cannot be improved
-without further hypotheses. 3. *Kato–Temple of the code (Theorem 3).* For an isolating interval (α, β) around λ_j,
-`enclosure.kato_temple` gives λ_j ≥ θ − r²/(β − θ): with j = 1 and β = λ₂ (α = −∞) this is Proposition 1 — the S2
-sharpening and the variational lower bound are the same inequality, the former with β certified by S3, the latter with
-ρ declared or read from a certificate. 4. *First-order perturbation.* For ψ = v₁ + εd (d ⊥ v₁, ‖d‖ = 1): θ − λ₁ =
-ε²(⟨d, Hd⟩ − λ₁)/(1 + ε²) = O(ε²) while r = O(ε), so the Rayleigh excess is second order and the Temple correction
-r²/(ρ − θ) is second order too: the upper and lower bounds close at the same rate, which is what part A/C show
-(perturbations 10⁻⁸ … 10⁻¹). 5. *A model shift by a multiple of the identity.* H_ref = H_spec − σ₀I and ψ =
-v₁(H_spec): θ_r = λ₁ − σ₀, r_stored is rounding only, and V1 without + σ, V2 with radius r_stored, and (for H_ref =
-H_spec + σ₀I) V3 without the final − σ each exclude λ₁(H_spec) (part F, negative controls). Each of these σ terms is
-needed. The σ inside r is not needed when H_ref is Hermitian (the earlier proof); the direct route uses it, and it
-enlarges the Temple correction by (2r_stored σ + σ²)/(ρ − σ − θ_hi), which the recorded bounds have always contained.
+1. *Exact eigenvector.* ψ = v₁ exactly: θ = λ₁, r = 0, V1 gives λ₁ ≤ λ₁ + rounding, V2 the interval [λ₁ − rounding,
+   λ₁ + rounding], and Temple λ₁ ≥ λ₁ − 0 for any ρ ∈ (λ₁, λ₂]: the three statements collapse to the S2 enclosure of
+   an exact eigenpair, as they must (the 8-site singlet in the tests: width ≈ 10⁻¹³).
+2. *Two-level mixture.* ψ = cos a · v₁ + sin a · v₂, ρ = λ₂: θ = c²λ₁ + s²λ₂, r² = c²s²(λ₂ − λ₁)², ρ − θ = c²(λ₂ − λ₁), so
+   θ − r²/(ρ − θ) = c²λ₁ + s²λ₂ − s²(λ₂ − λ₁) = λ₁: Temple is attained (part C, 66 cases to 10⁻⁶ of the floating-point
+   slack) and cannot be improved without further hypotheses.
+3. *Kato–Temple of the code (Theorem 3).* For an isolating interval (α, β) around λ_j, `enclosure.kato_temple` gives
+   λ_j ≥ θ − r²/(β − θ): with j = 1 and β = λ₂ (α = −∞) this is Proposition 1 — the S2 sharpening and the variational
+   lower bound are the same inequality, the former with β certified by S3, the latter with ρ declared or read from a
+   certificate.
+4. *First-order perturbation.* For ψ = v₁ + εd (d ⊥ v₁, ‖d‖ = 1): θ − λ₁ = ε²(⟨d, Hd⟩ − λ₁)/(1 + ε²) = O(ε²) while
+   r = O(ε), so the Rayleigh excess is second order and the Temple correction r²/(ρ − θ) is second order too: the
+   upper and lower bounds close at the same rate, which is what part A/C show (perturbations 10⁻⁸ … 10⁻¹).
+5. *A model shift by a multiple of the identity.* H_ref = H_spec − σ₀I and ψ = v₁(H_spec): θ_r = λ₁ − σ₀, r_stored is
+   rounding only, and V1 without + σ, V2 with radius r_stored, and (for H_ref = H_spec + σ₀I) V3 without the final − σ
+   each exclude λ₁(H_spec) (part F, negative controls). Each of these σ terms is needed. The σ inside r is not needed
+   when H_ref is Hermitian (the earlier proof); the direct route uses it, and it enlarges the Temple correction by
+   (2r_stored σ + σ²)/(ρ − σ − θ_hi), which the recorded bounds have always contained.
 
 ## 6 Status
 
