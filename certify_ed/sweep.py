@@ -149,8 +149,8 @@ def affinity_defect(spec_a: ModelSpec, spec_b: ModelSpec, dc, h1: ModelSpec) -> 
     2^-537 underflowed and |e_t| came out as 0): |e_t| itself when e_t is real or imaginary, otherwise the rational
     (isqrt(a b 4^t) + 1) / (b 2^t) >= sqrt(a / b) = |e_t| with a / b = |e_t|^2 exactly; that rational is converted
     upward (fp.upper_float), and each product with the term bound and each sum is taken one step up (fp.mul_up,
-    fp.add_up). Exactly zero when the coefficients are affine in binary64 (the usual case, e.g. a field or an
-    anisotropy that enters one coefficient linearly)."""
+    fp.add_up). Exactly zero when the coefficients are affine with the exact spacing (coef_t(c_b) - coef_t(c_a) =
+    dc b_t exactly, e.g. a field that enters one coefficient linearly on a grid of exact binary64 spacings)."""
     from fractions import Fraction
     _check_same_structure(spec_a, spec_b)
     _check_same_structure(spec_a, h1)
