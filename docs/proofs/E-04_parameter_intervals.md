@@ -371,9 +371,11 @@ re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at bba2abe; machine-check
 exceptions: Proposition 2 in count form and the sector family of Hermitian parts have no negative control (parts B and E
 check true instances); the defect of scan B has no control of its own beyond the control that removes the defect slack
-of both scans). Leg (3) is missing: review round 17c ended with REQUEST_CHANGES for this document, whose findings are
-answered at the evidence commit, and round 17d has not yet ended. None of these is a re-derivation by an author. The
-record below keeps the status labels of D-12 that held when each entry was written.
+of both scans; the remainder term of the block defect for a spacing that is not a binary64 number and the Hermiticity
+refusal of `matrix_affinity_defect` are exercised by tests/test_sweep_e04.py (two tests), not by the script). Leg (3) is
+missing: review round 17c ended with REQUEST_CHANGES for this document, whose findings are answered at the evidence
+commit, and round 17d has not yet ended. None of these is a re-derivation by an author. The record below keeps the
+status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative
 controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
