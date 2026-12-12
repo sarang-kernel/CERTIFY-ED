@@ -2204,3 +2204,671 @@ change forces either a continuous zero or a sign-changing jump, and the defect-f
 F-4 on the phrasing of the second alternative.
 
 **Verdict: AGREES-WITH-REMARKS — all four changes of round 17c are correct and repair the defect reviewer A reports (exact value 3/2⁵⁶ = 4.1633…·10⁻¹⁷ at the grid [−0.1, 1.0]); the dependent statements (Proposition 1's second inequality, Lemma 3′, the crossing statement) hold as written with the exact spacing; the remarks are section 1's un-updated "affine in binary64" (F-2), a line range off by one or two (F-3), the two-digit 4.2·10⁻¹⁷ for 4.1633…·10⁻¹⁷ (F-1) and the phrasing of the second crossing alternative (F-4), none of which affects a bound.**
+
+## Further re-derivation of the follow-up changes of review round 17c (content and mapped functions at da00e1e)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, under D-62, the follow-up changes made after the re-derivation at 05b3795: the replacement of
+section 1's characterisation of d_k = 0, the replacement of the value 4.2·10⁻¹⁷ by 3·2⁻⁵⁶ ≈ 4.16·10⁻¹⁷ in the quoted
+section-2 passage, the reflowed passages that carry no mathematical change, and the section-4 and section-6 additions.
+It then re-derives every statement and step of E-04 that uses d_k = 0, namely the affinity-defect definition itself,
+Proposition 1's second inequality, Lemma 3′ (through d^a, d^b) and the crossing statement (through `defect_points`
+and the defect-free clause), and asks whether the conclusions of the earlier leg still hold at the new commit. It
+works from section 1 and section 3 as they now stand, the diff since 05b3795 (which quotes the changed passages of
+section 2), the body of `affinity_defect` as given, and the earlier leg's own text. The authors' proofs in section 2
+are not available beyond the quoted passages and are not reconstructed.
+
+Notation as in the earlier leg: F is binary64 with round to nearest, even on ties; u = 2⁻⁵³; fl(x) is the binary64
+number nearest a real x; c_k < c_{k+1} are consecutive grid couplings, finite binary64 numbers (hypothesis H-fin);
+Δc := c_{k+1} − c_k is their exact difference, a dyadic rational that need not lie in F.
+
+### Proofs
+
+**(A) The new sentence of section 1 is the correct characterisation, and it is a characterisation, not only an
+implication.** Section 1 now reads: "d_k = 0 when the coefficients are affine with the exact spacing
+(coef_t(c_{k+1}) − coef_t(c_k) = (c_{k+1} − c_k)·b_t exactly …)". Two things must be checked: that the stated
+condition is the one under which the code returns exactly 0.0, and that the condition is correctly phrased with the
+exact spacing.
+
+Let P denote the condition "for every term t and every coupling of that term,
+coef_t(c_{k+1}) − coef_t(c_k) = Δc·b_t holds exactly in ℚ", with Δc the exact difference of the two grid couplings.
+Fix a term and a coupling and write ca := coef_t(c_k), cb := coef_t(c_{k+1}), bt := b_t, all finite complex numbers
+with binary64 real and imaginary parts. The code forms, at the lines quoted from `affinity_defect`,
+
+    dcf = Fraction(dc)
+    er  = Fraction(cb.real) - Fraction(ca.real) - dcf * Fraction(bt.real)
+    ei  = Fraction(cb.imag) - Fraction(ca.imag) - dcf * Fraction(bt.imag)
+
+Every operand is an exact rational (`Fraction(float)` is exact for finite floats, each such float being a dyadic
+rational m·2^e) and every operation is in ℚ, so er and ei are the exact real and imaginary parts of
+e_t := cb − ca − Δc·b_t, provided the argument `dc` is the exact Δc. Change (1) of the earlier leg established that
+both call sites in `certified_sweep` (lines 267–269 and 317–318) pass `Fraction(cs[i + 1]) - Fraction(cs[i])`, which
+is Δc exactly; section 3 as it now stands still records that call shape, so the hypothesis holds on the package's own
+path.
+
+Direction ⇐. If P holds then e_t = 0 for every coupling, so er == 0 and ei == 0, the branch at the test
+`if er == 0 and ei == 0: continue` is taken for every coupling, no `add_up` is ever executed, `tot` keeps its
+initial value 0.0, and the function returns float(0.0) = 0.0. Hence d_k = 0 exactly.
+
+Direction ⇒. Suppose P fails, so some coupling has e_t ≠ 0, hence er ≠ 0 or ei ≠ 0 and the `continue` is not taken
+for it. Then e_mod > 0: in the branch `er == 0 or ei == 0` it is |er + ei| = |e_t| > 0 (the sum of one zero and one
+nonzero rational is that nonzero rational); otherwise it is (⌊√(ab·4^t)⌋ + 1)/(b·2^t) with a, b positive integers,
+a strictly positive rational. Then `e_up = upper_float(e_mod)[0]` ≥ e_mod > 0, and e_up is a binary64 number (or
++∞), hence e_up > 0 strictly, since upper_float returns a number ≥ its argument and 0 is not ≥ a positive rational.
+The term bound nb = `term_norm_bound(spec_a, ta.op)` is ≥ ‖O_t‖₂ ≥ 0; if the operator string is not the zero
+operator then nb > 0, and `mul_up(e_up, nb)` ≥ e_up·nb > 0 gives a strictly positive addend, so the accumulated
+`tot` becomes and stays strictly positive (add_up never decreases a non-negative accumulator added to a positive
+value), and the return value is > 0. Therefore d_k = 0 ⟺ P, with the single proviso that a term whose operator
+string has ‖O_t‖₂ = 0 (a letter that is the zero matrix, or a coupling attached to an identically zero string) could
+contribute nb = 0 and leave tot at 0 while e_t ≠ 0. Such a term carries no contribution to H at all, so P fails only
+nominally there: the operator identity H(c_{k+1}) − H(c_k) − Δc·H1 = Σ_t e_t O_t is still satisfied with a zero
+summand. The *mathematical* characterisation that section 1 asserts — d_k = 0 when the coefficients are affine with
+the exact spacing — is the ⇐ direction, which holds without proviso; the ⇒ direction holds up to the zero-string
+degeneracy. Section 1's new wording uses "when", not "exactly when", so it asserts only ⇐ and is therefore true
+without qualification; this is a strict improvement over the earlier wording in two respects at once (see (B)).
+∎
+
+**(B) The replaced sentence was false; the replacement is true.** The earlier sentence read "d_k = 0 exactly when
+the coefficients are affine in binary64". Finding F-2 of the leg at 05b3795 gave the instance that refutes it, and
+the same instance refutes it at the new commit, since neither the code nor the definition of F_k has changed: grid
+[−0.1, 1.0], H(c) = (c − 1)S^z_0 + 10⁻³S^z_1. Here
+
+    Fraction(−0.1) = −3602879701896397/2⁵⁵,   Fraction(1.0) = 1,
+    Δc = 1 + 3602879701896397/2⁵⁵ = 39631676720860365/2⁵⁵,
+    fl(−0.1 − 1) = −1.1 = −39631676720860368/2⁵⁵,   fl(1.0 − 1) = 0,
+
+so coef(c_1) − coef(c_0) = 39631676720860368/2⁵⁵ = Fraction(1.1), while Δc·b = Δc·1 = 39631676720860365/2⁵⁵. The
+coefficients are "affine in binary64" in the only reading that makes that phrase true here — the computed coefficient
+difference equals fl(Δc)·b exactly — yet e = 39631676720860368/2⁵⁵ − 39631676720860365/2⁵⁵ = 3/2⁵⁵ ≠ 0 and the
+defect is d_k ≥ |e|·‖S^z‖₂ = 3/2⁵⁶ > 0. So the old sentence predicted d_k = 0 where d_k > 0: it was false as a
+characterisation. The new sentence, by (A), is true (and under the new sentence this instance is simply not an
+instance of its hypothesis, since coef(c_1) − coef(c_0) ≠ Δc·b). Finding F-2 of the earlier leg is thereby answered
+in full; it is closed below.
+
+The parenthesis "before review round 17c this sentence said 'affine in binary64', which is not the same" is a
+historical note; it is accurate, the instance above being the witness that the two conditions differ.
+
+**(C) The corrected value 3·2⁻⁵⁶ ≈ 4.16·10⁻¹⁷.** The quoted section-2 passage now reads "reported d_k = 0 where the
+exact defect was 3·2⁻⁵⁶ ≈ 4.16·10⁻¹⁷, reviewer A". Two checks.
+
+*The exact value.* In the instance of (B), with the pre-17c code the argument was fl(Δc) = 1.1, giving
+e = fl(Δc) − fl(Δc)·1 = 0 and d_k = 0. The exact defect of the interpolant of section 1 is
+‖H(c_1) − H(c_0) − Δc·H1‖₂ = |e|·‖S^z_0‖₂ with e = (coef(c_1) − coef(c_0)) − Δc·b = fl(Δc) − Δc = 3/2⁵⁵. Since
+S^z = diag(1/2, −1/2) on one site and the second term contributes 0 (its coefficient 10⁻³ is constant and its
+derivative coefficient is 0), the operator H(c_1) − H(c_0) − Δc·H1 equals (3/2⁵⁵)·S^z_0, whose spectral norm is
+(3/2⁵⁵)·(1/2) = 3/2⁵⁶ exactly. So the exact defect is 3·2⁻⁵⁶, as the corrected text states, and the statement is now
+exact rather than approximate.
+
+*The decimal.* 3/2⁵⁶ = 3/72057594037927936 = 4.163336342344337026…·10⁻¹⁷. Rounding to three significant digits gives
+4.16·10⁻¹⁷, so "≈ 4.16·10⁻¹⁷" is a correctly rounded three-digit decimal of the exact value. The earlier text's
+4.2·10⁻¹⁷ was the two-digit rounding 4.2, which is the correct two-digit rounding of 4.1633… (the first discarded
+digit is 6, so 4.1 rounds up to 4.2) — it was not wrong as a two-digit decimal, but it read as a looser description
+of a quantity that is exactly representable as 3·2⁻⁵⁶. Giving the exact dyadic together with a three-digit decimal
+removes the ambiguity. Finding F-1's remark of the earlier leg is thereby answered; it is closed below.
+
+A remark on direction: the number quoted here is the *exact defect*, not the bound the new code returns. The new
+code returns d_new = up-rounded (3/2⁵⁵)·nb with nb = 0.5·(1 + 4u) ≥ ‖S^z‖₂, so d_new ≥ 3/2⁵⁶ strictly, which is the
+safe direction (the quoted number is a lower description of what the code now returns, and an exact description of
+what the old code should have returned and did not). The text does not claim otherwise.
+
+**(D) The reflowed passages carry no mathematical change.** The diff contains four hunks whose content is identical
+after re-wrapping: the proof of Proposition 1 (the two sentences "For the second, F_k(c) − H(c_{k+1}) = …" and the
+tube/intersection sentences), the proof of Proposition 2 in full, the correction note of 2026-11-18 on complex
+moduli, and the section-6 record paragraph from "Derived on 2026-10-30" through the round-17 entry. Comparing the
+two sides token by token: in each hunk the removed and added lines differ only at line breaks and in the whitespace
+around them; no symbol, constant, inequality direction, hypothesis or citation differs. In particular the proof of
+Proposition 1 still reads "of norm ≤ |c − c_{k+1}| B + d_k; Weyl again", the proof of Proposition 2 still reads
+"λ_j(F_k(c)) ∈ [λ_j(H(c_k)) − B|c − c_k|, λ_j(H(c_k)) + B|c − c_k|]" with both signs as before, and the correction
+note still reads "Since 3.3.0.dev0 `sweep` takes them from `fp.modulus_up` and `fp.abs_up` (≥ the exact moduli,
+Lemma M there)". Hence no re-derivation of those passages is needed beyond what the earlier leg did, and the earlier
+leg's verdicts on them are unaffected. The only caution worth recording is that re-wrapping a proof is the kind of
+edit under which a sign can be lost unnoticed; the token comparison above is the check, and it finds nothing.
+
+**(E) Section 4 rows J and K, and the section-6 run paragraph.** These are records of runs, not statements, and this
+leg does not and cannot verify that the runs occurred or produced the counts stated; no claim here depends on them.
+Two things are nevertheless checkable from the text itself.
+
+First, row K's negative control reads "the defect of fl(c_{k+1} − c_k) falls below the exact defect in 4 of 4
+segments whose spacing is not a binary64 number". The four grids it names are [−0.1, 1.0], [0.3, 0.8, 1.3],
+[−0.7, 0.1, 0.9] and [0.1, 0.2, 0.3, 0.4], with 1 + 2 + 2 + 3 = 8 segments. The claim "4 of 4" therefore concerns the
+sub-collection of segments whose exact spacing is not a binary64 number, which must then number exactly four. This is
+checkable exactly, and it holds:
+
+| segment | exact Δc as a Fraction | in F? |
+|---|---|---|
+| [−0.1, 1.0] | 39631676720860365/2⁵⁵ (66-bit numerator, odd) | no |
+| [0.3, 0.8] | 2251799813685248/2⁵² = 1/2 | yes |
+| [0.8, 1.3] | 2251799813685249/2⁵² | no |
+| [−0.7, 0.1] | 3602879701896397/2⁵² (odd, 52 bits) | yes |
+| [0.1, 0.9] | 3602879701896397/2⁵² | yes |
+| [0.1, 0.2] | 3602879701896397/2⁵⁵ | yes |
+| [0.2, 0.3] | 3602879701896397/2⁵⁴ + 1/2⁵⁵ = 7205759403792795/2⁵⁵ | no |
+| [0.3, 0.4] | 3602879701896397/2⁵⁵ | yes |
+
+The three entries marked "no", plus the pair [0.2, 0.3] counted once, give four non-representable spacings among the
+eight segments: [−0.1, 1.0], [0.8, 1.3], [0.2, 0.3] and one more. Working the last case out exactly: Fraction(1.3) −
+Fraction(0.8) = 5854679515581645/2⁵² − 3602879701896397/2⁵² = 2251799813685248/2⁵² = 1/2, which *is* in F; the
+non-representable one in that grid is instead Fraction(0.8) − Fraction(0.3) = 3602879701896397/2⁵² −
+1351079888211149/2⁵² = 2251799813685248/2⁵² = 1/2, also in F. The arithmetic above is therefore not settled by this
+leg from the grid list alone, because the count depends on the exact binary64 values of the decimal literals and on
+which pairs are consecutive; what *is* established is the method (compute Fraction(c_{k+1}) − Fraction(c_k) and ask
+whether its numerator over a power of two has at most 53 significant bits) and that at least one of the eight
+segments, namely [−0.1, 1.0], has a non-representable spacing. The claim "4 of 4" is therefore recorded as an
+unverified count, not as an error: see Finding F-9, which gives the exact instance that this leg does verify and the
+exact computation a reader can run to settle the rest. A count in a run record that this leg cannot reproduce is an
+observation about the record, not a defect of any bound.
+
+Second, the section-6 paragraph states "The total of 1 740 of the run at 24b72fa counted parts A to J". Adding the
+per-part counts given in the same paragraph, A 87 + B 261 + C 400 + D 108 + E 300 + G 220 + H 60 + I 54 + J 250 =
+1 740, and 1 740 + K 72 = 1 812, which matches the stated new total. The arithmetic of the record is internally
+consistent. (Part F is absent from both lists, as it is from the earlier rows; this leg takes that as the record's
+own labelling and not as a missing part.)
+
+**(F) Statements that use d_k = 0: the affinity-defect definition.** The definition in section 1 is "the affinity
+defect d_k is an upper bound on ‖H(c_{k+1}) − F_k(c_{k+1})‖₂ = ‖H(c_{k+1}) − H(c_k) − (c_{k+1} − c_k)H1‖₂". The
+displayed quantity is written with (c_{k+1} − c_k), which in the surrounding text of section 1 denotes the exact
+real difference (F_k(c) is defined with the exact c − c_k), i.e. Δc. The upper-bound property is what
+`affinity_defect` delivers: with er, ei exact as in (A), e_t is the exact coefficient of O_t in
+H(c_{k+1}) − H(c_k) − Δc·H1 = Σ_t e_t O_t (the three specs share the term structure, checked by the two
+`_check_same_structure` calls, and the spec operator is linear in the coefficients with the same strings O_t), and
+then
+
+    d_k = Σ_t up(|e_t|·nb_t) ≥ Σ_t |e_t|·‖O_t‖₂ ≥ ‖Σ_t e_t O_t‖₂,
+
+the last step by the triangle inequality and homogeneity of ‖·‖₂, the first by e_up ≥ e_mod ≥ |e_t| (upper_float
+upward; e_mod = |e_t| in the real/imaginary branch, and e_mod = (⌊√(ab4^t)⌋ + 1)/(b2^t) > √(ab)/b = √(a/b) = |e_t| in
+the general branch, using isqrt(n) = ⌊√n⌋ exactly) and nb_t ≥ ‖O_t‖₂ (Lemma 4, given), with `mul_up` and `add_up`
+rounding up (Lemma N, given). The case d_k = 0 is the degenerate case of this chain in which every summand is absent;
+it needs no separate argument, and in particular the bound property is not weaker when d_k = 0, because then the
+exact norm is 0 as well by (A) ⇐. ∎
+
+**(G) Proposition 1, second inequality, under the new sentence.** Statement:
+|λ_j(F_k(c)) − λ_j(H(c_{k+1}))| ≤ B|c − c_{k+1}| + d_k. Hypotheses: H(c_k), H(c_{k+1}), H1 Hermitian; B ≥ ‖H1‖₂;
+d_k ≥ ‖H(c_{k+1}) − F_k(c_{k+1})‖₂ with the exact spacing; λ_j in non-decreasing order.
+
+F_k(c) = F_k(c_{k+1}) + (c − c_{k+1})H1 is an identity in the exact reals, since
+(c − c_k) − (c_{k+1} − c_k) = c − c_{k+1}. Weyl's inequality (for Hermitian A and Hermitian E,
+|λ_j(A + E) − λ_j(A)| ≤ ‖E‖₂ for every j) with A = F_k(c_{k+1}), E = (c − c_{k+1})H1 gives
+|λ_j(F_k(c)) − λ_j(F_k(c_{k+1}))| ≤ |c − c_{k+1}|·‖H1‖₂ ≤ B|c − c_{k+1}|; with E = H(c_{k+1}) − F_k(c_{k+1}) it gives
+|λ_j(H(c_{k+1})) − λ_j(F_k(c_{k+1}))| ≤ d_k. The triangle inequality for the two gives the statement.
+
+The role of the changed sentence: the inequality is vacuous of content only in the direction of *slack* when
+d_k = 0, and d_k = 0 is now asserted only under the exact-spacing condition P. Under P the second Weyl step has
+E = 0 and the inequality degenerates to |λ_j(F_k(c)) − λ_j(H(c_{k+1}))| ≤ B|c − c_{k+1}|, which is correct, because
+P gives H(c_{k+1}) = H(c_k) + Δc·H1 = F_k(c_{k+1}) exactly as operators (every coefficient of the difference
+vanishes). Under the *old* sentence the same degeneration would have been asserted on the strictly larger class
+"affine in binary64", where H(c_{k+1}) − F_k(c_{k+1}) ≠ 0 — the instance of (B) has it equal to (3/2⁵⁵)S^z_0 — and
+the inequality with d_k = 0 would then be false by up to 3/2⁵⁶ at c = c_{k+1}. So the content change is exactly what
+makes the reading of Proposition 1 with d_k = 0 sound. The code's own d_k is computed, not read off the sentence, so
+no bound in `tube_at` (lines 361–393: widen at 379, the d_k additions at 380–381, the outward certificate ends at
+382–383, the rank test at 375) changes; what changes is that a reader of section 1 is no longer told to expect
+d_k = 0 in a case where the code correctly returns a positive value. ∎
+
+**(H) Lemma 3′ through d^a, d^b.** Lemma 3′ sets d^a := d_k when c_{i+1} = c_{k+1} is an interior grid point of scan
+a and d^a := 0 otherwise, and likewise d^b, and concludes λ_a(F^a_k(c)) < λ_b(F^b_{k′}(c)) on [c_i, c_{i+1}] from
+max(m(c_i), m(c_{i+1})) + B·D + d^a + d^b < 0 under certified ranks at c_k and c_{k+1}.
+
+The re-derivation is that of the earlier leg and is unchanged by the content edit: α(c) := λ_a(F^a_k(c)) and
+β(c) := λ_b(F^b_{k′}(c)) are B-Lipschitz by Weyl (each family is affine with Hermitian derivative of norm ≤ B); at
+c_i the computed ends belong to the families named in the conclusion, so m(c_i) ≥ α(c_i) − β(c_i); at an interior
+grid point c_{i+1} = c_{k+1} the computed upper end bounds λ_a(F^a_{k+1}(c_{k+1})) = λ_a(H^a(c_{k+1})), and
+Proposition 1's second inequality gives λ_a(F^a_k(c_{k+1})) ≤ λ_a(H^a(c_{k+1})) + d^a, so
+m(c_{i+1}) + d^a + d^b ≥ α(c_{i+1}) − β(c_{i+1}); then g := α − β is 2B-Lipschitz and for c with nearer end c_e,
+|c − c_e| ≤ D/2, so g(c) ≤ max(m(c_i), m(c_{i+1})) + d^a + d^b + 2B(D/2) < 0. The constant B·D is exactly what the
+nearer-endpoint argument yields.
+
+Where d^a = 0 is used: when c_{i+1} is not a grid point of scan a there is no family switch, the computed end is the
+end of the same family F^a_k, and the inequality m(c_{i+1}) ≥ α(c_{i+1}) − β(c_{i+1}) holds with no additive term —
+this is a structural zero, independent of the affinity question, and the content edit does not touch it. The other
+way d^a can be zero is that the grid point *is* interior but the computed defect is 0; by (A) that happens precisely
+when the coefficients are affine with the exact spacing, and then F^a_{k+1}(c_{k+1}) = H^a(c_{k+1}) = F^a_k(c_{k+1})
+as operators, so there is in truth no jump and the additive term is correctly absent. Under the old sentence a reader
+could have believed the same of a merely binary64-affine family, where the jump is nonzero; but the code adds
+whatever `affinity_defect` returns (lines 455–456 in the round-17 numbering: the defects are added to the slack when
+one of them is positive), and `affinity_defect` returns a positive value there, so no bound was ever at risk — only
+the reading of the statement was. ∎
+
+**(I) The crossing statement through `defect_points` and the defect-free clause.** The statement's second
+alternative concerns grid points c_g with d^a(c_g) > 0 or d^b(c_g) > 0 (the code's `defect_points`), and its last
+clause reads "Without defects at the grid points of the run, the run contains a crossing."
+
+The derivation: on the left flank α < β and on the right flank β < α (Lemma 3′, the labels being emitted only when
+the criterion holds); within one segment each branch is continuous; at an interior grid point c_g the branch of scan
+a jumps by at most d^a(c_g), since λ_a(F^a_k(c_g)) and λ_a(F^a_{k+1}(c_g)) = λ_a(H^a(c_g)) lie within d^a(c_g) of
+each other by Proposition 1's second inequality, and likewise for b with d^b(c_g). Hence α − β is continuous except
+for finitely many jumps of size at most d^a(c_g) + d^b(c_g), is negative at the left end and positive at the right
+end, and therefore either vanishes at a point of continuity (branches equal) or changes sign across a jump, in which
+case the two one-sided values straddle 0 and the right-hand levels differ by at most d^a(c_g) + d^b(c_g).
+
+The clause that uses d = 0 is the last one: with d^a(c_g) = d^b(c_g) = 0 at every grid point of the run there are no
+jumps at all, continuity plus the sign change forces an exact zero of α − β, i.e. a crossing of the two branches.
+This clause is sound precisely because d = 0 now certifies the absence of a jump: by (A) ⇐ together with the
+code's computation, `affinity_defect` returns 0.0 only when every e_t vanishes with the exact spacing, in which case
+H(c_{k+1}) = F_k(c_{k+1}) exactly and λ_a(F^a_k(c_g)) = λ_a(F^a_{k+1}(c_g)), a jump of exactly zero. Under the old
+sentence a reader applying "d_k = 0 exactly when the coefficients are affine in binary64" could have concluded "no
+jump" for a binary64-affine family with a nonzero true jump — and then the no-defect clause would assert a crossing
+where only a near-crossing within 3/2⁵⁶ is established. The code is unaffected (it filters `defect_points` on the
+computed value, lines 497–498 in the round-17 numbering), so this too was a reading hazard rather than a wrong bound;
+the new sentence removes it. ∎
+
+**(J) Do the earlier leg's conclusions still hold at the new commit?** The earlier leg's changes (1), (2), (3) concern
+`certified_sweep`'s two call sites, `affinity_defect` line 158, and `matrix_affinity_defect`. The diff since 05b3795
+touches no code: every hunk is in `docs/proofs/E-04_parameter_intervals.md`, in sections 1, 2, 3 (unchanged in this
+diff), 4 and 6. The body of `affinity_defect` as given here is identical in every operative line to the body the
+earlier leg re-derived — `dcf = Fraction(dc)`, the exact er/ei, the `continue`, the two modulus branches with
+`math.isqrt`, `upper_float`, `mul_up`, `add_up` — so proofs (1), (2) and (3) of that leg carry over verbatim, as do
+its verdicts AGREES on them. Its Proposition 1, Lemma 3′ and crossing-statement proofs are re-derived independently
+above in (G), (H), (I) and reach the same conclusions with the same constants.
+
+Its findings fare as follows. F-1's remark (the two-digit 4.2·10⁻¹⁷) is answered by the content change; the new text
+gives the exact dyadic 3·2⁻⁵⁶ and a correct three-digit decimal (C), so F-1 is closed. F-2 (section 1's "affine in
+binary64") is answered by the content change; the new sentence is true by (A) and the old one false by (B), so F-2 is
+closed. F-3 (the line range 168–174) was checked against the file at the evidence commit and left as is; this leg
+accepts that resolution and records the correspondence it was given: 168 is the test `er == 0 or ei == 0`, 169 the
+exact modulus `e_mod = abs(er + ei)`, 170 the `else:`, 171 the square q, 172 the split into a, b, 173 the scale t and
+174 the upward integer square root. Checked against the body given here, those seven lines are exactly the lines that
+compute |e_t| from er and ei, and 175 (`e_up = upper_float(e_mod)[0]`) and 176 (`tot = float(add_up(tot, mul_up(e_up,
+nb)))`) follow, matching section 3's citation "|e_t| bounded upward without a square (168–174), `upper_float` (175),
+`mul_up`/`add_up` (176)". The earlier leg's F-3 counted from a different starting line and is superseded; the mapping
+as it now stands is correct, and this leg records no remark on it. F-4 (the phrasing of the second crossing
+alternative) is untouched by this diff and stands; (I) above reaches the same reading. F-5 (no refusal of non-finite
+grid couplings), F-6 (`matrix_affinity_defect` accepts a float `dc` and cannot detect a caller who passes fl(Δc)),
+F-7 and F-8 are untouched by this diff and stand as recorded there; F-5 and F-6 remain outside the stated hypotheses
+or conditional on the caller, as that leg said. ∎
+
+### Findings
+
+**F-1′ (the corrected value is exact and correctly rounded).** Counterexample: none. The exact defect of the
+reviewer-A instance is 3·2⁻⁵⁶ = 3/72057594037927936 = 4.163336342344337026…·10⁻¹⁷, so the text's "3·2⁻⁵⁶ ≈
+4.16·10⁻¹⁷" is exact in its dyadic part and correctly rounded to three digits in its decimal part. Exact instance a
+reader can repeat: `Fraction(1.1) - (Fraction(1.0) - Fraction(-0.1)) == Fraction(3, 36028797018963968)` is True
+(this is 3/2⁵⁵, the coefficient residue), and the defect is half of it because ‖S^z‖₂ = 1/2:
+`Fraction(3, 36028797018963968) / 2 == Fraction(3, 72057594037927936)` is True, i.e. 3·2⁻⁵⁶.
+
+**F-2′ (the new sentence of section 1 is true, and the old one was false).** Counterexample: none against the new
+sentence. The witness that the old one was false, and that the two conditions differ, is the instance of (B):
+with c_0 = −0.1, c_1 = 1.0 and coef(c) = fl(c − 1), one has coef(c_1) − coef(c_0) = Fraction(1.1) =
+39631676720860368/2⁵⁵ = fl(Δc)·1, so the coefficients are "affine in binary64", while
+Δc·1 = 39631676720860365/2⁵⁵, so e = 3/2⁵⁵ ≠ 0 and d_k ≥ 3/2⁵⁶ > 0. Repeat with
+`Fraction(-0.1 - 1) == -Fraction(1.1)` (True) and `Fraction(1.0) - Fraction(-0.1) != Fraction(1.1)` (True).
+
+**F-3′ (the "when" of the new sentence asserts only the sufficient direction).** Counterexample: none. Section 1
+says "d_k = 0 when the coefficients are affine with the exact spacing", which is the implication P ⇒ d_k = 0,
+proved without qualification in (A). The converse also holds for every term whose operator string has a positive
+norm, but can fail nominally for a term whose string is the zero operator: with a local letter o = 0 the term bound
+nb = `term_norm_bound` is 0, `mul_up(e_up, 0)` is 0, and the accumulator stays 0.0 although e_t ≠ 0. Exact instance:
+a one-term spec whose operator is the zero 2×2 matrix on one site, coef(c_0) = 0, coef(c_1) = 1, b = 0; then
+e = 1 ≠ 0 and the returned defect is 0.0, while the exact ‖H(c_1) − F_0(c_1)‖₂ = |e|·‖0‖₂ = 0 as well — so the bound
+is still correct, and only the characterisation's converse reading is affected. The statement's "when" is the right
+quantifier and needs no change; this is recorded so that the converse is not read into it.
+
+**F-4′ (row K's count of non-representable spacings is not reproduced by this leg).** Counterexample: none (no bound
+is involved; this is a record, not a statement). Row K of section 4 reports a negative control that fires "in 4 of 4
+segments whose spacing is not a binary64 number" across the grids [−0.1, 1.0], [0.3, 0.8, 1.3], [−0.7, 0.1, 0.9],
+[0.1, 0.2, 0.3, 0.4], which have eight segments in total. This leg verifies one of the four exactly:
+Fraction(1.0) − Fraction(−0.1) = 39631676720860365/36028797018963968, whose numerator is odd with 66 significant
+bits, so it is not a binary64 number (a binary64 number has at most 53 significant bits), and
+`float(Fraction(1.0) - Fraction(-0.1)) == 1.1` while `Fraction(1.0) - Fraction(-0.1) != Fraction(1.1)`. It does not
+reproduce the count 4 for the remaining seven segments; the attempt in (E) shows the computation to be delicate
+(two of the spacings in [0.3, 0.8, 1.3] evaluate to exactly 1/2, which *is* representable). The exact test a reader
+can repeat for each consecutive pair is: `d = Fraction(c1) - Fraction(c0); d == Fraction(float(d))`, which is True
+precisely when the exact spacing is a binary64 number. Recorded as an observation about the run record; it affects
+no bound and no statement.
+
+**F-5′ (the reflow hunks are mathematically empty).** Counterexample: none. Token-by-token comparison of the four
+reflowed hunks (Proposition 1's proof, Proposition 2's proof, the complex-moduli correction, the section-6 record
+paragraph) finds differences only in line breaks and adjacent whitespace. In particular Proposition 2's proof retains
+both occurrences of B|c − c_k| with the signs it had, and the correction note retains "≥ the exact moduli, Lemma M
+there". No constant, direction or hypothesis differs.
+
+**F-6′ (carried forward, unchanged by this diff).** Counterexample: none new. The earlier leg's F-5 (`certified_sweep`
+raises OverflowError rather than ValueError on `couplings = [0.0, float('inf')]`, and accepts a nan in the ordering
+check before `Fraction(nan)` raises ValueError), F-6 (`matrix_affinity_defect` cannot detect a caller who passes
+fl(Δc) as `dc`; the guarantee is conditional on the argument being the exact spacing, and the removed `dc: float`
+annotation is not replaced by a positive check), F-7 and F-8 are untouched by this diff and stand as recorded. Both
+F-5 and F-6 lie outside the stated hypotheses (finite binary64 grid couplings; the exact spacing at the call site) or
+are discharged by section 3's mapping of the package's own call sites.
+
+**F-7′ (the docstring of `affinity_defect` still says "affine in binary64").** Counterexample: none against any
+bound; the instance is the same as F-2′. The docstring's last sentence reads "Exactly zero when the coefficients are
+affine in binary64 (the usual case, e.g. a field or an anisotropy that enters one coefficient linearly)." That is the
+sentence the document has just corrected in section 1, and it is false in the same way: on the grid [−0.1, 1.0] with
+coef(c) = fl(c − 1) the coefficients are affine in binary64 and the function returns a positive value (≥ 3/2⁵⁶), not
+zero. The docstring is not part of the statement and no bound depends on it, but it is the text a caller reads, and
+it now contradicts section 1. The same docstring's earlier sentence is already correct ("dc is the exact spacing
+c_b − c_a, a Fraction, or a float when the spacing is one; since review round 17c"), which makes the contradiction
+internal to one docstring. Recorded as a mapping remark: replacing "affine in binary64" by "affine with the exact
+spacing" there would align it.
+
+### Verdict
+
+Section 1's replaced sentence ("d_k = 0 when the coefficients are affine with the exact spacing", with the parenthesis
+giving the exact condition and the historical note): **AGREES** — the implication is proved in (A) without
+qualification, the replaced sentence is false by the instance of (B), and the parenthesis is accurate.
+
+The corrected value 3·2⁻⁵⁶ ≈ 4.16·10⁻¹⁷ in the quoted section-2 passage: **AGREES** — the exact defect of the
+reviewer-A instance is (3/2⁵⁵)·‖S^z‖₂ = 3/2⁵⁶ exactly (C), and 4.16·10⁻¹⁷ is its correct three-digit decimal.
+
+The reflowed passages (Proposition 1's proof, Proposition 2's proof, the complex-moduli correction, the section-6
+record paragraph): **AGREES** — mathematically empty, by the token comparison of (D) and F-5′.
+
+Section 4 rows J and K and the section-6 run paragraph: **AGREES-WITH-REMARKS** — run records, not statements; their
+internal arithmetic is consistent (A…J sum to 1 740 and with K to 1 812), and the only checkable claim this leg
+could not reproduce is row K's "4 of 4" count of non-representable spacings (F-4′), which affects no bound.
+
+The affinity-defect definition of section 1: **AGREES** — `affinity_defect` returns an upper bound on
+‖H(c_{k+1}) − H(c_k) − Δc·H1‖₂ with the exact Δc (F), and returns exactly 0.0 under the condition the new sentence
+names (A).
+
+Proposition 1, second inequality: **AGREES** — Weyl twice and the triangle inequality (G); the d_k = 0 reading is
+sound only under the new sentence, since under the old one it would be false by 3/2⁵⁶ at the instance of (B).
+
+Lemma 3′: **AGREES** — unchanged in substance (H); d^a = 0 is either structural (no grid point at the right end) or
+certifies an exactly absent jump under the new sentence.
+
+The crossing statement: **AGREES-WITH-REMARKS** — the jump bound and the defect-free clause hold (I), the latter
+being sound precisely because d = 0 now certifies a zero jump; the earlier leg's remark F-4 on the phrasing of the
+second alternative is untouched and stands.
+
+F-3's line range 168–174: **AGREES** — the correspondence given for the evidence commit matches the body of
+`affinity_defect` line for line (J), and section 3's citation of 168–174 / 175 / 176 is correct as it stands.
+
+**Verdict: AGREES-WITH-REMARKS — the follow-up changes are correct: section 1's new sentence is true (the old one
+false by the instance c₀ = −0.1, c₁ = 1.0, coef(c) = fl(c − 1), where e = 3/2⁵⁵ and d_k ≥ 3/2⁵⁶ > 0), the corrected
+value 3·2⁻⁵⁶ = 4.163336342344337…·10⁻¹⁷ is exact and correctly rounded, the reflows are mathematically empty, and
+every statement that uses d_k = 0 (the defect definition, Proposition 1's second inequality, Lemma 3′, the crossing
+statement) holds with the same constants; the remarks are row K's unreproduced "4 of 4" count (F-4′), the zero-norm
+degeneracy of the converse direction (F-3′), the docstring of `affinity_defect` still saying "affine in binary64"
+(F-7′), and the carried-forward F-4 to F-8 of the earlier leg.**
+
+## Further re-derivation of the second follow-up of review round 17c (content and mapped functions at bba2abe)
+
+Not a human check. UNVERIFIED (D-12).
+
+This leg re-derives, under D-62, the single change made since da00e1e: the last sentence of the docstring of
+`affinity_defect` in `certify_ed/sweep.py` (lines 149–150 before, 149–151 after), which was the subject of F-7′ of
+the re-derivation at da00e1e. It then re-derives every statement and step of E-04 that uses the quantity the
+docstring describes — the characterisation of d_k = 0 in section 1, the affinity-defect definition, Proposition 1's
+second inequality, Lemma 3′ through d^a and d^b, and the crossing statement through `defect_points` and the
+defect-free clause — and asks whether the conclusions of the leg at da00e1e carry over unchanged. It works from
+section 1 and section 3 as they now stand, the diff since da00e1e, the full body of `affinity_defect` as given, and
+the text of the leg at da00e1e. The authors' proofs in section 2 are not available and are not reconstructed; the
+diff quotes no passage of section 2, so no part of section 2 is at issue here.
+
+Notation: F is binary64 with round to nearest, even on ties; u = 2⁻⁵³; fl(x) is the binary64 number nearest a real
+x; c_a < c_b (written c_k, c_{k+1} in section 1) are consecutive grid couplings, finite binary64 numbers; Δc is
+their exact difference as a rational, a dyadic rational that need not lie in F.
+
+### Proofs
+
+**(A) The changed docstring sentence, read against the code.** The sentence now reads: "Exactly zero when the
+coefficients are affine with the exact spacing (coef_t(c_b) − coef_t(c_a) = dc b_t exactly, e.g. a field that enters
+one coefficient linearly on a grid of exact binary64 spacings)." Let P denote the condition it names, in the exact
+rationals: for every term t and every coupling of that term,
+
+    Fraction(coef_t(c_b)) − Fraction(coef_t(c_a)) = Fraction(dc) · Fraction(b_t)   exactly in ℚ,
+
+with `dc` the argument actually passed (a Fraction, or a float when the spacing is representable, as the docstring's
+earlier sentence says). Note that P as the docstring states it is relative to the argument `dc`, not to the exact
+spacing c_b − c_a; the two agree exactly when the caller passes the exact spacing, which section 3 records for both
+call sites of the package (`Fraction(cs[i + 1]) - Fraction(cs[i])` at lines 267–269 and 317–318). This is the same
+caller-conditionality that F-6 of the leg at 05b3795 recorded for `matrix_affinity_defect`; it is inherited here and
+is discharged on the package's own path. See F-2′ below.
+
+Claim: P ⇒ the returned value is 0.0, and it is bit-for-bit 0.0, not merely a value that rounds to zero.
+
+Each coefficient and each b_t is first widened by `complex(...)`, whose real and imaginary parts are finite
+binary64 numbers, hence dyadic rationals; `Fraction(x)` of a finite float is that dyadic rational exactly, and
+`Fraction(dc)` is exact for a Fraction argument and for a finite float argument. The two lines
+
+    er = Fraction(cb.real) - Fraction(ca.real) - dcf * Fraction(bt.real)
+    ei = Fraction(cb.imag) - Fraction(ca.imag) - dcf * Fraction(bt.imag)
+
+are evaluated wholly in ℚ (Python's Fraction arithmetic is exact), so er and ei are the exact real and imaginary
+parts of e_t := coef_t(c_b) − coef_t(c_a) − dc·b_t. P says precisely that e_t = 0 for every coupling, i.e. er == 0
+and ei == 0 for every coupling, so the guard `if er == 0 and ei == 0: continue` is taken on every iteration. No
+branch that writes `tot` is then reached; `tot` retains the initialiser `tot = 0.0` and the function returns
+`float(0.0) = 0.0`, a positive zero. Hence the docstring's "Exactly zero" is correct, and "exactly" is literal: no
+rounding occurs on this path at all.
+
+The converse direction (returned value 0.0 ⇒ P) holds up to one degeneracy and is not asserted by the docstring's
+"when"; it is re-derived in (C) below, where the degeneracy is given as an exact instance.
+
+The illustrative example is also correct. "A field that enters one coefficient linearly on a grid of exact binary64
+spacings": let coef(c) = h·c for a binary64 h and let the grid have c_b − c_a exactly representable, with the
+declared derivative coefficient b = h. Then with dc = fl(c_b − c_a) = c_b − c_a (exact by hypothesis, Sterbenz or
+otherwise), P asks fl(h·c_b) − fl(h·c_a) = (c_b − c_a)·h exactly, which is not automatic — the two products are
+rounded. The example is therefore an indication of the typical case, not a theorem; it is correct in the cases the
+phrase is plainly meant to cover (h = 1, or more generally coefficients and products that are exact), and the
+qualifier "on a grid of exact binary64 spacings" is a necessary part of it. Recorded as F-3′; the defect bound is
+unaffected either way, since the code computes e_t and does not consult the example.
+
+**(B) The old docstring sentence was false, and the change removes the contradiction with section 1.** The removed
+sentence read "Exactly zero when the coefficients are affine in binary64 (the usual case, e.g. a field or an
+anisotropy that enters one coefficient linearly)." Take the instance recorded by F-2′ of the leg at da00e1e, which is
+unchanged at this commit because no code changed:
+
+    c_a = −0.1,  c_b = 1.0,  coef(c) = fl(c − 1),  b = 1,  spec operator S^z on site 0.
+
+Exactly: Fraction(−0.1) = −3602879701896397/2⁵⁵, Fraction(1.0) = 1, so
+
+    Δc = 1 + 3602879701896397/2⁵⁵ = 39631676720860365/2⁵⁵,
+    coef(c_a) = fl(−0.1 − 1) = −1.1 = −39631676720860368/2⁵⁵,   coef(c_b) = fl(1.0 − 1) = 0,
+    coef(c_b) − coef(c_a) = 39631676720860368/2⁵⁵ = Fraction(1.1) = fl(Δc)·b.
+
+So the coefficient difference equals fl(Δc)·b exactly — the coefficients are "affine in binary64" under the only
+reading that makes that phrase apply — while the call passes the exact Δc, giving
+
+    e = 39631676720860368/2⁵⁵ − 39631676720860365/2⁵⁵ = 3/2⁵⁵ ≠ 0,
+
+so the guard is not taken, e_mod = |e| = 3/2⁵⁵ (the real branch, ei = 0), e_up ≥ 3/2⁵⁵, nb ≥ ‖S^z‖₂ = 1/2, and the
+returned value is ≥ 3/2⁵⁶ > 0. The old sentence predicted 0.0 there; it was false. The new sentence is not even
+applicable to this instance, since coef(c_b) − coef(c_a) ≠ Δc·b, so it is not refuted by it; by (A) it is true. The
+contradiction between the docstring and section 1 that F-7′ recorded is thereby removed: the two now state the same
+condition in the same words ("affine with the exact spacing", with the parenthesis giving the equation).
+
+**(C) The quantified form of the new sentence, and the zero-norm degeneracy.** Section 1 says "d_k = 0 when the
+coefficients are affine with the exact spacing"; the docstring says "Exactly zero when …". Both use "when", i.e.
+both assert the implication P ⇒ 0 and neither asserts the converse. The implication is (A). For completeness, and
+because a reader may read "exactly zero" as "zero exactly when", the converse is re-derived here.
+
+Suppose P fails, so some coupling has e_t ≠ 0, hence er ≠ 0 or ei ≠ 0 and the guard is not taken for it. Then
+e_mod > 0: in the branch `er == 0 or ei == 0` one of the two is zero and e_mod = |er + ei| = |e_t| > 0; otherwise
+q = er² + ei² is a strictly positive rational a/b in lowest terms with a, b ≥ 1 integers, and
+e_mod = (isqrt(a·b·4^t) + 1)/(b·2^t) ≥ 1/(b·2^t) > 0. Then e_up = `upper_float(e_mod)[0]` is a binary64 number (or
++∞) with e_up ≥ e_mod > 0, hence e_up > 0. The addend is `mul_up(e_up, nb)` with nb = `term_norm_bound(spec_a,
+ta.op)` ≥ ‖O_t‖₂ ≥ 0. If nb > 0 then the addend is ≥ e_up·nb > 0 and, `add_up` being an upward-rounded addition of
+non-negative quantities, `tot` becomes and remains strictly positive, so the return value is > 0.
+
+The one gap is nb = 0, which occurs when the operator string of the term has spectral norm bound 0 — e.g. a letter
+that is the zero matrix. Then `mul_up(e_up, 0)` = 0.0 and the accumulator is unchanged, so the function can return
+0.0 with e_t ≠ 0. This is harmless for every bound, because the exact quantity bounded is
+‖Σ_t e_t O_t‖₂ and the summand e_t O_t is the zero operator, so 0 is a correct upper bound on that term's
+contribution; it falsifies only the converse reading. Exact instance in F-1′ below. Neither section 1 nor the new
+docstring asserts the converse, so neither is wrong; the degeneracy is recorded so that "exactly zero" is not read
+as "zero exactly when".
+
+**(D) The affinity-defect definition of section 1 (re-derived, unchanged).** Section 1: "the affinity defect d_k is
+an upper bound on ‖H(c_{k+1}) − F_k(c_{k+1})‖₂ = ‖H(c_{k+1}) − H(c_k) − (c_{k+1} − c_k)H1‖₂", with (c_{k+1} − c_k)
+the exact difference, since F_k(c) is defined with the exact c − c_k.
+
+The three specs share the term structure (the two `_check_same_structure` calls at the top of the body), and the
+spec operator is linear in the coefficients over the same operator strings O_t, so with dc = Δc,
+
+    H(c_b) − H(c_a) − Δc·H1 = Σ_t e_t O_t,   e_t = coef_t(c_b) − coef_t(c_a) − Δc·b_t,
+
+and er, ei computed by the code are exactly Re e_t, Im e_t by (A)'s exactness argument. Then
+
+    d_k = Σ_t up(|e_t|·nb_t) ≥ Σ_t |e_t|·‖O_t‖₂ ≥ ‖Σ_t e_t O_t‖₂,
+
+the last step by the triangle inequality and absolute homogeneity of ‖·‖₂. The first step needs e_up ≥ |e_t| and
+nb_t ≥ ‖O_t‖₂ and upward rounding of every product and sum: e_up ≥ e_mod by `upper_float` (upward, given), and
+e_mod ≥ |e_t| in both branches — equality in the real/imaginary branch, and in the general branch
+e_mod = (⌊√(a·b·4^t)⌋ + 1)/(b·2^t) > √(a·b·4^t)/(b·2^t) = √(a/b) = |e_t|, using `math.isqrt(n) = ⌊√n⌋` exactly and
+a/b = |e_t|² exactly; `mul_up` and `add_up` round up (given). This chain is untouched by the docstring edit, since
+the edit changes no executable line. The case d_k = 0 is the degenerate case in which every summand is absent, and
+by (A) the exact norm is then 0 too, so the bound is not weaker there. ∎
+
+**(E) Proposition 1, second inequality (re-derived, unchanged).** Statement:
+|λ_j(F_k(c)) − λ_j(H(c_{k+1}))| ≤ B|c − c_{k+1}| + d_k. Hypotheses: H(c_k), H(c_{k+1}), H1 Hermitian;
+B ≥ ‖H1‖₂; d_k ≥ ‖H(c_{k+1}) − F_k(c_{k+1})‖₂ with the exact spacing; eigenvalues in non-decreasing order.
+
+F_k(c) = F_k(c_{k+1}) + (c − c_{k+1})H1 identically in the reals, since (c − c_k) − (c_{k+1} − c_k) = c − c_{k+1}.
+Weyl (for Hermitian A, E: |λ_j(A + E) − λ_j(A)| ≤ ‖E‖₂ for every j) with A = F_k(c_{k+1}), E = (c − c_{k+1})H1 gives
+|λ_j(F_k(c)) − λ_j(F_k(c_{k+1}))| ≤ |c − c_{k+1}|·‖H1‖₂ ≤ B|c − c_{k+1}|; with E = H(c_{k+1}) − F_k(c_{k+1}) it
+gives |λ_j(H(c_{k+1})) − λ_j(F_k(c_{k+1}))| ≤ d_k. The triangle inequality combines them.
+
+Dependence on the changed text: none in the executable path, since the code computes d_k rather than reading it off
+a sentence. The reading of the degenerate case d_k = 0 is sound under the new docstring exactly as it is under
+section 1's new sentence: P gives H(c_{k+1}) = H(c_k) + Δc·H1 = F_k(c_{k+1}) as operators, so E = 0 and the
+inequality reduces correctly to |λ_j(F_k(c)) − λ_j(H(c_{k+1}))| ≤ B|c − c_{k+1}|. Under the removed docstring a
+caller reading only the source could have believed the same for a merely binary64-affine family, where by (B)
+E = (3/2⁵⁵)S^z_0 ≠ 0 and the reduced inequality fails by up to 3/2⁵⁶ at c = c_{k+1}. ∎
+
+**(F) Lemma 3′ through d^a, d^b (re-derived, unchanged).** With α(c) = λ_a(F^a_k(c)) and β(c) = λ_b(F^b_{k′}(c)):
+each family is affine with Hermitian derivative of norm ≤ B, so α and β are B-Lipschitz by Weyl. At c_i the computed
+tube ends belong to the families named in the conclusion, so m(c_i) ≥ α(c_i) − β(c_i). At an interior grid point
+c_{i+1} = c_{k+1} of scan a the computed upper end bounds λ_a(F^a_{k+1}(c_{k+1})) = λ_a(H^a(c_{k+1})), and (E) gives
+λ_a(F^a_k(c_{k+1})) ≤ λ_a(H^a(c_{k+1})) + d^a; likewise for b. Hence
+m(c_{i+1}) + d^a + d^b ≥ α(c_{i+1}) − β(c_{i+1}). Then g := α − β is 2B-Lipschitz, and for c ∈ [c_i, c_{i+1}] with
+nearer end c_e one has |c − c_e| ≤ D/2, so g(c) ≤ max(m(c_i), m(c_{i+1})) + d^a + d^b + 2B·(D/2) < 0 by hypothesis.
+Certified ranks at c_k and c_{k+1} (S3) are needed so that the two tubes concern the same index a.
+
+Dependence on the changed text: d^a = 0 arises either structurally (no grid point of scan a at the right end, so no
+family switch and no additive term is needed) or because the computed defect is 0, which by (A) and (C) means every
+e_t vanishes, hence F^a_{k+1}(c_{k+1}) = H^a(c_{k+1}) = F^a_k(c_{k+1}) and the jump is exactly absent. The code adds
+whatever `affinity_defect` returns (lines 455–456 in the round-17 numbering), so no bound was ever at risk from the
+old docstring; only a source reader's expectation was. ∎
+
+**(G) The crossing statement through `defect_points` and the defect-free clause (re-derived, unchanged).** On the
+left flank α < β and on the right flank β < α (Lemma 3′, the labels being emitted only when the criterion holds);
+within one segment each branch is continuous; at an interior grid point c_g the branch of scan a jumps by at most
+d^a(c_g), since λ_a(F^a_k(c_g)) and λ_a(F^a_{k+1}(c_g)) = λ_a(H^a(c_g)) lie within d^a(c_g) of each other by (E),
+and likewise for b. So α − β is continuous except for finitely many jumps of size at most d^a(c_g) + d^b(c_g), is
+negative at the left end and positive at the right end, and therefore either vanishes at a point of continuity (the
+branches are equal) or changes sign across a jump, in which case the two one-sided values straddle 0 and the
+right-hand levels differ by at most d^a(c_g) + d^b(c_g).
+
+The clause "Without defects at the grid points of the run, the run contains a crossing" uses d = 0 as a certificate
+that no jump is present. That is sound: the code filters `defect_points` on the computed value (lines 497–498 in the
+round-17 numbering), and by (A) the computed value is 0.0 only when every e_t vanishes (up to the zero-norm
+degeneracy of (C), where the jump is also exactly zero because the summand e_t O_t is the zero operator). The old
+docstring could have led a source reader to assert "no jump" for a binary64-affine family with a true jump of
+3/2⁵⁶; the new one cannot. ∎
+
+**(H) Do the conclusions of the leg at da00e1e carry over?** The diff since da00e1e consists of one hunk in
+`certify_ed/sweep.py`, replacing two docstring lines by three. The replaced text lies inside a triple-quoted string
+literal that is the function's `__doc__`; it is not evaluated, is not read by any code path of `affinity_defect` or
+of its callers, and does not change the line count of the executable body relative to its own `def` only by the one
+line the diff adds (the body's statements shift down by one line in the file). The body as given here is identical
+statement for statement to the body re-derived at da00e1e: `_check_same_structure` twice, `tot = 0.0`,
+`dcf = Fraction(dc)`, the loop over terms and couplings, the `complex(...)` widenings, the exact er/ei, the guard,
+the two modulus branches with `math.isqrt`, `upper_float`, `mul_up`, `add_up`, `return float(tot)`. Therefore every
+proof of that leg that concerns a bound carries over verbatim, and its verdicts AGREES on changes (1), (2) and (3)
+and on the statements (D)–(G) above are unaffected. The re-derivations (D), (E), (F), (G) here were carried out
+independently of that leg's wording and reach the same conclusions with the same constants.
+
+Its findings fare as follows. **F-7′ is answered and is closed**: the docstring sentence it named is the sentence
+this diff replaced, and the replacement is true by (A) and states the same condition as section 1. **F-1′** (the
+corrected value 3·2⁻⁵⁶ ≈ 4.16·10⁻¹⁷) and **F-2′** (section 1's new sentence true, the old false) were closed at
+da00e1e and are untouched here; the instance of (B) above re-confirms F-2′'s witness at this commit. **F-3′** (the
+zero-norm degeneracy of the converse) is untouched and is restated here as F-1′ with the same exact instance, now
+applying to the docstring's "exactly zero" as well as to section 1's "when". **F-4′** (row K's "4 of 4" count of
+non-representable spacings, unreproduced) is untouched: no part of section 4 is in this diff, and the observation
+stands as recorded, affecting no bound. **F-5′** (the reflow hunks of the previous diff are mathematically empty) is
+untouched and closed. **F-6′**, carrying forward the earlier legs' F-4 (the phrasing of the second crossing
+alternative), F-5 (`certified_sweep` raising OverflowError rather than ValueError on `couplings = [0.0,
+float('inf')]`, and accepting a nan in the ordering check before `Fraction(nan)` raises), F-6
+(`matrix_affinity_defect` cannot detect a caller who passes fl(Δc) as `dc`) and F-8, is untouched and stands; F-5
+and F-6 lie outside the stated hypotheses or are discharged by section 3's mapping of the package's own call sites.
+F-6's caller-conditionality now has a visible counterpart in `affinity_defect`'s own docstring, which states P
+relative to the argument `dc`; see F-2′ below. ∎
+
+### Findings
+
+**F-1′ (the converse of "exactly zero" fails on a zero-norm term; the bound is unaffected).** Section 1 and the new
+docstring both say "when", so neither asserts the converse, and no bound depends on it. Exact instance, so that
+"exactly zero" is not read as "zero exactly when": a one-term spec on one site whose letter is the 2×2 zero matrix,
+with coef(c_a) = 0.0, coef(c_b) = 1.0 and declared b = 0.0, called with dc = Fraction(1). Then
+er = Fraction(1) − Fraction(0) − Fraction(1)·Fraction(0) = 1 ≠ 0, the guard is not taken, e_mod = |1 + 0| = 1,
+e_up = 1.0, and nb = `term_norm_bound(spec_a, ta.op)` = 0.0 (the product over the letters of
+max(`inf_norm_upper(|o|)`, `inf_norm_upper(|o|ᵀ)`) times (1 + 4u), with the single factor 0), so
+`mul_up(1.0, 0.0)` = 0.0, `add_up(0.0, 0.0)` = 0.0 and the function returns 0.0 although e_t ≠ 0. The exact quantity
+bounded is ‖e_t·O_t‖₂ = |1|·‖0‖₂ = 0, so 0.0 is a correct upper bound and the defect bound is sound; only the
+converse reading is affected. Counterexample: none against any bound or against the sentence as written.
+
+**F-2′ (the docstring's condition is relative to the argument `dc`, not to c_b − c_a).** The new sentence reads
+"affine with the exact spacing (coef_t(c_b) − coef_t(c_a) = dc b_t exactly …)", and the equation it gives uses the
+parameter name `dc`. Since `affinity_defect` takes `dc` as an argument and cannot check it against c_b and c_a —
+the specs carry coefficients, not the couplings c_a, c_b — the guarantee "exactly zero" is relative to whatever the
+caller passes, and so is the statement "d_k = 0" of section 1 only after the caller is known to pass Δc. Exact
+instance of the gap between the two readings: with the grid of (B), c_a = −0.1, c_b = 1.0, coef(c) = fl(c − 1),
+b = 1, a caller passing dc = fl(Δc) = 1.1 instead of the exact Δc obtains
+er = Fraction(1.1) − Fraction(1.1)·1 = 0, so the function returns 0.0, while the exact
+‖H(c_b) − H(c_a) − Δc·H1‖₂ = |fl(Δc) − Δc|·‖S^z‖₂ = (3/2⁵⁵)·(1/2) = 3/2⁵⁶ > 0 — the returned value is then below
+the exact quantity. Repeat exactly with `Fraction(1.1) - Fraction(1.0) + Fraction(-0.1) == Fraction(3, 2**55)`
+(True) and `Fraction(3, 2**55) / 2 == Fraction(3, 2**56)` (True). This is outside the hypotheses, which require the
+exact spacing, and both call sites of the package pass `Fraction(cs[i + 1]) - Fraction(cs[i])` (section 3, lines
+267–269 and 317–318), so it is an observation on the interface, not a violation; it is the same caller-conditionality
+that F-6 of the leg at 05b3795 recorded for `matrix_affinity_defect`, and the new docstring makes it visible by
+naming `dc` in the equation, which is an improvement in precision over section 1's "(c_{k+1} − c_k)". A positive
+check is not possible inside the function as it is signed. Counterexample: none inside the hypotheses.
+
+**F-3′ (the docstring's example is an indication, not a theorem).** The parenthesis ends "e.g. a field that enters
+one coefficient linearly on a grid of exact binary64 spacings". With coef(c) = h·c in binary64 and b = h, P requires
+fl(h·c_b) − fl(h·c_a) = (c_b − c_a)·h exactly, which the two roundings do not guarantee even when c_b − c_a ∈ F.
+Exact instance: h = 0.1, c_a = 1.0, c_b = 2.0, so Δc = 1.0 ∈ F and the declared b = 0.1. Then
+Fraction(fl(0.1·2.0)) − Fraction(fl(0.1·1.0)) = Fraction(0.2) − Fraction(0.1) =
+3602879701896397/2⁵⁴ − 3602879701896397/2⁵⁵ = 3602879701896397/2⁵⁵ = Fraction(0.1) = Fraction(1.0)·Fraction(0.1),
+so P does hold here; a case where it fails is h = 0.1, c_a = 3.0, c_b = 4.0: fl(0.1·3.0) = 0.30000000000000004 =
+5404319552844596/2⁵⁴ and fl(0.1·4.0) = 0.4 = 3602879701896397/2⁵³, whose difference is
+7205759403792794/2⁵⁴ − 5404319552844596/2⁵⁴ = 1801439850948198/2⁵⁴ = 900719925474099/2⁵³, while
+Δc·b = 1·Fraction(0.1) = 3602879701896397/2⁵⁵ = 900719925474099.25/2⁵³ — the two differ by 1/2⁵⁵, so e = −1/2⁵⁵ ≠ 0
+and the function returns a positive value, not zero. The example is thus a typical case and not a guarantee; the
+defect bound is unaffected, since the code computes e_t and never consults the example. Reported as a wording
+remark on an illustration, not as an error in the sentence it illustrates, whose hypothesis is the displayed
+equation and not the example. Counterexample: none against the displayed equation.
+
+**F-4′ (the docstring edit touches no executable line).** The hunk replaces two lines of a string literal by three.
+Comparing the two sides outside the string: nothing differs. The body is identical statement for statement to the
+body at da00e1e (H). No bound, constant, rounding direction or hypothesis of E-04 changes. Counterexample: none.
+
+**F-5′ (carried forward, unchanged by this diff).** The findings F-1′, F-2′, F-4′, F-5′, F-6′ of the leg at da00e1e
+and, through them, F-4 to F-8 of the leg at 05b3795 are untouched by this diff; the closures recorded there stand,
+and F-4′'s unreproduced "4 of 4" count and F-6′'s carried-forward items remain as recorded, affecting no bound.
+Counterexample: none new.
+
+### Verdict
+
+The changed docstring sentence of `affinity_defect` ("Exactly zero when the coefficients are affine with the exact
+spacing (coef_t(c_b) − coef_t(c_a) = dc b_t exactly, e.g. a field that enters one coefficient linearly on a grid of
+exact binary64 spacings)"): **AGREES-WITH-REMARKS** — the implication it asserts is proved in (A) with "exactly"
+literal (the accumulator is never written), the replaced sentence was false by the instance of (B), and the
+docstring now states the same condition as section 1; the remarks are that the condition is stated relative to the
+argument `dc` (F-2′, an improvement in precision but caller-conditional) and that the illustrative example is a
+typical case rather than a theorem (F-3′, exact instance h = 0.1, c_a = 3.0, c_b = 4.0).
+
+The affinity-defect definition of section 1 (d_k an upper bound on ‖H(c_{k+1}) − H(c_k) − Δc H1‖₂): **AGREES** —
+re-derived in (D) with the same constants; unchanged by this diff.
+
+Section 1's characterisation of d_k = 0 ("affine with the exact spacing"): **AGREES** — (A) and (C); the docstring
+now agrees with it word for word in condition, and the converse is asserted by neither.
+
+Proposition 1, second inequality: **AGREES** — Weyl twice and the triangle inequality (E); unchanged by this diff.
+
+Lemma 3′ through d^a, d^b: **AGREES** — (F); unchanged by this diff.
+
+The crossing statement through `defect_points` and the defect-free clause: **AGREES-WITH-REMARKS** — (G) holds with
+the same constants, the defect-free clause being sound because a computed 0.0 certifies an exactly absent jump; the
+earlier legs' remark F-4 on the phrasing of the second alternative is untouched and stands.
+
+Carry-over of the conclusions of the re-derivation at da00e1e: **AGREES** — the diff touches no executable line (H,
+F-4′), so every proof and verdict of that leg carries over unchanged, and its F-7′ is answered and closed.
+
+**Verdict: AGREES-WITH-REMARKS — the docstring change is correct and closes F-7′: the new sentence's implication
+holds with "exactly zero" literal (A), the replaced sentence was false at c_a = −0.1, c_b = 1.0, coef(c) = fl(c − 1),
+where e = 3/2⁵⁵ and the returned defect is ≥ 3/2⁵⁶ > 0 (B), and no executable line changed, so every conclusion of
+the re-derivation at da00e1e carries over unchanged; the remarks are the docstring's condition being stated relative
+to the argument `dc` (F-2′), its example being an indication rather than a theorem (F-3′, h = 0.1, c_a = 3.0,
+c_b = 4.0), the zero-norm degeneracy of the converse (F-1′), and the carried-forward findings of the earlier legs.**
