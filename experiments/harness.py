@@ -65,8 +65,9 @@ class Run:
         env["certify_ed"] = _v
         try:
             from threadpoolctl import threadpool_info
-            env["blas"] = [{k: d.get(k) for k in ("internal_api", "version", "num_threads")}
-                           for d in threadpool_info()]
+            from certify_ed.envcapture import json_scalar, sort_pools   # JSON scalars, fixed order (L-W8-1, L-W8-2)
+            env["blas"] = sort_pools([{k: json_scalar(d.get(k)) for k in ("internal_api", "version", "num_threads")}
+                                      for d in threadpool_info()])
         except Exception:
             pass
         if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
@@ -81,6 +82,12 @@ class Run:
             env["float_environment"] = f"probe failed: {e}"
         env["threads_env"] = {k: os.environ.get(k) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                                             "MKL_NUM_THREADS")}
+        try:                                    # H-06: the record certificates carry (certify-ed env --check FILE)
+            from certify_ed.envcapture import capture_environment
+            env["capture"] = capture_environment()
+        except Exception as e:
+            env["capture"] = None
+            env["capture_error"] = type(e).__name__     # the type only: an OSError message holds a path
         with open(os.path.join(self.dir, "environment.json"), "w") as f:
             json.dump(env, f, indent=2)
         self.log(f"=== {self.name} started; output {self.dir}")

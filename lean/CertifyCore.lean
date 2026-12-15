@@ -16,3 +16,4 @@ import CertifyCore.Theorems.E04
 import CertifyCore.Theorems.Counting
 import CertifyCore.Kernel.Defs
 import CertifyCore.Kernel.Small
+import CertifyCore.Kernel.Controls

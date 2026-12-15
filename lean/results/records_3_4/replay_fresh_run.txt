@@ -1,0 +1,10 @@
+fresh replays on 9 December 2026, 09:52:48 to 10:05:57 UTC, on the Linux host; Lean 4.35.0 (commit eb6cafb7)
+tree 947047b, whose Lean files equal those of a6cd4f0; one module per command, each on its own pinned core
+--fresh replays the module together with its imports; it accepts a single module only (two or more are refused with
+  'the --fresh flag is only valid when specifying a single module'); a missing module exits 1
+leanchecker --fresh CertifyCore.Kernel.Controls exit 0 after 87 s
+leanchecker --fresh CertifyCore.Kernel.Small exit 0 after 207 s
+leanchecker --fresh CertifyMathlib.Refine.Residual exit 0 after 680 s
+leanchecker --fresh CertifyMathlib.Refine.Inertia exit 0 after 736 s
+leanchecker --fresh CertifyMathlib.Refine.Small exit 0 after 788 s
+the output of every run was empty

@@ -19,6 +19,11 @@ PROVIDE = set()   # macros written with \providecommand: make_numbers.py owns th
                   # file only supplies them when numbers.tex is absent, so the two files never define one twice
 PENDING = {}      # macros the manuscript uses whose value no record of this run contains -> numbers_todo.tex
 check = lambda c, s: CHECKS.append((bool(c), s))
+# the mode of the run whose records these are ('quick' or 'full'; None outside a run directory of `certify-ed reproduce`)
+RUN_MODE = None
+if os.path.exists(os.path.join(RES, "manifest.json")):
+    with open(os.path.join(RES, "manifest.json")) as _f:
+        RUN_MODE = json.load(_f).get("mode")
 
 
 def macro(k, v, note=None, provide=False):
@@ -72,6 +77,73 @@ def symveig_outside_count(text):
     import re
     m = re.search(r"(\d+) of (\d+) true eigenvalues lie outside", text or "")
     return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+E6_VERDICT_CLASSES = ("equivalent", "benign", "test gap", "soundness-relevant")
+
+
+def e6_verdict_table(text, record):
+    """The verdict table of one E6 record in docs/results/E6_verdicts.md: (head, rows), where head holds the version
+    named in the section heading and the source and tests hashes of the line under it ('tests_hash' None when the
+    section says the tests hash is not recorded), and rows are the lines of the first table of the section as dicts
+    with 'id', 'module', 'line', 'site', 'mutation', 'verdict' and 'tests' (test names, [] for 'none'). None when no
+    section heading names the record."""
+    import re
+    m = re.search(r"^## Run \S+ \(([0-9.]+)\), record " + re.escape(record) + r"\s*$", text or "", re.M)
+    if not m:
+        return None
+    rest = text[m.end():]
+    nxt = re.search(r"^## ", rest, re.M)
+    sec = rest[:nxt.start()] if nxt else rest
+    st = re.search(r"Source `([0-9a-f]+)`, tests (?:`([0-9a-f]+)`|not recorded here)", sec)
+    head = {"version": m.group(1), "source_hash": st.group(1) if st else None,
+            "tests_hash": st.group(2) if st else None}
+    rows, header = [], None
+    for line in sec.splitlines():
+        if not line.startswith("|"):
+            if header is not None:
+                break                       # the first table ends here
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None:
+            header = cells
+            continue
+        if not "".join(cells).strip("-: "):
+            continue                        # the separator line
+        r = dict(zip(header, cells))
+        module, _, ln = r["site"].strip("`").rpartition(":")
+        tests = [] if r["test"] == "none" else [t.strip().split(" ")[0].strip("`") for t in r["test"].split("<br>")]
+        rows.append({"id": r["id"], "module": module, "line": int(ln), "site": int(r["site index"]),
+                     "mutation": r["mutation"], "verdict": r["verdict"], "tests": tests})
+    return head, rows
+
+
+def e6_rows_closed(rows, version, pin):
+    """The rows (of e6_verdict_table) that the pin-check record closes: rows whose verdict is 'test gap' or
+    'soundness-relevant' and for which an entry of the same module that names '<version>:<line>' among its survivors
+    was killed with at least one of the row's tests among its FAILED tests (named_failed; parameters ignored)."""
+    out = []
+    for r in rows:
+        if r["verdict"] not in ("test gap", "soundness-relevant") or not r["tests"]:
+            continue
+        tok = f"{version}:{r['line']}"
+        for m in (pin or {}).get("mutants", []):
+            failed = {t.split("::")[-1].split("[")[0] for t in m.get("named_failed", [])}
+            if (m.get("module") == r["module"] and tok in str(m.get("survivors", "")).split()
+                    and m.get("outcome") == "killed" and failed & set(r["tests"])):
+                out.append(r)
+                break
+    return out
+
+
+def e6_pin_record_current(pin, tree):
+    """True when the pin-check record ran on a clean tree whose source and tests hashes are those of tree (the
+    source_fingerprint of the tree the numbers are produced from) and its baseline passed."""
+    pv = (pin or {}).get("provenance") or {}
+    return (bool(pv.get("source_hash")) and pv.get("source_hash") == (tree or {}).get("source_hash")
+            and bool(pv.get("tests_hash")) and pv.get("tests_hash") == (tree or {}).get("tests_hash")
+            and pv.get("source_dirty") is False and pv.get("tests_dirty") is False
+            and ((pin or {}).get("baseline") or {}).get("returncode") == 0)
 
 
 def write_pending(path, items):
@@ -251,7 +323,20 @@ else:
     check(p["contradiction"], "spin-1 printed couplings: certified eigenvalue below the published bound")
     if "no_floating_point_assumption" in p:
         check(p["no_floating_point_assumption"], "spin-1 printed-coupling eigenvalue certified in exact arithmetic")
-    macro("CrownOneLandscapeMin", f"{e9['spin1_landscape']['classes'][0]['energy']:.7f}")
+    # the quick mode of e9_pyrochlore.py evaluates only the classes with prod(2 S~ + 1) <= 125 (33 of the 92), which
+    # hold neither the minimising nor the largest class of the full scan: the statements about the landscape's
+    # minimum and largest class are skipped for a quick record, not failed or written from the partial scan (the
+    # mode of the record decides; a record without one takes the mode of the run's manifest)
+    _E9_QUICK = e9.get("mode", RUN_MODE) == "quick"
+    # a full run whose E9 record is a quick one is an inconsistent directory (reviewer C, F37-C-3)
+    if RUN_MODE == "full":
+        check(e9.get("mode") != "quick", "E9 record of the full mode in a full run")
+    if _E9_QUICK:
+        SKIPPED.append("E9 landscape: the minimising and the largest class (full mode)")
+        for _k in ("CrownOneLandscapeMin", "CrownOneMinClassDim", "CrownOneBigClassDim", "CrownOneBigClassAbove"):
+            pending(_k, "E9 quick mode: the landscape holds the small classes only")
+    else:
+        macro("CrownOneLandscapeMin", f"{e9['spin1_landscape']['classes'][0]['energy']:.7f}")
     # the spin-1 ring behind the all-singlet eigenvalue (B3-1 / RA-09): run-stack value and the two radii
     macro("CrownOneRingEzero", f"{p['E0_ring']:.12f}", note="E9 spin1_printed.E0_ring (floating-point lowest eigenvalue of the spin-1 ring of 6; run-stack value)")
     macro("CrownOneRingRadiusFP", sci_dir(p["E0_radius_standard_model"], 1, True),
@@ -266,13 +351,14 @@ else:
     _cls = e9["spin1_landscape"]["classes"]
     _min_cls, _big_cls = _cls[0], max(_cls, key=lambda c: c["dim"])
     check(all(_cls[i]["energy"] <= _cls[i + 1]["energy"] for i in range(len(_cls) - 1)), "E9 landscape: classes are sorted by energy")
-    check(len(set(_big_cls["pair_spins2"])) == 1 and _big_cls["pair_spins2"][0] == max(max(c["pair_spins2"]) for c in _cls),
-          "E9 landscape: the largest class is the all-S~=2 class")
-    macro("CrownOneMinClassDim", thin(_min_cls["dim"]), note=f"E9 spin1_landscape.classes[0].dim (class {_min_cls['pair_spins2']}, S^z=0 block)")
-    macro("CrownOneBigClassDim", thin(_big_cls["dim"]), note=f"E9 spin1_landscape: dim of the largest class ({_big_cls['pair_spins2']})")
-    macro("CrownOneBigClassAbove", sci_dir(_big_cls["energy"] - _min_cls["energy"], 0, True),
-          note="E9 spin1_landscape: energy of the largest class minus the minimising class, rounded up (floating point, MS-N09)")
-    check(_big_cls["energy"] >= _min_cls["energy"], "E9 landscape: the largest class lies above the minimising class")
+    if not _E9_QUICK:
+        macro("CrownOneMinClassDim", thin(_min_cls["dim"]), note=f"E9 spin1_landscape.classes[0].dim (class {_min_cls['pair_spins2']}, S^z=0 block)")
+        check(len(set(_big_cls["pair_spins2"])) == 1 and _big_cls["pair_spins2"][0] == max(max(c["pair_spins2"]) for c in _cls),
+              "E9 landscape: the largest class is the all-S~=2 class")
+        macro("CrownOneBigClassDim", thin(_big_cls["dim"]), note=f"E9 spin1_landscape: dim of the largest class ({_big_cls['pair_spins2']})")
+        macro("CrownOneBigClassAbove", sci_dir(_big_cls["energy"] - _min_cls["energy"], 0, True),
+              note="E9 spin1_landscape: energy of the largest class minus the minimising class, rounded up (floating point, MS-N09)")
+        check(_big_cls["energy"] >= _min_cls["energy"], "E9 landscape: the largest class lies above the minimising class")
     # B3-2: the two pair-spin sectors the paper names, at the PRINTED couplings. Recorded by E9 only from the
     # named-sector step (spin1_printed.named_sectors); earlier records have the landscape at the re-optimised
     # couplings only, which is a different number, so nothing is substituted
@@ -485,16 +571,64 @@ else:
             check(bool(rechecked) and closed <= sum(1 for v in rechecked.values() if v.get("recheck") not in (None, "survived")),
                   "E6: every 'test added, mutant now killed' verdict is backed by a recheck.json entry")
     elif cats.get("needs inspection"):
-        SKIPPED.append(f"E6 inspection ({cats['needs inspection']} survivors await a human verdict)")
+        # the verdicts of a run without inspection.json: its section of docs/results/E6_verdicts.md, whose line under
+        # the heading names the run's source and tests hashes (the stamp of MS-N03 for a repository document), and
+        # the pin-check record docs/results/e6_pin_check.json for 'test added, mutant now killed'
+        vt = None
+        vpath = os.path.join(ROOT, "docs", "results", "E6_verdicts.md")
+        if os.path.exists(vpath):
+            with open(vpath, encoding="utf-8") as f:
+                vt = e6_verdict_table(f.read(), os.path.basename(e6dir))
+        if vt is None:
+            SKIPPED.append(f"E6 inspection ({cats['needs inspection']} survivors await a human verdict)")
+        else:
+            vhead, vrows = vt
+            same = bool(vhead["source_hash"]) and vhead["source_hash"] == env6.get("source_hash")
+            check(same, "E6 verdicts (docs/results/E6_verdicts.md) refer to the computational source of the E6 run "
+                        f"({env6.get('source_hash')})")
+            if vhead["tests_hash"] and env6.get("tests_hash"):
+                check(vhead["tests_hash"] == env6["tests_hash"], "E6 verdicts refer to the test suite of the E6 run")
+                same = same and vhead["tests_hash"] == env6["tests_hash"]
+            want = sorted((r["module"], r["line"], r["mutation"]) for r in cls["survivors"]
+                          if r["category"] == "needs inspection")
+            check(sorted((r["module"], r["line"], r["mutation"]) for r in vrows) == want,
+                  "E6: every survivor that needed inspection has a recorded verdict (docs/results/E6_verdicts.md)")
+            check(all(r["verdict"] in E6_VERDICT_CLASSES for r in vrows),
+                  "E6: every verdict is one of " + ", ".join(E6_VERDICT_CLASSES))
+            verdicts = {c: sum(r["verdict"] == c for r in vrows) for c in E6_VERDICT_CLASSES}
+            pin = {}
+            ppath = os.path.join(ROOT, "docs", "results", "e6_pin_check.json")
+            if os.path.exists(ppath):
+                with open(ppath, encoding="utf-8") as f:
+                    pin = json.load(f)
+            gaps = [r for r in vrows if r["verdict"] in ("test gap", "soundness-relevant")]
+            closed = len(e6_rows_closed(vrows, vhead["version"], pin))
+            check(closed == len(gaps), "E6: every test gap and soundness-relevant survivor has a test that kills its "
+                                       "mutant with a FAILED named test (docs/results/e6_pin_check.json)")
+            verdicts["test added, mutant now killed"] = closed
+            sys.path.insert(0, ROOT)
+            from certify_ed.provenance import source_fingerprint
+            current = e6_pin_record_current(pin, source_fingerprint(ROOT))
+            check(current, "E6 pin-check record ran on this tree (source and tests hashes equal, both clean, baseline "
+                           "passed)")
+            STAMPS["E6_verdicts.md"] = same and current
+            macro("MutVerdictEquivalent", verdicts["equivalent"])
+            macro("MutVerdictBenign", verdicts["benign"])
+            macro("MutVerdictTestGap", verdicts["test gap"])
+            macro("MutVerdictSoundness", verdicts["soundness-relevant"])
     macro("MutNeedInspection", cats.get("needs inspection", 0))
     macro("MutGapsClosed", verdicts.get("test added, mutant now killed", 0))
     # MS-N03: the same count, emitted only when inspection.json and recheck.json carry provenance stamps that
-    # name the source of the E6 run (so the number is tied to a test suite and a source); otherwise pending
-    if STAMPS.get("inspection.json") and STAMPS.get("recheck.json"):
+    # name the source of the E6 run (so the number is tied to a test suite and a source), or when the verdict section
+    # names that source and the pin-check record carries its stamp; otherwise pending
+    if (STAMPS.get("inspection.json") and STAMPS.get("recheck.json")) or STAMPS.get("E6_verdicts.md"):
         macro("MutGapsClosedStamped", verdicts.get("test added, mutant now killed", 0),
-              note="E6 inspection.json summary 'test added, mutant now killed', with inspection.json and recheck.json stamped (source_hash, tests_hash)")
+              note="E6 inspection.json summary 'test added, mutant now killed', with inspection.json and "
+                   "recheck.json stamped (source_hash, tests_hash), or docs/results/E6_verdicts.md with "
+                   "docs/results/e6_pin_check.json made on this tree")
     else:
-        pending("MutGapsClosedStamped", "E6 inspection.json / recheck.json of this run carry no provenance stamp (MS-N03)")
+        pending("MutGapsClosedStamped", "E6 inspection.json / recheck.json of this run carry no provenance stamp, "
+                "and no verdict section with a stamped pin-check record stands in for them (MS-N03)")
     with open(os.path.join(MS, "tables", "apps_e6.tex"), "w") as f:
         f.write("\\begin{tabular}{@{}l r@{}}\n\\toprule\nOutcome & mutants\\\\\n\\midrule\n")
         f.write(f"sampled & {sm['n']}\\\\\nkilled by the test suite & {sm['killed']}\\\\\n"
@@ -526,6 +660,8 @@ if os.path.exists(_man):
             f.write(f"{k} & \\texttt{{{script}}} & {mins:.0f} & {status} & \\texttt{{{src}}}\\\\\n")
         f.write("\\bottomrule\n\\end{tabular}\n")
     exp = [man["steps"][k] for k in order if k != "tests"]
+    if RUN_MODE == "quick":   # the steps of the full mode (E2, E4, E5) are skipped in a quick run, not failed
+        exp = [st for st in exp if not (st.get("status") == "skipped" and st.get("reason") == "full mode only")]
     macro("RunStepMinutes", f"{sum(st.get('seconds', 0) for st in exp) / 60:.0f}")
     check(all(st.get("status") == "ok" for st in exp), "run manifest: every experiment step ok")
     srcs = {st.get("source_hash") for st in exp}

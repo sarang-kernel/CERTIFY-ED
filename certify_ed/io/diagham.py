@@ -1,22 +1,25 @@
 """Readers for DiagHam output (nick-ux.org/diagham), roadmap F-02.
 
-Layouts:
+Layouts (DiagHam wiki "Binary vectors", and the writer code of the DiagHam source: GitHub mirror
+guysoft/DiagHam, commit ed78a30e2ec1ae013c6115fc6c9700854acaf0a5, files src/Vector/RealVector.cc,
+src/Vector/ComplexVector.cc, src/GeneralTools/Endian.h, src/MainTask/GenericRealMainTask.cc and
+Spin/src/Programs/GenericPeriodicSpinChain.cc; no file written by a DiagHam run was available):
 
-  * Binary vectors `*.vec` (documented, DiagHam wiki "Binary vectors"): little endian; for real vectors with
-    fewer than 2^31 components, a 4-byte int (the dimension) followed by dimension doubles. The wiki's own
-    reading example is `np.fromfile(f, '<i4', count=1)` then `np.fromfile(f, '<f8', count=dim)`.
-    Complex vectors (ComplexVector::WriteVector) are ASSUMED to be the same header followed by 2 * dimension
-    doubles with real and imaginary parts interleaved, by analogy with the documented binary matrix format
-    (Re, Im consecutive). The reader decides real vs complex from the file size and refuses files whose size
-    matches neither; `complex=True/False` forces the interpretation (still size-checked). Vectors with 2^31
-    components or more (a different header) are not supported.
-  * Spectrum text files `*.dat` written by the diagonalization programs: one line per eigenvalue, whitespace
-    separated columns of quantum numbers followed by the energy in the last column, optional `#` comment or
-    header lines (for instance `# Sz E` or `# Lz E`). The exact set of columns depends on the program
-    (Sz; Lz; Kx Ky; ...): `read_diagham_spectrum` returns the numeric table and the header names when present,
-    and `claim_from_diagham(..., select={"Sz": 0})` keeps one sector. The column convention (quantum numbers
-    first, energy last) is the one of DiagHam's spectrum files and of its `FindGroundState`-style tools; it is
-    an observation of the output of the spin and FQHE programs, not a statement of the manual.
+  * Binary vectors `*.vec` (`RealVector::WriteVector`, `ComplexVector::WriteVector`): little endian; a 4-byte
+    int, the dimension, then the components: dimension doubles for a real vector, 2 * dimension doubles with
+    real and imaginary parts interleaved for a complex one (the source writes the block starting at
+    `Components[0].Re` with length 2 * Dimension). A vector with 2^31 components or more has the int -1 and then
+    an 8-byte long (LP64) with the dimension. The reader decides real against complex from the file size and
+    refuses files whose size matches neither; `complex=True/False` forces the interpretation (still size
+    checked).
+  * Spectrum text files `*.dat` (`GenericRealMainTask::ExecuteMainTask` and `WriteResult`): a first `#` line
+    with the program's comment (for the periodic spin chain `# periodic spin 1/2 chain with 8 sites`), a second
+    `#` line with the column names (`# 2Sz K SzSym InvSym  E`, followed by ` <H>` when the program also wrote
+    <H> = x^T H x for each vector), then one line per eigenvalue: the sector's quantum numbers, the energy at
+    14 significant digits, and <H> when present. Later `#` lines (`# Lanczos terminated at step ...`) are
+    comments. `read_diagham_spectrum` takes the column names from the last `#` line before the first data
+    line whose number of names equals the number of columns, and the energy from the column named `E`
+    (the last column when there are no names); `claim_from_diagham(..., select={"2Sz": 0})` keeps one sector.
 
 The state order of a DiagHam basis relative to a certify-ed encoding is not established: as for HPhi, the
 caller supplies the operator in DiagHam's order (`operator=`) and, for a U(1) block, the state list.
@@ -34,8 +37,9 @@ __all__ = ["read_diagham_vector", "read_diagham_spectrum", "claim_from_diagham"]
 
 
 def read_diagham_vector(path: str, complex: Optional[bool] = None, header_bytes: int = 4) -> np.ndarray:
-    """Read a DiagHam binary vector. `header_bytes` is 4 (documented int header); 8 is accepted for files
-    written with a 64-bit dimension (not documented; size-checked like the rest)."""
+    """Read a DiagHam binary vector. `header_bytes` is 4 (the int header of the source; the int -1 followed by
+    an 8-byte dimension marks a vector with 2^31 components or more); 8 reads a bare 8-byte dimension (not a
+    DiagHam layout; kept for files converted that way, size checked like the rest)."""
     if header_bytes not in (4, 8):
         raise ValueError("header_bytes must be 4 or 8")
     size = os.path.getsize(path)
@@ -44,9 +48,14 @@ def read_diagham_vector(path: str, complex: Optional[bool] = None, header_bytes:
         if len(head) < header_bytes:
             raise FormatError(f"{path}: file too short ({size} bytes) for a {header_bytes}-byte dimension header")
         dim = int(np.frombuffer(head, dtype="<i4" if header_bytes == 4 else "<i8")[0])
+        if dim == -1 and header_bytes == 4:
+            large = f.read(8)
+            if len(large) < 8:
+                raise FormatError(f"{path}: dimension -1 (large vector) without the 8-byte dimension that follows")
+            dim = int(np.frombuffer(large, dtype="<i8")[0])
+            header_bytes = 12
         if dim <= 0:
-            raise FormatError(f"{path}: dimension header {dim} (vectors with >= 2^31 components or a different "
-                              f"header are not supported)")
+            raise FormatError(f"{path}: dimension header {dim} (not a DiagHam vector header)")
         n_real = header_bytes + 8 * dim
         n_cplx = header_bytes + 16 * dim
         if complex is None:
@@ -74,8 +83,10 @@ def read_diagham_vector(path: str, complex: Optional[bool] = None, header_bytes:
 
 def read_diagham_spectrum(path: str) -> Dict[str, object]:
     """Parse a DiagHam spectrum text file: {'columns': [names or None], 'table': (n_lines x n_columns) float
-    array, 'energies': last column}. All data lines must have the same number of columns."""
-    names: Optional[List[str]] = None
+    array, 'energy_column': index, 'energies': that column}. All data lines must have the same number of
+    columns. The names come from the last `#` line before the first data line that has one name per column;
+    the energy column is the one named `E`, else the last."""
+    heads: List[List[str]] = []
     rows: List[List[float]] = []
     with open(path, encoding="utf-8", errors="replace") as f:
         for ln, raw in enumerate(f, 1):
@@ -84,8 +95,8 @@ def read_diagham_spectrum(path: str) -> Dict[str, object]:
                 continue
             if line.startswith("#"):
                 toks = line.lstrip("#").split()
-                if toks and names is None and not rows and not all(_is_number(t) for t in toks):
-                    names = toks
+                if toks and not rows and not all(_is_number(t) for t in toks):
+                    heads.append(toks)
                 continue
             toks = line.split()
             try:
@@ -98,9 +109,9 @@ def read_diagham_spectrum(path: str) -> Dict[str, object]:
     if len(width) != 1:
         raise FormatError(f"{path}: lines have different numbers of columns {sorted(width)}")
     table = np.array(rows, dtype=float)
-    if names is not None and len(names) != table.shape[1]:
-        names = None                     # a comment line that was not a header
-    return {"columns": names, "table": table, "energies": table[:, -1].copy()}
+    names = next((h for h in reversed(heads) if len(h) == table.shape[1]), None)
+    ecol = names.index("E") if names is not None and "E" in names else table.shape[1] - 1
+    return {"columns": names, "table": table, "energy_column": ecol, "energies": table[:, ecol].copy()}
 
 
 def _is_number(t: str) -> bool:
@@ -120,7 +131,7 @@ def claim_from_diagham(spectrum: str, vectors: Optional[Sequence[str]] = None, s
     sector; `kind='lowest'` needs that order and `certify()` checks it)."""
     from ..certify import Claim
     sp_ = read_diagham_spectrum(spectrum)
-    table, names = sp_["table"], sp_["columns"]
+    table, names, ecol = sp_["table"], sp_["columns"], sp_["energy_column"]
     mask = np.ones(table.shape[0], dtype=bool)
     for key, val in (select or {}).items():
         if isinstance(key, str):
@@ -129,10 +140,10 @@ def claim_from_diagham(spectrum: str, vectors: Optional[Sequence[str]] = None, s
             col = names.index(key)
         else:
             col = int(key)
-        if col >= table.shape[1] - 1:
+        if col >= ecol:
             raise FormatError(f"{spectrum}: column {col} is the energy column or beyond")
         mask &= table[:, col] == float(val)
-    w = table[mask, -1]
+    w = table[mask, ecol]
     if w.size == 0:
         raise FormatError(f"{spectrum}: no lines match {select}")
     if n_states is not None:
@@ -151,7 +162,7 @@ def claim_from_diagham(spectrum: str, vectors: Optional[Sequence[str]] = None, s
         X = np.column_stack(cols)
     producer = {"name": "DiagHam", "spectrum_file": os.path.abspath(spectrum), "columns": names,
                 "select": {str(k): v for k, v in (select or {}).items()},
-                "quantum_numbers": table[mask][: w.size, :-1].tolist()}
+                "quantum_numbers": table[mask][: w.size, :ecol].tolist()}
     if vectors is not None:
         producer["vector_files"] = [os.path.basename(p) for p in vectors]
     producer.update(claim_kw.pop("producer", {}) or {})

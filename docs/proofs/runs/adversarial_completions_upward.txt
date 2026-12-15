@@ -1,0 +1,61 @@
+python docs/proofs/independent/adversarial_completions_upward.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 05fa75e; the script was corrected 2 time(s) for errors of its own checking code before this run)
+adversarial_completions_upward.py -- UNVERIFIED (D-12), not a human check
+certify_ed 3.3.1.dev0  Python 3.11.17  NumPy 2.4.4  SciPy 1.17.1  mpmath 1.4.1
+seed 20261208  scale 1.0  mpmath dps 60  margin 1.0e-45
+
+C-04 Lemma 1 (compress_operator: rnd >= ||Oh - V^H O V||_F)
+  checked 1866, observations 0, violations 0, exceptions (code under test) 0, exceptions (checker) 0
+
+thm1 (S2) (absHX_up_i >= (|A| |x|)_i through abs_matvec / _rounding_bound)
+    note: (S2) assumes no underflow; cases with a product or row sum below 2^-1022 are observations
+    observation: s2 case 5 row 0: shortfall 0.0 < 2.0252397177e-454 with a product or row sum below 2^-1022 (outside the no-underflow hypothesis)
+    observation: s2 case 5 row 1: shortfall 0.0 < 2.12568462164e-463 with a product or row sum below 2^-1022 (outside the no-underflow hypothesis)
+    observation: s2 case 5 row 2: shortfall 0.0 < 2.84192435571e-463 with a product or row sum below 2^-1022 (outside the no-underflow hypothesis)
+    observation: s2 case 5 row 3: shortfall 0.0 < 1.18979803951e-452 with a product or row sum below 2^-1022 (outside the no-underflow hypothesis)
+    observation: s2 case 5 row 4: shortfall 0.0 < 3.39903183284e-459 with a product or row sum below 2^-1022 (outside the no-underflow hypothesis)
+    observation: s2 case 5 row 5: shortfall 0.0 < 3.11585860374e-463 with a product or row sum below 2^-1022 (outside the no-underflow hypothesis)
+    observation: s2 case 5 row 6: shortfall 0.0 < 1.80293136116e-454 with a product or row sum below 2^-1022 (outside the no-underflow hypothesis)
+    observation: s2 case 6 row 1: shortfall 0.0 < 8.99865426421e-464 with a product or row sum below 2^-1022 (outside the no-underflow hypothesis)
+  checked 26684, observations 1231, violations 0, exceptions (code under test) 0, exceptions (checker) 0
+
+D-02 Lemma M3 (MatrixFreeOperator second pass: E_i >= (|H_spec|_abs |x|)_i, four type combinations)
+    specs: heisenberg_chain(4,), heisenberg_chain(3,)
+  checked 15413, observations 0, violations 0, exceptions (code under test) 0, exceptions (checker) 0
+
+int05 Lemma U3 (norm2_upper >= ||v|| >= norm2_lower, every magnitude, overflow route)
+    observation: u3 vector 33: norm2_upper not finite (inf) -- no bound claimed
+    observation: u3 vector 37: norm2_upper not finite (inf) -- no bound claimed
+    observation: u3 vector 60: norm2_upper not finite (inf) -- no bound claimed
+    observation: u3 vector 63: norm2_upper not finite (inf) -- no bound claimed
+    observation: u3 vector 71: norm2_upper not finite (inf) -- no bound claimed
+    observation: u3 vector 98: norm2_upper not finite (inf) -- no bound claimed
+    observation: u3 vector 126: norm2_upper not finite (inf) -- no bound claimed
+    observation: u3 vector 137: norm2_upper not finite (inf) -- no bound claimed
+  checked 14637, observations 504, violations 0, exceptions (code under test) 0, exceptions (checker) 0
+
+int05 Theorem U5 (rel >= ||A x - mu x|| / ||x||, incl. the three overflow routes)
+    observation: u5 case 0: rel not finite (inf) -- no bound claimed
+    observation: u5 case 1: rel not finite (inf) -- no bound claimed
+    observation: u5 case 2: rel not finite (inf) -- no bound claimed
+    observation: u5 case 3: rel not finite (inf) -- no bound claimed
+    observation: u5 case 4: rel not finite (inf) -- no bound claimed
+    observation: u5 case 5: rel not finite (inf) -- no bound claimed
+    observation: u5 case 7: rel not finite (inf) -- no bound claimed
+    observation: u5 case 8: rel not finite (inf) -- no bound claimed
+  checked 2015, observations 841, violations 0, exceptions (code under test) 0, exceptions (checker) 0
+
+negative controls
+  control c04_no_u_term: detected 0 of 1240 (informational: rnd is dominated by g_abs ||  |V|^T|O||V|  ||_F; the u ||Otilde_fl||_F term is a relative u addition on top, so dropping it leaves a valid bound unless the first term is itself within u of the truth, which the cancelling family does not reach)  [tightest true/bound seen: 0.348744]
+  control c04_gamma_minus_one: detected 0 of 1240 (informational: gamma_dot(w_O+w_V) vs gamma_dot(w_O+w_V-1) differ by ~u/(w u); on the cancelling family the true error is still orders below both, so neither variant is broken)  [tightest true/bound seen: 0.348744]
+  control s2_no_division: detected 3464 of 3464  [tightest true/bound seen: 1]
+  control s2_gw_minus_one: detected 0 of 0 (informational: gamma_{w+1} vs gamma_w differ by ~u; a case tight to that resolution is not constructible from binary64 inputs with the widths the adapter reports)
+  control m3_no_division: detected 302 of 302  [tightest true/bound seen: 1]
+  control m3_width_minus_two: detected 0 of 0 (informational: the complex branch divides by gamma_{W+1} where the real tree needs gamma_{W-1}: two counts of slack, so a one-count reduction stays a valid bound)
+  control u3_old_norm2_lower: detected 504 of 504  [tightest true/bound seen: 1]
+  control u3_no_T_N: detected 0 of 9768  [tightest true/bound seen: 1]
+  control u3_no_guard_upper: detected 0 of 0 (informational: norm2_upper carries (1+gamma_{n+2})(1+8u) plus T_N; on all-subnormal vectors the computed norm is already 0 or far below, so the guard alone is not the margin)
+  control u5_old_norm2_lower: detected 9 of 100  [tightest true/bound seen: 1]
+
+expectation not met: control u3_no_T_N detected 0 of 9768
+expectation not met: control u5_old_norm2_lower detected 9 of 100
+violations: 0; expectations not met: 2; wall time 76.8 s

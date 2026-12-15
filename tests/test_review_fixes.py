@@ -410,7 +410,7 @@ def test_imp26_version_and_source_hash(heis6):
     with open(os.path.join(root, "pyproject.toml")) as f:
         m = re.search(r'^version = "([^"]+)"', f.read(), re.M)
     assert m and m.group(1) == ce.__version__          # one version, in pyproject and the package
-    assert re.match(r"^3\.(1|2|3)\.", ce.__version__)
+    assert re.match(r"^3\.(1|2|3|4|5)\.", ce.__version__)
     if "dev" not in ce.__version__:                     # a release: the citation files name it too
         with open(os.path.join(root, "CITATION.cff"), encoding="utf-8") as f:
             assert re.search(r'^version: "([^"]+)"', f.read(), re.M).group(1) == ce.__version__

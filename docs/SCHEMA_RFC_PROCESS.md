@@ -11,10 +11,19 @@ states the stability promise the process protects.
 | change | version effect | RFC |
 |---|---|---|
 | a new optional field, a new evidence key | none (2.1 readers ignore unknown fields) | no: a pull request that updates `certify_ed/schema.py`, `docs/schema.md` and the rendered files |
-| a new enumeration value: statement id, status, reason code, claim kind | minor (2.1 -> 2.2) | yes, short form |
+| a new enumeration value: statement id, status, reason code, claim kind, or a value of a closed vocabulary of the environment record (below) | minor (2.1 -> 2.2) | yes, short form |
 | a new required field, a change of a field's type or meaning, removal of anything, a change of the canonicalization or the array hash | major (2.x -> 3.0) | yes, full form |
 | a new producer-bundle field | none | no |
 | a change of what an existing bundle field means | major of the bundle schema | yes |
+
+The environment record that 3.4.0 adds to the `environment` block (`certify-ed/environment/1.0`, optional fields of
+schema 2.1, first row) brings closed vocabularies into the 2.1 schema file: `capture.schema` (the record's id),
+`capture.memory_cap.platform_mechanism` (`job object`, `RLIMIT_AS`), `capture.os.byteorder` (`little`, `big`),
+`capture.package.installed_as` (`checkout`, `editable`, `distribution`, `unknown`), `capture.package.hash_kind` and
+`environment.package_hash.kind` (`archive_sha256`, `content_sha256`, `source_hash`, or null). A 2.1 validator
+rejects any other value, so a new value of one of them, for instance a cgroup memory limit as a further mechanism, or
+a new version of the record, falls under the second row: a minor version with a short RFC. New keys inside the
+record (a further library version, a further thread variable, a further package field) fall under the first row.
 
 ## The RFC
 

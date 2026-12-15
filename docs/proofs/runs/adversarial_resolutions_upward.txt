@@ -1,0 +1,52 @@
+python docs/proofs/independent/adversarial_resolutions_upward.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 05fa75e; the script was corrected 2 time(s) for errors of its own checking code before this run)
+adversarial_resolutions_upward.py (UNVERIFIED (D-12); not a human check)
+certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; SciPy 1.17.1; mpmath 1.4.1
+seed 20261208; scale 1.0
+
+A. fp_modulus-up.md: the corollary (w*2^-1075) and the refusals
+    observation [A]: the additive term w*2^-1075 is needed here (w=7): a product underflows, so the no-underflow variant does not apply (outside its hypothesis)
+    observation [A]: the additive term w*2^-1075 is needed here (w=6): a product underflows, so the no-underflow variant does not apply (outside its hypothesis)
+    observation [A]: the additive term w*2^-1075 is needed here (w=3): a product underflows, so the no-underflow variant does not apply (outside its hypothesis)
+    observation [A]: non-finite row sum (w=4): outside the hypotheses (finite moduli, finite sum)
+    observation [A]: the additive term w*2^-1075 is needed here (w=6): a product underflows, so the no-underflow variant does not apply (outside its hypothesis)
+    observation [A]: non-finite row sum (w=8): outside the hypotheses (finite moduli, finite sum)
+  A: checked 11474, observations 2288, violations 0 (of them 0 exceptions of the code under test), script errors 0
+
+B. s4_quantum-numbers.md: Lemma C, Lemma V, Corollary S4 through the code
+    observation [B]: Decimal('-0.0000') has exact value 0 >= 0
+    observation [B]: theta_d is not finite: outside the claim (the statement allows +inf)
+    observation [B]: theta_d is not finite: outside the claim (the statement allows +inf)
+    observation [B]: theta_d is not finite: outside the claim (the statement allows +inf)
+    observation [B]: theta_d is not finite: outside the claim (the statement allows +inf)
+    observation [B]: theta_d is not finite: outside the claim (the statement allows +inf)
+  B: checked 14953, observations 2280, violations 0 (of them 0 exceptions of the code under test), script errors 0
+
+C. c12_labels.md: Corollary C12, Lemma D and the call site
+    observation [C]: the bound is not finite: the statement allows +inf
+    observation [C]: the bound is not finite: the statement allows +inf
+    observation [C]: the bound is not finite: the statement allows +inf
+    observation [C]: the bound is not finite: the statement allows +inf
+    observation [C]: the bound is not finite: the statement allows +inf
+    observation [C]: the bound is not finite: the statement allows +inf
+  C: checked 11042, observations 2415, violations 0 (of them 0 exceptions of the code under test), script errors 0
+
+negative controls
+  NC-A1 corollary without the term w*2^-1075 (underflowing products): detected 600 of 600
+  NC-A2 modulus without the (1+8u) guard: detected 2842 of 4000
+  NC-A3 corollary with no relative slack (gamma_w -> 0): detected 305 of 600
+  NC-A4 integer conversion without the step up from 2^53: detected 723 of 1500
+  NC-B1 upper_float without the step up: detected 1497 of 3000
+  NC-B2 Lemma V with the denominator rounded to nearest (with the guard up()): detected 0 of 1500 (informational, not counted: informational: the guard up() = (1+8u) of variational.py:414 and the four directed steps of the numerator and the quotient leave about 9u of relative slack, while one subtraction and one squaring rounded to nearest can lose at most about 3.1u, so no input of the lemma makes this inequality tight)
+  NC-B2' Lemma V, denominator to nearest, without the final guard up(): detected 0 of 4000
+  NC-B3 the cancelling kappa formula of 3.3.0: detected 1621 of 2000
+  NC-B4 eta/(1-eta) rounded to nearest (no directed steps): detected 1459 of 3000
+  NC-B5 the eigensolver allowance lowered to g^2 u: detected 400 of 400 (informational, not counted: informational: the constant is an assumption, not a rounded quantity, so no tight case exists and the comparison is a tautology)
+  NC-C1 gamma_0 rounded upward (the symmetry term too small): detected 4000 of 4000
+  NC-C2 the width rounded downward in the numerator: detected 4000 of 4000
+  NC-C3 the rounding term with all steps to nearest: detected 4000 of 4000
+  NC-C4 the (1 + 4u) factor of the rounding term removed: detected 400 of 400 (informational, not counted: informational: a fixed allowance, not a rounded quantity, so every case is a tautology and no tight case exists)
+  NC-C5 gamma_0 from the hull instead of J = [a - eps, b + eps]: detected 200 of 200 (informational, not counted: informational: certify passes J_c with exact ends, so this variant is not in the code)
+
+exceptions of the code under test (counted as violations): 0
+exceptions of the script's own checking code (not violations): 0
+violations: 0; expectations not met: 1; wall time 21.8 s

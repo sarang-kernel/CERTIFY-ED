@@ -10,13 +10,14 @@ that went wrong gets a new patch version, never a rewritten tag.
 - [ ] `ruff check certify_ed tests experiments conformance` is clean.
 - [ ] `pytest -q` passes on the release machine with QuSpin and python-flint installed (the full suite,
       about 8 minutes; the number of tests and skips goes into the CHANGELOG).
-- [ ] `python -m certify_ed.schema --check schema` says `in sync` for both files. A schema change was
+- [ ] `python -m certify_ed.schema --check schema` says `in sync` for every file. A schema change was
       proposed through `docs/SCHEMA_RFC_PROCESS.md` and `docs/schema.md` was updated.
 - [ ] `certify-ed conform conformance/reference/dense-arrays conformance/reference/npz conformance/reference/matrix-free`
       prints `CONFORMANT` three times.
 - [ ] `docs/SCOPE_MATRIX.md` lists every reason code in `certify_ed/scope.py` and every statement.
-- [ ] Every statement of new mathematics in `docs/theory.md` is either verified or marked UNVERIFIED (D-12);
-      the CHANGELOG names the UNVERIFIED items.
+- [ ] Every derivation document in `docs/proofs` has its status under D-62 (`Verified under D-62`, or the evidence
+      it lacks); every other statement of new mathematics in `docs/theory.md` is marked UNVERIFIED (D-12). The
+      CHANGELOG names the documents and statements that are not verified.
 - [ ] Known issues found after the evidence run are listed in the CHANGELOG under the version they belong to.
 
 ## 1. Version bump (one commit)
@@ -49,6 +50,11 @@ tree is fixed in `X.Y.(Z+1)`.
 - [ ] `experiments/compare_runs.py` against the previous release's run: no MISMATCH leaf, every difference
       explained in the RESULT file.
 - [ ] The run directory's `environment.json` records `source_dirty: false` and the tag's commit.
+- [ ] `certify-ed env --check results/run_full_<previous release>/manifest.json` (run from the new run's environment)
+      lists the environment differences from the previous evidence run; those that may change results go into the
+      RESULT file next to the comparison.
+- [ ] The benchmark page: `python experiments/g10_benchmarks.py --md docs/results/BENCHMARKS.md` on the reference
+      stack; commit the page with the RESULT file.
 - [ ] Archive the run directory (tar.zst) with the release assets; it is the evidence, not the code.
 
 ## 4. Build the distributions
@@ -59,15 +65,20 @@ rm -rf dist/
 python -m build                         # dist/certify_ed-X.Y.Z.tar.gz and dist/certify_ed-X.Y.Z-py3-none-any.whl
 ```
 
-- [ ] `tar tzf dist/certify_ed-X.Y.Z.tar.gz | grep -c schema/` is 2 and the sdist contains `conformance/reference/`.
-- [ ] Fresh venv test: `python -m venv /tmp/v && /tmp/v/bin/pip install dist/*.whl && /tmp/v/bin/certify-ed env`.
+- [ ] `tar tzf dist/certify_ed-X.Y.Z.tar.gz | grep -c 'schema/.*json$'` equals the number of files in `schema/` (3 in
+      3.4.0) and the sdist contains `conformance/reference/`.
+- [ ] Fresh venv test: `python -m venv /tmp/v && /tmp/v/bin/pip install dist/*.whl && /tmp/v/bin/certify-ed env`;
+      its `package_hash` has kind `archive_sha256` and the wheel's SHA-256.
+- [ ] Bill of materials and package hashes (`packaging/SIGNING.md`):
+      `/tmp/v/bin/python packaging/make_sbom.py --dist dist` writes `dist/certify_ed-X.Y.Z.cdx.json` and
+      `dist/PACKAGE_HASHES`; with `SOURCE_DATE_EPOCH` set to the tag's commit time the document carries that time.
 - [ ] `twine check dist/*`.
 
 ## 5. Checksums and signatures (`packaging/SIGNING.md`)
 
 ```
 cd dist && sha256sum * > SHA256SUMS && cd ..
-python -m sigstore sign dist/*.tar.gz dist/*.whl dist/SHA256SUMS
+python -m sigstore sign dist/*.tar.gz dist/*.whl dist/*.cdx.json dist/PACKAGE_HASHES dist/SHA256SUMS
 ```
 
 - [ ] Verify once before publishing:
@@ -77,7 +88,8 @@ python -m sigstore sign dist/*.tar.gz dist/*.whl dist/SHA256SUMS
 
 - [ ] PyPI: `twine upload dist/*.tar.gz dist/*.whl` (TestPyPI first for a new major version).
 - [ ] Zenodo: a **new version** of the existing record under the concept DOI 10.5281/zenodo.20066565
-      (never a new concept record). Upload the sdist, the wheel, `SHA256SUMS`, the `.sigstore.json`
+      (never a new concept record). Upload the sdist, the wheel, the `.cdx.json` bill of materials,
+      `PACKAGE_HASHES`, `SHA256SUMS`, the `.sigstore.json`
       bundles and the archived run directory; `.zenodo.json` supplies the metadata. Note the version DOI
       Zenodo mints and add it to `CITATION.cff` (`identifiers`) in the next commit.
 - [ ] GitHub release from the tag: title `certify-ed X.Y.Z`, body = the CHANGELOG section, assets = the

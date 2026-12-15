@@ -122,4 +122,8 @@ changes η, so the bound is not scale-free in X (nor should it be: η is the ort
 
 ## 6 Status
 
+Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
+`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
+round with three APPROVE verdicts whose task named the document and its mapped functions.
+
 Derived on 2026-10-30; machine-checked (17 094 (51 282 inequality checks) random + 621 (1 863 inequality checks) adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.

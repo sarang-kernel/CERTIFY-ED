@@ -279,6 +279,11 @@ def _header(cert: Certificate) -> str:
               ("spec SHA-256", sub.get("spec_sha256")), ("operator SHA-256", op.get("matrix_sha256")),
               ("eigenvectors SHA-256", claim.get("eigenvectors_sha256")),
               ("computational source hash", env.get("source_hash")), ("git commit", env.get("git_commit"))]
+    pk = env.get("package_hash") if isinstance(env.get("package_hash"), dict) else {}
+    cap = env.get("capture") if isinstance(env.get("capture"), dict) else {}
+    if pk.get("value") and pk.get("kind") != "source_hash":         # 3.4: the archive or content hash (B-09)
+        hashes.append((f"package hash ({pk.get('kind')})", pk.get("value")))
+    hashes.append(("environment capture SHA-256", cap.get("capture_sha256")))   # 3.4: H-06
     rows.append(("Hashes", "<br>".join(f"{_esc(k)}: <code>{_esc(v)}</code>" for k, v in hashes if v)))
     if env.get("source_dirty"):
         rows.append(("Source state", "uncommitted changes in the computational source at run time"))

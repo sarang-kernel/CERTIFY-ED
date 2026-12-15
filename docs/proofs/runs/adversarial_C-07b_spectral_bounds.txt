@@ -1,0 +1,59 @@
+python docs/proofs/independent/adversarial_C-07b_spectral_bounds.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 05fa75e; the script was corrected 2 time(s) for errors of its own checking code before this run)
+adversarial_C-07b_spectral_bounds.py (one leg of the independent re-derivation; UNVERIFIED (D-12), not a human check)
+certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; SciPy 1.17.1; mpmath 1.4.1
+seed 20261124; scale 1.0
+
+## Lemma 5 (a): Gershgorin ends of _gershgorin
+  checked 260 cases
+
+## Lemma 5 (c): chebyshev_interval maps the spectrum into [-1, 1]
+    observation [L5c] the returned interval is WIDER than the intersection Lemma 5 (b) names (safe direction): [-9.094947017729282e-13, 9.094947017729282e-13] vs the discs [-1.5480222146424792e-200, 1.3006780785461584e-200], kind=tiny, n=2; chebyshev_interval lines 95-97 pad by max(|lo|,|hi|,1) 2^-40 = 9.094947017729282e-13 when hi - lo = 2.8487002931886375e-200 is below it. The enclosure still holds; only the wording 'the interval is the intersection' is affected
+    observation [L5c] declared-bound case (huge): an eigenvalue maps to 1.0; a declared bound is the caller's duty (chebyshev_interval docstring), so this is outside the hypotheses, not a violation
+  observation 'safe widening of the spectral interval' seen 228 times (printed once)
+  observation 'declared bound narrower than the true spectrum' seen 7 times (printed once)
+  checked 300 cases
+
+## Lemma 5 (b): _lowest_lower_bound from a certificate with S2 and S3 CERTIFIED
+    observation [L5b] no proved bound on clustered (S2=CERTIFIED, S3=INCONCLUSIVE); the function correctly returns (None, '') when S2 or S3 is not CERTIFIED
+    observation [L5b] no proved bound on degenerate (S2=CERTIFIED, S3=INCONCLUSIVE); the function correctly returns (None, '') when S2 or S3 is not CERTIFIED
+  checked 20 cases (20 certificates gave no proved bound)
+
+## Lemma 8 (a), (b), (c): Bernstein coefficients, the bound, and de Casteljau with rounding down
+  checked 700 cases
+
+## Proposition 3: _bound_from rounds the exact rational sum outward
+  checked 900 cases
+
+## Lemma 8 / M6: _prove_majorant True implies the sign conditions (exact grid check)
+  checked 220 cases (116 proved)
+
+## Lemma 7 and M5: the recurrence bounds and the moment intervals
+    observation [M5] n=4, g=1, K=2, subnormal: status INCONCLUSIVE
+    observation [M5] n=3, g=2, K=2, subnormal: status INCONCLUSIVE
+  checked 44 cases
+
+## M6 (Proposition 3 and the corollary): distribution_bounds encloses the exact F(E)
+  checked 14 cases
+
+## Negative controls
+  control L8a (ceiling instead of floor): detected 197 of 200
+  control L8c (ceiling de Casteljau): detected 200 of 200
+  control P3 (end of the interval flipped): detected 400 of 400
+  control P3 (outward nextafter removed): detected 27 of 300
+    (informational, not counted: float() is correctly rounded, so on a fraction of inputs it already lands on the safe side and the nextafter step is redundant there -- slack, not an error)
+  control L7 (delta_j subtraction term removed): detected 0 of 60
+    (informational, not counted: 2 eps_j carries gamma_dot(w+2) |H| |z| while the subtraction contributes only u ||z_j||, so the removed term is dominated on every reachable input -- genuine slack)
+  control L5a (divisor 1 - gamma_w removed): detected 36 of 60
+  control L5c (scale raised by one ulp): detected 120 of 120
+  control L8b (negative endpoint accepted as a proof): detected 200 of 200
+  control L7 (gamma_dot(w+2) lowered to gamma_1 in eps): detected 4 of 90
+  control M5 (projector term carries most of the half-width): detected 30 of 30
+
+## Recorded findings (one exact example each)
+  [widening] x228: the returned interval is WIDER than the intersection Lemma 5 (b) names (safe direction): [-9.094947017729282e-13, 9.094947017729282e-13] vs the discs [-1.5480222146424792e-200, 1.3006780785461584e-200], kind=tiny, n=2; chebyshev_interval lines 95-97 pad by max(|lo|,|hi|,1) 2^-40 = 9.094947017729282e-13 when hi - lo = 2.8487002931886375e-200 is below it. The enclosure still holds; only the wording 'the interval is the intersection' is affected
+  [declared] x7: declared-bound case (huge): an eigenvalue maps to 1.0; a declared bound is the caller's duty (chebyshev_interval docstring), so this is outside the hypotheses, not a violation
+  [nobound-clustered] x10: no proved bound on clustered (S2=CERTIFIED, S3=INCONCLUSIVE); the function correctly returns (None, '') when S2 or S3 is not CERTIFIED
+  [nobound-degenerate] x10: no proved bound on degenerate (S2=CERTIFIED, S3=INCONCLUSIVE); the function correctly returns (None, '') when S2 or S3 is not CERTIFIED
+
+observations: 257; script-internal errors: 0
+violations: 0; expectations not met: 0; wall time 77.4 s

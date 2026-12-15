@@ -1,0 +1,35 @@
+python docs/proofs/independent/adversarial_r19_width.py --scale 1 (2026-12-12, Windows reference host, Python 3.11, NumPy 2.4.4; clean checkout (git worktree, PYTHONPATH set to it, no tracked changes) of branch docs/d62-proofs at e7a853f (commit e7a853ff404aa84de5e408291e55a6587aa99601; certify_ed equals that of 24b72fa); exit status 0; standard output below, warnings of the probes not recorded; the script was corrected four times, on requests that named the failing lines: errors of its own checking code (an absolute margin on norms near 1e-300, the source of `_check_model_fidelity` read from a wrong place, the basis order of its exact reference, and the bound of D-02 (a) formed with the moduli of the summed entries instead of |H_spec|_abs, the sum of the moduli of the monomial contributions, as section 1 defines it); no change of what the code computes; this record replaces the first one, committed at e9f0797, whose header named e716491 although that run was made in the working tree at 1f5a347, with the script not yet committed; the output is the same apart from the wall time)
+
+script: adversarial_r19_width.py
+certify_ed 3.3.1.dev0; Python 3.11.17; NumPy 2.4.4; SciPy 1.17.1; mpmath 1.4.1
+seed 20261118; scale 1.0; mpmath dps 60, relative margin 2^-150 (irrational reference values: square-root local amplitudes, vector norms, entry moduli); every mpmath root is verified by squaring in exact rational arithmetic
+W4 reference: H_spec and |H_spec|_abs assembled in exact bracketed rational arithmetic from the symbolic local amplitudes, on the row order of op.states (site 0 the most significant digit, descending order honoured), and pinned against op.matvec on every basis vector by (a) itself
+W4 right-hand side: |H_spec|_abs, the entrywise sum of the moduli of the monomial contributions (D-02 section 1); gamma_W |H_spec| |x| with the moduli of the summed entries is reported as an observation only, never as a violation
+fp.GUARD_RANGE_MAX = 67108864 (the thm1 erratum needs 2**26 = 67108864)
+observation (reference not pinned): ['z'] column 0, entry 0: |fl(H e_j) - H_spec e_j| >= 0.000000e+00 > gamma_W*|H_spec|_abs_ij = 0.000000e+00
+
+observation (monomial cancellation): 1 entries where gamma_W (|H_spec| |x|) does not cover the error while gamma_W (|H_spec|_abs |x|) does; first: ['xx', 'yy'] entry 7: error 9.098987e-25 exceeds gamma_W*(|H_spec||x|) = 1.313248e-39 but is within gamma_W*(|H_spec|_abs|x|) = 1.587619e-15
+W1 width identity: checked 40, observations 0, violations 0
+W2 change bites: checked 3, observations 0, violations 0
+W3 gamma monotone: checked 410, observations 0, violations 0
+W4 D-02 (a): checked 96, observations 3, violations 0
+W5 coverage: checked 40, observations 0, violations 0
+W6 Lemma N index: checked 40, observations 0, violations 0
+W7 shift components: checked 90, observations 0, violations 0
+W8 amplitudes: checked 57, observations 0, violations 0
+W9 guard range: checked 12, observations 0, violations 0
+W10 norm2 bounds: checked 129, observations 1, violations 0
+W11 assumption string: checked 3, observations 0, violations 0
+
+control C-abs right side replaced by |H_spec| of the summed entries: detected 1 of 1
+control C1 minimum with the 3.1 count restored: detected 3 of 3
+control C10 underflow argument n instead of N: detected 4 of 4
+control C11 superseded wording accepted: detected 1 of 1
+control C3 monotonicity direction reversed: detected 410 of 410
+control C4 gamma index lowered to 1: detected 203 of 203
+control C5 second-pass index lowered by one: detected 21 of 21
+control C6 norm index taken from the 3.1 count: detected 3 of 3
+control C7 one component per letter claimed: detected 12 of 12
+control C8 every letter called exact: detected 18 of 18
+control C9 guard threshold raised by one: detected 3 of 3
+violations: 0; expectations not met: 0; wall time 16.2 s
