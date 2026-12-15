@@ -31,7 +31,7 @@ statements made with 3.3.0 or earlier should be made again with 3.4.0.
 
 - Release record (suites on the release candidate `integ/rc-preview3`, release/3.4.0 at 7a369c5 with
   `docs/d62-proofs-final` and the rows of rounds 17c and 17d, whose code and tests are those of this release;
-  computational source hash e16637d0b8b7a4b1 on the clean tree of the version commit): Windows, Python 3.11, 2786
+  computational source hash 96b5fcbce3f36ee2 on the clean tree of the version commit): Windows, Python 3.11, 2786
   passed, 84 skipped; Linux, Python 3.12, 2739 passed, 126 skipped; Python 3.9 floor 2544 passed, 300 skipped; Python
   3.10 floor 2580 passed, 264 skipped; GPU test files on an H100, 1131 passed, 54 skipped; 0 failed everywhere; Lean
   build and axiom audit clean (no nonstandard axiom).
