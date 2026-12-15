@@ -11,19 +11,20 @@ changed in 3.4.0 have their second checks (nanoda for two terms, fresh replays o
 certificate records the environment it was made in (H-06) and the hash of the installed package (B-09), a benchmark page
 compares the certified radii with Arb (G-10), and the readers of other ED codes are checked against their output files
 or writer code (F-02). The E6 survivors of the 3.1.0 to 3.3.0 runs that needed inspection have verdicts, as have the
-nine rule-classified ones of 3.3.0; those of 3.2.1 and 3.2.3 are unread. Decision D-62 replaces D-12 for the derivation
-documents in `docs/proofs`: twelve of the thirty documents carry its full status, each after a review round in which
-three reviewers read the document and its mapped functions in full and approved it (rounds 17c and 17d: C-04, C-07b,
-D-02, D-03, E-04, E-05, E-07, c12_labels, fp_modulus-up, int05_underflow, s4_quantum-numbers, thm1_fp-accounting); the
-other eighteen are UNVERIFIED (C-03, C-07, C06, C16, D-01, E-02, E-03, L17, P14, P15, P16, appA_model-shift,
-cor5_pairing, labels_underflow, moments_underflow, thm2_polar-factor, thm2prime_eps-star, thm8_rho), and each Status
-line names the evidence it lacks (`docs/proofs/REVIEW_ROUNDS.md`, `VERDICTS.md`). The statuses do not extend to the
-statements each document rests on, named in its Status line: statements of UNVERIFIED documents, and Theorems 4 and 6
-and Proposition 7 of `docs/theory.md` and the growth of the S4 cluster bounds with the model shift, which have no
-derivation document. None of these reviews is a check by a person, and the new mathematics in `docs/theory.md` stays
-UNVERIFIED (D-12). Certificates stay on schema 2.1; RFC 0001 (`docs/rfcs/0001-schema-2.2.md`) proposes 2.2 and is
-announced with this release. The sections below keep the order of the merges, the newest first; in them, 3.3.1 and
-3.3.1.dev0 name the state of main between 3.3.0 and this release, and no such version was released.
+nine rule-classified ones of 3.3.0; those of 3.2.1 and 3.2.3 are unread, and those of 3.1.0, whose record is not in the
+repository, cannot be read. Decision D-62 replaces D-12 for the derivation documents in `docs/proofs`: twelve of the
+thirty documents carry its full status, each after a review round in which three reviewers read the document and its
+mapped functions in full and approved it (rounds 17c and 17d: C-04, C-07b, D-02, D-03, E-04, E-05, E-07, c12_labels,
+fp_modulus-up, int05_underflow, s4_quantum-numbers, thm1_fp-accounting); the other eighteen are UNVERIFIED (C-03, C-07,
+C06, C16, D-01, E-02, E-03, L17, P14, P15, P16, appA_model-shift, cor5_pairing, labels_underflow, moments_underflow,
+thm2_polar-factor, thm2prime_eps-star, thm8_rho), and each Status line names the evidence it lacks
+(`docs/proofs/REVIEW_ROUNDS.md`, `VERDICTS.md`). The statuses do not extend to the statements each document rests on,
+named in its Status line: statements of UNVERIFIED documents, and Theorems 4 and 6 and Proposition 7 of `docs/theory.md`
+and the growth of the S4 cluster bounds with the model shift, which have no derivation document. None of these reviews
+is a check by a person, and the new mathematics in `docs/theory.md` stays UNVERIFIED (D-12). Certificates stay on schema
+2.1; RFC 0001 (`docs/rfcs/0001-schema-2.2.md`) proposes 2.2 and is announced with this release. The sections below keep
+the order of the merges, the newest first; in them, 3.3.1 and 3.3.1.dev0 name the state of main between 3.3.0 and this
+release, and no such version was released.
 
 Soundness fixes of defects present in 3.3.0 and earlier, found in the review rounds of the derivation documents and in
 the numerics work. Three have exact counterexamples in the reviews of this release: `sweep.affinity_defect` squared the
@@ -38,32 +39,36 @@ certified ranks, and the block defect had no term for products that underflow; t
 used a width below W − 2 for complex spin-1 strings with x and y letters (D-02); `sin_theta_davis_kahan` (E-07) returned
 0.0 where s_DK is positive below the subnormal range; the model shift of S1 was 0 or too small for couplings near or
 below 10⁻¹⁵⁴, and S1 was CERTIFIED for a model shift that is not finite (couplings near or above 10¹⁵⁴) and for a spec
-that is not Hermitian; the labels of S4 and C-12 were CERTIFIED for a producer matrix that S1 does not certify and could
-be wrong for an S of subnormal size. Records made with 3.3.0 or earlier should be made again with 3.4.0 for: E-04 sweeps
-and crossings; V3 statements with a gap certificate; matrix-free certificates of complex spin-1 models; S1 and S2
-records of specs with couplings near or below 10⁻¹⁵⁴ or near or above 10¹⁵⁴, or of specs that are not Hermitian; S4 and
-C-12 labels with an S of subnormal size or a producer matrix that S1 does not certify; E-07 bounds where s_DK is below
-the subnormal range.
+that is not Hermitian; the labels of S4 and C-12 were decided in binary64 (on a lattice such as 0.1 a value such as
+fl(3·0.1), which is not a multiple of the spacing, could be CERTIFIED), could be wrong for an S of subnormal size or
+where the products of entries of H and S are subnormal (entries of about 2⁻⁵³⁸, where the commutator bound gave 0), and
+were decided on the reference built from the spec instead of a producer matrix that S1 does not certify. Records made
+with 3.3.0 or earlier should be made again with 3.4.0 for: E-04 sweeps and crossings; V3 statements with a gap
+certificate; matrix-free certificates of complex spin-1 models; S1 and S2 records of specs with couplings near or below
+10⁻¹⁵⁴ or near or above 10¹⁵⁴, or of specs that are not Hermitian; S4 and C-12 labels on a lattice other than 1/2 and 1
+or on allowed values other than S(S+1), with an S of subnormal size, where the products of entries of H and S are
+subnormal, or for a producer matrix that S1 does not certify; E-07 bounds where s_DK is below the subnormal range.
 
 - Release record (computational source hash 96b5fcbce3f36ee2 and test hash 63996d2b9d90f959 on the clean tree, the same
-  at the version commit 944639a and at 16916ce, the commit of the code index; the tag `v3.4.0` goes on the merge of this
-  branch into main, whose tree is that of the branch): Windows, Python 3.11, at 944639a: 2786 passed, 84 skipped; on the
-  Linux host at 16916ce: Python 3.12 2739 passed, 126 skipped; Python 3.9 floor 2544 passed, 300 skipped; Python 3.10
-  floor 2580 passed, 264 skipped; GPU test files on an H100 1131 passed, 54 skipped, the device probe holding; 0 failed
-  everywhere; Lean build and axiom audit clean (no nonstandard axiom). The release candidate `integ/rc-preview3` (the
-  code and tests of this release apart from the version and one line of the version test) gave the same counts.
+  at the version commit 944639a, at 16916ce, the commit of the code index, and at the head of this branch, whose later
+  commits change text only; the tag `v3.4.0` goes on the merge of this branch into main, whose tree is that of the
+  branch): Windows, Python 3.11, at 944639a: 2786 passed, 84 skipped; on the Linux host at 16916ce: Python 3.12 2739
+  passed, 126 skipped; Python 3.9 floor 2544 passed, 300 skipped; Python 3.10 floor 2580 passed, 264 skipped; GPU test
+  files on an H100 1131 passed, 54 skipped, the device probe holding; 0 failed everywhere; Lean build and axiom audit
+  clean (no nonstandard axiom). The release candidate `integ/rc-preview3` (the code and tests of this release apart from
+  the version and one line of the version test) gave the same counts.
 - Release: `CITATION.cff` and `.zenodo.json` name 3.4.0 (2026-12-15), and the version test of
   `tests/test_review_fixes.py` accepts 3.4 and 3.5. `packaging/conda-forge/meta.yaml` keeps 3.1.0 and the sha256 of its
   sdist until a version is on PyPI, as for 3.3.0 (checklist section 6).
 - Known issues: in five cases the writer writes a certificate that the 2.1 schema rejects (see 'Known issue of 3.4.0'
   under Records and second checks, `docs/limitations.md` and RFC 0001); M2, M3 and M6 keep the no-underflow hypothesis
-  for their intermediate quantities; the strings and comments of the code keep 'UNVERIFIED (D-12)' for the twelve
-  documents with the D-62 status (for example `spectral_bounds.DERIVATION`), since a change of a mapped function would
-  end their evidence, and their relabelling is open for 3.5.0; five mutants of the new `eigenspace._label_decision`
-  survive the label tests (inputs at the edge of its hypotheses; none turns a refusal into a decision), left to the E6
-  run of 3.4.0; when E6 aborts, `make_numbers_apps.py` and the paper's `make_paper_numbers.py` stop with KeyError
-  instead of a CHECK FAILED (the run is reported as failed either way); the open items for 3.5.0 are in
-  `docs/project/failures/05_open_items.md`.
+  for their intermediate quantities; the strings and comments of the code keep 'UNVERIFIED (D-12)' for documents with
+  the D-62 status (C-07b, D-03, c12_labels, fp_modulus-up and s4_quantum-numbers; for example
+  `spectral_bounds.DERIVATION`), since a change of a mapped function beyond its status label would end their evidence,
+  and their relabelling is open for 3.5.0; five mutants of the new `eigenspace._label_decision` survive the label tests
+  (inputs at the edge of its hypotheses; none turns a refusal into a decision), left to the E6 run of 3.4.0; when E6
+  aborts, `make_numbers_apps.py` and the paper's `make_paper_numbers.py` stop with KeyError instead of a CHECK FAILED
+  (the run is reported as failed either way); the open items for 3.5.0 are in `docs/project/failures/05_open_items.md`.
 
 ### Derivations under D-62 (`docs/d62-proofs`)
 

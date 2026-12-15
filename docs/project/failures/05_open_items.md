@@ -545,6 +545,8 @@ Open for 3.5.0 (release review of 3.4.0, round 23): the assumption strings and c
 UNVERIFIED (D-12) for documents that have the status of D-62 in 3.4.0 (for example `spectral_bounds.DERIVATION`, named
 in the assumptions of every M5 and M6 statement, for C-07b); they claim less than the status, and a change of a mapped
 function ends the evidence of its document, so the relabelling waits for the next evidence of those documents. The
-header line of `docs/project/CODE_INDEX.md` names the commit it was written from, so `make_code_index.py --check` reports
-"out of date" at every later commit, and in a clone without the default checkout path it stops with "code checkout not
-found"; the check should compare the entries and leave the commit out (reviewer A, F23-A-5).
+header line of `docs/project/CODE_INDEX.md` names the commit it was written from, so `make_code_index.py --check`
+reports "out of date" at every later commit, and in a clone without the default checkout path it stops with "code
+checkout not found"; the check should compare the entries and leave the commit out (reviewer A, F23-A-5). The user
+documents `docs/limitations.md` and `docs/schema.md` say "since 3.4.0.dev0" or "since 3.3.1.dev0" where 3.4.0 is meant
+(reviewer B, F23b-3).
