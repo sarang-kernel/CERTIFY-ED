@@ -8,12 +8,12 @@ the J1-J2 model on the 4 x 4 torus at J2 = 0.5 of 26 November 2026, both drawn f
 experiments in `docs/results/RESULT_m6_spectral_bounds.md`) and the compiled PDF.
 
 Every number in the text is copied from a record of this repository or of the cited evidence run, which the text names
-where the number is used. The numbers of the evidence run are macros of `numbers_run.tex`. The committed file was
-generated from the 3.3.0 run `results/run_full_20261128`; the paper is to be submitted with the numbers of the 3.4.0
-run. After that run, regenerate the file and rebuild:
+where the number is used. The numbers of the evidence run are macros of `numbers_run.tex`, whose first lines name the
+run they come from. The paper cites the 3.4.0 run `results/run_full_20261215`; regenerate the file from that run
+directory and rebuild:
 
 ```
-python paper/make_paper_numbers.py results/run_full_<date>
+python paper/make_paper_numbers.py results/run_full_20261215
 cd paper
 pdflatex certify_ed_paper
 bibtex certify_ed_paper
@@ -29,9 +29,10 @@ The other eight figures are read from `../docs/figures/`. The packages used are 
 graphicx, booktabs, multirow, array, geometry, xcolor, hyperref, url, natbib and lmodern; the bibliography style is
 unsrtnat, which prints the DOIs.
 
-The source has three switches near the top: `\showSone` for the spin 1 crown finding and `\showCrownComparison` for
-the comparison of the nine-coupling enclosure with the printed digits of arXiv:2601.07800, both on, and
-`\showDsixtytwo`, off, which replaces the wording of the verification rule D-12 by that of rule D-62 once D-62 is
-adopted. A copy for a publisher is a single folder with the source, the bibliography, the two number files and the ten
-figure files, with the comment lines and the switch definitions removed and each switched block resolved as the switch
-is set.
+The source has three switches near the top: `\showSone` for the spin 1 crown finding and `\showCrownComparison` for the
+comparison of the nine-coupling enclosure with the printed digits of arXiv:2601.07800, both on, and `\showDsixtytwo`, on
+since rule D-62 was adopted (final wording of 8 December 2026), which replaces the wording of the verification rule D-12
+by that of rule D-62 in four places. The other sentences on the status of the results describe the 3.4.0 tree without a
+switch, so switching it off no longer gives the earlier text. A copy for a publisher is a single folder with the source,
+the bibliography, the two number files and the ten figure files, with the comment lines and the switch definitions
+removed and each switched block resolved as the switch is set.

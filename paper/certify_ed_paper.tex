@@ -3,13 +3,14 @@
 % Sources. Every number of the text is taken from a record of the repository, named where it is used. The numbers of
 % the cited evidence run are macros of numbers_run.tex, which make_paper_numbers.py in this folder writes from the run
 % directory (python paper/make_paper_numbers.py results/run_full_<date>); NUMBERS.md lists every macro of the text with
-% its record and its value in the committed file. The committed numbers_run.tex was generated from the 3.3.0 run
-% results/run_full_20261128; the paper is to be built on the 3.4.0 run. Numbers of records outside the evidence run
-% (spectral bounds, worker pool, GPU products, nine-coupling crown, Lean) are written in the text with their record.
+% its record and its value in the committed file. The paper cites the 3.4.0 run results/run_full_20261215, from which
+% numbers_run.tex is generated; the first lines of numbers_run.tex name the run its numbers come from. Numbers of
+% records outside the evidence run (spectral bounds, worker pool, GPU products, nine-coupling crown, Lean) are written
+% in the text with their record.
 %
 % Switches: \showSone (the spin 1 crown finding) and \showCrownComparison (the comparison with the printed digits of the
-% headline bound of Kranitz and Penc) are on; \showDsixtytwo (the wording for the verification rule D-62, once it is
-% adopted) is off.
+% headline bound of Kranitz and Penc) are on; \showDsixtytwo (the wording for the verification rule D-62, adopted in its
+% final wording on 8 December 2026) is on.
 %
 % Build: pdflatex certify_ed_paper && bibtex certify_ed_paper && pdflatex certify_ed_paper (twice) in
 % <repository>/paper/. The figures are read from this folder first and then from ../docs/figures/; a missing figure
@@ -37,7 +38,7 @@
 \newif\ifshowCrownComparison
 \showCrownComparisontrue   % comparison with the printed digits of the nine-coupling headline bound
 \newif\ifshowDsixtytwo
-\showDsixtytwofalse   % wording for the verification rule D-62; switch on when D-62 is adopted
+\showDsixtytwotrue   % wording for the verification rule D-62 (adopted in its final wording on 8 December 2026)
 
 % Figures: this folder first (paper/ holds m6_spectral_bounds.png), then the figures of the repository.
 \newcommand{\figdirA}{../docs/figures/}
@@ -163,9 +164,17 @@ adversarial cases in exact or high-precision arithmetic (a numerical test, not a
 most derived results a second derivation was written independently, before the original proof was read, together
 with an adversarial test script (\code{docs/proofs/VERDICTS.md}); this is not a check by a person.
 \ifshowDsixtytwo
-The project's rule D-62 counts a derived result as established when it is machine-checked, its independent
-re-derivation agrees with it, and three reviewers have accepted it; Appendix~\ref{app:records} gives the status of
-each derivation document.
+The project's rule D-62 (\code{docs/\allowbreak project/\allowbreak decisions/\allowbreak
+06\_d62\_verified\_derivations.md}), adopted in its final wording on 8 December 2026, replaces for the derivation
+documents the requirement of rule D-12 that new mathematics counts as established only after one of us (S.V.) has
+re-derived it by hand. A derivation document has the status \emph{Verified under D-62} when three kinds of evidence
+exist for its content and the code it maps, both unchanged since the evidence was obtained: a machine check with a run
+record, an independent re-derivation that agrees with it, and a review round in which three reviewers read the document
+and the code in full and approved it (\code{docs/proofs/REVIEW\_ROUNDS.md}). None of the three is a check by a person.
+In version 3.4.0 twelve of the thirty derivation documents have this status; the other eighteen are \code{UNVERIFIED},
+and the Status line of each names the evidence it lacks. The status of a document does not extend to the statements of
+other documents on which it rests, and the new mathematics stated in \code{docs/theory.md} without a derivation document
+stays \code{UNVERIFIED} under rule D-12. Appendix~\ref{app:records} gives the status of each derivation document.
 \else
 The project's rule D-12 counts new mathematics as established only after one of us (S.V.) has re-derived it by hand;
 that check is pending for every derivation document, and the code marks every statement that rests on such a result
@@ -223,8 +232,9 @@ matrix of the declared model, values that are distinct eigenvalues within stated
 its top value, and degenerate levels described by basis-independent quantities. S5 records corroboration by
 independent solvers; it is evidence and never a certified statement. S6 re-derives S2 and S3 of a \code{lowest} claim
 in exact arithmetic. The lemmas of the exact layer and its Proposition~13, on which S6 rests (\code{docs/theory.md}~\S7),
-and the results on which S7 and S8 rest are derived and machine-checked, await the check of rule D-12, and are marked
-\code{UNVERIFIED} in the code.
+and the results on which S7 and S8 rest are derived and machine-checked and are marked \code{UNVERIFIED} in the code:
+the former are stated in \code{docs/theory.md} without a derivation document and stay under rule D-12, and the
+derivation documents of the latter lack evidence that rule D-62 requires (Appendix~\ref{app:records}).
 
 \begin{table}[ht]
 \centering\small
@@ -279,7 +289,10 @@ sector isometry, certified eigenvalue tubes over a coupling interval, Davis--Kah
 fidelities and for the labels of approximately conserved operators, truncated thermodynamics, exact degeneracy brackets, and four families with statements of their
 own: variational certificates for trial states that are not ED eigenvectors (V), certified moments and sum rules (M),
 non-Hermitian eigenpairs (N) and generalized eigenproblems $Ax=\lambda Bx$ with $B$ positive definite (G). Every such
-record that rests on new mathematics has a derivation document and is marked \code{UNVERIFIED}.
+record that rests on new mathematics has a derivation document, whose status Appendix~\ref{app:records} gives. The
+strings and comments of the code keep the mark \code{UNVERIFIED (D-12)} also for five documents that are Verified under
+rule D-62 (\code{C-07b}, \code{D-03}, \code{c12\_labels}, \code{fp\_modulus-up} and \code{s4\_quantum-numbers}); their
+relabelling is open for version 3.5.0 (\code{CHANGELOG.md}, known issues of 3.4.0).
 
 %======================================================================================================================
 \section{The arithmetic model}
@@ -305,12 +318,15 @@ errors, Rayleigh quotients, Kato--Temple arithmetic, the bounds of S4 labels) as
 magnitude at least $2^{-900}$. The certifier scans the claimed eigenvalues, the eigenvector entries, the stored entries
 of the operator and the model shift; for an operator given only by its specification it scans a bound on its norm and
 one product with a seeded random vector. Any finding makes S2, and every statement that rests on it, \INC{} with the
-reason \code{UNDERFLOW\_RISK}. The functions that certify quantum-number labels scan the symmetry operator and the
-cluster vectors in the same way: an operator of subnormal size had produced a certified label that the rounding term
-did not cover, and since version 3.4.0 such a record is \INC{} with the same reason. The moment records scan the
-bounds on $\norm{H}^k$; other intermediate quantities of the moment bounds of Section~\ref{sec:spectral} can still
-underflow on inputs that pass every scan, and for them the hypothesis stays assumed. S1 and the exact layer are not
-affected.
+reason \code{UNDERFLOW\_RISK}. The functions that certify quantum-number labels scan the symmetry operator in the same
+way: an operator of subnormal size had produced a certified label that the rounding term did not cover, and since
+version 3.4.0 such a record is \INC{} with the same reason; the compressed operator $X^HSX$ is formed under a bound that
+holds for cluster vectors of any magnitude, which are therefore not scanned (\code{docs/proofs/labels\_underflow.md}).
+Since version 3.4.0 the bounds of the moments $m_k$ of Section~\ref{sec:extensions} and of M5 in
+Section~\ref{sec:spectral} are evaluated one step up per operation with additive terms for the products that underflow,
+and hold for intermediate quantities of any magnitude (\code{docs/proofs/moments\_underflow.md}); the sum rules and M6
+keep the hypothesis for their intermediate quantities, which the scan of their inputs checks only in part
+(\code{docs/limitations.md}). S1 and the exact layer are not affected.
 
 \paragraph{Outward rounding.}
 The certified statement $\abs{\lambda-\mu}\le r$ is a statement about the stored numbers $\mu$ and $r$. An endpoint
@@ -355,8 +371,11 @@ third factor $1+4u$; and the model shift $\sigma$ from S1, added with one step t
 \label{sec:math}
 
 The results below are numbered as in \code{docs/theory.md}, where each is stated with its proof or with the
-derivation document that holds the proof. We mark each as textbook, or as derived and machine-checked with the check
-of rule D-12 pending.
+derivation document that holds the proof. We mark each as textbook or as derived. A derived result with a derivation
+document has the status of that document (Appendix~\ref{app:records}): Verified under rule D-62, or \code{UNVERIFIED}
+with the missing evidence named in its Status line. A derived result stated in \code{docs/theory.md} without a
+derivation document, such as Theorem~6, Proposition~7 and the lemmas of the exact layer, stays \code{UNVERIFIED} under
+rule D-12.
 
 \subsection{Enclosures (S2)}
 
@@ -430,8 +449,10 @@ specification, $W=w_{\mathrm{row}}+L+q+1$ for real data, with $w_{\mathrm{row}}$
 contributions to one output entry, $L$ the longest operator string and $q$ the number of letters per string whose
 stored amplitudes are rounded. The radius then bounds $\norm{H_{\mathrm{spec}}x-\mu x}/\norm{x}$ for the exact
 operator of the specification, so no model shift is added. This is derived and machine-checked on 182 random
-specifications and 18 adversarial cases at 60 digits with no violation (\code{docs/proofs/D-02\_matrix-free.md}).
-Statements S3 and S8 still need a stored matrix.
+specifications and 18 adversarial cases at 60 digits with no violation (\code{docs/proofs/D-02\_matrix-free.md}). The
+document is Verified under rule D-62; the status does not cover the builder shift (Lemmas A1$'$ to A3$'$, Hypothesis H)
+of \code{appA\_model-shift.md} and Assumption~C of \code{labels\_underflow.md}, on which it rests and which are
+\code{UNVERIFIED}. Statements S3 and S8 still need a stored matrix.
 
 \begin{figure}[t]
 \centering
@@ -602,7 +623,9 @@ sector dimensions. This is how the lower bound of Section~\ref{sec:crown} is obt
 \subsection{Thermodynamics and degeneracy counts (S7, S8)}
 
 The results of this subsection were stated and proved before their code was written, are derived with verification
-scripts in exact rational arithmetic or at 200 digits, and await the check of rule D-12 (\code{docs/theory.md}~\S9).
+scripts in exact rational arithmetic or at 200 digits (\code{docs/theory.md}~\S9), and are \code{UNVERIFIED}: their
+derivation documents lack the run record from a clean checkout, the commit of the content that each independent
+re-derivation covered and the review round that rule D-62 requires (Appendix~\ref{app:records}).
 
 \begin{result}{Proposition 14 (bracketing count; derived)}
 Let a cluster of $g$ claimed pairs have enclosures certified distinct by Theorem~2 inside a level enclosure $J$, and
@@ -650,7 +673,11 @@ numerator and denominator; the certificate says so.
 
 Each extension below has a derivation document in \code{docs/proofs/} with sections Statement, Proof, Where the code
 implements it, Computational verification, Analytic cross-check and Status, a verification script, and an independent
-re-derivation that is not a human check (\code{docs/proofs/VERDICTS.md}); the check of rule D-12 is pending for all.
+re-derivation that is not a human check (\code{docs/proofs/VERDICTS.md}). Under rule D-62 the documents of the
+correlations through a sector isometry (\code{C-04}), the parameter intervals (\code{E-04}) and the variational
+certificates (\code{E-05}) are Verified, the statements on which they rest excepted (Table~\ref{tab:d62}); those of the
+entanglement (\code{C-03}), the generalized problems (\code{E-03}) and the moments and sum rules (\code{C-07}) are
+\code{UNVERIFIED}.
 
 \paragraph{Entanglement.}
 For a certified cluster and a cut $A|B$, with $\rho_A=\tr_B(P)/g$ and $\hat\rho_A=\tr_B(XX^H)/\tr(X^HX)$, the trace
@@ -752,10 +779,20 @@ it, and tests written from the survivors of mutation analysis (Section~\ref{sec:
 Version 3.3.0 (28 November 2026) added a pool of worker processes for independent certifications, products on a GPU
 for S2 that equal the CPU products bit for bit (Section~\ref{sec:cost}), the statements M5 and M6 of
 Section~\ref{sec:spectral}, the non-Hermitian statements and the exact re-check of the nine-coupling crown model of
-Section~\ref{sec:crown}. Version 3.4.0 adds the outward evaluation of the label bounds and the underflow scans of the
-label functions described in Sections~\ref{sec:fp} and~\ref{sec:math}, squares of norm bounds formed as products, and
-the record check of M6. The parts released in 3.3.0 have their own result documents, named where they are used, and
-no experiment of the evidence run exercises them.
+Section~\ref{sec:crown}. Version 3.4.0 (15 December 2026) added the decision of the labels in exact rational arithmetic
+and the outward evaluation of the label bounds, which, like the bounds of the moments $m_k$ and of M5, now hold without
+the no-underflow hypothesis for intermediate quantities (Sections~\ref{sec:fp} and~\ref{sec:math}), squares of norm
+bounds formed as products, the record check of M6, a record of the environment and of the hash of the installed package
+in every certificate, and the status of rule D-62 for twelve derivation documents (\code{CHANGELOG.md}). It also fixes
+defects of 3.3.0 and earlier, three of them with exact counterexamples: the affinity defect of a parameter-interval
+sweep squared the exact coefficient residue in binary64, so that a residue below about $2^{-537}$ counted as zero and
+the defect was not an upper bound; the sweep gave the affinity defects the binary64 rounding of the grid spacing instead
+of the spacing itself, so that a tube could miss an eigenvalue by about $4\times10^{-17}$; and
+\code{gap\_from\_certificate} did not check that a gap certificate belonged to the operator of the record, so that the
+Temple statement of a variational certificate could be \CERT{} with a false bound from the certificate of another matrix
+of the same dimension. The CHANGELOG lists the records made with earlier versions that should be made again. The parts
+released in 3.3.0 have their own result documents, named where they are used, and no experiment of the evidence run
+exercises them.
 
 %======================================================================================================================
 \section{Evidence: soundness, value and tightness}
@@ -1232,10 +1269,13 @@ methods estimate such functions from Chebyshev moments \cite{KPM2006} or through
 quadrature \cite{GolubMeurant2010}; turning interval moments into bounds through the recurrence is numerically
 unstable, and the continued fraction (statement M4 of the moments family) is not implemented. Version 3.3.0 added two
 statements that bound $\Phi$ by a route that avoids the recurrence (M5 and M6, \code{certify\_ed/spectral\_bounds.py}).
-Their derivation is \code{docs/proofs/C-07b\_spectral\_bounds.md}; it is machine-checked, has not yet been re-derived
-independently, and is marked \code{UNVERIFIED} pending the check of rule D-12. The results of this section have their
-own record (\code{docs/results/RESULT\_m6\_spectral\_bounds.md}) and are not part of the experiments of the evidence
-run.
+Their derivation, \code{docs/proofs/C-07b\_spectral\_bounds.md}, is Verified under rule D-62 (review round 17c). The
+status does not cover the statements on which it rests: Lemmas 1 and 3 of \code{C-07\_moments.md}, Lemmas V, W, M1 and
+M5 of \code{moments\_underflow.md}, Assumption~C of \code{labels\_underflow.md}, Corollary~5 of \code{cor5\_pairing.md}
+and Theorem~2$'$ of \code{thm2prime\_eps-star.md}, which are \code{UNVERIFIED}, and the growth of the S4 cluster bounds
+with the model shift, which has no derivation document. The strings of the code still mark M5 and M6 \code{UNVERIFIED}
+(\code{CHANGELOG.md}, known issues of 3.4.0). The results of this section have their own record
+(\code{docs/results/RESULT\_m6\_spectral\_bounds.md}) and are not part of the experiments of the evidence run.
 
 \paragraph{M5: Chebyshev moments.}
 The spectrum of $H$ lies in an interval $[\mathrm{lo},\mathrm{hi}]$ from Gershgorin's discs, whose lower end is
@@ -1449,7 +1489,8 @@ to the code of version 3.2.
 A theorem accepted by two kernels removes the proof as a source of error but not the statement, and the findings above
 show that statements and documents can differ.
 \ifshowDsixtytwo
-Under rule D-62 the Lean level is reported next to the status of each derivation document and is not required for it.
+Under rule D-62 a Lean theorem is reported next to the evidence of a derivation document and does not replace any part
+of it.
 \else
 The derivation documents therefore keep their status, ``derived, machine-checked, independently re-derived (not a
 check by a person), check by one of us pending'', with the Lean level reported next to it.
@@ -1471,8 +1512,11 @@ certifying process, but a probe cannot establish them for every operation, and t
 not reach every intermediate quantity of the moment bounds. The exact layer removes the floating-point hypothesis for
 S2 and S3 of \code{lowest} claims, at a cost of minutes per benchmark.
 \ifshowDsixtytwo
-Every derived result of Sections~\ref{sec:math} and~\ref{sec:spectral} carries the status of rule D-62 given in
-Appendix~\ref{app:records}.
+Of the thirty derivation documents of version 3.4.0, twelve are Verified under rule D-62 and eighteen are
+\code{UNVERIFIED} (Appendix~\ref{app:records}). The status of a document does not extend to the statements on which it
+rests, and the derived results stated in \code{docs/theory.md} without a derivation document, among them Theorem~6,
+Proposition~7 and the exact layer, stay \code{UNVERIFIED} under rule D-12. None of the independent re-derivations and
+reviews is a check by a person.
 \else
 Every derived result of Sections~\ref{sec:math} and~\ref{sec:spectral} awaits the check of rule D-12; the independent
 re-derivations made so far are not checks by a person, and the code marks the statements that rest on them.
@@ -1543,8 +1587,9 @@ reported configurations alone can reveal.\fi{} Certified moments extend the reac
 spectral weights. The formal restatement in Lean found eleven places where a document and its precise statement differ,
 none of which changed a certificate, which is an argument for writing the statements of a numerical tool as precisely
 as its code. The main open items are the reach of the completeness statement beyond $10^4$, a tighter assembly of
-sectors, the continued fraction from certified moments, and the check by a person that the project's verification rule
-requires for every new result.
+sectors, the continued fraction from certified moments, the evidence of rule D-62 that eighteen derivation documents
+still lack, and the check by one of us that rule D-12 still requires for the new mathematics stated in
+\code{docs/theory.md} without a derivation document.
 
 \section*{Data and code availability}
 The source code of CERTIFY-ED, the records of every experiment cited, the planted-error corpus, the derivation
@@ -1558,14 +1603,23 @@ repository or of that run, named where the number is used.
 \section{Where each result is derived and tested}
 \label{app:records}
 
-Table~\ref{tab:records} names, for every derived result of this paper, the derivation document in
-\code{docs/proofs/}, the verification script that tests it in exact or high-precision arithmetic (its run records are
-in \code{docs/proofs/runs/}), and whether an independent re-derivation with an adversarial script is recorded in
-\code{docs/proofs/independent/}; the verdicts of these re-derivations and the corrections they led to are listed in
-\code{docs/proofs/VERDICTS.md}. The lemmas of the exact layer and its Proposition~13 are derived in
-\code{docs/theory.md}~\S7, and their tests are in the test suite.
+Table~\ref{tab:records} names, for every derived result of this paper and for the three further derivation documents of
+version 3.4.0, the derivation document in \code{docs/proofs/}, the verification script that tests it in exact or
+high-precision arithmetic (its run records are in \code{docs/proofs/runs/}), and the status of the document. Every
+document has an independent re-derivation with an adversarial script in \code{docs/proofs/independent/}; the verdicts of
+these re-derivations and the corrections they led to are listed in \code{docs/proofs/VERDICTS.md}. The lemmas of the
+exact layer and its Proposition~13 are derived in \code{docs/theory.md}~\S7, and their tests are in the test suite; like
+the other new mathematics stated in \code{docs/theory.md} without a derivation document, among them Theorem~6 and
+Proposition~7, they stay \code{UNVERIFIED} under rule D-12.
 \ifshowDsixtytwo
-The status of each document under rule D-62 is given in its section Status.
+The status of each document is that of its Status line in version 3.4.0. Table~\ref{tab:d62} gives, for the twelve
+documents Verified under rule D-62, the commit of their evidence, the review round
+(\code{docs/proofs/REVIEW\_ROUNDS.md}) and the statements of other documents on which they rest, which their status does
+not cover; each Status line also names the exceptions of its machine check and its open conditions. Each of the other
+eighteen documents is \code{UNVERIFIED (D-12)}, and its Status line names the evidence it lacks: for all of them a run
+record of the machine check made from a clean checkout, the commit of the content that each independent re-derivation
+covered and a review round, and for \code{moments\_underflow.md} also a further re-derivation that agrees with the
+resolution of the gap found in its Lemma M5. None of the reviews is a check by a person.
 \else
 Every document awaits the check of rule D-12.
 \fi
@@ -1573,39 +1627,96 @@ Every document awaits the check of rule D-12.
 \begin{table}[ht]
 \centering\footnotesize
 \renewcommand{\_}{\textunderscore\allowbreak}
-\caption{Derivation documents, verification scripts and independent re-derivations of the derived results.}
+\caption{Derivation documents, verification scripts and statuses of the derived results (Status lines of the documents
+in version 3.4.0). D-62: Verified under rule D-62 (Table~\ref{tab:d62}); \code{UNVERIFIED}: the Status line names the
+evidence that rule D-62 requires and the document lacks.}
 \label{tab:records}
 \begin{tabular}{@{}p{4.0cm}p{4.6cm}p{4.2cm}l@{}}
 \toprule
-Result & derivation document & verification script & independent \\
+Result & derivation document & verification script & status \\
 \midrule
-Theorem 1, floating-point accounting & \code{thm1\_fp-accounting.md} & \code{verify\_thm1\_fp-accounting.py} & yes \\
-Underflow-tolerant model & \code{int05\_underflow.md} & \code{verify\_int05\_underflow.py} & yes \\
-Model shift of S1 & \code{appA\_model-shift.md} & \code{verify\_appA\_model-shift.py} & yes \\
-Upper bounds on complex moduli & \code{fp\_modulus-up.md} & \code{verify\_modulus-up.py} & yes \\
-Theorem 2 & \code{thm2\_polar-factor.md} & \code{verify\_thm2\_polar-factor.py} & yes \\
-Theorem 2$'$ & \code{thm2prime\_eps-star.md} & \code{verify\_thm2prime\_eps-star.py} & yes \\
-Corollary 5 & \code{cor5\_pairing.md} & \code{verify\_cor5\_pairing.py} & yes \\
-Measured backward error of S3 & \code{D-01\_sparse-residual.md} & \code{verify\_D-01.py} & yes \\
-Matrix-free residual radius & \code{D-02\_matrix-free.md} & \code{verify\_D-02.py} & yes \\
-Sine-theta bound of S4 & \code{E-07\_davis\_kahan.md} & \code{verify\_E-07.py} & yes \\
-Proposition 7, evaluation in binary64 & \code{s4\_quantum-numbers.md} & \code{verify\_s4\_quantum-numbers.py} & yes \\
-Labels of approximately conserved operators & \code{c12\_labels.md} & \code{verify\_c12\_labels.py} & yes \\
-Theorem 8, radius & \code{thm8\_rho.md} & \code{verify\_thm8\_rho.py} & yes \\
-Proposition 14 & \code{P14\_degeneracy\_bracketing.md} & \code{verify\_P14.py} & yes \\
-Proposition 15 & \code{P15\_summed\_bounds.md} & \code{verify\_P15.py} & yes \\
-Proposition 16 & \code{P16\_thermo\_intervals.md} & \code{verify\_P16.py} & yes \\
-Lemma 17 & \code{L17\_dyadic\_exp\_ln.md} & \code{verify\_L17.py} & yes \\
-Truncated thermodynamics & \code{C06\_truncated\_thermodynamics.md} & \code{verify\_C06.py} & yes \\
-Exact degeneracy brackets & \code{C16\_exact\_bracket.md} & \code{verify\_C16.py} & yes \\
-Entanglement & \code{C-03\_entanglement.md} & \code{verify\_C-03.py} & yes \\
-Correlations through a sector isometry & \code{C-04\_correlation\_lift.md} & \code{verify\_C-04.py} & yes \\
-Parameter intervals & \code{E-04\_parameter\_intervals.md} & \code{verify\_E-04.py} & yes \\
-Variational certificates & \code{E-05\_variational.md} & \code{verify\_E-05.py} & yes \\
-Generalized problems & \code{E-03\_generalized.md} & \code{verify\_E-03.py} & yes \\
-Non-Hermitian eigenpairs & \code{E-02\_non\_hermitian.md} & \code{verify\_E-02.py} & yes \\
-Moments and sum rules & \code{C-07\_moments.md} & \code{verify\_C-07.py} & yes \\
-M5 and M6 & \code{C-07b\_spectral\_bounds.md} & \code{verify\_C-07b.py} & no \\
+Theorem 1, floating-point accounting & \code{thm1\_fp-accounting.md} & \code{verify\_thm1\_fp-accounting.py} & D-62 \\
+Underflow-tolerant model & \code{int05\_underflow.md} & \code{verify\_int05\_underflow.py} & D-62 \\
+Model shift of S1 & \code{appA\_model-shift.md} & \code{verify\_appA\_model-shift.py} & \code{UNVERIFIED} \\
+Upper bounds on complex moduli & \code{fp\_modulus-up.md} & \code{verify\_modulus-up.py} & D-62 \\
+Theorem 2 & \code{thm2\_polar-factor.md} & \code{verify\_thm2\_polar-factor.py} & \code{UNVERIFIED} \\
+Theorem 2$'$ & \code{thm2prime\_eps-star.md} & \code{verify\_thm2prime\_eps-star.py} & \code{UNVERIFIED} \\
+Corollary 5 & \code{cor5\_pairing.md} & \code{verify\_cor5\_pairing.py} & \code{UNVERIFIED} \\
+Measured backward error of S3 & \code{D-01\_sparse-residual.md} & \code{verify\_D-01.py} & \code{UNVERIFIED} \\
+Matrix-free residual radius & \code{D-02\_matrix-free.md} & \code{verify\_D-02.py} & D-62 \\
+Residual products by integer splitting (draft; not used here) & \code{D-03\_ozaki\_draft.md} & \code{verify\_D-03.py} &
+D-62 \\
+Sine-theta bound of S4 & \code{E-07\_davis\_kahan.md} & \code{verify\_E-07.py} & D-62 \\
+Proposition 7, evaluation in binary64 & \code{s4\_quantum-numbers.md} & \code{verify\_s4\_quantum-numbers.py} & D-62 \\
+Labels of approximately conserved operators & \code{c12\_labels.md} & \code{verify\_c12\_labels.py} & D-62 \\
+Exact label decisions, commutator bound and $X^HSX$ in any range & \code{labels\_underflow.md} &
+\code{verify\_labels\_underflow.py} & \code{UNVERIFIED} \\
+Theorem 8, radius & \code{thm8\_rho.md} & \code{verify\_thm8\_rho.py} & \code{UNVERIFIED} \\
+Proposition 14 & \code{P14\_degeneracy\_bracketing.md} & \code{verify\_P14.py} & \code{UNVERIFIED} \\
+Proposition 15 & \code{P15\_summed\_bounds.md} & \code{verify\_P15.py} & \code{UNVERIFIED} \\
+Proposition 16 & \code{P16\_thermo\_intervals.md} & \code{verify\_P16.py} & \code{UNVERIFIED} \\
+Lemma 17 & \code{L17\_dyadic\_exp\_ln.md} & \code{verify\_L17.py} & \code{UNVERIFIED} \\
+Truncated thermodynamics & \code{C06\_truncated\_thermodynamics.md} & \code{verify\_C06.py} & \code{UNVERIFIED} \\
+Exact degeneracy brackets & \code{C16\_exact\_bracket.md} & \code{verify\_C16.py} & \code{UNVERIFIED} \\
+Entanglement & \code{C-03\_entanglement.md} & \code{verify\_C-03.py} & \code{UNVERIFIED} \\
+Correlations through a sector isometry & \code{C-04\_correlation\_lift.md} & \code{verify\_C-04.py} & D-62 \\
+Parameter intervals & \code{E-04\_parameter\_intervals.md} & \code{verify\_E-04.py} & D-62 \\
+Variational certificates & \code{E-05\_variational.md} & \code{verify\_E-05.py} & D-62 \\
+Generalized problems & \code{E-03\_generalized.md} & \code{verify\_E-03.py} & \code{UNVERIFIED} \\
+Non-Hermitian eigenpairs & \code{E-02\_non\_hermitian.md} & \code{verify\_E-02.py} & \code{UNVERIFIED} \\
+Moments and sum rules & \code{C-07\_moments.md} & \code{verify\_C-07.py} & \code{UNVERIFIED} \\
+M1 and M5 in any range & \code{moments\_underflow.md} & \code{verify\_moments\_underflow.py} & \code{UNVERIFIED} \\
+M5 and M6 & \code{C-07b\_spectral\_bounds.md} & \code{verify\_C-07b.py} & D-62 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering\footnotesize
+\renewcommand{\_}{\textunderscore\allowbreak}
+\caption{The twelve derivation documents Verified under rule D-62 in version 3.4.0, each since 12 December 2026 (their
+Status lines; \code{docs/proofs/REVIEW\_ROUNDS.md}), named by the stem of their file in \code{docs/proofs/}. Commit: the
+evidence commit, at which the content and the mapped functions are identical to those of 3.4.0; round: the review round
+with three approvals. The last column names, as the Status line does, the statements of other documents on which the
+document rests, each at its evidence commit; the status does not cover them. Of the documents named there,
+appA\_model-shift, cor5\_pairing, C-07\_moments, labels\_underflow, moments\_underflow, P15\_summed\_bounds,
+thm2\_polar-factor, thm2prime\_eps-star and thm8\_rho are \code{UNVERIFIED}, and the statements of \code{docs/theory.md}
+and the growth of the S4 cluster bounds with the model shift have no derivation document.}
+\label{tab:d62}
+\begin{tabular}{@{}p{3.0cm}p{1.5cm}p{10.4cm}@{}}
+\toprule
+Document & commit, round & rests on \\
+\midrule
+\code{C-04\_correlation\_lift} & 24b72fa, 17d & Assumption C of labels\_underflow; Hypothesis H and Lemmas A1$'$ to
+A3$'$ of appA\_model-shift; Theorem 2$'$ of thm2prime\_eps-star; Proposition 15 of P15\_summed\_bounds; the audit
+quantities $\iota$ and $\nu$ of \code{sectors.audit\_sector} (Theorem 8 of thm8\_rho); Theorem 6 of
+\code{docs/theory.md}; the growth of the S4 cluster bounds with the model shift \\
+\code{C-07b\_spectral\_bounds} & 24b72fa, 17c & Lemmas 1 and 3 of C-07\_moments; Lemmas V, W, M1 and M5 of
+moments\_underflow; Assumption C of labels\_underflow; Corollary 5 of cor5\_pairing; Theorem 2$'$ of
+thm2prime\_eps-star; the growth of the S4 cluster bounds with the model shift \\
+\code{D-02\_matrix-free} & 24b72fa, 17c & Assumption C of labels\_underflow; the builder shift (Lemmas A1$'$ to A3$'$,
+Hypothesis H) of appA\_model-shift \\
+\code{D-03\_ozaki\_draft} & 24b72fa, 17c & Theorem 2 of thm2\_polar-factor and Theorem 2$'$ of thm2prime\_eps-star, for
+the cluster bounds that use the report \\
+\code{E-04\_parameter\_intervals} & bba2abe, 17d & the builder shift (Lemmas A1$'$ to A3$'$) of appA\_model-shift;
+Corollary 5 of cor5\_pairing; Lemma A of labels\_underflow; Lemmas C and N of s4\_quantum-numbers \\
+\code{E-05\_variational} & 3f7d41b, 17d & Assumption C of labels\_underflow; Hypothesis H and the model shift (Theorem
+A4) of appA\_model-shift; Corollary 5 of cor5\_pairing; Lemmas C, N and V of s4\_quantum-numbers \\
+\code{E-07\_davis\_kahan} & 24b72fa, 17c & Lemma D of c12\_labels; Lemmas K and F, Corollary C12$'$ and Assumption C of
+labels\_underflow; the model shift (Theorem A4) of appA\_model-shift; Theorem 2 of thm2\_polar-factor; Theorem 2$'$ of
+thm2prime\_eps-star; Theorem 6 and Proposition 7 of \code{docs/theory.md}; the growth of the S4 cluster bounds with the
+model shift \\
+\code{c12\_labels} & 24b72fa, 17c & Lemmas F, K and X, Corollary C12$'$ and Assumption C of labels\_underflow; the model
+shift (Theorem A4) of appA\_model-shift; Theorem 2$'$ of thm2prime\_eps-star; Theorem 4 of \code{docs/theory.md}; the
+growth of the S4 cluster bounds with the model shift \\
+\code{fp\_modulus-up} & 05b3795, 17d & none \\
+\code{int05\_underflow} & 24b72fa, 17c & the rounding counts of Theorem 2 of thm2\_polar-factor, Theorem 2$'$ of
+thm2prime\_eps-star and Theorem 8 of thm8\_rho, which Corollary U7 uses \\
+\code{s4\_quantum-numbers} & 05b3795, 17d & Lemmas F, X and A, Corollary S4$'$ and Assumption C of labels\_underflow;
+the model shift (Theorem A4) of appA\_model-shift, for the declared model; Theorem 2$'$ of thm2prime\_eps-star;
+Proposition 7 of \code{docs/theory.md}; the growth of the S4 cluster bounds with the model shift \\
+\code{thm1\_fp-accounting} & 24b72fa, 17c & the width $W$ of the builder shift (Lemmas A1$'$ to A3$'$) of
+appA\_model-shift; Assumption C of labels\_underflow \\
 \bottomrule
 \end{tabular}
 \end{table}
