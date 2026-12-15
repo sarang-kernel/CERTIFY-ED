@@ -1,6 +1,552 @@
 # Changelog
 
-## [3.3.1.dev0] — development after 3.3.0 (branch `fix/post-3.3.0`)
+## [3.4.0] — 2026-12-15 (branch `release/3.4.0`; the tag `v3.4.0` and its evidence run follow the merge)
+
+3.4.0 releases the work merged on main after 3.3.0. Numerics: the labels of S4 and C-12 are decided in exact rational
+arithmetic, and the label bounds, the commutator bound and the M1 and M5 moment bounds hold without the no-underflow
+hypothesis for intermediate quantities (`labels_underflow.md`, `moments_underflow.md`); the checks of the declared model
+work in any range and name a pair of basis states whose entries are not conjugate. Records: the reasons of S4, S7 and S8
+for claims with non-finite values are true, producer bundles record dropped imaginary parts, and the Lean kernel terms
+changed in 3.4.0 have their second checks (nanoda for two terms, fresh replays of their modules for 25). Wave 8: every
+certificate records the environment it was made in (H-06) and the hash of the installed package (B-09), a benchmark page
+compares the certified radii with Arb (G-10), and the readers of other ED codes are checked against their output files
+or writer code (F-02). The E6 survivors of the 3.1.0 to 3.3.0 runs have verdicts. Decision D-62 replaces D-12 for the
+derivation documents in `docs/proofs`: twelve of the thirty documents carry its full status, each after a review round
+in which three reviewers read the document and its mapped functions in full and approved it (rounds 17c and 17d: C-04,
+C-07b, D-02, D-03, E-04, E-05, E-07, c12_labels, fp_modulus-up, int05_underflow, s4_quantum-numbers,
+thm1_fp-accounting); the other eighteen are UNVERIFIED (C-03, C-07, C06, C16, D-01, E-02, E-03, L17, P14, P15, P16,
+appA_model-shift, cor5_pairing, labels_underflow, moments_underflow, thm2_polar-factor, thm2prime_eps-star, thm8_rho),
+and each Status line names the evidence it lacks (`docs/proofs/REVIEW_ROUNDS.md`, `VERDICTS.md`). None of these reviews
+is a check by a person, and the new mathematics in `docs/theory.md` stays UNVERIFIED (D-12). Certificates stay on schema
+2.1; RFC 0001 (`docs/rfcs/0001-schema-2.2.md`) proposes 2.2 and is announced with this release. The sections below keep
+the order of the merges, the newest first.
+
+Soundness fixes of defects present in 3.3.0 and earlier, found in the review rounds of the derivation documents:
+`sweep.affinity_defect` squared the exact coefficient residue in binary64, so a residue below about 2⁻⁵¹¹ counted as 0
+and the defect d_k of an E-04 sweep was not an upper bound; `certified_sweep` gave the affinity defects the binary64
+rounding of the grid spacing instead of the spacing itself, so a tube could miss an eigenvalue by about 4·10⁻¹⁷;
+`variational.gap_from_certificate` did not check that the gap certificate belonged to the operator of the record, so V3
+could be CERTIFIED with a false bound from the certificate of another matrix of the same dimension. Sweeps (E-04) and V3
+statements made with 3.3.0 or earlier should be made again with 3.4.0.
+
+- Release record (suites on the release candidate `integ/rc-preview3`, release/3.4.0 at 7a369c5 with
+  `docs/d62-proofs-final` and the rows of rounds 17c and 17d, whose code and tests are those of this release;
+  computational source hash e16637d0b8b7a4b1 on the clean tree of the version commit): Windows, Python 3.11, 2786
+  passed, 84 skipped; Linux, Python 3.12, 2739 passed, 126 skipped; Python 3.9 floor 2544 passed, 300 skipped; Python
+  3.10 floor 2580 passed, 264 skipped; GPU test files on an H100, 1131 passed, 54 skipped; 0 failed everywhere; Lean
+  build and axiom audit clean (no nonstandard axiom).
+- Release: `CITATION.cff` and `.zenodo.json` name 3.4.0 (2026-12-15), and the version test of
+  `tests/test_review_fixes.py` accepts 3.4 and 3.5. `packaging/conda-forge/meta.yaml` keeps 3.1.0 and the sha256 of its
+  sdist until a version is on PyPI, as for 3.3.0 (checklist section 6).
+- Known issues: five mutants of the new `eigenspace._label_decision` survive the label tests (inputs at the edge of its
+  hypotheses; none returns a wrong decision), left to the E6 run of 3.4.0; when E6 aborts, `make_numbers_apps.py` stops
+  with KeyError instead of a CHECK FAILED (the run is reported as failed either way); the open items for 3.5.0 are in
+  `docs/project/failures/05_open_items.md`.
+
+### Pin table of the E6 check (`fix/e6-pin-sites`)
+
+- `experiments/e6_pin_check.py`: the two pins of the 3.2.3 label survivors in `eigenspace.py` (lines 168 and 169 of
+  3.2.3, Div->Mult in the lattice rounding and constant 2->3 in half the spacing) named source lines that the move of
+  the label decision into `_label_decision` (`fix/numerics-3.4`) removed, so the check reported them as "site moved" and
+  did not run them. They now name the same mutations in `_label_decision` (`labels = [round(x / L) * L for x in e]` and
+  `half = L / 2`), and the tests that pinned them kill them there. A new test, `tests/test_e6_pin_table.py`, requires
+  every entry of the pin table to resolve to a site of the tree, every test it names to be a module-level function of
+  its file, and every pinned line to occur once in its module (a copy inserted before it would move the n-th site), so a
+  moved site now fails the suite. Found in a trial of the pin check on a preview of 3.4.0 (52 of 54 killed, 2 "site
+  moved"). Five mutants of the new `_label_decision` survive the label tests in a reviewer's probe (a bound or lattice
+  of exactly 0, one allowed value, a bound or value that is not finite, the wording of a reason); they are new sites,
+  not 3.2.3 survivors, and are left to the E6 run of 3.4.0.
+
+### Derivations under D-62 (`docs/d62-proofs`)
+
+- `certify_ed/sweep.py` (E-04). `h1_norm_bound` bounds the norm of a built H1 by the larger of its row and column sums,
+  since the build need not be exactly Hermitian (before, the row sums alone), and `term_norm_bound` takes the larger of
+  the row- and column-sum bounds of each local term, so that Lemma 4 needs no hypothesis on the letters (B can grow only
+  for a custom local space with a letter whose row and column sums differ). A sector scan builds its family from the
+  Hermitian parts of the stored blocks, which are the matrices its certificates concern, for B and for the affinity
+  defects. `tube_at` intersects the tubes of the two grid points of a segment only when both ranks are certified and
+  otherwise uses one grid point's tube. `certified_crossing_interval` records for each run whether the ranks of the two
+  eigenvalues are certified (`rank_certified`), merges only samples with the same relation and the same flags, and gives
+  a crossing interval only where the ranks are certified at every grid point of the two runs and of the interval between
+  them; otherwise it lists the interval under the new key `crossings_withheld` with the reason. A crossing interval
+  carries `defect_points`, the grid points with a positive affinity defect of either scan where the order of the two
+  levels can change without a crossing (named in the statement). Record texts change for every scan, also for an exactly
+  affine one with certified ranks: `B_source` ('row- and column-sum bound of the built H1 (+ builder shift)'; for a
+  sector scan 'row-sum bound of the Hermitian part of the block H1_s = V0^H H1 V0'), the `family` text of a sector scan,
+  the `basis` and the `statement` of a crossing record (a relation without certified ranks reads 'the eigenvalue of A in
+  the tube of position k (rank not certified)', a withheld interval 'no crossing interval for [..]: reason'), and the
+  point and record hashes, since the certificate hash covers the fingerprint of the source (`tests/test_sweep_e04.py`,
+  eleven test functions).
+- `certify_ed/davis_kahan.py` (E-07): the statement text of `sin_theta_davis_kahan`, stored in the `davis_kahan_record`
+  of an eigenspace record, names the spectral-norm form of Lemma 1′ with √(1 + η)σ when the model shift σ is positive
+  (before, the Frobenius form in both cases); the bound is unchanged. `certify_ed/ozaki.py` (the D-03 draft, not used by
+  `certify()`): the stored `upper` of `ozaki_residual` is the sum of the two norm bounds rounded up, no longer rounded
+  to nearest, so `upper` and the `rel_bound` formed from it can grow by about a unit in the last place
+  (`tests/test_ozaki_upper.py`). The docstring of `variational._temple` names the proof route of the model shift; no
+  change in behaviour.
+- Documents: the ten GAP and ERROR rows of `docs/proofs/VERDICTS.md` are completed and re-derived (C-04, E-04, E-07,
+  int05, thm1, E-05, D-02, fp_modulus-up, s4_quantum-numbers, c12_labels); `C-07b_spectral_bounds.md` and
+  `D-03_ozaki_draft.md` are independently re-derived; the verify scripts of C-04, thm1, D-02, int05, E-07, E-05 and E-04
+  have new parts with negative controls, and since review round 17 `verify_E-04.py` checks the crossing rules with ranks
+  at some points (part G) and Lemma 4 without its hypothesis (part I), `verify_int05_underflow.py` has two controls on
+  T_N, `verify_modulus-up.py` checks the general sentence of the corollary with the path count as a control, and
+  `verify_E-05.py` a control that removes both σ terms. The general sentence of the corollary of `fp_modulus-up.md` now
+  counts the roundings of a product of two compound factors as the sum of their counts plus one (the count along one
+  path was too small, with an exact instance); Lemma U2b of `int05_underflow.md` and the corrected `upper` of D-03 have
+  their independent re-derivations. Two adversarial scripts of the re-derivations were changed by the author on review
+  request, as their records state (`adversarial_resolutions_second.py`, `adversarial_completions_e04_e05_e07.py`).
+- Status lines: `tools/run_record.py` runs a verify script and writes a record with the command, the commit, the exit
+  status, the output and fingerprints of the script, of the content of the document and of its mapped functions, and
+  checks a Status line against it. No document of the branch has the status of D-62 yet (round 17 ended without three
+  APPROVE verdicts); eleven of the twelve changed documents state that legs (1) and (2) hold, with records made at
+  aa4bc16 (int05 at 77b3bc9 and E-04 at 5fb29f2, commits that leave the other documents unchanged), and `c12_labels.md`
+  stays UNVERIFIED (D-12), since INT-01 is checked in part. `tests/test_d62_records.py` checks these lines and accepts
+  the status phrase of D-62 only in a Status line of the form the decision gives that passes the check, including its
+  round in `docs/proofs/REVIEW_ROUNDS.md`; `tests/test_proofs_props.py` no longer removes the bare phrase before its
+  word check.
+- Round 17, item 1: `certify_ed/davis_kahan.py` (E-07): `sin_theta_davis_kahan` forms every product and the quotient of
+  s_DK and w′ with one step outward (`mul_up`, `div_up`, `add_up`), so the bound stays at or above s_DK when a product
+  or the quotient is subnormal or underflows; before, it returned 0.0 where s_DK is positive below the subnormal range,
+  and a subnormal residual product could lose a relative 30 % (`tests/test_davis_kahan.py`, twelve tests). The docstring
+  of `sweep.term_norm_bound` says that the letters' u and the product roundings are covered by the slack of
+  `inf_norm_upper`; no change in behaviour. Documents: the changes after the last re-derivation of each document,
+  including the helpers and constants added to every code mapping, are re-derived (`docs/proofs/independent/`, last
+  sections; five scripts with records in `docs/proofs/runs/adversarial_round17_*.txt`); C-07b and E-05 state hypothesis
+  H-cdot on the complex inner products of the kernels, E-04 the accounting of the letter roundings of Lemma 4, thm1 and
+  int05 that the constants of fp.py count as named with the file. Status lines follow D-62 as amended at d4dcfcf: each
+  names the commit of every re-derivation and the machine-check exceptions with their reasons, with records made at
+  1e0fff0, 06d6731 or 92e94b3. `tools/run_record.py` compares the content up to status labels and dates, reads any
+  number of further re-derivations and accepts a GAP or ERROR in the chain only when a later re-derivation agrees;
+  `docs/proofs/REVIEW_ROUNDS.md` has the column of the documents each round covered.
+- Stage 2 of 3.4.0 (9 December): the branch merges integ/final (3cd2d34) and then main at 81835ab, c2af9f1 and 9eaa775
+  (77e89d0, c64f183, c1dbfb2); the merges of main change `checker.first_non_hermitian_pair` and the docstring of
+  `checker.exact_eigenpair_radii`, which no derivation document maps, and no file under docs/proofs. C-04, C-07b, D-02,
+  E-05, E-07 and thm1 state Assumption C of `labels_underflow.md` for complex data (218ff9c); the Code paragraph of
+  C-07b names the helpers that the merged `_chebyshev_moments` calls, and Lemma 5 (a) of E-07 states the bound that
+  `commutator_bound` returns, with its refusal for n > 2²⁶. The changes merged from integ/final and those of 218ff9c are
+  re-derived (`docs/proofs/independent/`, last sections; `adversarial_r18_certify.py`, `adversarial_r18_labels.py`,
+  `adversarial_r18_changes.py` and `adversarial_k6.py`, with records in `docs/proofs/runs/` that state the corrections
+  each script needed), and the verify scripts were run again for every document whose content or mapped functions
+  changed (records at 3cd2d34, 218ff9c and 78eb202). `verify_C-07b.py` reports its halved graded control for
+  information, since that control measures the margin of the rounding term; the counted controls are unchanged. At
+  78eb202 the code mappings of C-07b, D-02 and E-05 also name `fp.GUARD_RANGE_MAX` and `certify._NORMAL_MIN`, constants
+  that their mapped functions use (re-derived, AGREES), and `tests/test_d62_records.py` lists `moments.UNDERFLOW_MODEL`
+  with the other assumption strings on which no bound relies. With Lemma F of `labels_underflow.md` the no-underflow
+  hypothesis INT-01 of s4, c12, E-07 and C-07b is enforced by the code, so all twelve documents of the branch state that
+  legs (1) and (2) hold; their final Status lines, with the fields for the statements they rest on and for open
+  conditions, are on the branch `docs/d62-proofs-final` and wait for round 17b. `tools/run_record.py` reads these fields
+  and an earlier round for a part, and checks that each derivation document named in the content of a document with the
+  status has the status in the same tree or is named under "rests on" at the evidence commit, with its content unchanged
+  since; `tests/test_d62_records.py` tests this with three negative controls. The eighteen derivation documents without
+  a status name in one sentence the evidence they lack under D-62. The assumption strings of the code are left for the
+  relabelling after round 17b.
+- Stage 3 (10 December), the answer to review round 17b: `sweep.affinity_defect` bounds the modulus of each coefficient
+  residue from above without squaring it, so a residue below about 2⁻⁵³⁷ no longer counts as 0 (a defect of 3.3.0 and
+  earlier: d_k was not an upper bound for such residues), and `sweep.matrix_affinity_defect` adds 3 u_min per stored
+  entry for the products of the blocks that underflow; the adapter of a matrix-free operator keeps the width W − 2 of
+  `D-02_matrix-free.md` also for complex spin-1 strings with x and y letters; the corners of
+  `enclosure.rayleigh_interval` step outward by 8u, which the rounding count of Lemma 3 of `E-05_variational.md` needs;
+  the S1 assumption string of the matrix-free path names hypothesis H-uf of D-02. Each document names under "rests on"
+  the statements of other documents it cites by label, and `tools/run_record.py` checks a cited label like a named file.
+- Stage 4 (12 December), the answer to review round 17c: `sweep.affinity_defect` and `sweep.matrix_affinity_defect` use
+  the exact spacing c_(k+1) − c_k of the interpolants in place of its binary64 rounding, which had let a tube miss an
+  eigenvalue by about 4·10⁻¹⁷ (a defect of 3.3.0 and earlier); the block defect adds |Δc − fl(Δc)|·‖H1‖ and refuses a
+  block that is not exactly Hermitian. `variational.gap_from_certificate` accepts only a certificate of the record's own
+  operator (the matrix hash; for an operator built from a spec the spec hash, the recorded dimension of the whole space
+  and radii of the declared model; S1 CERTIFIED where the radii refer to the declared model; the model shift subtracted
+  for a stored matrix; a sector certificate refused); before, a certificate of another matrix of the same dimension gave
+  V3 CERTIFIED with a false bound (a defect of 3.3.0 and earlier). `tools/run_record.py` reads the documents cell of a
+  round as names and an apostrophe-s as no prime.
+- Status (review rounds 17c and 17d, 12 December): twelve documents carry the status `Verified under D-62`:
+  C-04_correlation_lift, C-07b_spectral_bounds, D-02_matrix-free, D-03_ozaki_draft, E-04_parameter_intervals,
+  E-05_variational, E-07_davis_kahan, c12_labels, fp_modulus-up, int05_underflow, s4_quantum-numbers and
+  thm1_fp-accounting. Round 17c approved seven of them at b06fbf3 and round 17d the other five at 54fe5df, each with
+  three APPROVE verdicts of reviewers who read the document and its mapped functions in full;
+  `docs/proofs/REVIEW_ROUNDS.md` lists both rounds. Each full Status line names its run record, its re-derivations, its
+  machine-check exceptions, the statements it rests on and its open conditions; none is a check by a person.
+
+### Follow-ups of the merges (`fix/integration-nits`)
+
+- `certify-ed reproduce` in its quick mode (`python run.py` without `--full`) no longer reports a correct run as FAILED:
+  `make_numbers_apps.py` reads the mode from the run's `manifest.json` and leaves the steps of the full mode (E2, E4,
+  E5, skipped with the reason "full mode only") out of the manifest checks; a step skipped for another reason still
+  fails them. For an E9 record of the quick mode (its own `mode`, else the manifest's), whose landscape holds 33 of the
+  92 pair-spin classes and neither the minimising nor the largest class of the full scan, the statements about those two
+  classes are skipped: the largest-class checks are not run, and `\CrownOneLandscapeMin`, `\CrownOneMinClassDim`,
+  `\CrownOneBigClassDim` and `\CrownOneBigClassAbove` go to `numbers_todo.tex` instead of being written from the partial
+  scan. A full run, and a record without a mode outside a run directory, are checked as before, and a full run whose E9
+  record is a quick one fails a new check. Found in a dry run of the 3.4.0 evidence job at c2af9f1 on the reference
+  stack (tests 2673 passed, 77 skipped; the three failed checks were these); `tests/fixtures/e9_quick_record.json` is
+  the E9 record of that run.
+- The record of the Lean second checks of 3.4.0 (`lean/results/records_3_4.json`) gives the git object ids of every
+  entry of `lean/` except `lean/results` (the three libraries, their root files, `Audit`, `Drafts`, `Verify`, the
+  exports, the lakefile, the manifest and the toolchain file) on the tree the replays ran on (947047b, a local merge
+  that is not in the history); they equal those of the build commit d00921f, the report row names the tree, and a
+  test compares the recorded ids with the build commit's (reviewers A, B and C, rounds 19e and 21).
+- Test and wording corrections: the fake threadpoolctl module of the D-04 test is removed from `sys.modules` after
+  the test; the not-Hermitian test pins the two named basis states (62 and 59 in the spec encoding); the memory
+  limits of the Linux baseline run are given for both baselines (185 to 356 MB, 164 to 320 MB against the Windows
+  baseline) in `docs/results/RESULT_perf_baseline_3.4.md`.
+
+### Records and second checks (`fix/records-3.4`)
+
+- The reasons of S4, S7 and S8 for a claim with eigenvectors that holds a non-finite value (NaN or an infinity in a
+  value, its imaginary part or an eigenvector entry) are true now: S4, S8 and, for a `lowest` or `all` claim, S7 are
+  NOT_CHECKED with the existing code `NOT_APPLICABLE` ("the statement does not apply to this input"), where 3.3.1.dev0
+  gave S4 and S8 `NEEDS_EIGENVECTORS` ("the claim has eigenvalues only", false for such a claim) and S7
+  `NEEDS_WHOLE_SPECTRUM`. `NOT_APPLICABLE` is the code the variational records already give a trial state with
+  non-finite entries; S2, S3 and S6 stay INCONCLUSIVE without a code, and an eigenvalue-only claim keeps
+  `NEEDS_EIGENVECTORS`. A fourth record change: S4 narrowed by the user (`eigenspaces='none'`) of a claim with
+  eigenvectors is `NARROWED_BY_USER` also when no enclosure was formed, where 3.3.1.dev0 said `NEEDS_EIGENVECTORS`;
+  this is so for a claim with a non-finite value and for a finite claim with eigenvectors whose S2 formed no
+  enclosure (S2 INCONCLUSIVE with FP_GUARD_RANGE: a dimension, row width or normed length above 2^26), and a test
+  covers each case. `diagnostics.next_action` gives the NOT_APPLICABLE statements the action that fixes the
+  producer's output. No reason code is added; a code of its own is proposed in `docs/rfcs/0001-schema-2.2.md`
+  (`tests/test_records_3_4.py`).
+- Known issue of 3.4.0: certificates that the 2.1 schema rejects. The certificate schema stays 2.1: a test checks that
+  `schema/certificate-2.1.schema.json` keeps every key and value of the file of the 3.3.0 release (a copy is in
+  `tests/fixtures/`; only new optional fields and definitions and other description text are allowed), and in five
+  cases the writer writes a value that it does not accept: a non-finite claimed value (`"nan"`, `"inf"`, `"-inf"` in
+  `claim.eigenvalues`), the enclosure methods `existence-only` (for example with a zero claimed vector) and
+  `estimate`, `claim.accuracy_target` `"inf"`, and a null `subject.operator.norm_upper_bound`. `Certificate.load`
+  with the default validation refuses such a certificate; `Certificate.load(path, validate_schema=False)` reads it and
+  still checks the hashes. `certify-ed verify` prints `integrity: FAILED (certificate does not conform to ...)` for
+  it, a schema refusal and not a hash failure, and `statement`, `crossing`, `levelstats`, `extrapolate` and
+  `variational --gap-certificate` stop with the same error; no command-line switch skips only the schema check
+  (`docs/limitations.md`). RFC 0001 (schema 2.2, status proposed) admits these values; it is announced with this
+  release, its comment period of two weeks runs from the release date, and it is decided for 3.5.0. Ten certificates
+  written at 8a60887 are stored in `tests/fixtures/certificates_2_1/`: six load under the default validation, and
+  the four of the known issue load with the workaround. `docs/schema.md` now lists the seven reason codes that 3.2 and
+  3.3 added within 2.1.
+- Producer bundles record dropped imaginary parts. `write_bundle` writes complex eigenvalues with finite nonzero
+  imaginary parts as their real parts, as before, and now records what it dropped in the new `meta.json` field
+  `dropped_imaginary_parts` (`count`, `max_abs`; `schema/producer-bundle-1.0.schema.json`, an optional field).
+  `read_bundle` checks the field (FormatError when it is malformed; an integral float count such as 2.0, which the
+  bundle schema accepts, is read as the integer) and passes it to the new `Claim.dropped_imaginary_parts`;
+  `certify` writes it into the claim record with the source "declared by the producer". A record computed from
+  complex values given to `certify` takes precedence. New reference bundle `conformance/reference/complex-values/`
+  with the imaginary parts 2^-50 and -2^-48.
+- Packaging: `"mpmath>=1.2"` is in the `test` and `dev` extras (four test files use it for high-precision references
+  and skipped those tests without it). The container recipes install hypothesis and threadpoolctl too (the test extra
+  names threadpoolctl from wave 8 on); the test and quick-reproduce jobs of CI and the nightly mutation job install
+  `.[all,test]` and the verifier job `.[test]`. `tests/test_packaging.py` checks the container recipes against
+  `pyproject.toml`, that every workflow step that runs pytest or the mutation harness comes after an install of the
+  test extra, and that every editable install of a workflow names it. The conda recipe runs no test of the suite and
+  is unchanged.
+- `tests/test_whole_spectrum.py`: the comparison of the recorded radii (dimension 252) uses a tolerance derived from
+  the floating-point accounting of Theorem 1 (twice the norm of the entrywise error bound E of the residual, plus
+  1e-12 relative) instead of 1e-12 relative plus 1e-16 absolute. Neither earlier margin was derived: differences of
+  up to 2e-19 between BLAS thread counts (there is no iterative solver in this test, and runs with one thread count
+  agree bit for bit) exceed the relative-only 1e-12 comparison that failed once, and the 1e-16 absolute term was
+  three times the 2.9e-17 seen across stacks; the old tolerance passes at every thread count tried.
+- `pytest --perf` takes the baseline file from the environment variable `CERTIFY_ED_PERF_BASELINE` when it is set.
+  `docs/results/RESULT_perf_baseline_3.4.md` records where its limits come from (round margins set in 3.3.0 and a
+  baseline copied from the 3.2.1 run) and a run on the loaded release machine in which three of four points took
+  2.6 to 3.6 times the baseline and failed the time limit, while memory stayed within one percent of it. A baseline
+  of the Linux host, recorded on four pinned cores with five repeats (the smallest run per point), is committed as
+  `tests/fixtures/perf_baseline_linux.json`; three idle checks, one with a busy loop on each core (at most 0.80 of a
+  time limit) and one against the Windows baseline passed (`docs/results/perf_linux_20261209/`). The limits were
+  checked against it, not re-derived from its spread.
+- Lean: `checkLowest` in `lean/CertifyCore/Kernel/Defs.lean` tests exact symmetry of the decoded matrix and `pairOK`
+  the length and a nonzero squared norm of each vector, as `cecheck` does. `checkLowest_theorem1` and
+  `checkLowest_S2` no longer take `symOK` and `vecOK` as hypotheses (`symOK_of_checkLowest`, `vecOK_of_checkLowest`).
+  The first is equivalent to before; the second, which did not assume symmetry, now assumes it through `checkLowest`,
+  a stronger premise for an asymmetric decoded matrix (which the checker now rejects) with the same conclusion. The
+  unbuilt draft `lean/Drafts/LeanProduct/RefineResidual.lean` is marked as superseded, and
+  `lean/CertifyCore/Kernel/Controls.lean` holds an asymmetric matrix, a zero vector and a vector of the wrong length
+  that the checks of 3.3.1.dev0 accept and the new ones reject (each of the three tests, removed, fails its control).
+  The theorems that mention the changed checks are new terms, so their levels rest on checks of the new terms
+  (`lean/results/records_3_4.json` and `lean/results/records_3_4/`: build and axiom audit of 3 December 2026 at
+  d0ff608; second checks of 9 December 2026 on the Linux host, where the three mutants of `Defs.lean` failed to build,
+  `leanchecker --fresh` replayed each of the modules `CertifyMathlib.Refine.Inertia`, `.Residual`, `.Small`,
+  `CertifyCore.Kernel.Small` and `.Controls` with its imports, with exit code 0, and nanoda accepted `pairOK_theorem1`
+  and `pairOK_theorem1_shift_rad`): those two are K2 and the other changed or new terms K+, each on the fresh replay of
+  its own module, which the record names.
+  `docs/lean/VERIFICATION_REPORT.md` is generated from these records again (`tools/make_verification_report.py`,
+  which gains `--check`; `tests/test_verification_report.py` fails when the committed report differs), and
+  `docs/lean/LEAN_PRODUCT.md` gives the same levels.
+
+### Numerics: labels, underflow and the reported entries (`fix/numerics-3.4`)
+
+- `certify_quantum_numbers` (S4) and `davis_kahan.approximate_symmetry_label` (C-12) decide the labels in exact rational
+  arithmetic (`docs/proofs/labels_underflow.md`, Lemma X; UNVERIFIED (D-12)). The computed eigenvalues, the bound and
+  the declared lattice spacing or allowed values are read as the exact numbers they are: a binary64 number as itself, a
+  Fraction or a Decimal as its value, so a lattice of Fraction(1, 10) is 1/10 and the float 0.1 is the binary64 number
+  nearest to 1/10. Both comparisons of the decision (the bound below half the lattice spacing or half the least
+  difference of the allowed values, and every label within the bound of its eigenvalue) are exact, and a decision that
+  fails names the condition or conditions that failed (the reason of an S4 record, the statement of a C-12 record; 3.3.1
+  wrote that the bound was not below half the spacing also when the bound was below it and a value lay too far from its
+  label). A label that is not a binary64 number is recorded in `certified_values` as the nearest binary64 number and in
+  the new field `certified_values_exact` as a 'p/q' string. No decision is made, with a reason, for a negative bound, an
+  invalid lattice or set of allowed values, or a label beyond the binary64 range. A label 0 is now recorded as 0.0 where
+  3.3.1 recorded -0.0 for a slightly negative eigenvalue.
+- The formation of M = X^H S X in both label functions is covered by Lemma F of `docs/proofs/labels_underflow.md` for
+  cluster vectors of any magnitude, when every nonzero entry of S has components 0 or at least 2⁻⁹⁰⁰ in modulus and the
+  computed M is finite (Corollaries S4′ and C12′, with Assumption C there for complex data; UNVERIFIED (D-12)). The
+  cluster vectors are no longer scanned; S is scanned as before (UNDERFLOW_RISK), and a computed M that is not finite
+  makes the record INCONCLUSIVE. The reason text of the UNDERFLOW_RISK records cites the scan of S only. The corollaries
+  in `docs/proofs/s4_quantum-numbers.md` and `docs/proofs/c12_labels.md` are amended accordingly.
+- `commutator_bound` (Lemma 5 (a) of E-07) holds for entries of any magnitude (Lemma K of
+  `docs/proofs/labels_underflow.md`; UNVERIFIED (D-12)): every product, sum and constant is taken one step up, and the
+  additive term `umin_term(2 w_H w_S (κ + 2))` (κ = 1 for real and 6 for complex arithmetic) covers the products that
+  underflow. The bound is +∞ when H or S is not exactly Hermitian, a product is not finite or the dimension exceeds
+  `fp.GUARD_RANGE_MAX` = 2^26. The record has the new fields `underflow_term` and `hermitian`, and `guard_range` above
+  the range. `labels_hook` bounds the commutator of `construct.hermitian_part` of the reference matrix, which is the
+  matrix itself when it equals its adjoint exactly and otherwise the Hermitian part that `certify` certifies, so a C-12
+  label through `certify` whose reference matrix differs from its adjoint in the last bit (a specification that writes a
+  hopping in both orders) keeps its label. A C-12 record whose commutator bound is +∞ names the cause in its reason. New
+  helper `fp.umin_term`.
+- The bounds of M1 (`certified_moments`, `moments_from_certificate`) and M5 (`certified_chebyshev_moments`,
+  `spectral_bounds_from_certificate`) are evaluated one step up per operation, with additive terms for the products that
+  underflow, and hold for intermediate quantities of any magnitude (Lemmas P, V, W, M1 and M5 of
+  `docs/proofs/moments_underflow.md`; UNVERIFIED (D-12)); the scan of the bounds h_k on the norm powers is removed and
+  the assumption string of M1 and M5 is `moments.UNDERFLOW_MODEL`. M2, M3 and M6 keep the no-underflow hypothesis for
+  their intermediate quantities (open item). A projector term with s = η = 0 is exactly 0, where 3.3.1 recorded +∞ for
+  inputs near the binary64 maximum (their bounds stay +∞). A declared spectral bound passed to `chebyshev_interval` is
+  converted outward (`lower_float`, `upper_float`) instead of to the nearest binary64 number, and a value that is not
+  real raises ValueError. An error bound of the moments that is not a number is recorded as +∞.
+- The limit n ≤ 2^26 of Lemmas F, K, V, W, M1 and M5 is checked against `fp.GUARD_RANGE_MAX` in the new code: above it
+  the S4 and C-12 label records and M1 to M3 and M5 are INCONCLUSIVE with reason code FP_GUARD_RANGE and the commutator
+  bound is +∞ (`docs/SCOPE_MATRIX.md`).
+- The label statements of S4 refer to the matrix whose clusters S4 describes (`docs/proofs/labels_underflow.md`,
+  Corollaries S4′ and C12′; UNVERIFIED (D-12)). When S1 certified the operator against the spec outside a sector, S3 and
+  S4 concern the declared model, which lies within the model shift σ of S1 of the Hermitian part of the reference built
+  from the spec: `labels_hook` adds the term 2σ‖S‖₂, formed as `mul_up(2σ, s̄)` with s̄ = max(‖S‖₁, ‖S‖_∞) bounded
+  above, to the commutator bound of a C-12 label and records it in the new field `hypothesis.record.model_shift`
+  (`sigma`, `S_norm_bound`, `term`, `statement`); a record with σ = 0 is unchanged, and a σ that is not a non-negative
+  number is taken as +∞. The commutation that an exact label of S4 needs is established for the declared model in
+  addition to the test of the built matrix: up to `Options.exact_max_dim` states on the exact matrix of the spec
+  (`checker.exact_matrix`, the contributions summed exactly, so that terms that cancel are allowed: in the Heisenberg
+  chain written with xx, yy and zz terms, the parts of S^x S^x and S^y S^y that change S^z by ±2 cancel), and above it
+  by the new `construct.contributions_cross`, which asks that no nonzero contribution join two values of S; a spec that
+  fails has its exact labels NOT-CERTIFIED (commutation unverified), with the new field `commutation_note`. Above
+  `Options.exact_max_dim` a model written with terms that cancel (the Heisenberg chain written with xx, yy and zz terms)
+  therefore keeps its exact labels NOT-CERTIFIED, with σ = 0 as well; below it such a model can have its exact labels
+  CERTIFIED again, as in 3.3.1. When S1 does not certify a producer matrix, the commutation test and the commutator
+  bound use that matrix, whose clusters S4 describes; before, both used the reference built from the spec, and a
+  producer matrix 10⁻⁹ away from a spec that conserves N had both kinds of labels of N CERTIFIED
+  (`tests/test_labels_underflow.py`). This closes the open item of round 15 on the model shift.
+- `docs/proofs/verify_C-07b.py` has a new part R that checks the M5 intervals against the exact moments in Fractions for
+  exact eigenvectors with s = η = 0, where the rounding term alone carries the bound, with a negative control that
+  removes that term and two graded controls (run record `docs/proofs/runs/verify_C-07b_r15.txt`: 815 cases of part R, 0
+  violations; without the rounding term the interval misses the exact moment in 717 of 755 moments, with the term halved
+  in none, so its margin exceeds a factor 2, and at O near 2⁻⁵³⁰ without its additive parts in 186 of 186). New
+  derivations `docs/proofs/labels_underflow.md` and `docs/proofs/moments_underflow.md` with verify scripts, run records
+  and independent re-derivations (`docs/proofs/independent/`); corrections in `E-07_davis_kahan.md`, `C-07_moments.md`
+  and `C-07b_spectral_bounds.md`; `docs/limitations.md`, `docs/schema.md`, the open items and `VERDICTS.md` updated.
+- Statuses change by design in these cases, which the measurement below does not see because the tests that show them
+  were rewritten with the code: a label record of S4 or C-12 that was INCONCLUSIVE (UNDERFLOW_RISK) only because an
+  entry of a cluster vector lay below 2⁻⁹⁰⁰ is now decided; M1, and M2 and M3 under their unchanged hypothesis, are no
+  longer INCONCLUSIVE because a bound h_k on ‖H‖ᵏ fell below 2⁻⁹⁰⁰ (for example ‖H‖ near 6e-11 with K = 28);
+  `commutator_bound` returns +∞ (3.3.1 a finite number) when H or S is not exactly Hermitian, so a C-12 record that a
+  caller builds on it is INCONCLUSIVE; decisions on general lattices or allowed values can change in either direction
+  (the float lattice 0.1 no longer gives fl(3·0.1) as a label, and a value that 3.3.1 accepted on a rounded distance is
+  refused); and records above 2^26 are INCONCLUSIVE (FP_GUARD_RANGE).
+- Record changes measured on the test suite (21 test files; 495 records matched by test, function and call index on both
+  sides: 84 of S4, 145 of C-12, 137 of `commutator_bound`, 75 of `certified_moments`, 2 of `moments_from_certificate`,
+  18 of `certified_chebyshev_moments`, 34 of `spectral_bounds_from_certificate`; records of rewritten tests are not
+  matched): no status changes among them and no change of S4 labels or bounds. In the normal range the bounds are lower:
+  `commutator_bound` 132 of 137 by 1 to 16 ulps (median 3); the C-12 bound 32 of 145 by 1 to 8 ulps (median 3.5); M1 403
+  of 459 by 1 to 23 ulps (median 9), and 1 higher by 1 ulp (a bound of 6.4e-291 that the additive term carries);
+  `moments_from_certificate` 7 of 7 by 3 to 8 ulps; M5 96 of 136 by 2 to 18 ulps and 260 of 260 in
+  `spectral_bounds_from_certificate` by 4 to 64 ulps (median 12). Where a bound is subnormal it is larger, carried by
+  the additive terms: 4 commutator bounds (33 ulps), 2 C-12 bounds (63 and 86 ulps), 23 M1 bounds (7 to 1159 ulps;
+  1.5e-323 becomes 5.74e-321) and 40 M5 bounds (9 to 10 ulps). Texts: 19 C-12 records write a label 0 as 0.0 (their
+  statement with it), 3 C-12 statements and 1 S4 reason name the failed condition of the decision, and 3 S4 and 3 C-12
+  UNDERFLOW_RISK reasons cite the scan of S only. The record hashes of C-12, M1 and M5 records change with these values
+  and with the assumption strings.
+- Record changes of round 15b, measured the same way on the same 21 test files (497 records matched): no status change
+  and no change of a certified label. The 78 C-12 records written through `certify` with a model shift (σ from 3.9e-14
+  to 6.8e-14) have the field `model_shift`, a commutator bound larger by the term (by 2.3e-13 to 5.8e-13 in the normal
+  range; in 4 records from 1.07e-314 to 5.54e-313), a label bound D larger by 4.2e-13 to 1.4e-12 (74 records; 2 more in
+  the subnormal range, 2 stay +∞) and, in 72, the statement that prints the commutator bound with it. The other 68 C-12
+  records, the 85 S4 records and the 137 records of `commutator_bound` are unchanged bit for bit. The change of the
+  exact labels and of the matrix used when S1 fails is not seen by these tests (none has a spec with such contributions
+  or a producer matrix that S1 fails with labels requested); it is shown by the three new tests. A C-12 record through
+  `certify` can change from CERTIFIED to INCONCLUSIVE where the term brings D to half the lattice spacing.
+- In the experiment `experiments/m6_spectral_bounds.py` (Heisenberg ring, N = 8, 10, 12, 14, K = 32, 64, 128; main
+  8a60887 against 6df18b4, whose code is that of 238c4aa) no status, interval or bound of the result file changes except
+  the largest moment half-width, which is lower in all 12 runs by a relative 1.3e-14 to 6.4e-14.
+- Round 16, the model shift in any range (`docs/proofs/appA_model-shift.md`, the correction of 2026-12-08).
+  `_builder_shift` returns the value of 3.3.1 bit for bit where the product of the row and column sums is a normal
+  number and the additive terms for products that underflow lie within its slack; otherwise it returns γ_W/(1 −
+  γ_W)·√(r+X)·√(c+X) + E, every operation rounded upward. That value is positive where 3.3.1 gave 0 or too little
+  (couplings near or below 10⁻¹⁵⁴: a spin-1 pair at 10⁻²⁰⁰ gives 3.37e-215, exact error 2.05e-216, where 3.3.1 gave 0),
+  and a value below 2⁻⁹⁰⁰ makes S2 and the statements that rest on it INCONCLUSIVE (UNDERFLOW_RISK). A nan shift (3.3.1)
+  is now +∞; a spec whose couplings are all 0 keeps the shift 0. S1 is FAILED for a spec that is not Hermitian (tested
+  exactly up to `Options.exact_max_dim` = 4000 states, 0.1 s at 2048 states, and through a necessary condition above;
+  3.3.1 certified the Hermitian part of the build under the name of the declared model), with the new evidence field
+  `spec_not_hermitian`, and for a spec with a leaving contribution whose amplitude or its square underflows (the leak is
+  at least 2⁻¹⁰⁷⁴; 3.3.1 reported 0). A model shift that is not finite (couplings of size about 10¹⁵⁴ and above, where
+  the product of the row and column sums overflows) now makes S1 INCONCLUSIVE (NONFINITE_BOUND; its summary says that
+  the model shift is not finite) where 3.3.1 certified it; no statement that rests on S1 is CERTIFIED (3.3.1 certified
+  S2 against a producer accuracy target of +∞), and the exported radii are +∞ where they dropped the shift, also for a
+  sector lift shift that is not finite, so that `crossings` and the sweep form no interval from them. The variational
+  record of a spec operator (`certify_variational(spec=...)`) takes the same shift: `operator.model_shift` is
+  3.37·10⁻²¹⁵ for the spin-1 pair with couplings of size 10⁻²⁰⁰, where 3.3.1 gave 0 (statuses unchanged). An S1 that is
+  FAILED because the spec is not Hermitian names, in the new field `spec_not_hermitian.first_pair`, two basis states
+  whose entries are not complex conjugates, with both values (±inf beyond the binary64 range), and gives a
+  `next_action`: write the conjugate term with the conjugate coupling.
+- Record changes of round 16, measured on 25 test files (the 21 above and four that call `_builder_shift` or
+  `check_model_fidelity`; 1065 records matched, 320 of `_builder_shift` and 248 of `check_model_fidelity` among them):
+  against 8be554f no status change and no change of a value other than the 78 C-12 records of round 15b; the records of
+  `_builder_shift` and `check_model_fidelity` are unchanged bit for bit. Against the code of round 15b none of the 497
+  records matched there changes (`docs/proofs/runs/record_changes_numerics-3.4_r16.csv`). Against c80841e (round 16b;
+  the same 25 files, 983 records matched) the records of four tests whose model shift is +∞ change, as intended: S1 goes
+  from CERTIFIED to INCONCLUSIVE (NONFINITE_BOUND), in `tests/test_nonfinite_followups.py` and
+  `tests/test_small_followups.py`; no other status and no value changes. The 25 files contain no model written with
+  cancelling terms, whose exact labels round 16b certifies again below `Options.exact_max_dim`
+  (`docs/proofs/runs/record_changes_numerics-3.4_r16b.csv`).
+
+### Wave 8 track (roadmap H-06, B-09, G-10, F-02; `feat/wave8-small`)
+
+- Every certificate records the environment it was made in (H-06): `environment.capture`, a record of schema
+  `certify-ed/environment/1.0` with the interpreter (version, implementation, compiler, build), the versions of
+  certify_ed, NumPy, SciPy, python-flint and FLINT, mpmath, QuSpin, h5py, matplotlib, jsonschema and threadpoolctl,
+  the BLAS and LAPACK of NumPy and SciPy (build configuration, and with threadpoolctl the run-time BLAS pools of NumPy
+  and SciPy with their thread counts, read after importing numpy and scipy.linalg), every other thread pool apart
+  (`blas.other_runtime`, keyed by `user_api:prefix`, such as the OpenMP runtimes that QuSpin's dependencies load or
+  the pool of SciPy's Matrix Market reader), NumPy's CPU features, the result of the floating-point probe, the CPU
+  model, the operating system, the memory-cap mechanism, the thread and CPU-feature environment variables and the
+  package record; `capture_sha256` is the SHA-256 of its canonical JSON. Two processes in the same environment give
+  the same record except `blas.other_runtime`, which lists the pools of the libraries a process has loaded: a library
+  imported between two captures changes that field and `capture_sha256`, and the check rates the change as harmless.
+  The static parts (interpreter, operating system, CPU, library versions, a distribution's package hash) are read
+  once per process; the thread pools, the BLAS build configuration, the CPU features, the memory cap and the thread
+  variables on every capture. On the Windows workstation a later capture took a median of 4.7 ms with threadpoolctl
+  and 1.0 ms without (20 captures each, the source fingerprint of a checkout not included). A capture that fails
+  leaves `capture` null and the exception type in `capture_error` (not its message, which can hold a path); the
+  certificate is still written. `environment` also gains `package_hash` and writes `distribution_sha256`, reserved
+  and null since 3.1. These are optional fields of certificate schema 2.1: new optional fields need no RFC and no
+  version bump (first row of the table of `docs/SCHEMA_RFC_PROCESS.md`), and `docs/rfcs/0002-environment-capture.md`
+  is kept as their design record. The closed vocabularies of the record (memory-cap mechanism, byte order, how the
+  package was installed, hash kinds, the record's id) are named in `docs/SCHEMA_RFC_PROCESS.md`: a new value of one
+  of them falls under the row of new enumeration values.
+- `certify-ed env` prints the record (`--record` as JSON); `certify-ed env --check FILE [--json]` compares the record of
+  a certificate, a run manifest or a bare record with the running environment and sorts each difference into "may change
+  results" or "does not change results" (`envcapture.RULES`; a path no rule names may change results, among them a
+  library the rules do not list). Exit 0: same environment or harmless differences; 1: a difference that may change
+  results; 2: no record, unreadable file, or a certificate whose body hash does not match. The installed files that
+  `RECORD` lists decide whether the code is the same: a change of `content_sha256` or `content_mismatches` may change
+  results, and two archives of equal content count as the same code. A record of a checkout with uncommitted changes
+  (`package.source_dirty` true in either record) may change results, since the source hash of a checkout is taken from
+  the git index. A change of the core count may change results unless both records carry the run-time thread counts of
+  the BLAS pools (threadpoolctl), since the default thread count follows the cores. A pool of `blas.other_runtime`
+  present in one record only does not change results; a changed thread count of a pool present in both may. A record
+  made without thread inspection against one made with it exits with 1 (the BLAS thread counts cannot be compared; the
+  other pools, unknown on one side, do not change results). A certificate written before 3.4.0, or one whose capture
+  failed (the report then names its `capture_error`), is compared on the fields of its `environment` block that map to
+  the record only. `certify-ed env --record` takes the record before it imports the optional libraries, so it prints the
+  record a certificate made in the same environment carries, and exits with 2 when the capture fails. The experiment
+  runner writes the record into each run's `environment.json` (the exception type only when the capture fails), and the
+  D-04 comparison of worker records leaves out `capture_sha256`, the memory cap, which the workers set themselves, and
+  the thread pools other than the BLAS (the capture's `blas.other_runtime` and the entries of the environment's `blas`
+  list that are not a BLAS), which depend on the libraries a process loaded.
+- The package hash (B-09): `package.hash` is the SHA-256 of the archive pip installed from (its `direct_url.json`)
+  when the installed files match the archive's `RECORD`, else `content_sha256`, the SHA-256 over the installed files
+  listed in `RECORD` as they are on disk (byte code excluded; also when files were changed after the install, while
+  `distribution_sha256` still names the archive), else the source hash of a checkout. Only the files `RECORD` lists
+  are read: a file added to the installed package folder later is not part of the hash (`docs/schema.md`).
+  `packaging/make_sbom.py` writes the CycloneDX 1.5 SBOM of a release (`certify_ed-X.Y.Z.cdx.json`: the sdist and
+  wheel with their SHA-256, the content hash of the wheel, the runtime dependencies with scope required or optional
+  per extra; the test and dev extras are left out; serial number and timestamp are fixed by the hashes and
+  SOURCE_DATE_EPOCH) and `PACKAGE_HASHES` (sha256sum lines and a `content:<wheel>` line, which
+  `packaging/SIGNING.md` says how to check apart from the archive lines). The SBOM of 3.3.1.dev0 is valid against the
+  CycloneDX 1.5 JSON schema. On the Windows workstation a wheel built from the git tree and a wheel rebuilt from the
+  sdist differ in archive hash and agree in content hash (84 files). `packaging/SIGNING.md` and
+  `packaging/RELEASE_CHECKLIST.md` sign the SBOM and the hash file with the archives and check the installed package
+  hash in a fresh environment. The test and dev extras gain threadpoolctl, so that the tests run the thread-pool
+  paths.
+- Benchmark page (G-10): `experiments/g10_benchmarks.py` writes `docs/results/BENCHMARKS.md` and, with `--record`,
+  its numbers (`docs/results/g10_benchmarks_20261208.json`): six E3 points (the Heisenberg chain with J2 = 0.2 in
+  Sz = 0, the transverse-field Ising chain, the t-V chain at half filling; N = 8 and 12). It compares the Theorem 1
+  radius ||A x - mu x|| / ||x|| of each claimed pair: certify-ed's (`existence_radius`) is 2.71 to 6.43 times the
+  upper end of Arb's 128-bit ball (largest over the claimed pairs of a point), every certify-ed Theorem 1 radius is at
+  least the lower end of Arb's ball, and mpmath at 50 digits agrees with Arb to the printed digits. The radius
+  certify-ed reports, the cluster radius of Theorems 2 and 2' for a member of a degenerate level (4 to 6 of the
+  claimed pairs of a point), has its own column, as does the number of cluster members. Arb's eigenvalue enclosures
+  (acb_mat.eig with multiple=True, up to 1024 bits, rounded outward to binary64) ran up to dimension 256: they
+  enclosed the Heisenberg chain of 8 sites (largest multiplicity 2; actual error in [4.88e-15, 6.66e-15]) and did not
+  isolate the t-V chain of 8 sites (multiplicity 4, 16 s) or the transverse-field chain of 8 sites (dimension 256,
+  multiplicity 16, 664 s). mpmath's eigenvalues run up to dimension 70 (the record names the limit); where neither
+  reference ran the page prints "no reference". VERSOFT and INTLAB are MATLAB toolboxes and are not compared.
+- File readers of other ED codes (F-02): the ALPS reader is tested on output files of ALPS 3.0.0 (`fulldiag` and
+  `sparsediag`, a periodic chain of 8 sites, `tests/fixtures/ed_codes_real/alps` with PROVENANCE.md); it keeps the
+  quantum numbers as written (text in 3.0.0) and reads `/parameters` (`read_alps_parameters`). ALPS 3.0.0 wrote no
+  eigenvectors or basis tables with `SAVE_EIGENVECTORS = 1`. The DiagHam reader follows its writer code: the column
+  names come from the last `#` line before the data that has one name per column (a spectrum file of
+  GenericPeriodicSpinChain, with its comment line first, lost its names before), the energy is the column named `E`
+  (with `<H>` written after it, the last column was read before; without a names line the last column is still
+  taken), `read_diagham_spectrum` returns the index as `energy_column`, `producer.quantum_numbers` holds the columns
+  before it (it held `E` too when `<H>` followed), and vectors with 2^31 components or more (int -1, then an 8-byte
+  dimension) are read. SPINPACK gains `layout="output"` for the `eigenvals=` and `E0=` result lines as printed in
+  its documentation (with wrapped lists and `nud=` sectors; `claim_from_spinpack(sector=)` picks one, and a file
+  with more than one sector, or with result lines without `nud=` such as `sym_k=` sub-block lines, is refused
+  without it; a token nan or inf among the eigenvalues is refused), tested on those lines
+  (`tests/fixtures/ed_codes_real/spinpack_doc`, with the sha256 of the files and of their sources). HPhi, DiagHam
+  and SPINPACK could not be built on the Linux host, so their readers are tested against the documented format and
+  the writer code only; `docs/integrations/ed_codes.md` lists what each reader was checked against.
+
+### Fixed: certificates after SciPy's Matrix Market reader
+
+- Certificates could not be written when threadpoolctl was installed and SciPy's Matrix Market reader had been used
+  in the process (3.3.0 and earlier): SciPy registers a thread pool for that reader whose version is a function, and
+  `environment.blas` copied it into the certificate, where JSON has no value for it. `environment.blas`, the
+  capture's thread pools and the experiment runner's `environment.json` now keep JSON scalars (text, numbers, true,
+  false, null) and record null for any other value.
+- The threadpoolctl entries of `environment.blas` and of the runner's `environment.json` are sorted (3.3.0 and
+  earlier kept the order of `threadpool_info`, the order in which the libraries were loaded: with NumPy's and SciPy's
+  own OpenBLAS, as in the Linux wheels, a worker could list them the other way round, and the D-04 comparison of
+  worker and serial certificates failed).
+
+### Decision D-62 (`docs/d62-adopt`)
+- Decision D-62 (adopted by Sarang Vehale on 3 December 2026, wording amended and adopted on 8 December 2026):
+  a derivation document in docs/proofs/ may have the status `Verified under D-62`, resting on a machine check,
+  an independent re-derivation and a review by three reviewers, all tied to one content and one source of the
+  mapped functions; none of the three is a check by a person. Text:
+  docs/project/decisions/06_d62_verified_derivations.md; docs/proofs/REVIEW_ROUNDS.md lists the cited review
+  rounds. No document has the status yet. No statement of a certificate changes.
+- STYLE.md rule 4, the Trust levels paragraph, four docs/lean files, the blog, the roadmap and the open items
+  now name D-62 as adopted; the proposal of 11 November 2026 (last changed on 18 November 2026) is marked superseded.
+- The docs lint now accepts a backticked span with a claim word only when it is the status name or the bare word.
+
+### Verdicts on the E6 survivors (`fix/e6-verdicts`)
+
+- `docs/results/E6_verdicts.md` gives a verdict with its reasoning for every E6 survivor that `e6_classify.py` put in
+  'needs inspection' (finding RA-25): 15 of the 3.1.0 run, 18 of 3.2.1, 19 of 3.2.3 and 10 of 3.3.0, 62 rows for 54
+  distinct sites. A verdict is one of equivalent (no input changes an output), benign (an output changes, but no
+  status and no certified number; last-bit differences of a bound that stays valid, caused only by another blocking or
+  summation order, count here), test gap (a status or a certified number changes and what the mutant states is shown
+  true by an argument in the reading, or it ends in an exception or a refusal) and soundness-relevant (a shown false
+  statement, or a certified number neither shown true nor refuted; a wrong FAILED, a wrong 'not consistent' of a
+  public check, a CERTIFIED against the documented accuracy target and a false interval in a record's statement text
+  count here). Over the 62 rows: equivalent 9, benign 6, test gap 24, soundness-relevant 23; for the cited 3.3.0 run:
+  equivalent 2, benign 0, test gap 1, soundness-relevant 7. The 9 rule-classified survivors of 3.3.0 have verdicts in
+  a separate table that is not counted (four soundness-relevant); a rule class is not a verdict. The verdicts replace
+  the suggested readings of the worksheets where they differ. No defect of the code was found and no statement of an
+  evidence run changes: the records were produced by the unmutated code.
+- `tests/test_e6_verdicts.py` pins every test gap and soundness-relevant survivor, counted or rule-classified, with
+  the input of its reading (for example the two-site chain on which the mutant of `checker.py:403` of 3.2.3 certifies
+  a lowest eigenvalue that is not the lowest, the sum on which the mutant of `fp.py:597` of 3.3.0 makes `exact_sum`
+  return 1.75 for 1.25, and the imaginary vector of the conjugate sector that the mutant of `exact_sectors.py:349`
+  certifies). The S3 memory estimate of 3.1.0, rewritten since, is pinned in its current form.
+- `experiments/e6_pin_check.py` checks, by default, 54 mutants in the current code: those of the test gap and
+  soundness-relevant survivors and of the benign and rule-classified survivors that have tests (table `PINNED`). Each
+  entry names the module, the text of the source line, the operator and the tests that pin it, so a site is found by
+  its line rather than by an index that moves when the module changes; a line that is gone is reported as 'site
+  moved'. The test files first run on an unmutated copy; a mutant counts as killed only when pytest returns 1 with at
+  least one of the entry's named tests among the FAILED tests, and the record `docs/results/e6_pin_check.json` keeps
+  each failure's message and the source and test fingerprints of the tree. All 54 mutants are killed. `--set 3.2` runs
+  the eight of 3.2.2.
+- `make_numbers_apps.py` reads the verdicts of an E6 run without `inspection.json` from its section of
+  `docs/results/E6_verdicts.md`, checks the source and tests hashes stated there against the run's `environment.json`
+  (a missing hash fails) and the rows against the survivors of `classification.json`, and counts the verdicts (new
+  macros `MutVerdictEquivalent`, `MutVerdictBenign`, `MutVerdictTestGap`, `MutVerdictSoundness`). A test gap or
+  soundness-relevant row counts in `MutGapsClosed` when the pin-check record shows its mutant killed with one of the
+  row's tests failing; `MutGapsClosedStamped` is written only when the pin-check record was made on a clean tree with
+  the same source and tests hashes as the tree the script runs in, otherwise it is pending.
+
+### Development after 3.3.0 (`fix/post-3.3.0`, formerly the section [3.3.1.dev0])
 
 - `spectral_bounds_from_certificate` names its accepted keywords in its docstring, and `spectrum_lower=None` now means
   "not given": the certificate's proved bound on the lowest eigenvalue is used, as without the keyword. In 3.3.0 an

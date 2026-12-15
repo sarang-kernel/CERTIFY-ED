@@ -535,3 +535,8 @@ number should be refused rather than raise, and a test should cover a sector cer
 and 3)') into names that match no document; REVIEW_ROUNDS.md should say how a part is written and the tool should read
 it (reviewer A F17d-A-2). Section 3 of `fp_modulus-up.md` gives the count of the moduli in
 `tests/abs_audit_allowlist.txt` of 18 November (157; 192 at 3.4.0) without its date (reviewer C F38-C-40).
+
+Open for 3.5.0 (rehearsal of the 3.4.0 evidence run, 12 December): when E6 aborts (its unmutated suite failed in the
+copy), its record has no summary, and `experiments/make_numbers_apps.py` and `paper/make_paper_numbers.py` stop with
+KeyError 'summary' instead of reporting a CHECK FAILED for E6. The run is reported as failed in either case (the
+manifest marks E6 failed), so no number is affected; the scripts should name the missing record.
