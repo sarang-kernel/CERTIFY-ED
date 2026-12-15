@@ -1,0 +1,12 @@
+python docs/proofs/verify_E-05.py --cases 200 --seed 20261203 (2026-12-08, Windows reference host, Python 3.11.17, NumPy 2.4.4; code of branch docs/d62-proofs at 19dd855; exit status 0; 30 s)
+A Rayleigh quotient enclosure and upper bound: 200 random + 0 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+B existence radius: 200 random + 0 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+C Temple lower bound (hypothesis true, equality case, orthogonal state, false hypothesis named): 200 random + 198 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+   negative control (rho = lambda_3 > lambda_2 declared): bound broken in 66/66 two-level cases
+D MPS contraction bound and Lemma 5: 66 random + 66 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+E tiny norms: 0 random + 30 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+F model shift with a stored operator that is not Hermitian (V1, V2, V3 for H_spec): 200 random + 132 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+   negative control (V1 without + sigma): bound broken in 66/66 shifted cases
+   negative control (V2 radius without sigma): bound broken in 66/66 shifted cases
+   negative control (V3 without the final - sigma): bound broken in 66/66 shifted cases
+TOTAL: 866 random + 426 adversarial cases; violations: 0

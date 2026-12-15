@@ -1,0 +1,73 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_modulus-up.py
+document: docs/proofs/fp_modulus-up.md
+date: 2026-12-08
+commit: aa4bc1687c0cf095c613036e642fd01aa223c5d8
+tracked changes: none
+exit status: 0
+wall time: 74 s
+platform: Windows; Python 3.11.17; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1
+fingerprint script docs/proofs/verify_modulus-up.py: 7abec01b4a41b237cdb021141c3e953a7dc14f517fac7f9a1d3e5dd6476c9194
+fingerprint content docs/proofs/fp_modulus-up.md: 4d0abdcc81a26ef75b7c3de9127d6e641163ca7236c009430b62cfbacf8c48ab
+fingerprint function certify_ed/certify.py::certify: aa1311665f4c305b79c563f0383892324ca066357b109f7999c3df89d269e33c
+fingerprint function certify_ed/construct.py::SpecOperator._apply: 494e475a47a8522c14ddd4c76a10227e2bd0c5f9798fb03fb39abf0ee984e3fc
+fingerprint function certify_ed/construct.py::SpecOperator.abs_matvec: 365841f348ce457d054df311b04f2c5de56e040254bd6ab8177e7ea252ee5718
+fingerprint function certify_ed/correlations.py::compress_operator: 36d6a607ad188f35c989ee4757add1f0caad479bf8768ffaf3dbd938d8f5caa5
+fingerprint function certify_ed/davis_kahan.py::certified_fidelity: 720592df4acf1f36c08adef8969d2c6bbc13622a9fc5e4a3f5be520fed67d357
+fingerprint function certify_ed/davis_kahan.py::commutator_bound: 9c5e05e3c72f301a7aa912c67a2e876dbe3acbb5548d3aba6ec73d9d4a9d8e98
+fingerprint function certify_ed/eigenspace.py::certify_observable: e76ad7b7523c5ef243f1ce2d81f29e55ff401b1b28bbf2907ef7aa95e724eefa
+fingerprint function certify_ed/enclosure.py::OperatorAdapter.abs_matvec: 0d38e4ee4817cab2eb4e582688fed028c77196754e75d781d139d0f3548110c1
+fingerprint function certify_ed/enclosure.py::_rounding_bound: b30fb9adec7547d04e529fe57690ae320b512a4485245791a8ec9dda81d7a646
+fingerprint function certify_ed/enclosure.py::enclose: 3e021c608b39ddc2d8512e9a4fa3961a1dc8766ab974c0cbf46ad65d4eaf2177
+fingerprint function certify_ed/enclosure.py::rayleigh_interval: 6ef7df2df0f4a8c804fdf6167d033bedc87cf665859a0dedffc44ca09ee7e4bf
+fingerprint function certify_ed/fp.py::_modulus_up_block: 71980c4b2888045df228a37f2dad94f21e5e3da78793f8f47b8f5bab1364b32a
+fingerprint function certify_ed/fp.py::_modulus_up_into: 00f24124cddeb274f67a9753452c9cc6b58350caad251b9842159aa891467f9a
+fingerprint function certify_ed/fp.py::_modulus_up_scaled: 8a2499cea1e7004cd0158a7c1473a8dc75168b039f74656871497e9e636b4722
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/generalized.py::certify_generalized: 1711472149b6e16054ae01cbf1de0340486a06fe5a89ce78c5063669d35410f7
+fingerprint function certify_ed/generalized.py::pencil_count_below: acfb946289a5b6d05f80383d157f088c62c8c314e17d579acfec40cc737ff0cd
+fingerprint function certify_ed/generalized.py::pencil_residual_radii: fca32b5c0329c7146e1cc9bc4917e9b87b5292e9c80d966cef8aba618c792af2
+fingerprint function certify_ed/gpu.py::DeviceCSR.__init__: dd08dd02db8b9696f7823b6bbd99eb32649924eb18de26b82b7a094cba8c111f
+fingerprint function certify_ed/gpu.py::DeviceCSR._spot_check: 8eb324f1edd2ffb9389d5ded2ede92d2f5403992f9702afdb32aa8a1c968cba4
+fingerprint function certify_ed/gpu.py::DeviceCSR.products: 5d6e723df828399c0b431f09eedc2f0e481ea5526fca8999832ae9bf5ec4a937
+fingerprint function certify_ed/gpu.py::_Ordered.run: 08c57f000329756734e03278c6c97029fdd830c5d0c437c6038a9c8c5a2832c3
+fingerprint function certify_ed/gpu.py::probe: 5593c7c9ac45602c7dc2961766ddc5d9948ac762dce4abad9bd7f165bb50bb9c
+fingerprint function certify_ed/inertia.py::inertia_dense: 4b52f813de14ebe23d42db28e207edc3945e7319c119b30260a1c2300c56d812
+fingerprint function certify_ed/inertia.py::inertia_sparse: 0372b08bd49f7258bb3e6d8468ac2bb4a662fa0807c83091991fe440d1911b91
+fingerprint function certify_ed/invariants.py::matrix_invariants: 3db16bdcb497ed6dac90fde63d43df44e9e24188e17cfcd39856cbbc358704d1
+fingerprint function certify_ed/invariants.py::spec_invariants: 6cba7c21c8317796aaca8c4f447be11143166c070093391aae4fa3395e5804f9
+fingerprint function certify_ed/matrixfree.py::MatrixFreeOperator._apply: d3b73fca708b28a401af9a78695da76e8475bed8336eb1224f11edf2917a05c0
+fingerprint function certify_ed/matrixfree.py::local_norm_bound: e8f5c7b4ff012cb9ce78df9afca78e0573b9f8323411d474ad1154f3d89bc39c
+fingerprint function certify_ed/moments.py::certified_moments: a338c66ac0ab697c09c867a19787d7b2e1bd882dd1f25d199751edaa03498dfd
+fingerprint function certify_ed/nonhermitian.py::certify_nonhermitian: 4102042eac7526101915e1f5aa0ea3434711f2e531b4e9138e4e0324fb7fd340
+fingerprint function certify_ed/nonhermitian.py::inverse_bound: 955cf604165a28a41b548ccd2ee62434085e2e948efb22471a2daa56d55957b9
+fingerprint function certify_ed/nonhermitian.py::residual_bounds: 0513576ddd1ad242c61679487be06f2472af0c9a213c86a25bbca6876232c27b
+fingerprint function certify_ed/ozaki.py::ozaki_residual: b047cb3a4538171f4b8d433f9da1ccf09ce710ce5257bf506d4470ffe7aa4560
+fingerprint function certify_ed/sectors.py::audit_label: c7a90f3e4c5b89d56305610572b8df8a951f92bdfa54915a25d3309992976b6d
+fingerprint function certify_ed/sectors.py::audit_sector: 02c24f1880ac48c748e27150070c9acc96a423cbb317a5a19b4a07c88375cb32
+fingerprint function certify_ed/sweep.py::certified_sweep: b12d73aa8a4fc84f9811f2ed8b2894168a24c03cf264c7b87f3b39f5f82a8292
+fingerprint function certify_ed/sweep.py::h1_norm_bound: d685830fad59da262d89dba6e5cb8ba1afb6c3cbf0e8aea6518f1e240802ea32
+fingerprint function certify_ed/sweep.py::matrix_affinity_defect: e81dcded2e0ee243dc0e6a4ef0d47debb2769a4802830d03bb55cfa6d9aec18b
+fingerprint function certify_ed/sweep.py::term_norm_bound: 27dd53d955beefcfaad850e6126bc288e76f0fb9d80ac313f6e8f14ee3597f20
+fingerprint function certify_ed/variational.py::certify_variational: a469ce66516f4afd027298739a55871288ecfcf59b2fb2a5b9ff71d99e33c9d3
+fingerprint function certify_ed/variational.py::state_from_mps: fb9759e5afb5e0962d229525d62fde68fa14b9fb56391aa46a57015778c20d7a
+output:
+random_cases: 199953
+adversarial_cases: 26815
+failures_i_ii_iip_iii_random: [0, 0, 0, 0]
+failures_i_ii_iip_iii_adversarial: [0, 0, 0, 0]
+inf_results_random_adversarial: [6, 1287]
+zero_component_cases_and_iv_failures: [461, 0]
+largest_relative_excess_over_u: 10.441
+inf_nan_real_input_ok: True
+negative_control_np_abs: {'below_|z|': '2/3', 'outside_2u': '3/3', 'relative_error_over_u': [-2.466, -2.462, 2.269]}
+negative_control_broken_variants_detected: {'no_guard': '14862/19996', 'no_subnormal_step': '1166/26815', 'step_only_below_2^-1030': '87/26815'}
+p15_modulus_upper_on_adversarial: {'cases': 26815, 'below_|z|': 0, 'inf': 4163, 'inf_by_cause': {'square': 3466, 'sum_of_squares': 133, 'guard_of_root': 0, 'abs_sum_branch': 564}, 'largest_ratio': 1.414214}
+p15_bitwise_agreement_common_range: 7307/7307
+corollary_tree_count: {'trees': 22001, 'outside_hypotheses': 0, 'below_(1-gamma_d)E': 0, 'largest_loss_over_d_u': 0.999873}
+corollary_exact_instance: {'a': '0x1.6a56bdd3cfbbbp+0', 'relative_error_over_u': -2.9486, 'd': 3, 'p': 2, 'below_(1-gamma_p)E': True, 'below_(1-gamma_d)E': False}
+negative_control_path_count_detected: 1205/8998
+violations: 0
+RESULT: 0 violations

@@ -26,13 +26,13 @@ Nothing in it changes the software or its run records.
 The research archive v5 (`archive_v5/`) is not part of the repository; `docs/project/sources/SOURCES.md` says why and
 where the generators look for it.
 
-The documents were written while the code and the record were two repositories, so they speak of "the code
-repository". Since the import that means the code of this repository: a commit id cited with it is a commit of this
-repository, except the ids of documents written before 21 October 2026, which the history rewrite of that day
-changed (`docs/project/HASH_MAP.csv` maps them), and four commits of the side branch `track/whole-spectrum`, which are
-only in the archived clone (`docs/project/sources/SOURCES.md`). A path of the form `code/certify-ed/...` is a path of the archived clone of the code at `a814d28`
-(`archive_v5/code/certify-ed/`). The folder `lean/` was named `reverification_lean/` before the import; comments in the
-Lean files keep the old name.
+The documents were written while the code and the record were two repositories, so they speak of "the code repository".
+Since the import that means the code of this repository: a commit id cited with it is a commit of this repository,
+except the ids of documents written before 21 October 2026, which the history rewrite of that day changed
+(`docs/project/HASH_MAP.csv` maps them), and four commits of the side branch `track/whole-spectrum`, which are only in
+the archived clone (`docs/project/sources/SOURCES.md`). A path of the form `code/certify-ed/...` is a path of the
+archived clone of the code at `a814d28` (`archive_v5/code/certify-ed/`). The folder `lean/` was named
+`reverification_lean/` before the import; comments in the Lean files keep the old name.
 
 ## Trust levels
 
@@ -48,16 +48,19 @@ mm3x3 project.
 | P | the number is in a Python run record of certify-ed and has not been recomputed in Lean |
 | H | checked by a named person |
 
-A level K theorem about a mathematical statement is a formal proof of that statement as written in Lean. Whether
-such a proof meets the project's rule D-12 (new mathematics counts as established only after Sarang Vehale has
-re-derived it) is his decision; until he takes it, the derivation documents keep the status "Sarang's check pending".
+A level K theorem about a mathematical statement is a formal proof of that statement as written in Lean. Decision D-62
+of 3 December 2026 ([decisions/06_d62_verified_derivations.md](decisions/06_d62_verified_derivations.md)) sets when a
+derivation document has the status `Verified under D-62`: a machine check, an independent re-derivation and a review by
+three reviewers, none of which is a check by a person. A Lean theorem at any level K is reported next to that evidence
+and replaces no part of it. None of the levels of the table except H is a check by a person, and the status is not one
+of them.
 
 ## Provenance of these documents
 
 The software, the derivation documents, the Lean files and these documents were drafted with tools, under the direction
-of Sarang Vehale (decision D-16). The record of that process (plans and working notes) is kept apart from the research
-material, in a separate private repository. A statement in this record is a human-checked result only where it names the
-person who checked it.
+of Sarang Vehale (decision D-16). The record of that process (plans, working notes and the review ledger of decision
+D-62) is kept apart from the research material, in a separate private repository. A statement in this record is a
+human-checked result only where it names the person who checked it.
 
 ## Building
 

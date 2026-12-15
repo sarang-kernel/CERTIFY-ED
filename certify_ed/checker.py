@@ -13,6 +13,7 @@ so in particular nu(D) = 0 implies lambda_min(A) >= -||E||_2 with ||E||_2 <= ||E
 
 Scope: the checker trusts python-flint/Arb and the exact representation of A that it is given.
 """
+import math
 from fractions import Fraction
 
 import numpy as np
@@ -253,6 +254,29 @@ def is_hermitian_exact(ex: ExactMatrix) -> bool:
     return all(ent.get((c, r), (0, 0)) == (a, -b) for (r, c), (a, b) in ent.items())
 
 
+def first_non_hermitian_pair(ex: ExactMatrix):
+    """The first stored entry (r, c), in the order of the rows, at which is_hermitian_exact fails (w_r K_rc is not the
+    conjugate of w_c K_cr), as (r, c, H_rc, H_cr): the indices in the state set and the two entries of the declared
+    model H = D K D^-1 as binary64 complex numbers (rounded; for reporting only). None when W K is Hermitian."""
+    w = ex.weights
+    ent = {(int(r), int(c)): (a * w[r], b * w[r]) for r, c, a, b in zip(ex.rows, ex.cols, ex.re, ex.im)}
+    for (r, c), (a, b) in ent.items():
+        if ent.get((c, r), (0, 0)) != (a, -b):
+            def fl(q):                                 # for the report: +-inf beyond the binary64 range
+                try:
+                    return float(q)
+                except OverflowError:
+                    return math.inf if q > 0 else -math.inf
+
+            def h(i, j):
+                ai, bi = ent.get((i, j), (0, 0))       # w_i K_ij, and H_ij = K_ij sqrt(w_i / w_j)
+                d = int(ex.den) * int(w[i])
+                s = Fraction(math.sqrt(fl(Fraction(int(w[i]), int(w[j])))))     # the factor, applied exactly
+                return complex(fl(Fraction(int(ai), d) * s), fl(Fraction(int(bi), d) * s))
+            return r, c, h(r, c), h(c, r)
+    return None
+
+
 def _float_vector_to_int(x):
     """x (binary64, real or complex) = (Xr + i Xi) 2^E exactly, Python-int object arrays."""
     x = np.asarray(x)
@@ -322,10 +346,10 @@ def exact_eigenpair_radii(spec, lam, X, states=None, exact=None):
     and rounded up; for Hermitian H and x_i' != 0 the interval contains an eigenvalue. A zero test vector
     has no interval: its radius is reported as inf and its index is listed under 'zero_test_vectors'. A claimed
     value that is not finite (NaN, an infinity, or a non-finite imaginary part: precision.claimed_reals) has no
-    interval either: radius inf, index under 'non_finite_values' (a key present only then). Hermiticity of the declared model is checked exactly.
-    No floating-point assumption is involved. Complex claimed values whose finite nonzero imaginary parts are dropped
-    (the radii concern the real parts, as in 3.x) give the record 'dropped_imaginary_parts' (count, max_abs; a key
-    present only then)."""
+    interval either: radius inf, index under 'non_finite_values' (a key present only then). Hermiticity of the
+    declared model is checked exactly. No floating-point assumption is involved. Complex claimed values whose finite
+    nonzero imaginary parts are dropped (the radii concern the real parts, as in 3.x) give the record
+    'dropped_imaginary_parts' (count, max_abs; a key present only then)."""
     check_values(lam, "lam")          # a value binary64 cannot hold is refused, as in certify() (precision.py)
     dropped = dropped_imaginary_parts(lam)
     lam = np.atleast_1d(claimed_reals(lam))

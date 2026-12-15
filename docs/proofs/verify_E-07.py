@@ -10,6 +10,8 @@ Parts (mpmath at 50 digits for the exact quantities; exact rationals where state
      ||[A, S]|| = c planted; the alignment lemma ||Qhat - Q U|| <= s + s^2; negative control: c understated
   E  Proposition 3 (C-13): |tr(P_1 P_2) - tr(X_1 X_1^H X_2 X_2^H)| <= g (s_1 + eta_1) + g (1 + eta_1)(s_2 + eta_2)
   F  rounding bounds in exact rationals: commutator_bound and the fidelity rounding against exact products
+  G  Lemma 1' (spectral-norm sin Theta, with its equality case) and Proposition 1 with a model shift sigma (H_spec =
+     H_ref + Delta, ||Delta||_2 = sigma); negative controls: the shift omitted or halved, delta' from the claimed value
 
 Run:  python docs/proofs/verify_E-07.py [seed]
 """
@@ -362,10 +364,141 @@ def part_F(n_random=30):
     return cases, viol
 
 
+# ------------------------------------------------------------------------------- G: Lemma 1' and the model shift
+def eigh_mp(M):
+    """Eigenvalues (ascending) and orthonormal eigenvectors of a Hermitian mp matrix."""
+    cplx = any(isinstance(M[i, j], mp.mpc) and M[i, j].imag != 0 for i in range(M.rows) for j in range(M.cols))
+    if cplx:
+        E, Q = mp.eighe(M)
+    else:
+        R = mp.matrix(M.rows, M.cols)
+        for i in range(M.rows):
+            for j in range(M.cols):
+                R[i, j] = mp.re(M[i, j])
+        E, Q = mp.eigsy(R)
+    order = sorted(range(len(E)), key=lambda k: E[k])
+    Qs = mp.matrix(M.rows, len(E))
+    for c, k in enumerate(order):
+        for i in range(M.rows):
+            Qs[i, c] = Q[i, k]
+    return [E[k] for k in order], Qs
+
+
+def part_G(n_random=40):
+    """Lemma 1' (spectral-norm sin Theta) and Proposition 1 with a model shift sigma: the stored operator H_ref, the
+    certified operator H_spec = H_ref + Delta with ||Delta||_2 = sigma exactly; R, X^H R from H_ref; dist and P from
+    H_spec. Negative controls: the model shift omitted or halved; in the tight case of Lemma 1' delta' measured from the
+    claimed value instead of the Ritz value."""
+    cases = viol = 0
+    nc_zero = nc_half = fro_over = 0
+    tight_eq = tight_nc = 0
+    # Lemma 1': random clusters with rotated vectors (interval hypothesis checked exactly)
+    for _ in range(n_random):
+        n, g = int(rng.integers(3, 10)), int(rng.integers(1, 4))
+        g = min(g, n - 1)
+        A, X, P, lam, Q = planted(n, g, rng.uniform(0.3, 3), 10.0 ** rng.uniform(-6, -1), 0.0, bool(rng.integers(0, 2)))
+        Qh, _ = polar(X)
+        Hp = Qh.transpose_conj() * A * Qh
+        h = eigs_h((Hp + Hp.transpose_conj()) / 2)
+        alpha, beta = h[0], h[-1]
+        others = [mp.mpf(float(x)) for x in lam[g:]]
+        if any(alpha <= o <= beta for o in others):
+            continue
+        dlt = min(min(abs(o - alpha), abs(o - beta)) for o in others)
+        Rp = A * Qh - Qh * Hp
+        IP = mp.eye(n) - P
+        lhs, rhs = snorm(IP * Qh), snorm(IP * Rp) / dlt
+        cases += 1
+        if lhs > rhs + MARGIN:
+            viol += 1
+            print("  VIOLATION G (Lemma 1')", mp.nstr(lhs, 12), mp.nstr(rhs, 12))
+    # tight case: A = diag(0, d), P = e0 e0^T, Qhat = (cos t, sin t): equality; negative control delta' = d
+    for _ in range(20):
+        d, t = mp.mpf(float(rng.uniform(0.5, 5))), mp.mpf(float(rng.uniform(0.01, 1.2)))
+        A2 = mp.diag([0, d])
+        q = mp.matrix([[mp.cos(t)], [mp.sin(t)]])
+        hq = (q.T * A2 * q)[0, 0]
+        Rp = A2 * q - q * hq
+        lhs, num = abs(q[1, 0]), abs(Rp[1, 0])
+        cases += 1
+        if lhs > num / (d - hq) + MARGIN:
+            viol += 1
+        tight_eq += int(abs(lhs - num / (d - hq)) < MARGIN)
+        tight_nc += int(lhs > num / d + MARGIN)
+    # Proposition 1 with the model shift
+    for k in range(n_random):
+        n = int(rng.integers(4, 10))
+        g = min(int(rng.integers(1, 4)), n // 2)
+        cplx = bool(rng.integers(0, 2))
+        gap = rng.uniform(0.3, 3)
+        Qf, _ = np.linalg.qr(rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0))
+        lam = np.concatenate([rng.uniform(-0.1, 0.1, g), rng.choice([-1, 1], n - g) * (gap + rng.uniform(0, 1, n - g))])
+        Qm = to_mp(Qf)
+        Href = Qm * mp.diag([mp.mpf(float(x)) for x in lam]) * Qm.transpose_conj()
+        Href = (Href + Href.transpose_conj()) / 2
+        W = rng.standard_normal((n - g, g)) + (1j * rng.standard_normal((n - g, g)) if cplx else 0)
+        W = Qf[:, g:] @ (W / np.linalg.norm(W, 2))
+        eps = 0.0 if k % 3 == 0 else 10.0 ** rng.uniform(-7, -3)
+        Xf = (Qf[:, :g] + eps * W) @ (np.eye(g) + 10.0 ** rng.uniform(-7, -2) * rng.standard_normal((g, g)))
+        X = to_mp(Xf)
+        sig_t = gap * 10.0 ** rng.uniform(-4, -1.5)
+        if k % 2 == 0:   # couple every cluster vector to its own complement vector: rotation sigma / gap in each column
+            Uc, Qc = Qf[:, g:2 * g], Qf[:, :g]
+            Df = sig_t * (Uc @ Qc.conj().T + Qc @ Uc.conj().T)
+        else:            # a random Hermitian perturbation
+            Df = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0)
+            Df = (Df + Df.conj().T) / 2
+            Df *= sig_t / np.linalg.norm(Df, 2)
+        D = to_mp(Df)
+        D = (D + D.transpose_conj()) / 2
+        sigma = snorm(D)
+        Hspec = Href + D
+        E, V = eigh_mp(Hspec)
+        idx = sorted(range(n), key=lambda j: abs(E[j]))[:g]
+        Ps = mp.zeros(n, n)
+        for j in idx:
+            v = V[:, j]
+            Ps += v * v.transpose_conj()
+        ing = ingredients(Href, X, lam, g)
+        if ing["eta"] >= 1:
+            continue
+        a_, b_ = min(ing["mu"]), max(ing["mu"])
+        dist = min(abs(E[j] - min(max(E[j], a_), b_)) for j in range(n) if j not in idx)
+
+        def s_dk(shift, ing=ing, dist=dist):
+            return dk.sin_theta_davis_kahan(float(ing["R_fro"]) * (1 + 1e-14), float(ing["XR"]) * (1 + 1e-14),
+                                            float(ing["eta"]) * (1 + 1e-14), float(ing["delta"]) * (1 + 1e-14) + 1e-300,
+                                            float(ing["spread"]) * (1 + 1e-14) + 1e-300, float(dist) * (1 - 1e-14),
+                                            model_shift=shift)["bound"]
+        Qh, _ = polar(X)
+        sin2 = snorm(Qh * Qh.transpose_conj() - Ps)
+        sinF = fnorm((mp.eye(n) - Ps) * Qh)
+        b = s_dk(float(sigma) * (1 + 1e-14))
+        cases += 1
+        if b is None:
+            continue
+        if sin2 > mp.mpf(b) + mp.mpf(10) ** -14:
+            viol += 1
+            print("  VIOLATION G (model shift)", n, g, cplx, mp.nstr(sin2, 12), b)
+        fro_over += int(sinF > mp.mpf(b) + mp.mpf(10) ** -14)
+        b0, bh = s_dk(0.0), s_dk(float(sigma) / 2)
+        nc_zero += int(b0 is not None and sin2 > mp.mpf(b0) + mp.mpf(10) ** -14)
+        nc_half += int(bh is not None and sin2 > mp.mpf(bh) + mp.mpf(10) ** -14)
+    print(f"G  Lemma 1' and Proposition 1 with a model shift: {cases} cases, {viol} violations; tight case of "
+          f"Lemma 1' attained with equality in {tight_eq}/20; Frobenius norm of (I - P) Qhat above s_DK,sigma in "
+          f"{fro_over} cases (the Frobenius route does not give the bound); negative controls: model shift omitted "
+          f"undercuts sin theta in {nc_zero} cases, halved in {nc_half} cases, delta' from the claimed value in the "
+          f"tight case in {tight_nc}/20 (each expected > 0)")
+    if not (nc_zero and nc_half and tight_nc):
+        viol += 1
+        print("  NEGATIVE CONTROL NOT DETECTED")
+    return cases, viol, nc_zero
+
+
 if __name__ == "__main__":
     print(f"verify_E-07: seed {SEED}, mpmath dps {mp.mp.dps}")
     tot_c = tot_v = 0
-    for part in (part_A, part_B, part_C, part_D, part_E, part_F):
+    for part in (part_A, part_B, part_C, part_D, part_E, part_F, part_G):
         res = part()
         tot_c += res[0]
         tot_v += res[1]

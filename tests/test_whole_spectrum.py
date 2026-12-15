@@ -146,18 +146,29 @@ def test_enclosure_radii_bit_identical_complex_operator():
     _same_enclosure(e_new, e_old, cplx=True)
 
 
+def _evaluation_tolerances(e):
+    """How far two evaluations of the same formulas on the same stored claim can be apart when only the order of the
+    floating-point sums differs (another BLAS, another thread count, another sparse kernel), per pair: the slack
+    2 ||E|| of the computed residual (Theorem 1 accounting, step 3: every evaluation's computed residual vector lies
+    within the entrywise bound E of the exact one, and E itself changes only in its last bits) plus 1e-12 relative,
+    which covers the gamma_{n+2} and (1 + 8u) factors of the norms and divisions (n = 252: below 3e-14). Returns
+    (residual, existence radius) tolerances without the relative term, and a function adding it."""
+    slack = 2.0 * np.asarray(e.residual.E_norm, dtype=float) * (1 + 1e-12)
+    xl = np.asarray(e.residual.xnorm_lower, dtype=float)
+    return slack, slack / xl, (lambda tol, a, b: tol + 1e-12 * (np.abs(a) + np.abs(b)))
+
+
 def test_recorded_pre_change_radii_dim_252():
     """The radii dev/3.2 f080586 produced for a fixed claim (vectors stored as float32, hence exactly the same
     binary64 inputs everywhere; eigenvalues dyadic). Two pins: on every stack the package equals the frozen pre-change
-    module bit for bit (both run here, on the same BLAS); and both stay within 1e-12 relative plus 1e-16 absolute of the
-    recording, which another BLAS may round differently in the last bit. Exact equality with the recording, which holds
-    on the machine that recorded it (OpenBLAS 0.3.31 Haswell kernels, numpy 2.4.4), is reported as a warning."""
+    module bit for bit (both run here, on the same BLAS); and both stay within the tolerance of _evaluation_tolerances
+    of the recording, which another BLAS, thread count or sparse kernel rounds differently in the last bits of H x.
+    The tolerance follows from the floating-point accounting, not from the differences seen so far. Two earlier forms
+    were fitted to them: a relative-only 1e-12, which differences of up to 2e-19 between BLAS thread counts exceed
+    (the form that failed once), and until 3.3.1.dev0 1e-12 relative plus 1e-16 absolute, whose absolute term was set
+    at three times the 2.9e-17 seen across stacks and which the accounting does not bound either.
+    Exact equality with the recording is reported as a warning."""
     spec, st, H, w, V = _block(10)
-    # recorded values: single radii, existence radii and residual bounds between 8.8e-15 and 8.9e-8. Another BLAS or
-    # sparse kernel (numpy 1.22; numpy 2.5 with another OpenBLAS) rounds an entry of H x differently, and the computed
-    # residual norms then differ from the recording by up to 2.9e-17 on the stacks tried; the absolute term 1e-16 is
-    # about three times that, and only the comparison with the recording carries it
-    atol = 1e-16
     z = np.load(os.path.join(FIXTURES, "whole_spectrum_252_claim.npz"))
     mu, X = z["eigenvalues"], z["eigenvectors32"].astype(np.float64)
     for storage, A in (("sparse", H), ("dense", H.toarray())):
@@ -166,20 +177,34 @@ def test_recorded_pre_change_radii_dim_252():
         e_ref = ref.enclose(ref.OperatorAdapter(A), mu, X)
         assert np.array_equal(e.group_of, exp["group_of"]) and bool(exp["all_distinct"]) == e.all_distinct
         single = np.array([e.groups[gi].size for gi in e.group_of]) == 1
-        for key, got, frozen in (("radius", e.radius[single], e_ref.radius[single]),
-                                 ("existence_radius", e.existence_radius, e_ref.existence_radius),
-                                 ("residual_bound", e.residual.upper, e_ref.residual.upper),
-                                 ("residual_computed", e.residual.computed, e_ref.residual.computed)):
+        t_res, t_ex, rel = _evaluation_tolerances(e)
+        for key, got, frozen, tol in (("radius", e.radius[single], e_ref.radius[single], t_ex[single]),
+                                      ("existence_radius", e.existence_radius, e_ref.existence_radius, t_ex),
+                                      ("residual_bound", e.residual.upper, e_ref.residual.upper, t_res),
+                                      ("residual_computed", e.residual.computed, e_ref.residual.computed, t_res)):
             assert np.array_equal(got, frozen), (storage, key)          # same stack: bit for bit
             want = exp[key][single] if key == "radius" else exp[key]
-            np.testing.assert_allclose(got, want, rtol=1e-12, atol=atol)
+            assert np.all(np.abs(got - want) <= rel(tol, got, want)), (storage, key)
             if not np.array_equal(got, want):
                 warnings.warn(f"{storage} {key}: not bit-identical to the recorded radii (different BLAS kernels?)")
-        # cluster radii: the recorded eps against the package's min(rho, eps*) (see _radius_bracket)
-        assert np.all(e.radius[~single] <= exp["radius"][~single] * (1 + 1e-12) + atol)
-        assert np.all(e.radius[~single] >= exp["radius"][~single] / _PHI * (1 - 1e-12) - atol)
-        # the frozen module reproduces the recording on this machine's BLAS, or the recording is stale
-        np.testing.assert_allclose(e_ref.radius, exp["radius"], rtol=1e-12, atol=atol)
+        # cluster radii: the recorded eps against the package's min(rho, eps*) (see _radius_bracket). Both rest on the
+        # members' residual bounds through ||R||_F and ||X^T R||_F. A change of the residual vectors within the slack
+        # moves ||R||_F, hence rho, by at most the sum s of the members' tolerances, and eps* = ||R||/sqrt(1-eta) +
+        # ||X^T R||/(1-eta) + ... (_cluster_bound, ||X||_2 <= sqrt(1+eta)) by at most
+        # (1/sqrt(1-eta) + sqrt(1+eta)/(1-eta)) s, which is 2.22 s at eta = 0.1; 2.5 is that factor with a margin
+        for gi, g in enumerate(e.groups):
+            if g.size == 1:
+                continue
+            assert g.eta is not None and g.eta <= 0.1, (storage, gi, g.eta)
+            m = np.asarray(g.members)
+            tol_g = 2.5 * float(np.sum(rel(t_res[m], e.residual.upper[m], exp["residual_bound"][m])))
+            r_rec = exp["radius"][m]
+            assert np.all(e.radius[m] <= r_rec * (1 + 1e-12) + tol_g), (storage, gi)
+            assert np.all(e.radius[m] >= r_rec / _PHI * (1 - 1e-12) - tol_g), (storage, gi)
+            # the frozen module reproduces the recording on this machine's BLAS, or the recording is stale
+            assert np.all(np.abs(e_ref.radius[m] - r_rec) <= tol_g + 1e-12 * (e_ref.radius[m] + r_rec)), (storage, gi)
+        assert np.all(np.abs(e_ref.radius[single] - exp["radius"][single]) <=
+                      rel(t_ex[single], e_ref.radius[single], exp["radius"][single]))
 
 
 def test_exact_sum_equals_fsum():

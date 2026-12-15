@@ -1,0 +1,12 @@
+python docs/proofs/verify_E-04.py 20261208 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; 110 s)
+verify_E-04: seed 20261208, mpmath dps 50
+A  Weyl per sorted index: 87 cases (80 random + 7 adversarial), 0 violations
+B  counts below a shifting threshold: 261 cases, 0 violations
+C  Lemma 3 (sampling criterion): 400 cases (300 random + 100 adversarial), criterion held in 318 of them (each checked at 1001 points), 0 violations; near-equality kink cases: criterion held 50/50 (expected 50), failed as expected 50/50 (expected 50)
+D  term norm bound (all local spaces, strings of 1-3 letters): 108 cases, 0 violations
+G  Lemma 3', crossings across grid points with defects, tubes without ranks: 180 cases, 0 violations (10 sign changes explained by a recorded defect point); negative controls: defect slack omitted detected in 10 cases, unranked rule omitted detected in 10 cases, unranked tubes intersected detected in 216 cases (each expected > 0)
+H  Bound (i) for a build that is not Hermitian: 60 cases, 0 violations; negative control (row sums alone) below ||A||_2 in 19 cases (expected > 0)
+I  Lemma 4 hypothesis on the letters of six local spaces: 33 letters, 0 violations; the letter [[1, 0], [1, 0]] outside it breaks ||o||_2 <= ||o||_inf: True (expected True)
+E  end to end (TFIM N=4 k=2, XXZ N=6 S^z=0 k=1; exactly affine: False, True): 300 tube evaluations at random couplings, 0 violations
+F  negative controls: wrong B (B/20): 50 of 50 random couplings violated or inconsistent (expected > 0); wrong declared H1 = 0: exactly_affine = False, affinity defect = 2 (||H(0.8) - H(0.3)||_2 = 2)
+TOTAL: 1429 cases, 0 violations; negative controls: wrong B detected at 50/50 points, wrong H1 flagged: True

@@ -6,6 +6,12 @@ or too vague to say what the file does, or when that sentence uses a word the do
 """
 
 PURPOSE = {
+    # the first sentence of the docstring names the script by its role only
+    "docs/proofs/independent/adversarial_D-03_ozaki_draft.py": (
+        "Adversarial script of the independent re-derivation of D-03 that decides in exact rational arithmetic "
+        "whether the split identity, the slice products, Theorems G and R, the norm bounds and the Consequence hold "
+        "for the outputs of `certify_ed.ozaki` on random and adversarial inputs, with negative controls on tight "
+        "cases."),
     # no module docstring
     "experiments/run_all.sh": (
         "Legacy shell driver that runs the experiments in two single-threaded queues (E2, E4 and E5 one after "

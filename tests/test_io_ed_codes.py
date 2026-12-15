@@ -325,3 +325,64 @@ def test_importer_names_exported():
         assert callable(getattr(ce, name))
         assert callable(getattr(ce.importers, name))
     assert sp.issparse(ce.build_bitwise(ce.heisenberg_chain(4)))
+
+
+# ============================================================================== DiagHam, layout of the writer source
+def _diagham_like_source(path, legend, rows, with_h=False):
+    """A spectrum file as GenericRealMainTask writes it (DiagHam commit ed78a30e, src/MainTask/GenericRealMainTask.cc:
+    '# ' << SubspaceLegend << ' E' [<< ' <H>'] << endl, then per eigenvalue SubspaceStr << ' ' << value at
+    precision 14 [<< ' ' << <H>]); `legend` is the program's comment line plus the column names, as in
+    Spin/src/Programs/GenericPeriodicSpinChain.cc."""
+    with open(path, "w", newline="\n") as f:
+        f.write("# " + legend + " E" + (" <H>" if with_h else "") + "\n")
+        for qn, e, h in rows:
+            tail = "" if h is None else " " + format(h, ".14g")
+            f.write(" ".join(str(q) for q in qn) + "  " + format(e, ".14g") + tail + "\n")
+        f.write("# Lanczos terminated at step 40 with precision 1e-14\n")
+    return path
+
+
+def _diagham_vector_like_source(path, v, large=False):
+    """RealVector/ComplexVector::WriteVector: int Dimension (-1 then an 8-byte long for large vectors), then the
+    components, Re and Im interleaved for a complex vector."""
+    with open(path, "wb") as f:
+        if large:
+            f.write(np.array([-1], dtype="<i4").tobytes() + np.array([v.size], dtype="<i8").tobytes())
+        else:
+            f.write(np.array([v.size], dtype="<i4").tobytes())
+        if np.iscomplexobj(v):
+            f.write(np.column_stack([v.real, v.imag]).astype("<f8").tobytes())
+        else:
+            f.write(np.asarray(v, dtype="<f8").tobytes())
+    return path
+
+
+def test_diagham_spectrum_as_the_source_writes_it(tmp_path, sz0_block):
+    spec, states, H, w, V = sz0_block
+    k = next(i for i in range(2, 12) if w[i] - w[i - 1] > 1e-3)
+    legend = f" periodic spin 1/2 chain with {N} sites \n# 2Sz K "
+    rows = [((0, 0), e, e + 1e-9) for e in w[:k]] + [((2, 0), e, e) for e in (-1.5, -0.5)]
+    p = _diagham_like_source(str(tmp_path / f"spin_1_2_periodicchain_n_{N}.dat"), legend, rows, with_h=True)
+    r = read_diagham_spectrum(p)
+    assert r["columns"] == ["2Sz", "K", "E", "<H>"] and r["energy_column"] == 2
+    np.testing.assert_allclose(r["energies"][:k], w[:k], rtol=1e-13, atol=0)       # E, not <H> = E + 1e-9
+    vecs = [_diagham_vector_like_source(str(tmp_path / f"spin_sz_0_k_0.{j}.vec"), V[:, j], large=(j == 1))
+            for j in range(k)]
+    claim = claim_from_diagham(p, vectors=vecs, select={"2Sz": 0}, operator=H, states=states)
+    np.testing.assert_allclose(claim.eigenvalues, w[:k], rtol=1e-13, atol=0)
+    assert claim.producer["quantum_numbers"] == [[0.0, 0.0]] * k
+    cert = ce.certify(claim, spec)
+    assert _status(cert, "S1") == "CERTIFIED" and _status(cert, "S2") == "CERTIFIED", cert.summary()
+    with pytest.raises(FormatError, match="energy column"):
+        claim_from_diagham(p, select={2: 0.0})
+
+
+def test_diagham_large_and_complex_vector_headers(tmp_path):
+    v = np.arange(1.0, 6.0) - 1j * np.arange(5.0)
+    np.testing.assert_array_equal(read_diagham_vector(_diagham_vector_like_source(str(tmp_path / "c.vec"), v)), v)
+    big = _diagham_vector_like_source(str(tmp_path / "big.vec"), v.real.copy(), large=True)
+    np.testing.assert_array_equal(read_diagham_vector(big), v.real)
+    with open(big, "r+b") as f:                                     # drop the 8-byte dimension of a large vector
+        f.truncate(6)
+    with pytest.raises(FormatError, match="large vector"):
+        read_diagham_vector(big)

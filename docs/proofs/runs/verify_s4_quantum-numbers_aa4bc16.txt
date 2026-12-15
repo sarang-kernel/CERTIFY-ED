@@ -1,0 +1,56 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7
+document: docs/proofs/s4_quantum-numbers.md
+date: 2026-12-08
+commit: aa4bc1687c0cf095c613036e642fd01aa223c5d8
+tracked changes: none
+exit status: 0
+wall time: 92 s
+platform: Windows; Python 3.11.17; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1
+fingerprint script docs/proofs/verify_s4_quantum-numbers.py: a0a79f576203a37299667650000f1b8e90c2fe10559747bd917928b273453097
+fingerprint content docs/proofs/s4_quantum-numbers.md: 1e7ba2886603b0528bcd0d7ef63681f9d9fd5351a9c99d79ec1b534f13ee7418
+fingerprint function certify_ed/eigenspace.py::_entry_bound_below: 04959579e368d3ecb465254002a072955a05770c1afc350fc78c16df2f4ae6ab
+fingerprint function certify_ed/eigenspace.py::_is_hermitian: f0cbd6983b13e3fe3599f0166b135bf69747f8b81f0ad49810b91281ca7ef5e2
+fingerprint function certify_ed/eigenspace.py::certify_quantum_numbers: 14b3980b5fb93d9ce3339867972dfbe8aadc489b53060160d7a5e09c08bd6abc
+fingerprint function certify_ed/eigenspace.py::quantum_number_bound: 161a0823875e80b43cd0854c3fe40d6f7d77e0bf0ae91d56e08e3a967c68017c
+fingerprint function certify_ed/fp.py::add_down: 9740e9ad74df99c0d73f198ed0ba9b7dd7cc23295059ff82b8f2eadb6124834d
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::div_up: 52060651b54ddb39cf5876c67c5f22fdb32ad3d0663cf3b68b2fff959ceeb99d
+fingerprint function certify_ed/fp.py::gamma_dot_up: 9edfb799a49179924fe7683fa454f6cb0d24144aee462650a9771f3a237f4b8e
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::mul_down: 639c20482f7983450f78111e5991f8443ee522c9a310f55e33cdd088029dd39a
+fingerprint function certify_ed/fp.py::mul_up: a7f22762af1d1092f6cffb05eaf642528a17beeeeaf9029062d33cbb4a12ed19
+fingerprint function certify_ed/fp.py::sub_down: 8ccc164073a6321d5b35eda1d6951e435fc05cb1413bed2715ec1fae972a6a15
+fingerprint function certify_ed/fp.py::sub_up: 992fb4e82883d4d38c4b0b87fd5d18f7d6568626859f2df4ad9dd33ee1810a62
+fingerprint function certify_ed/fp.py::upper_float: 241a69e30de20cbca498cd3519ba897f553b0c0ea02fb7714ec45211e1f9b548
+fingerprint function certify_ed/variational.py::_contraction_error_upper: f907d1adaac36dc271418bd584c92e4a991f82ae35cf8a1908777a92f1dba867
+fingerprint function certify_ed/variational.py::certify_variational: a469ce66516f4afd027298739a55871288ecfcf59b2fb2a5b9ff71d99e33c9d3
+output:
+python docs/proofs/verify_s4_quantum-numbers.py --cases 200000 --seed 7; 2026-12-08; commit aa4bc16; Windows; Python 3.11.17; NumPy 2.4.4
+Lemma N mul_up                                             cases   200000  violations      0  
+Lemma N mul_down                                           cases   200000  violations      0  
+Lemma N div_up                                             cases   200000  violations      0  
+Lemma N add_up                                             cases   200000  violations      0  
+Lemma N add_down                                           cases   200000  violations      0  
+Lemma N sub_down                                           cases   200000  violations      0  
+control (a) product to nearest, no step: detected          cases   200000  violations      0  below the exact product in 87509 cases
+Lemma G gamma_dot_up >= gamma_m and > gamma_dot            cases    11998  violations      0  
+Lemma Q q >= eta/(1 - eta), q finite                       cases    20037  violations      0  largest relative excess 4.46 u (eta >= 2^-1000)
+control (b) 2 kappa + kappa^2 to nearest: detected         cases    20037  violations      0  below eta/(1 - eta) in 14687 cases
+Lemma E library >= E (or inf)                              cases    20037  violations      0  inf in 33 cases
+Lemma E replica equals the library bit for bit             cases    20037  violations      0  
+Lemma E replica >= E                                       cases    20037  violations      0  
+Lemma E replica without the final guard >= E               cases    20037  violations      0  
+Lemma E replica without guard and rounding terms >= E0     cases    20037  violations      0  
+control (c) 3.3.0 without rounding terms and guard: detected cases    20037  violations      0  below E0 in 12674 cases
+Lemma V replica >= the exact Lemma 5 expression            cases    20000  violations      0  
+Lemma V replica without the final guard >= exact           cases    20000  violations      0  
+control (d) 3.3.0 Lemma 5 term without guard: detected     cases    20000  violations      0  below the exact value in 9994 cases
+Lemma V library (MPS, 8 sites, D = 3) >= exact             cases      100  violations      0  
+Lemma V library equals the replica bit for bit             cases      100  violations      0  
+Lemma C f >= x (Python, NumPy, Fraction, Decimal, 0-d, wide) cases    38961  violations      0  
+Lemma C f is the least binary64 number >= x                cases    38961  violations      0  
+Lemma C f = x for binary64 values                          cases    38961  violations      0  
+Lemma C refused objects and negatives give (inf, False)    cases       19  violations      0  
+violations 0; controls detected [87509, 14687, 12674, 9994]
+OK

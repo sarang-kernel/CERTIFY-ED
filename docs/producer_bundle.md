@@ -83,6 +83,7 @@ All fields optional.
 | `temperatures` | list of T for S7 (whole-spectrum claims) | none |
 | `preset`, `only`, `skip`, `budget_seconds`, `budget_mb` | the scope the producer suggests; the command line overrides | |
 | `environment`, `timing` | written by the record hook (below): versions and platform of the producing process; UTC start and end, wall and process seconds. Informational; `certify()` does not read them | |
+| `dropped_imaginary_parts` | `{"count": c, "max_abs": m}`: the eigenvalues were complex and the writer kept their real parts, dropping `c` finite nonzero imaginary parts, the largest of magnitude `m` (`c` is an integer; an integral float such as 2.0, which the bundle schema accepts as an integer, is read as 2). `write_bundle` writes it (since 3.4.0); `read_bundle` refuses a malformed one and passes it to `Claim.dropped_imaginary_parts`, and the certificate's `claim.dropped_imaginary_parts` and `not_verified` then say that the statements concern the real parts | absent: nothing was dropped |
 
 ## What the certificate says about the import
 

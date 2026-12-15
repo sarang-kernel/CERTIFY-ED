@@ -17,6 +17,15 @@ and that the number of eigenvectors equals the number of energies. Local-state i
 array; mapping them to a certify-ed encoding (digit k of site i) is left to the caller
 (`states_from_alps_basis` does it for the common case where ALPS's local-state index equals the spec's digit,
 which holds for spin-S sites listed Sz = -S .. S and for boson/fermion occupation numbers).
+
+Checked against real output (3.4.0, roadmap F-02): files of the ALPS 3.0.0 applications sparsediag and fulldiag (the
+pyalps 3.0.0 wheel, a periodic spin-1/2 chain of 8 sites in the Sz = 0 block; tests/fixtures/ed_codes_real/alps,
+PROVENANCE.md there). They have the documented `energies` per sector, sorted in ascending order within the sector,
+with one sector per momentum; the quantum numbers are stored as text (`b'0.785398163397448279'`), which the reader
+converts with float and keeps as given in 'quantumnumbers_text'; `results/Energy/mean/value` repeats the energies
+(not read); `/parameters` holds the run's parameters (`read_alps_parameters`). With SAVE_EIGENVECTORS=1 the 3.0.0
+applications accept the parameter and write no eigenvector or basis dataset, so the eigenvector and basis part of
+the layout above is tested against the pull-request layout only (synthetic files, tests/fixtures/ed_codes.py).
 """
 from __future__ import annotations
 
@@ -28,7 +37,7 @@ import numpy as np
 from ..precision import carries_imaginary_parts, claimed_reals, dropped_imaginary_parts
 from .formats import FormatError
 
-__all__ = ["read_alps_spectrum", "states_from_alps_basis", "claim_from_alps"]
+__all__ = ["read_alps_spectrum", "read_alps_parameters", "states_from_alps_basis", "claim_from_alps"]
 
 
 def _dataset(f, path: str):
@@ -82,11 +91,23 @@ def read_alps_spectrum(path: str, with_vectors: bool = True) -> List[Dict[str, o
             if not np.all(np.isfinite(w)):
                 raise FormatError(f"{path}: sector {k}: non-finite energies")
             given = raw if carries_imaginary_parts(raw) else w
-            qn: Dict[str, float] = {}
+            qn: Dict[str, object] = {}
+            qn_text: Dict[str, str] = {}
             if "quantumnumbers" in g:
                 for name in g["quantumnumbers"]:
-                    v = g["quantumnumbers"][name][...]
-                    qn[name] = float(np.asarray(v).reshape(-1)[0]) if np.asarray(v).size == 1 else np.asarray(v).tolist()
+                    v = np.asarray(g["quantumnumbers"][name][...])
+                    if v.size != 1:
+                        qn[name] = v.tolist()
+                        continue
+                    x = v.reshape(-1)[0]
+                    if isinstance(x, (bytes, str)):             # ALPS 3.0.0 stores the values as text
+                        qn_text[name] = x.decode("utf-8", "replace") if isinstance(x, bytes) else x
+                        try:
+                            qn[name] = float(qn_text[name])
+                        except ValueError:
+                            qn[name] = qn_text[name]            # a label that is not a number stays text
+                    else:
+                        qn[name] = float(x)
             X = basis = None
             if with_vectors and "eigenvectors" in g:
                 shape = tuple(int(s) for s in np.asarray(g["eigenvectors/shape"][...]).reshape(-1))
@@ -114,8 +135,33 @@ def read_alps_spectrum(path: str, with_vectors: bool = True) -> List[Dict[str, o
                         raise FormatError(f"{path}: sector {k}: basis has {bshape[0]} states, vectors have "
                                           f"dimension {shape[1]}")
                     basis = bvals.reshape(bshape).astype(np.int64)
-            out.append({"index": k, "energies": w, "quantumnumbers": qn, "eigenvectors": X, "basis": basis,
+            out.append({"index": k, "energies": w, "quantumnumbers": qn, "quantumnumbers_text": qn_text,
+                        "eigenvectors": X, "basis": basis,
                         "energies_as_given": given, "dropped_imaginary_parts": dropped_imaginary_parts(raw)})
+    return out
+
+
+def read_alps_parameters(path: str) -> Dict[str, object]:
+    """The run parameters of an ALPS out.h5 (`/parameters`, as written by ALPS 3.0.0): name -> value, text decoded,
+    numbers as Python int or float; {} when the file has no such group."""
+    try:
+        import h5py
+    except ImportError as e:
+        raise ImportError("reading ALPS output needs h5py: pip install 'certify-ed[hdf5]'") from e
+    out: Dict[str, object] = {}
+    with h5py.File(path, "r") as f:
+        if "parameters" not in f:
+            return out
+        for name in sorted(f["parameters"]):
+            v = np.asarray(f["parameters"][name][...])
+            x = v.reshape(-1)[0] if v.size == 1 else v.tolist()
+            if isinstance(x, bytes):
+                x = x.decode("utf-8", "replace")
+            elif isinstance(x, np.integer):
+                x = int(x)
+            elif isinstance(x, np.floating):
+                x = float(x)
+            out[name] = x
     return out
 
 
@@ -162,6 +208,11 @@ def claim_from_alps(path: str, sector: int = 0, spec=None, operator=None, states
         X = None if X is None else X[:, :n_states]
     producer = {"name": "ALPS", "file": os.path.abspath(path), "sector": s["index"], "quantumnumbers": s["quantumnumbers"],
                 "n_sectors": len(secs), "all_sector_quantumnumbers": [t["quantumnumbers"] for t in secs]}
+    if s["quantumnumbers_text"]:
+        producer["quantumnumbers_text"] = s["quantumnumbers_text"]
+    params = read_alps_parameters(path)
+    if params:
+        producer["parameters"] = params
     if spec is not None and s["basis"] is not None and states is None:
         st, perm = states_from_alps_basis(s["basis"], spec.q, spec.state_order)
         states = st

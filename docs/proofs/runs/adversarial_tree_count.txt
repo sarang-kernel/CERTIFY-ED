@@ -1,0 +1,11 @@
+python docs/proofs/independent/adversarial_tree_count.py --scale 1 (2026-12-08, Windows reference host, Python 3.11, NumPy 2.4.4; code of branch docs/d62-proofs at 19dd855; the script was corrected 1 time(s) for errors of its own checking code before this run; statement of the corrected count)
+adversarial_tree_count.py (independent re-derivation, UNVERIFIED (D-12); not a human check)
+python 3.11.17  seed 20261208  scale 1.0
+random trees: checked 3000, observations 509, violations 0
+hard product trees: checked 400, observations 0, violations 0
+subnormal sums: checked 600, observations 0, violations 0
+mixed extreme: checked 800, observations 218, violations 0
+constructed: checked 4, observations 0, violations 0
+control C1 per-path count: detected 300 of 300
+control C2 d1+d2-1 at a product: detected 300 of 300
+violations: 0; expectations not met: 0; wall time 34.4 s

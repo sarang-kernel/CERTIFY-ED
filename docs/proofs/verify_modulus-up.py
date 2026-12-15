@@ -20,6 +20,10 @@ Negative controls: (a) np.abs on the three arguments (platform dependent: report
 variants of modulus_up, without the factor (1 + 8u) (on a second random draw of 20 000, seed + 1), without the step
 below 2^-1022 and with the step only below 2^-1030 (on the adversarial cases), which (i) must detect: a variant that
 is never detected fails the run.
+The corollary, general sentence (2026-12-08, review round 17): fl(E) >= (1 - gamma_d) E with d the recursive count of
+the expression tree (max(d1, d2) + 1 at a sum, d1 + d2 + 1 at a product), on 20 000 random trees and 2 000 balanced
+product trees whose products round down by nearly u, in exact rationals; the exact instance (a a)(a a) with
+a = 0x1.6a56bdd3cfbbbp+0; negative control: the path count in place of d, which must be detected.
 For comparison, correlations.modulus_upper (P15 Lemma A) is checked on the adversarial cases (its infinite results
 are split by cause), and both functions must agree bit for bit when both components lie in [2^-500, 2^500] (the same
 five operations; checked on the second random draw). The largest relative excess (m/|z| - 1)/u is computed to 40
@@ -147,6 +151,97 @@ def _broken(z, guard=True, step=True, step_below=2.0 ** -1022):
     return m
 
 
+# ---- the corollary, general sentence (2026-12-08, review round 17): the rounding count of an expression tree
+INSTANCE = float.fromhex("0x1.6a56bdd3cfbbbp+0")      # (a a)(a a) at -2.9486u: below (1 - gamma_2) a^4
+
+
+def gamma_f(k: int) -> Fraction:
+    return k * u / (1 - k * u)
+
+
+def tree_eval(t):
+    """(computed binary64 value, exact value, recursive count d, path count p, inside the hypotheses) of a tree whose
+    nodes are ('+' | '*', left, right) and whose leaves are non-negative floats; d = max(d1, d2) + 1 at a sum and
+    d1 + d2 + 1 at a product (the corollary), p the largest number of operations on a path from the root to a leaf
+    (the count before 2026-12-08). Outside the hypotheses: a product of two computed values that underflows, or an
+    infinite intermediate value."""
+    if not isinstance(t, tuple):
+        return t, Fraction(t), 0, 0, np.isfinite(t)
+    op, left, right = t
+    vl, el, dl, pl, okl = tree_eval(left)
+    vr, er, dr, pr, okr = tree_eval(right)
+    with np.errstate(over="ignore", under="ignore"):
+        if op == "+":
+            v = float(np.float64(vl) + np.float64(vr))
+            return v, el + er, max(dl, dr) + 1, max(pl, pr) + 1, okl and okr and np.isfinite(v)
+        v = float(np.float64(vl) * np.float64(vr))
+    exact_c = Fraction(vl) * Fraction(vr) if (okl and okr) else Fraction(0)
+    ok = okl and okr and np.isfinite(v) and not (0 < exact_c < Fraction(2) ** -1022)
+    return v, el * er, dl + dr + 1, max(pl, pr) + 1, ok
+
+
+def _near_max_product(rng):
+    """Two leaves near 1 whose product rounds down by more than 0.88u (rejection in exact rationals)."""
+    while True:
+        a, b = 1.0 + float(rng.random()) * 0.004, 1.0 + float(rng.random()) * 0.004
+        ex = Fraction(a) * Fraction(b)
+        if (Fraction(a * b) - ex) / ex < -Fraction(88, 100) * u:
+            return ("*", a, b)
+
+
+def _random_tree(rng, depth):
+    if depth == 0 or rng.random() < 0.25:
+        kind = rng.random()
+        if kind < 0.4:
+            return 1.0 + float(rng.random()) * 0.004
+        if kind < 0.8:
+            z = complex(float(rng.standard_normal()), float(rng.standard_normal())) * 2.0 ** int(rng.integers(-40, 40))
+            return float(modulus_up(z))
+        return float(np.ldexp(0.5 + float(rng.random()) / 2, int(rng.integers(-60, 60))))
+    return ("+" if rng.random() < 0.5 else "*", _random_tree(rng, depth - 1), _random_tree(rng, depth - 1))
+
+
+def corollary_trees(seed: int, n_random: int = 20000, n_balanced: int = 2000) -> dict:
+    """The general sentence of the corollary: fl(E) >= (1 - gamma_d) E with the recursive count d, on random trees of
+    depth up to 5 (leaves near 1, upper moduli of random complex numbers, random magnitudes) and on balanced product
+    trees whose products round down by nearly u. Negative control: the path count p in place of d, which the exact
+    instance (a a)(a a), a = 0x1.6a56bdd3cfbbbp+0, and the balanced trees must break."""
+    rng = np.random.default_rng(seed + 2)
+    trees = [_random_tree(rng, int(rng.integers(1, 6))) for _ in range(n_random)]
+    balanced = []
+    for _ in range(n_balanced):
+        if rng.random() < 0.5:
+            balanced.append(("*", _near_max_product(rng), _near_max_product(rng)))
+        else:
+            balanced.append(("*", ("*", _near_max_product(rng), _near_max_product(rng)),
+                             ("*", _near_max_product(rng), _near_max_product(rng))))
+    inst = ("*", ("*", INSTANCE, INSTANCE), ("*", INSTANCE, INSTANCE))
+    checked = outside = bad = 0
+    ctl_n = ctl_m = 0
+    worst = Fraction(0)
+    for t in trees + balanced + [inst]:
+        v, e, d, p, ok = tree_eval(t)
+        if not ok or e == 0:
+            outside += 1
+            continue
+        checked += 1
+        fv = Fraction(v)
+        bad += fv < (1 - gamma_f(d)) * e
+        worst = max(worst, (e - fv) / (e * u) / d) if d else worst
+        if p < d:
+            ctl_m += 1
+            ctl_n += fv < (1 - gamma_f(p)) * e
+    vi, ei, di, pi, _ = tree_eval(inst)
+    loss = float((Fraction(vi) - ei) / (ei * u))
+    return {"corollary_tree_count": {"trees": checked, "outside_hypotheses": outside, "below_(1-gamma_d)E": bad,
+                                     "largest_loss_over_d_u": round(float(worst), 6)},
+            "corollary_exact_instance": {"a": INSTANCE.hex(), "relative_error_over_u": round(loss, 4), "d": di, "p": pi,
+                                         "below_(1-gamma_p)E": Fraction(vi) < (1 - gamma_f(pi)) * ei,
+                                         "below_(1-gamma_d)E": Fraction(vi) < (1 - gamma_f(di)) * ei},
+            "negative_control_path_count_detected": f"{ctl_n}/{ctl_m}",
+            "_violations": bad, "_control_detected": ctl_n}
+
+
 def run(n_random: int = 200000, seed: int = 7) -> dict:
     rng = np.random.default_rng(seed)
     out = {}
@@ -244,6 +339,9 @@ def run(n_random: int = 200000, seed: int = 7) -> dict:
     same = sum(float(m) == modulus_upper(z) for z, m in zip(Zc.tolist(), Mc.tolist()))
     out["p15_bitwise_agreement_common_range"] = f"{same}/{Zc.size}"           # second draw (seed + 1)
     viol += Zc.size - same
+    tr = corollary_trees(seed)
+    viol += tr.pop("_violations") + int(tr.pop("_control_detected") == 0)
+    out.update(tr)
     out["violations"] = viol
     return out
 

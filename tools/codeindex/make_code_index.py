@@ -59,6 +59,8 @@ GROUPS = [
     ("lean/", "Scripts under `lean/`",
      "The Python side of the Lean formalization: the export of certificates and applications to Lean, the runs of "
      "the checkers and the second kernel, and the scripts that write the audit and result records."),
+    ("packaging/", "Packaging `packaging/`",
+     "The release script that writes the bill of materials and the package hashes of the distributions."),
     ("tools/", "Repository tools `tools/`",
      "The scripts that write and check repository documents: the changelog, this index and the source hash, the "
      "documentation lint, the roadmap, the Lean status tables and the verification report."),

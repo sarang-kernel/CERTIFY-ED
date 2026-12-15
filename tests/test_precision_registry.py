@@ -48,6 +48,7 @@ EXEMPT_MODULES = {
     "certify_ed.degeneracy": "degeneracy_counts hands the matrix to inertia.inertia (registered), which converts it; "
                              "its own arithmetic is on the enclosure's binary64 radii",
     "certify_ed.diagnostics": "text for statements",
+    "certify_ed.envcapture": "environment record and package hash: versions, probe results and file hashes, no input",
     "certify_ed.exact_degeneracy": "exact arithmetic on the ExactMatrix built from the spec",
     "certify_ed.external": "runs an external verifier on a certificate file",
     "certify_ed.extrapolation": "works on certificates",
@@ -784,6 +785,7 @@ EXEMPT = {
     "certify_ed.fp.residual_entry_count": "integers",
     "certify_ed.fp.residual_additive_term": "integers",
     "certify_ed.fp.gram_additive_term": "integers",
+    "certify_ed.fp.umin_term": "a scalar count, converted upward with upper_float",
     "certify_ed.fp.is_complex": "a predicate",
     "certify_ed.fp.float_env_record": "no input",
     "certify_ed.fp.probe_float_environment": "no input",
@@ -889,6 +891,7 @@ EXEMPT = {
                                                          "holds whatever precision the factorization used",
     "certify_ed.checker.exact_dense": "exact matrix",
     "certify_ed.checker.exact_matrix": "built from the spec",
+    "certify_ed.checker.first_non_hermitian_pair": "exact matrix",
     "certify_ed.checker.inertia_exact": "exact inertia of the ExactMatrix",
     "certify_ed.checker.inertia_exact_int": "exact inertia of an integer matrix",
     "certify_ed.checker.is_hermitian_exact": "exact matrix",
@@ -903,6 +906,8 @@ EXEMPT = {
     "certify_ed.construct.StateSet": "container of integer basis states",
     "certify_ed.construct.build_bitwise": "builds the spec matrix in binary64",
     "certify_ed.construct.build_kron": "builds the spec matrix in binary64",
+    "certify_ed.construct.contributions_cross": "compares the values of S at the two states of each contribution of "
+                                                "the spec (exact in any format; no arithmetic on S)",
     "certify_ed.construct.cross_construct": "builds the spec matrix twice and compares",
     "certify_ed.construct.full_state_set": "state set of the spec",
     "certify_ed.construct.product_tolerance": "a tolerance from the spec and a float",

@@ -233,3 +233,90 @@ def test_cli_variational(tmp_path, heis):
     assert stmt(rec, "V3.temple_lower")["status"] == "CERTIFIED_UNDER_HYPOTHESIS"
     assert stmt(rec, "V4.declared_estimates")["status"] == "DECLARED"
     assert "hypothesis declared_gap" in format_variational(rec)
+
+
+def _lowest_certificate(M, k):
+    w, V = np.linalg.eigh(M)
+    cert = certify(Claim(w[:k], V[:, :k], operator=M, kind="lowest"), None, Options())
+    assert cert.status_of("S2.eigenpairs") == "CERTIFIED" and cert.status_of("S3.completeness") == "CERTIFIED"
+    return cert
+
+
+@pytest.mark.parametrize("A, B, psi", [
+    (np.diag([0.0, 1.0, 2.0, 3.0]), np.diag([0.0, 10.0, 20.0, 30.0]), [1.0, 0.3, 0.0, 0.0]),       # reviewer A, 17c
+    (np.diag([0.0, 0.1, 6.0, 7.0, 8.0, 9.0]), np.diag([0.0, 5.0, 6.0, 7.0, 8.0, 9.0]),             # reviewer C, 17c
+     [1.0, 0.6, 0.0, 0.0, 0.0, 0.0]),
+])
+def test_a_gap_certificate_of_another_matrix_is_refused(A, B, psi):
+    """Reviewers A and C, round 17c (F17c-A-3, F38-C-29): a 'lowest' certificate of another stored matrix of the same
+    dimension gave V3 CERTIFIED with a false lower bound; the matrix hash is now compared."""
+    cert = _lowest_certificate(B, 2)
+    rec = certify_variational(A, np.array(psi), gap_certificate=cert)
+    v3 = stmt(rec, "V3.temple_lower")
+    assert v3["status"] != "CERTIFIED"
+    assert v3["evidence"]["gap_certificate"]["ok"] is False
+    assert "matrix hash" in v3["evidence"]["gap_certificate"]["reason"]
+    same = certify_variational(A, np.array(psi), gap_certificate=_lowest_certificate(A, 2))
+    g = stmt(same, "V3.temple_lower")["evidence"]["gap_certificate"]
+    assert g["ok"] and g["rho"] <= np.linalg.eigvalsh(A)[1]
+
+
+def test_a_spec_gap_certificate_needs_its_own_dimension_of_the_whole_space(heis):
+    """For an operator built from a spec the certificate must record the dimension of the whole space of the spec: a
+    certificate whose subject omits it is refused (an independent re-derivation of round 17c), one that records it is
+    accepted."""
+    import copy
+    spec, H, w, V = heis
+    cert = certify(Claim(w[:1], V[:, :1], kind="lowest"), spec, Options())          # k = 1: S3's gap bound
+    assert cert.status_of("S2.eigenpairs") == "CERTIFIED" and cert.status_of("S3.completeness") == "CERTIFIED"
+    rng = np.random.default_rng(5)
+    psi = V[:, 0] + 1e-4 * rng.standard_normal(256)
+    rec = certify_variational(None, psi, spec=spec, gap_certificate=cert)
+    g = stmt(rec, "V3.temple_lower")["evidence"]["gap_certificate"]
+    assert g["ok"] and g["rho"] <= w[1]
+    bare = copy.deepcopy(cert)
+    del bare.body["subject"]["operator"]["dimension"]
+    rec = certify_variational(None, psi, spec=spec, gap_certificate=bare)
+    g = stmt(rec, "V3.temple_lower")["evidence"]["gap_certificate"]
+    assert g["ok"] is False and "dimension" in g["reason"]
+
+
+def test_a_gap_certificate_with_declared_radii_needs_s1_certified(heis):
+    """Radii that refer to the declared model contain the model shift that S1 certifies; a certificate whose S1 is not
+    CERTIFIED is refused on both branches (an independent re-derivation of round 17c: before, a false model shift
+    with S1 not CERTIFIED gave V3 CERTIFIED for a stored matrix)."""
+    import copy
+    spec, H, w, V = heis
+    rng = np.random.default_rng(5)
+    psi = V[:, 0] + 1e-4 * rng.standard_normal(256)
+    cases = [(certify(Claim(w[:1], V[:, :1], kind="lowest"), spec, Options()), None),
+             (certify(Claim(w[:1], V[:, :1], operator=H, kind="lowest"), spec, Options()), H)]
+    for cert, op in cases:
+        s2 = next(s for s in cert.body["statements"] if s["id"] == "S2.eigenpairs")
+        if s2["evidence"].get("radius_refers_to") != "declared model (spec)":
+            continue
+        g = stmt(certify_variational(op, psi, spec=spec, gap_certificate=cert), "V3.temple_lower")
+        assert g["evidence"]["gap_certificate"]["ok"], g["evidence"]["gap_certificate"]["reason"]
+        bad = copy.deepcopy(cert)
+        next(s for s in bad.body["statements"] if s["id"] == "S1.model_fidelity")["status"] = "INCONCLUSIVE"
+        g = stmt(certify_variational(op, psi, spec=spec, gap_certificate=bad), "V3.temple_lower")
+        assert g["evidence"]["gap_certificate"]["ok"] is False and "S1" in g["evidence"]["gap_certificate"]["reason"]
+
+
+def test_the_rayleigh_interval_takes_a_relative_8u_step_outward(heis, monkeypatch):
+    """E-05 Lemma 3 (iii): the corners of the Rayleigh interval are widened by a relative 8u (4u until review round
+    17b); the step is pinned by comparing with the corners themselves (U = 0 in the module)."""
+    import certify_ed.enclosure as enc
+    from certify_ed.enclosure import OperatorAdapter, rayleigh_interval
+    spec, H, w, V = heis
+    rng = np.random.default_rng(3)
+    psi = V[:, 0] + 1e-3 * rng.standard_normal(256)
+    lo, hi, th, _ = rayleigh_interval(OperatorAdapter(H), psi)
+    monkeypatch.setattr(enc, "U", 0.0)
+    lo0, hi0, th0, _ = rayleigh_interval(OperatorAdapter(H), psi)
+    assert th == th0 and lo0 <= th <= hi0
+    from fractions import Fraction as Fr
+    u = Fr(1, 2 ** 53)
+    # 8u|c| rounded to the binary64 grid: within half an ulp (at most u|c|) of 8u|c|; a 4u step stays below 5u|c|
+    assert 6 * u * abs(Fr(lo0)) < Fr(lo0) - Fr(lo) < 9 * u * abs(Fr(lo0))
+    assert 6 * u * abs(Fr(hi0)) < Fr(hi) - Fr(hi0) < 9 * u * abs(Fr(hi0))

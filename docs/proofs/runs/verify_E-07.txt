@@ -1,0 +1,10 @@
+python docs/proofs/verify_E-07.py 20261203 (2026-12-03, repeated 2026-12-08 with the same counts; Windows reference host, Python 3.11, NumPy 2.4.4; 72 s)
+verify_E-07: seed 20261203, mpmath dps 50
+A  Lemma 1 (Frobenius sin Theta): 60 random cases, 0 violations
+B  Lemma 2 (polar identities (i), (ii)): 116 random cases, 0 violations
+C  Proposition 1 (E-07, exact sin theta <= s_DK): 105 cases (100 random + 5 adversarial), 0 violations; s_DK <= Theorem 6 quotient in 100 of 100 random cases; negative control (dist overstated to 50): bound undercut in 20/20 cases (expected > 0)
+D  Proposition 2 (C-12 label deviation): 60 random cases + 20 tight adversarial cases (equality), 0 violations; alignment lemma: 60 cases, 0 violations; negative control (c halved in the tight case): bound broken in 20/20 cases (expected 20)
+E  Proposition 3 (C-13 overlap bound, exact projectors): 79 random cases, 0 violations
+F  rounding bounds (commutator infinity norm, fidelity value) against 50-digit exact products: 60 cases, 0 violations
+G  Lemma 1' and Proposition 1 with a model shift: 100 cases, 0 violations; tight case of Lemma 1' attained with equality in 20/20; Frobenius norm of (I - P) Qhat above s_DK,sigma in 10 cases (the Frobenius route does not give the bound); negative controls: model shift omitted undercuts sin theta in 35 cases, halved in 22 cases, delta' from the claimed value in the tight case in 20/20 (each expected > 0)
+TOTAL: 660 cases, 0 violations

@@ -1,0 +1,6 @@
+chain N=12 u1 J2=0.0: 0.22 s (limit 2.44), 81 MB (limit 185); baseline machine Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz on 2026-12-09
+.chain N=14 u1 J2=0.0: 3.61 s (limit 9.15), 182 MB (limit 335); baseline machine Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz on 2026-12-09
+.chain N=16 k0 J2=0.0: 0.27 s (limit 2.54), 89 MB (limit 198); baseline machine Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz on 2026-12-09
+.chain N=18 k0 J2=0.0: 1.72 s (limit 5.37), 197 MB (limit 356); baseline machine Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz on 2026-12-09
+..
+5 passed in 12.30s

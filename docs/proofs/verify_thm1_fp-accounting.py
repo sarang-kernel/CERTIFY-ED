@@ -12,6 +12,9 @@ Adv     the adversarial families of the document (zero residual, scaling, single
 data, gamma_{w+3} for complex data) and the upper moduli of fp.modulus_up; the script's replica of E must equal
 _rounding_bound bit for bit, so that it checks the code's numbers (correction of 2026-11-18). (L5') is (L5) with the
 division index w + 3.
+Negative controls (2026-12-03): NC1, the guard with the division index one count short (k = w), must fail in exact
+arithmetic at every width of the grid; NC2, the products of numpy's complex moduli on the arguments above, below
+|a||x|(1 - u) on a host where np.abs is below |z| there (informational), while the upper moduli are not.
 Usage: python docs/proofs/verify_thm1_fp-accounting.py [--cases 20000] [--seed 6]
 """
 from __future__ import annotations
@@ -216,6 +219,34 @@ def adversarial_cases(rng):
     return out
 
 
+def negative_controls():
+    """Negative controls of Step 2 (2026-12-03): (NC1) the guard with the division index one count short, k = w,
+    fails in exact arithmetic for every w on the grid; (NC2) on the arguments where numpy's complex absolute value
+    is below |z|, the product of two such moduli is below |a||x|(1 - u), so Step 2 needs upper moduli, while the
+    product of the upper moduli of fp.modulus_up is not (NC2 is informational on a host whose np.abs is not below |z|
+    on these arguments). Returns (detected, total) of NC1 and the counts of NC2."""
+    u = Fraction(1, 2 ** 53)
+
+    def gam(k):
+        return k * u / (1 - k * u)
+    grid = list(range(1, 2001)) + [2 ** j for j in range(11, 27)]
+    nc1 = sum(1 for w in grid if not ((1 - gam(w)) * (1 - u) ** 3 * (1 + 4 * u) / (1 - gam(w) * (1 - u) ** 2) >= 1 + u))
+    zs = [complex(0.02019294356747192, -0.5012539518584045), complex(1.9986893956853402, 0.07375207458660175),
+          complex(1.010573342221019, 0.3330018761835207)]
+    below = above_up = tot = 0
+    for za in zs:
+        for zx in zs:
+            for s in (1.0, 2.0 ** -30, 2.0 ** 40):
+                a = complex(za.real * s, za.imag * s)
+                ex2 = (F(a.real) ** 2 + F(a.imag) ** 2) * (F(zx.real) ** 2 + F(zx.imag) ** 2)
+                p_np = float(np.abs(np.complex128(a))) * float(np.abs(np.complex128(zx)))
+                p_up = float(modulus_up(np.complex128(a))) * float(modulus_up(np.complex128(zx)))
+                tot += 1
+                below += F(p_np) ** 2 < ex2 * (1 - u) ** 2
+                above_up += F(p_up) ** 2 >= ex2 * (1 - u) ** 2
+    return nc1, len(grid), below, above_up, tot
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cases", type=int, default=20000)
@@ -255,7 +286,12 @@ def main():
         need = F(float(np.linalg.norm(r_ref))) * (1 - Fraction(1, 10 ** 12)) - F(_builder_shift(spec)) * F(float(np.linalg.norm(V[:, j])))
         counters["R"].add(True, F(float(res.rel_bound[0])) * F(float(np.linalg.norm(V[:, j]))) * (1 + Fraction(1, 10 ** 12)) >= need,
                           f"spec operator j={j}")
-    ok = True
+    nc1, n1, below, above_up, tot = negative_controls()
+    print(f"negative control NC1 (guard with the division index k = w, one count short): fails in {nc1} of {n1} "
+          f"widths (detected: {nc1 == n1})")
+    print(f"negative control NC2 (np.abs moduli in Step 2): product below |a||x|(1 - u) in {below} of {tot} cases "
+          f"(informational); with fp.modulus_up at or above it in {above_up} of {tot}")
+    ok = nc1 == n1 and above_up == tot
     for key, name in (("L", "scalar lemmas (L2), (L4), (L5), (L5'), (L6)"), ("R", "rel >= exact radius"),
                       ("S", "stage inequalities (S2)-(S5)")):
         ok &= counters[key].report(name)

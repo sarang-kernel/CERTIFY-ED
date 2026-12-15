@@ -1,0 +1,103 @@
+# run of 2026-12-08 at commit 835f3e9 (clean worktree), Windows, Python/NumPy/SciPy/mpmath 3.11.17 2.4.4 1.17.1 1.4.1
+# python adversarial_appA_model-shift_r16.py --cases 400 --seed 12345 --time-budget 1500 (amendment 2; wall 196 s)
+certify_ed adversarial check of Appendix A (correction of 2026-12-08); seed 12345, cases 400
+Options().exact_max_dim = 4000
+hand cases done (13 s)
+leak tests done (14 s)
+  10 random cases (22 s, 0 violations so far)
+  20 random cases (26 s, 0 violations so far)
+  30 random cases (31 s, 0 violations so far)
+  40 random cases (35 s, 0 violations so far)
+  50 random cases (39 s, 0 violations so far)
+  60 random cases (44 s, 0 violations so far)
+  70 random cases (47 s, 0 violations so far)
+  80 random cases (51 s, 0 violations so far)
+  90 random cases (55 s, 0 violations so far)
+  100 random cases (60 s, 0 violations so far)
+  110 random cases (66 s, 0 violations so far)
+  120 random cases (71 s, 0 violations so far)
+  130 random cases (75 s, 0 violations so far)
+  140 random cases (79 s, 0 violations so far)
+  150 random cases (83 s, 0 violations so far)
+  160 random cases (86 s, 0 violations so far)
+  170 random cases (90 s, 0 violations so far)
+  180 random cases (95 s, 0 violations so far)
+  190 random cases (98 s, 0 violations so far)
+  200 random cases (103 s, 0 violations so far)
+  210 random cases (106 s, 0 violations so far)
+  220 random cases (110 s, 0 violations so far)
+  230 random cases (114 s, 0 violations so far)
+  240 random cases (120 s, 0 violations so far)
+  250 random cases (124 s, 0 violations so far)
+  260 random cases (128 s, 0 violations so far)
+  270 random cases (131 s, 0 violations so far)
+  280 random cases (135 s, 0 violations so far)
+  290 random cases (139 s, 0 violations so far)
+  300 random cases (144 s, 0 violations so far)
+  310 random cases (148 s, 0 violations so far)
+  320 random cases (156 s, 0 violations so far)
+  330 random cases (160 s, 0 violations so far)
+  340 random cases (165 s, 0 violations so far)
+  350 random cases (169 s, 0 violations so far)
+  360 random cases (175 s, 0 violations so far)
+  370 random cases (179 s, 0 violations so far)
+  380 random cases (185 s, 0 violations so far)
+  390 random cases (190 s, 0 violations so far)
+  400 random cases (195 s, 0 violations so far)
+
+==== checks ====
+     2476  A ||H_ref - H_spec||_2 <= _builder_shift
+     2476  A ||hermitian_part(H_ref) - H_spec||_2 <= _builder_shift
+     1153  B 3.3.1 value kept bit for bit (branch a/c)
+     2475  B2 _builder_shift >= B of Lemma A3'
+        1  B2' all couplings 0: _builder_shift = 0 and H_spec = 0 (Lemma A3' (d))
+     2476  B3 E >= (1+gamma_{m+1}) X + 2 sqrt(2) m u_min
+     2476  B3 X >= m e_hat (Lemma A1')
+      550  C S1 Hypothesis H (exact), Hermitian spec
+      315  C S1 Hypothesis H (exact), non-Hermitian spec
+      539  C S1 Hypothesis H (necessary condition), Hermitian spec
+      315  C S1 Hypothesis H (necessary condition), non-Hermitian spec
+      236  C necessary condition: departure above the guaranteed threshold
+      120  D S1 FAILED for a term leaving an S^z sector
+      120  D leak > 0 for a term leaving an S^z sector
+     2476  D2 leak == 0 for a conserving spec (or the full space)
+     2476  E monomials per row/column <= m = n_terms 2^Lmax
+
+==== notes ====
+      449  A skipped (dimension 0, above 64, or no terms)
+           e.g. [hand] boson cutoff 8 ++-- growth scale 1.37*2^-1074
+           e.g. [hand] boson cutoff 8 ++-- growth scale 3.0*2^-1074
+           e.g. [hand] boson cutoff 8 ++-- growth scale 7.0*2^-1074
+        3  C necessary condition: departure below threshold (detection not required), detected
+           e.g. case 167 b8 N=2 full scale 2^-1070 C:noconj
+           e.g. case 279 b8 N=2 full scale 2^-1070 C:noconj
+           e.g. case 295 s1 N=4 sector scale 2^-1070 C:noconj
+       76  C necessary condition: departure below threshold (detection not required), undetected
+           e.g. case 1 s1 N=4 sector scale 2^-600 C:ulp
+           e.g. case 13 b8 N=2 full scale 2^-480 C:ulp
+           e.g. case 17 b3 N=3 full scale 2^-1050 C:ulp
+     1153  regime: branch (a) (3.3.1 formula)
+     1323  regime: branch (b) (any-range formula)
+
+==== violations (0) ====
+
+==== negative controls ====
+  3.3.1 replica in the underflow range: detected (865 of 1323)
+      e.g. [hand] dense zz one term N=8 c=1*2^-1074 all-up sector: replica 0.0 (0x0.0p+0)
+      e.g. [hand] dense zz one term N=8 c=3*2^-1074 all-up sector: replica 0.0 (0x0.0p+0)
+      e.g. [hand] dense zz one term N=8 c=5*2^-1074 all-up sector: replica 0.0 (0x0.0p+0)
+  new formula with E set to 0: detected (107 of 2476)
+      e.g. [hand] dense zz one term N=8 c=1*2^-1074 all-up sector: E=0 value 1e-323 (0x0.0000000000002p-1022)
+      e.g. [hand] dense zz one term N=8 c=3*2^-1074 all-up sector: E=0 value 1e-323 (0x0.0000000000002p-1022)
+      e.g. [hand] dense zz one term N=8 c=5*2^-1074 all-up sector: E=0 value 1e-323 (0x0.0000000000002p-1022)
+  leak as plain sqrt(sum of squares of nonzero computed amplitudes): detected (96 of 120)
+      e.g. [leak] s1/2 N=4 '+'(0,) coupling 1e-170: plain leak 0.0
+      e.g. [leak] s1/2 N=4 '+'(0,) coupling 5e-324: plain leak 0.0
+      e.g. [leak] s1/2 N=4 '+'(0,) coupling 1.5e-323: plain leak 0.0
+  Hermiticity test removed (non-Hermitian spec certified): detected (315 of 315)
+      e.g. case 0 s1/2 N=5 full scale 2^-515 C:missing
+      e.g. case 1 s1 N=4 sector scale 2^-600 C:ulp
+      e.g. case 2 s3/2 N=3 full scale 2^-510 C:rel
+
+random cases completed: 400; time 195 s
+violations: 0
