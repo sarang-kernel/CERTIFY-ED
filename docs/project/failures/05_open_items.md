@@ -540,3 +540,11 @@ Open for 3.5.0 (rehearsal of the 3.4.0 evidence run, 12 December): when E6 abort
 copy), its record has no summary, and `experiments/make_numbers_apps.py` and `paper/make_paper_numbers.py` stop with
 KeyError 'summary' instead of reporting a CHECK FAILED for E6. The run is reported as failed in either case (the
 manifest marks E6 failed), so no number is affected; the scripts should name the missing record.
+
+Open for 3.5.0 (release review of 3.4.0, round 23): the assumption strings and comments of the code still read
+UNVERIFIED (D-12) for documents that have the status of D-62 in 3.4.0 (for example `spectral_bounds.DERIVATION`, named
+in the assumptions of every M5 and M6 statement, for C-07b); they claim less than the status, and a change of a mapped
+function ends the evidence of its document, so the relabelling waits for the next evidence of those documents. The
+header line of `docs/project/CODE_INDEX.md` names the commit it was written from, so `make_code_index.py --check` reports
+"out of date" at every later commit, and in a clone without the default checkout path it stops with "code checkout not
+found"; the check should compare the entries and leave the commit out (reviewer A, F23-A-5).

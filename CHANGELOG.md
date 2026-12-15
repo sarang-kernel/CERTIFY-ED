@@ -10,52 +10,60 @@ for claims with non-finite values are true, producer bundles record dropped imag
 changed in 3.4.0 have their second checks (nanoda for two terms, fresh replays of their modules for 25). Wave 8: every
 certificate records the environment it was made in (H-06) and the hash of the installed package (B-09), a benchmark page
 compares the certified radii with Arb (G-10), and the readers of other ED codes are checked against their output files
-or writer code (F-02). The E6 survivors of the 3.1.0 to 3.3.0 runs have verdicts. Decision D-62 replaces D-12 for the
-derivation documents in `docs/proofs`: twelve of the thirty documents carry its full status, each after a review round
-in which three reviewers read the document and its mapped functions in full and approved it (rounds 17c and 17d: C-04,
-C-07b, D-02, D-03, E-04, E-05, E-07, c12_labels, fp_modulus-up, int05_underflow, s4_quantum-numbers,
-thm1_fp-accounting); the other eighteen are UNVERIFIED (C-03, C-07, C06, C16, D-01, E-02, E-03, L17, P14, P15, P16,
-appA_model-shift, cor5_pairing, labels_underflow, moments_underflow, thm2_polar-factor, thm2prime_eps-star, thm8_rho),
-and each Status line names the evidence it lacks (`docs/proofs/REVIEW_ROUNDS.md`, `VERDICTS.md`). None of these reviews
-is a check by a person, and the new mathematics in `docs/theory.md` stays UNVERIFIED (D-12). Certificates stay on schema
-2.1; RFC 0001 (`docs/rfcs/0001-schema-2.2.md`) proposes 2.2 and is announced with this release. The sections below keep
-the order of the merges, the newest first.
+or writer code (F-02). The E6 survivors of the 3.1.0 to 3.3.0 runs that needed inspection have verdicts, as have the
+nine rule-classified ones of 3.3.0; those of 3.2.1 and 3.2.3 are unread. Decision D-62 replaces D-12 for the derivation
+documents in `docs/proofs`: twelve of the thirty documents carry its full status, each after a review round in which
+three reviewers read the document and its mapped functions in full and approved it (rounds 17c and 17d: C-04, C-07b,
+D-02, D-03, E-04, E-05, E-07, c12_labels, fp_modulus-up, int05_underflow, s4_quantum-numbers, thm1_fp-accounting); the
+other eighteen are UNVERIFIED (C-03, C-07, C06, C16, D-01, E-02, E-03, L17, P14, P15, P16, appA_model-shift,
+cor5_pairing, labels_underflow, moments_underflow, thm2_polar-factor, thm2prime_eps-star, thm8_rho), and each Status
+line names the evidence it lacks (`docs/proofs/REVIEW_ROUNDS.md`, `VERDICTS.md`). The statuses do not extend to the
+statements each document rests on, named in its Status line: statements of UNVERIFIED documents, and Theorems 4 and 6
+and Proposition 7 of `docs/theory.md` and the growth of the S4 cluster bounds with the model shift, which have no
+derivation document. None of these reviews is a check by a person, and the new mathematics in `docs/theory.md` stays
+UNVERIFIED (D-12). Certificates stay on schema 2.1; RFC 0001 (`docs/rfcs/0001-schema-2.2.md`) proposes 2.2 and is
+announced with this release. The sections below keep the order of the merges, the newest first; in them, 3.3.1 and
+3.3.1.dev0 name the state of main between 3.3.0 and this release, and no such version was released.
 
-Soundness fixes of defects present in 3.3.0 and earlier, found in the review rounds of the derivation documents:
-`sweep.affinity_defect` squared the exact coefficient residue in binary64, so a residue below about 2⁻⁵¹¹ counted as 0
+Soundness fixes of defects present in 3.3.0 and earlier, found in the review rounds of the derivation documents and in
+the numerics work. Three have exact counterexamples in the reviews of this release: `sweep.affinity_defect` squared the
+exact coefficient residue in binary64, so a residue below about 2⁻⁵³⁷ counted as 0 (below about 2⁻⁵¹¹ it lost digits)
 and the defect d_k of an E-04 sweep was not an upper bound; `certified_sweep` gave the affinity defects the binary64
 rounding of the grid spacing instead of the spacing itself, so a tube could miss an eigenvalue by about 4·10⁻¹⁷;
 `variational.gap_from_certificate` did not check that the gap certificate belonged to the operator of the record, so V3
-could be CERTIFIED with a false bound from the certificate of another matrix of the same dimension. Sweeps (E-04) and V3
-statements made with 3.3.0 or earlier should be made again with 3.4.0.
+could be CERTIFIED with a false bound from the certificate of another matrix of the same dimension. The sections below
+describe further fixes of this kind: in E-04, `sweep.h1_norm_bound` used the row sums alone for a built H1 that need not
+be exactly Hermitian, `tube_at` intersected tubes and crossing intervals and relations were given for scans without
+certified ranks, and the block defect had no term for products that underflow; the adapter of a matrix-free operator
+used a width below W − 2 for complex spin-1 strings with x and y letters (D-02); `sin_theta_davis_kahan` (E-07) returned
+0.0 where s_DK is positive below the subnormal range; the model shift of S1 was 0 or too small for couplings near or
+below 10⁻¹⁵⁴, and S1 was CERTIFIED for a model shift that is not finite (couplings near or above 10¹⁵⁴) and for a spec
+that is not Hermitian; the labels of S4 and C-12 were CERTIFIED for a producer matrix that S1 does not certify and could
+be wrong for an S of subnormal size. Records made with 3.3.0 or earlier should be made again with 3.4.0 for: E-04 sweeps
+and crossings; V3 statements with a gap certificate; matrix-free certificates of complex spin-1 models; S1 and S2
+records of specs with couplings near or below 10⁻¹⁵⁴ or near or above 10¹⁵⁴, or of specs that are not Hermitian; S4 and
+C-12 labels with an S of subnormal size or a producer matrix that S1 does not certify; E-07 bounds where s_DK is below
+the subnormal range.
 
-- Release record (suites on the release candidate `integ/rc-preview3`, release/3.4.0 at 7a369c5 with
-  `docs/d62-proofs-final` and the rows of rounds 17c and 17d, whose code and tests are those of this release;
-  computational source hash 96b5fcbce3f36ee2 on the clean tree of the version commit): Windows, Python 3.11, 2786
-  passed, 84 skipped; Linux, Python 3.12, 2739 passed, 126 skipped; Python 3.9 floor 2544 passed, 300 skipped; Python
-  3.10 floor 2580 passed, 264 skipped; GPU test files on an H100, 1131 passed, 54 skipped; 0 failed everywhere; Lean
-  build and axiom audit clean (no nonstandard axiom).
+- Release record (computational source hash 96b5fcbce3f36ee2 and test hash 63996d2b9d90f959 on the clean tree, the same
+  at the version commit 944639a and at 16916ce, the commit of the code index; the tag `v3.4.0` goes on the merge of this
+  branch into main, whose tree is that of the branch): Windows, Python 3.11, at 944639a: 2786 passed, 84 skipped; on the
+  Linux host at 16916ce: Python 3.12 2739 passed, 126 skipped; Python 3.9 floor 2544 passed, 300 skipped; Python 3.10
+  floor 2580 passed, 264 skipped; GPU test files on an H100 1131 passed, 54 skipped, the device probe holding; 0 failed
+  everywhere; Lean build and axiom audit clean (no nonstandard axiom). The release candidate `integ/rc-preview3` (the
+  code and tests of this release apart from the version and one line of the version test) gave the same counts.
 - Release: `CITATION.cff` and `.zenodo.json` name 3.4.0 (2026-12-15), and the version test of
   `tests/test_review_fixes.py` accepts 3.4 and 3.5. `packaging/conda-forge/meta.yaml` keeps 3.1.0 and the sha256 of its
   sdist until a version is on PyPI, as for 3.3.0 (checklist section 6).
-- Known issues: five mutants of the new `eigenspace._label_decision` survive the label tests (inputs at the edge of its
-  hypotheses; none returns a wrong decision), left to the E6 run of 3.4.0; when E6 aborts, `make_numbers_apps.py` stops
-  with KeyError instead of a CHECK FAILED (the run is reported as failed either way); the open items for 3.5.0 are in
+- Known issues: in five cases the writer writes a certificate that the 2.1 schema rejects (see 'Known issue of 3.4.0'
+  under Records and second checks, `docs/limitations.md` and RFC 0001); M2, M3 and M6 keep the no-underflow hypothesis
+  for their intermediate quantities; the strings and comments of the code keep 'UNVERIFIED (D-12)' for the twelve
+  documents with the D-62 status (for example `spectral_bounds.DERIVATION`), since a change of a mapped function would
+  end their evidence, and their relabelling is open for 3.5.0; five mutants of the new `eigenspace._label_decision`
+  survive the label tests (inputs at the edge of its hypotheses; none turns a refusal into a decision), left to the E6
+  run of 3.4.0; when E6 aborts, `make_numbers_apps.py` and the paper's `make_paper_numbers.py` stop with KeyError
+  instead of a CHECK FAILED (the run is reported as failed either way); the open items for 3.5.0 are in
   `docs/project/failures/05_open_items.md`.
-
-### Pin table of the E6 check (`fix/e6-pin-sites`)
-
-- `experiments/e6_pin_check.py`: the two pins of the 3.2.3 label survivors in `eigenspace.py` (lines 168 and 169 of
-  3.2.3, Div->Mult in the lattice rounding and constant 2->3 in half the spacing) named source lines that the move of
-  the label decision into `_label_decision` (`fix/numerics-3.4`) removed, so the check reported them as "site moved" and
-  did not run them. They now name the same mutations in `_label_decision` (`labels = [round(x / L) * L for x in e]` and
-  `half = L / 2`), and the tests that pinned them kill them there. A new test, `tests/test_e6_pin_table.py`, requires
-  every entry of the pin table to resolve to a site of the tree, every test it names to be a module-level function of
-  its file, and every pinned line to occur once in its module (a copy inserted before it would move the n-th site), so a
-  moved site now fails the suite. Found in a trial of the pin check on a preview of 3.4.0 (52 of 54 killed, 2 "site
-  moved"). Five mutants of the new `_label_decision` survive the label tests in a reviewer's probe (a bound or lattice
-  of exactly 0, one allowed value, a bound or value that is not finite, the wording of a reason); they are new sites,
-  not 3.2.3 survivors, and are left to the E6 run of 3.4.0.
 
 ### Derivations under D-62 (`docs/d62-proofs`)
 
@@ -84,26 +92,27 @@ statements made with 3.3.0 or earlier should be made again with 3.4.0.
   to nearest, so `upper` and the `rel_bound` formed from it can grow by about a unit in the last place
   (`tests/test_ozaki_upper.py`). The docstring of `variational._temple` names the proof route of the model shift; no
   change in behaviour.
-- Documents: the ten GAP and ERROR rows of `docs/proofs/VERDICTS.md` are completed and re-derived (C-04, E-04, E-07,
-  int05, thm1, E-05, D-02, fp_modulus-up, s4_quantum-numbers, c12_labels); `C-07b_spectral_bounds.md` and
-  `D-03_ozaki_draft.md` are independently re-derived; the verify scripts of C-04, thm1, D-02, int05, E-07, E-05 and E-04
-  have new parts with negative controls, and since review round 17 `verify_E-04.py` checks the crossing rules with ranks
-  at some points (part G) and Lemma 4 without its hypothesis (part I), `verify_int05_underflow.py` has two controls on
-  T_N, `verify_modulus-up.py` checks the general sentence of the corollary with the path count as a control, and
-  `verify_E-05.py` a control that removes both σ terms. The general sentence of the corollary of `fp_modulus-up.md` now
-  counts the roundings of a product of two compound factors as the sum of their counts plus one (the count along one
-  path was too small, with an exact instance); Lemma U2b of `int05_underflow.md` and the corrected `upper` of D-03 have
-  their independent re-derivations. Two adversarial scripts of the re-derivations were changed by the author on review
-  request, as their records state (`adversarial_resolutions_second.py`, `adversarial_completions_e04_e05_e07.py`).
+- Documents: the ten GAP and ERROR rows of `docs/proofs/VERDICTS.md` for the documents of this branch are completed and
+  re-derived (C-04, E-04, E-07, int05, thm1, E-05, D-02, fp_modulus-up, s4_quantum-numbers, c12_labels);
+  `C-07b_spectral_bounds.md` and `D-03_ozaki_draft.md` are independently re-derived; the verify scripts of C-04, thm1,
+  D-02, int05, E-07, E-05 and E-04 have new parts with negative controls, and since review round 17 `verify_E-04.py`
+  checks the crossing rules with ranks at some points (part G) and Lemma 4 without its hypothesis (part I),
+  `verify_int05_underflow.py` has two controls on T_N, `verify_modulus-up.py` checks the general sentence of the
+  corollary with the path count as a control, and `verify_E-05.py` a control that removes both σ terms. The general
+  sentence of the corollary of `fp_modulus-up.md` now counts the roundings of a product of two compound factors as the
+  sum of their counts plus one (the count along one path was too small, with an exact instance); Lemma U2b of
+  `int05_underflow.md` and the corrected `upper` of D-03 have their independent re-derivations. Two adversarial scripts
+  of the re-derivations were changed by the author on review request, as their records state
+  (`adversarial_resolutions_second.py`, `adversarial_completions_e04_e05_e07.py`).
 - Status lines: `tools/run_record.py` runs a verify script and writes a record with the command, the commit, the exit
   status, the output and fingerprints of the script, of the content of the document and of its mapped functions, and
-  checks a Status line against it. No document of the branch has the status of D-62 yet (round 17 ended without three
-  APPROVE verdicts); eleven of the twelve changed documents state that legs (1) and (2) hold, with records made at
-  aa4bc16 (int05 at 77b3bc9 and E-04 at 5fb29f2, commits that leave the other documents unchanged), and `c12_labels.md`
-  stays UNVERIFIED (D-12), since INT-01 is checked in part. `tests/test_d62_records.py` checks these lines and accepts
-  the status phrase of D-62 only in a Status line of the form the decision gives that passes the check, including its
-  round in `docs/proofs/REVIEW_ROUNDS.md`; `tests/test_proofs_props.py` no longer removes the bare phrase before its
-  word check.
+  checks a Status line against it. At this stage no document of the branch had the status of D-62 (round 17 ended
+  without three APPROVE verdicts; rounds 17c and 17d gave it, see the Status bullet below); eleven of the twelve changed
+  documents stated that legs (1) and (2) hold, with records made at aa4bc16 (int05 at 77b3bc9 and E-04 at 5fb29f2,
+  commits that leave the other documents unchanged), and `c12_labels.md` stayed UNVERIFIED (D-12) at that stage, since
+  INT-01 was checked in part. `tests/test_d62_records.py` checks these lines and accepts the status phrase of D-62 only
+  in a Status line of the form the decision gives that passes the check, including its round in
+  `docs/proofs/REVIEW_ROUNDS.md`; `tests/test_proofs_props.py` no longer removes the bare phrase before its word check.
 - Round 17, item 1: `certify_ed/davis_kahan.py` (E-07): `sin_theta_davis_kahan` forms every product and the quotient of
   s_DK and w′ with one step outward (`mul_up`, `div_up`, `add_up`), so the bound stays at or above s_DK when a product
   or the quotient is subnormal or underflows; before, it returned 0.0 where s_DK is positive below the subnormal range,
@@ -134,17 +143,19 @@ statements made with 3.3.0 or earlier should be made again with 3.4.0.
   with the other assumption strings on which no bound relies. With Lemma F of `labels_underflow.md` the no-underflow
   hypothesis INT-01 of s4, c12, E-07 and C-07b is enforced by the code, so all twelve documents of the branch state that
   legs (1) and (2) hold; their final Status lines, with the fields for the statements they rest on and for open
-  conditions, are on the branch `docs/d62-proofs-final` and wait for round 17b. `tools/run_record.py` reads these fields
-  and an earlier round for a part, and checks that each derivation document named in the content of a document with the
-  status has the status in the same tree or is named under "rests on" at the evidence commit, with its content unchanged
-  since; `tests/test_d62_records.py` tests this with three negative controls. The eighteen derivation documents without
-  a status name in one sentence the evidence they lack under D-62. The assumption strings of the code are left for the
-  relabelling after round 17b.
-- Stage 3 (10 December), the answer to review round 17b: `sweep.affinity_defect` bounds the modulus of each coefficient
-  residue from above without squaring it, so a residue below about 2⁻⁵³⁷ no longer counts as 0 (a defect of 3.3.0 and
-  earlier: d_k was not an upper bound for such residues), and `sweep.matrix_affinity_defect` adds 3 u_min per stored
-  entry for the products of the blocks that underflow; the adapter of a matrix-free operator keeps the width W − 2 of
-  `D-02_matrix-free.md` also for complex spin-1 strings with x and y letters; the corners of
+  conditions, were on the branch `docs/d62-proofs-final` and waited for round 17b (the rows came with rounds 17c and
+  17d). `tools/run_record.py` reads these fields and an earlier round for a part, and checks that each derivation
+  document named in the content of a document with the status has the status in the same tree or is named under "rests
+  on" at the evidence commit, with its content unchanged since; `tests/test_d62_records.py` tests this with three
+  negative controls. The eighteen derivation documents without a status name in one sentence the evidence they lack
+  under D-62. The assumption strings and comments of the code keep their D-12 wording in 3.4.0 (for example
+  `spectral_bounds.DERIVATION`), since a change of a mapped function would end the evidence of its document; their
+  relabelling is an open item for 3.5.0.
+- Stage 3 (9 to 12 December), the answer to review round 17b: `sweep.affinity_defect` bounds the modulus of each
+  coefficient residue from above without squaring it, so a residue below about 2⁻⁵³⁷ no longer counts as 0 (a defect of
+  3.3.0 and earlier: d_k was not an upper bound for such residues), and `sweep.matrix_affinity_defect` adds 3 u_min per
+  stored entry for the products of the blocks that underflow; the adapter of a matrix-free operator keeps the width W −
+  2 of `D-02_matrix-free.md` also for complex spin-1 strings with x and y letters; the corners of
   `enclosure.rayleigh_interval` step outward by 8u, which the rounding count of Lemma 3 of `E-05_variational.md` needs;
   the S1 assumption string of the matrix-free path names hypothesis H-uf of D-02. Each document names under "rests on"
   the statements of other documents it cites by label, and `tools/run_record.py` checks a cited label like a named file.
@@ -164,6 +175,20 @@ statements made with 3.3.0 or earlier should be made again with 3.4.0.
   three APPROVE verdicts of reviewers who read the document and its mapped functions in full;
   `docs/proofs/REVIEW_ROUNDS.md` lists both rounds. Each full Status line names its run record, its re-derivations, its
   machine-check exceptions, the statements it rests on and its open conditions; none is a check by a person.
+
+### Pin table of the E6 check (`fix/e6-pin-sites`)
+
+- `experiments/e6_pin_check.py`: the two pins of the 3.2.3 label survivors in `eigenspace.py` (lines 168 and 169 of
+  3.2.3, Div->Mult in the lattice rounding and constant 2->3 in half the spacing) named source lines that the move of
+  the label decision into `_label_decision` (`fix/numerics-3.4`) removed, so the check reported them as "site moved" and
+  did not run them. They now name the same mutations in `_label_decision` (`labels = [round(x / L) * L for x in e]` and
+  `half = L / 2`), and the tests that pinned them kill them there. A new test, `tests/test_e6_pin_table.py`, requires
+  every entry of the pin table to resolve to a site of the tree, every test it names to be a module-level function of
+  its file, and every pinned line to occur once in its module (a copy inserted before it would move the n-th site), so a
+  moved site now fails the suite. Found in a trial of the pin check on a preview of 3.4.0 (52 of 54 killed, 2 "site
+  moved"). Five mutants of the new `_label_decision` survive the label tests in a reviewer's probe (a bound or lattice
+  of exactly 0, one allowed value, a bound or value that is not finite, the wording of a reason); they are new sites,
+  not 3.2.3 survivors, and are left to the E6 run of 3.4.0.
 
 ### Follow-ups of the merges (`fix/integration-nits`)
 
@@ -500,12 +525,12 @@ statements made with 3.3.0 or earlier should be made again with 3.4.0.
   worker and serial certificates failed).
 
 ### Decision D-62 (`docs/d62-adopt`)
-- Decision D-62 (adopted by Sarang Vehale on 3 December 2026, wording amended and adopted on 8 December 2026):
-  a derivation document in docs/proofs/ may have the status `Verified under D-62`, resting on a machine check,
-  an independent re-derivation and a review by three reviewers, all tied to one content and one source of the
-  mapped functions; none of the three is a check by a person. Text:
-  docs/project/decisions/06_d62_verified_derivations.md; docs/proofs/REVIEW_ROUNDS.md lists the cited review
-  rounds. No document has the status yet. No statement of a certificate changes.
+- Decision D-62 (adopted by Sarang Vehale on 3 December 2026, wording amended and adopted on 8 December 2026): a
+  derivation document in docs/proofs/ may have the status `Verified under D-62`, resting on a machine check, an
+  independent re-derivation and a review by three reviewers, all tied to one content and one source of the mapped
+  functions; none of the three is a check by a person. Text: docs/project/decisions/06_d62_verified_derivations.md;
+  docs/proofs/REVIEW_ROUNDS.md lists the cited review rounds. At this merge no document had the status; twelve have it
+  in this release (see the section on `docs/d62-proofs`). No statement of a certificate changes.
 - STYLE.md rule 4, the Trust levels paragraph, four docs/lean files, the blog, the roadmap and the open items
   now name D-62 as adopted; the proposal of 11 November 2026 (last changed on 18 November 2026) is marked superseded.
 - The docs lint now accepts a backticked span with a claim word only when it is the status name or the bare word.
