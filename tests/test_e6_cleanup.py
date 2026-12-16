@@ -135,3 +135,34 @@ def test_run_tests_leaves_out_the_tests_that_read_source_text(monkeypatch, tmp_p
     assert "--ignore=tests/test_e6_pin_table.py" in calls[0]
     assert (status, first) == ("killed", "ERROR")
     assert e6.run_tests(str(tmp_path), 10)[:2] == ("killed", "tests/test_x.py::test_y")
+
+
+def test_baseline_runs_on_the_unparsed_targets(monkeypatch, tmp_path):
+    """The baseline sees the target modules as E6 writes a mutant's module (ast.unparse, unmutated), so that a test that
+    depends on the formatting of the source fails the baseline instead of killing every mutant; afterwards the copy
+    holds the tracked text again."""
+    copy_dir = tmp_path / "copies"
+    copy_dir.mkdir()
+    monkeypatch.setenv("CERTIFY_ED_E6_COPY_DIR", str(copy_dir))
+    monkeypatch.setattr(e6, "_tracked_files", lambda: ["certify_ed/" + f for f in e6.TARGETS])
+    seen = {}
+
+    def baseline(workdir, timeout):
+        for f in e6.TARGETS:
+            with open(os.path.join(workdir, "certify_ed", f), encoding="utf-8") as fh:
+                seen[f] = fh.read()
+        seen["dir"] = workdir
+        return "killed", "tests/test_x.py::test_y", 0.0
+
+    monkeypatch.setattr(e6, "run_tests", baseline)
+    monkeypatch.setattr(e6, "_remove_copies", lambda copies: [])          # keep the copy to look at it afterwards
+    monkeypatch.setattr(sys, "argv", ["e6_mutation.py", "1", "1"])
+    with pytest.raises(SystemExit):
+        e6.main()
+    pkg = os.path.join(ROOT, "certify_ed")
+    for f in e6.TARGETS:
+        with open(os.path.join(pkg, f), encoding="utf-8") as fh:
+            tracked = fh.read()
+        assert seen[f] == e6.ast.unparse(e6.ast.parse(tracked)), f
+        with open(os.path.join(seen["dir"], "certify_ed", f), encoding="utf-8") as fh:
+            assert fh.read() == tracked, f
