@@ -657,6 +657,28 @@ spec gives CERTIFIED: a wrong FAILED, soundness-relevant by the class rule. The 
 c_w falls below the count of Lemma U4 (int05_underflow.md), so the additive underflow term of the Theorem 1 radius is
 smaller than the proven one (tighter, below the resolution of value tests: decision D-35).
 
+## The survivor of the 3.4.1 run
+
+Run `run_full_20261216` (3.4.1), record `e6_mutation_20261216_115233`: source `c22105411c89cfb0`, tests
+`798a7706f947992b`, commit `eab8969`. 64 mutants, 63 killed, 1 survived, none classed 'needs inspection', so
+`make_numbers_apps.py` awaits no verdict for this run. The survivor is read here because 3.4.1 is the cited version. A
+rule class is not a verdict.
+
+| site (3.4.1) | site index | function | mutation | rule class | verdict | test |
+|---|---|---|---|---|---|---|
+| `sectors.py:175` | 124 | `lift_radius` | Add->Sub | rounding allowance in a worst-case bound | soundness-relevant | `test_lift_radius_covers_a_residual_that_the_isometry_defect_stretches` |
+
+**`sectors.py:175`** (site 124; the same line at the head). The factor sqrt(1 + iso) of the lifted radius (sqrt(1 + iso)
+r + inv) / sqrt(1 - iso) becomes sqrt(1 - iso). The factor bounds how much V stretches the sector residual, while
+sqrt(1 - iso) bounds how much it shrinks the sector vector; the mutant bounds both by the shrinking factor. With H =
+diag(0, 1), V = diag(sqrt(1 + e), sqrt(1 - e)), Hs = diag(0, 1) (so H V = V Hs) and the sector vector (s, 1) at mu = 1,
+the residual (-s, 0) lies where V stretches and the vector where it shrinks: the full-space radius is about s sqrt((1 +
+e) / (1 - e)), and the mutant's radius about s, below it. For an audit that passes (iso at most 1e-10) the mutant's
+radius falls short by a relative amount up to about iso, far below the resolution of the value tests, but it is a
+number recorded as a bound that a counterexample refutes, so the verdict is soundness-relevant; the rule class does not
+tell the direction of the change. The test builds this example with e = s = 1e-3; it passes at the head and fails on
+the mutant.
+
 ## What the verdicts change
 
 None of the survivors changes a statement of an evidence run: the records were produced by the unmutated code. The

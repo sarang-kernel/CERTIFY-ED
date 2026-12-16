@@ -11,6 +11,10 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
   them before the upload (reviewer B, F24d-1; F25-A-1, F25-B-5). No run archive of an earlier version was published
   as a release asset (the GitHub releases v1.0.0 and v3.4.1 had none on 16 December). The benchmark step names the
   settings of the page (`--arb-eig-max-dim 256`) and its record.
+- `docs/results/E6_verdicts.md` reads the one survivor of the E6 run of 3.4.1 (`sectors.py:175`, `lift_radius`,
+  sqrt(1 + iso) -> sqrt(1 - iso)): soundness-relevant, below the resolution of the value tests;
+  `tests/test_gaps_from_mutation.py::test_lift_radius_covers_a_residual_that_the_isometry_defect_stretches`
+  kills its mutant. `certify_ed/` is unchanged.
 - `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history
   of `fix/3.4.1` no longer contains after the rewrite that removed host paths (its entries are those of the tag).
 - `docs/results/BENCHMARKS.md` is regenerated for 3.4.1 on the Linux host with the stack of the evidence run
