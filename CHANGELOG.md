@@ -33,6 +33,19 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
   (`results/run_full_20261216`, every step ok) against the 3.4.0 run and, for E6, the 3.3.0 run.
 - `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history
   of `fix/3.4.1` no longer contains after the rewrite that removed host paths (its entries are those of the tag).
+- The combined paper (`paper/`) is revised after a review in three passes and three further readings: the numbers of
+  the cited evidence run are macros of `paper/numbers_run.tex`, written by the new `paper/make_paper_numbers.py` from a
+  run directory (it copies the macros of the run's number files, computes the rest from the records and checks 38
+  statements of the text; `paper/NUMBERS.md` lists every macro with its record, and the committed file holds the values
+  of the 3.3.0 run). The text describes what main gained since the draft (release 3.3.0, the outward evaluation of the
+  S4 and C-12 label bounds, the underflow scans of the label functions, squares of norm bounds as products, the record
+  check of M6) and corrects the E2 stopping points, the outward rounding of the E10 criteria, the reading of the printed
+  digits of the spin 1 crown couplings, the Kato-Temple hypothesis, the premises of the vectorless window count, the
+  second-checker coverage of the Lean libraries and the count of problems of the symveig audit. A related-work
+  paragraph, an appendix of derivation documents, DOIs for every reference that has one and the switch
+  `\showDsixtytwo` are added; the table of contents and the internal decision codes other than D-12 are removed.
+- `docs/project/CODE_INDEX.md` has a group for the scripts under `paper/` (`regenerate_numbers.py`, which makes the
+  number files of the paper from a run directory, and `make_paper_numbers.py`), merged with `docs/paper-int`.
 - `docs/results/BENCHMARKS.md` is regenerated for 3.4.1 on the Linux host with the stack of the evidence run
   (`docs/results/g10_benchmarks_20261216.json`; release checklist step 3).
 
