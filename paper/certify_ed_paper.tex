@@ -1003,12 +1003,12 @@ Run & Version & mutation sites & killed of \MutN & score \\
 \end{table}
 
 Mutation analysis has a limit that the project records: a mutant that shrinks a worst-case rounding term cannot be
-detected by tests, because real rounding errors are far below the worst case; such terms are protected by the exact
-checker and, where a test pins the formula, by that test (\code{E6\_mutation.md}). Two of the \MutRecheckSurvived{}
-unread survivors of the cited run, \code{fp.py:436} and \code{fp.py:437}, change the additive underflow term of the
-residual bound, and no behavioural test kills them; nothing is stated about their effect until they are read. The
-converse lesson is recorded as well: two soundness gaps were found by writing proofs against the code, and mutation
-analysis could not have found them.
+detected by tests of values on ordinary inputs, because real rounding errors are far below the worst case, though a test
+that builds the worst case can detect it; such terms are protected by the exact checker and, where a test pins the
+formula, by that test (\code{E6\_mutation.md}). Two of the \MutRecheckSurvived{} unread survivors of the cited run,
+\code{fp.py:436} and \code{fp.py:437}, change the additive underflow term of the residual bound, and no behavioural test
+kills them; nothing is stated about their effect until they are read. The converse lesson is recorded as well: two
+soundness gaps were found by writing proofs against the code, and mutation analysis could not have found them.
 
 %======================================================================================================================
 \section{Cost and reach}
@@ -1583,8 +1583,8 @@ underflow term of the residual bound, no behavioural test kills them, and from t
 soundness-relevant (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}; open item in
 \code{docs/project/failures/05\_open\_items.md}). A worst-case rounding term is protected by the exact checker and,
 where a test pins its formula, by that test; tests of values on ordinary inputs cannot detect a mutant that shrinks it,
-because real rounding is far below the worst case, but a test that builds the worst case, as the one added after the tag
-does, detects such a mutant.
+because real rounding is far below the worst case; a test that builds the worst case detects such a mutant, as the test
+added after the tag does for the stretch factor of \code{lift\_radius}.
 
 \paragraph{Applications.}
 The Anderson-type argument of Kr\'anitz and Penc, the matching conditions of the crown embedding and the gap criterion
