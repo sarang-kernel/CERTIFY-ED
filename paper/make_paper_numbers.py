@@ -446,7 +446,11 @@ def main(run, out_tex):
 
     # ---- E6
     d6, e6 = latest(run, "e6_mutation")
-    if e6:
+    if e6 and "summary" not in e6:
+        # an E6 step that aborted (its unmutated suite failed in the copy, as in the 3.4.0 run) wrote no summary: a
+        # failed check names the reason instead of a KeyError
+        check(False, "E6 wrote its summary (the record says: " + str(e6.get("_aborted", "no summary")) + ")")
+    elif e6:
         macro("MutSites", thin(sum(e6["sites_per_module"].values())), "E6 sites_per_module, summed")
         s = e6["summary"]
         macro("MutScoreExact", repr(s["killed"] / s["n"]), "E6 summary killed / n")

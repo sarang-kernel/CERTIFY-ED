@@ -68,3 +68,28 @@ def test_parse_macros_keeps_nested_braces_and_the_comment(tmp_path):
     assert got["CertifyEdVersion"] == ("3.3.0", "% E6-E10 environment.json")
     assert got["CSthreeSquareStatus"][0] == "\\st{CERTIFIED}"
     assert len(got) == 3
+
+
+def test_an_aborted_e6_record_fails_a_check_not_the_script(tmp_path):
+    """An E6 step that aborted (the 3.4.0 evidence run: its unmutated suite failed in the copy) leaves a record without a
+    summary; the script reports a failed check that names the reason instead of stopping with a KeyError."""
+    import json
+
+    m = _load()
+    run = tmp_path / "run_full_20261215"
+    (run / "paper").mkdir(parents=True)
+    (run / "paper" / "numbers.tex").write_text("\\newcommand{\\VaBallW}{1}\n", encoding="utf-8")
+    steps = {"E6": {"status": "failed", "seconds": 97.0, "returncode": 1}}
+    (run / "manifest.json").write_text(json.dumps({"started": "2026-12-15T19:22:09", "finished": "2026-12-15T23:25:42",
+                                                   "environment": {"certify_ed": "3.4.0", "platform": "linux"},
+                                                   "steps": steps}), encoding="utf-8")
+    e6 = run / "e6_mutation_20261215_232149"
+    e6.mkdir()
+    (e6 / "data.json").write_text(json.dumps({"sites_per_module": {"fp.py": 689}, "baseline": {"status": "killed"},
+                                              "_aborted": "SystemExit: baseline test run fails; aborting"}),
+                                  encoding="utf-8")
+    out = tmp_path / "numbers_run.tex"
+    assert m.main(str(run), str(out)) == 1
+    text = out.read_text(encoding="utf-8")
+    assert "% CHECK FAILED: E6 wrote its summary (the record says: SystemExit: baseline test run fails" in text
+    assert "MutScoreExact" not in text
