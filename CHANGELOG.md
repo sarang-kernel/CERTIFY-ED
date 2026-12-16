@@ -10,6 +10,8 @@ Version 3.5.0.dev0.
   directory whose logs have the user-specific path components of the host replaced (reviewer B, F24d-1).
 - `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history
   of `fix/3.4.1` no longer contains after the rewrite that removed host paths (its entries are those of the tag).
+- `docs/results/BENCHMARKS.md` is regenerated for 3.4.1 on the Linux host with the stack of the evidence run
+  (`docs/results/g10_benchmarks_20261216.json`; release checklist step 3).
 
 ## [3.4.1] — 2026-12-16 (tag `v3.4.1`; the evidence run of 3.4 is to be made from this tag)
 
