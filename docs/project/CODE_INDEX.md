@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `a422d8797` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 466 files ending in `.py`, `.c` or `.sh`, with 133747 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `d7d2c03fc` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 466 files ending in `.py`, `.c` or `.sh`, with 133751 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -26,8 +26,8 @@ Of these program files, 99 count in the source fingerprint, 39 are excluded by t
 | Group | Files | Lines |
 |---|---|---|
 | The package `certify_ed/` | 84 | 28352 |
-| Experiments `experiments/` | 54 | 10060 |
-| Tests `tests/` | 125 | 30149 |
+| Experiments `experiments/` | 54 | 10061 |
+| Tests `tests/` | 125 | 30152 |
 | Verifier, corpus and conformance | 10 | 3026 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 97 | 46317 |
@@ -150,7 +150,7 @@ of runs and the figure scripts.
 | `experiments/e4_workflows.py` | 212 | E4: four research workflows: W1 a certified low-energy spectrum assembled from QuSpin symmetry blocks, W2 a degenerate multiplet with certified quantum numbers, W3 a matrix-free producer at d = 2^20, W4 certified reference values for commonly used benchmark systems. | defines `qs`, `w1_sectors`, `w2_multiplet`, `w3_matrix_free`, `w4_benchmarks`, `main`; runs as a script; imports `certify_ed`, `compose`; names E4 | source |
 | `experiments/e5_arpack_multiplet.py` | 118 | E5: an error that nobody planted: ARPACK, asked through QuSpin for the eight lowest states of the 4x4 Heisenberg S^z = 0 block, sometimes returns three of the four members of a fourfold level; the script records what certify-ed states for seeded start vectors. | defines `main`; runs as a script; imports `certify_ed`; names E5 | source |
 | `experiments/e6_classify.py` | 67 | Classify surviving mutants of E6 by what the mutated line does (rules below), and list the ones that need human inspection. | defines `func_of`; reads files; writes `classification.json`; imports `provenance`; names E6 | excluded |
-| `experiments/e6_mutation.py` | 272 | E6: mutation analysis of CERTIFY-ED itself. | defines `mutation_sites`, `describe`, `apply_mutation`, `run_tests`, `main`; runs as a script; reads files; writes files; names E6 | source |
+| `experiments/e6_mutation.py` | 273 | E6: mutation analysis of CERTIFY-ED itself. | defines `mutation_sites`, `describe`, `apply_mutation`, `run_tests`, `main`; runs as a script; reads files; writes files; names E6 | source |
 | `experiments/e6_pin_check.py` | 374 | Check that pinning tests kill their mutants (3.2.2, roadmap N-02; extended for the E6 verdicts). | defines `resolve`, `baseline`, `run_mutant`, `check`, `check_3_2`, `provenance`, `main`; arguments `--set`, `--out`; runs as a script; reads files; writes files; imports `provenance`; names E6 | source |
 | `experiments/e6_recheck.py` | 73 | Re-run surviving mutants of an E6 run against the current test suite. | defines `provenance_stamp`, `main`; runs as a script; reads files; writes files; imports `provenance`; names E6 | excluded |
 | `experiments/e7_exact_benchmarks.py` | 84 | E7: the W4 benchmark ground-state energies re-derived with no floating-point assumption. | defines `square_translations`, `main`; runs as a script; imports `basis`, `certify_ed`, `exact_sectors`; names E0, E7 | source |
@@ -218,7 +218,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_correlations.py` | 148 | S4 extensions (Proposition 15, UNVERIFIED): batches of observables, two-point functions and structure factors, checked on small exactly solvable models. | 8 test functions; imports `certify_ed`, `correlations`, `eigenspace`; names S4 | tests |
 | `tests/test_cost.py` | 118 | A-05: the advisory cost model, budget_seconds='auto' and Options.progress. | 6 test functions; writes files; imports `certify_ed`, `cli`, `cost` | tests |
 | `tests/test_d04_experiment.py` | 109 | The comparison of experiments/d04_speedup.py: the fields that record time are matched by exact path, everything else of the certificate body and arrays is compared, and a changed bit makes two certificates differ. | 3 test functions; reads files; writes files; imports `certify_ed`, `parallel` | tests |
-| `tests/test_d62_records.py` | 433 | The records of the proof-gap track of 3.4.0 (branch docs/d62-proofs) and the gate of decision D-62. | 19 test functions; reads files | tests |
+| `tests/test_d62_records.py` | 436 | The records of the proof-gap track of 3.4.0 (branch docs/d62-proofs) and the gate of decision D-62. | 19 test functions; reads files | tests |
 | `tests/test_davis_kahan.py` | 312 | C-12, C-13, E-07 (3.2): Davis-Kahan sin(Theta) alternative for S4, approximate-symmetry labels, fidelities (certify_ed.davis_kahan; docs/proofs/E-07_davis_kahan.md). | 12 test functions; imports `certify_ed`, `correlations`, `davis_kahan`, `eigenspace`, `fp`; names S4 | tests |
 | `tests/test_degeneracy.py` | 112 | S8 degeneracy counts by bracketing inertia (Proposition 14, UNVERIFIED): the implementation against the statement. | 7 test functions; imports `certify_ed`, `degeneracy`, `enclosure`; names S8 | tests |
 | `tests/test_diagnostics.py` | 336 | A-09: every INCONCLUSIVE / NOT_CHECKED statement carries a non-empty, specific `next_action`. | 7 test functions; writes files; imports `certify_ed`, `diagnostics`, `importers`, `presets`, `scope`; names S6 | tests |
