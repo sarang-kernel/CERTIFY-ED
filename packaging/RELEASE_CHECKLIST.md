@@ -10,6 +10,17 @@ that went wrong gets a new patch version, never a rewritten tag.
 - [ ] `ruff check certify_ed tests experiments conformance` is clean.
 - [ ] `pytest -q` passes on the release machine with QuSpin and python-flint installed (the full suite,
       about 8 minutes; the number of tests and skips goes into the CHANGELOG).
+- [ ] In the checkout, `CERTIFY_ED_REQUIRE_HISTORY=1 pytest -q tests/test_d62_records.py` passes: the tests of the
+      Status lines of `docs/proofs` run instead of skipping (they need the git history).
+- [ ] The suite passes in a copy of the tracked files without git, the form in which E6 runs its unmutated baseline
+      (since 3.4.1; the 3.4.0 evidence run lost E6 to this): copy the files that `git ls-files` lists into a directory
+      outside any repository and run `pytest -q -rs tests` there with the interpreter of the evidence run. Compared with
+      a clone, only tests that need git skip in addition (at 3.4.1 on the evidence stack: the eight `needs_history`
+      tests of `tests/test_d62_records.py`, three of `tests/test_driver.py`, one each of `tests/test_review_fixes.py`,
+      `tests/test_process_words.py` and `tests/test_verification_report.py`); another skip or a failure blocks the
+      tag. Both counts go into the release record.
+- [ ] `python experiments/e6_mutation.py 2 1` on the stack of the evidence run: the baseline survives in E6's own copy
+      (the record and the log name the first failing test otherwise).
 - [ ] `python -m certify_ed.schema --check schema` says `in sync` for every file. A schema change was
       proposed through `docs/SCHEMA_RFC_PROCESS.md` and `docs/schema.md` was updated.
 - [ ] `certify-ed conform conformance/reference/dense-arrays conformance/reference/npz conformance/reference/matrix-free`

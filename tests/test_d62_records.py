@@ -56,10 +56,11 @@ def _tool():
 
 def _git_history():
     """True when ROOT is the top of a git checkout with its full history: the checks of the Status lines read the
-    commits they name. A copy of the tracked files without git (the copies of the E6 mutation run) has neither."""
+    commits they name. A copy of the tracked files without git (the copies of the E6 mutation run) has neither. git is
+    found as tools/run_record.py finds it (the variable GIT, else git on the PATH)."""
     try:
-        out = subprocess.run(["git", "-C", ROOT, "rev-parse", "--show-toplevel", "--is-shallow-repository"],
-                             capture_output=True, text=True, timeout=60)
+        out = subprocess.run([os.environ.get("GIT", "git"), "-C", ROOT, "rev-parse", "--show-toplevel",
+                              "--is-shallow-repository"], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired):
         return False
     lines = out.stdout.split("\n")
@@ -67,8 +68,10 @@ def _git_history():
             and os.path.normcase(os.path.realpath(lines[0].strip())) == os.path.normcase(os.path.realpath(ROOT)))
 
 
-needs_history = pytest.mark.skipif(not _git_history(), reason="needs a git checkout with its history (the Status lines "
-                                   "name commits)")
+# CERTIFY_ED_REQUIRE_HISTORY=1 (set in CI and in the test step of an evidence run) turns the skip into a run, so that a
+# checkout without history fails these tests instead of skipping them silently
+needs_history = pytest.mark.skipif(not _git_history() and os.environ.get("CERTIFY_ED_REQUIRE_HISTORY") != "1",
+                                   reason="needs a git checkout with its history (the Status lines name commits)")
 
 
 RR = _tool()

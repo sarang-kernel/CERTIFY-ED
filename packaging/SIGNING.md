@@ -40,7 +40,7 @@ python -m sigstore verify identity \
 sha256sum -c SHA256SUMS
 ```
 
-The release assets are signed by sarangvehale2@gmail.com through Google (since 3.4.0), so their issuer is
+The release assets are signed by the identity above through Google (since 3.4.0), so their issuer is
 `https://accounts.google.com`. The copy of this file in the tag `v3.4.0` names the GitHub issuer
 `https://github.com/login/oauth`, which does not match the signatures of 3.4.0; the command above verifies them.
 

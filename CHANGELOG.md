@@ -1,42 +1,60 @@
 # Changelog
 
-## [3.4.1] — 2026-12-16 (tag `v3.4.1`; the version of the 3.4 evidence run)
+## [3.4.1] — 2026-12-16 (tag `v3.4.1`; the evidence run of 3.4 is to be made from this tag)
 
 3.4.1 repairs the evidence run of 3.4.0, in which E6 (mutation analysis) aborted. No bound, status rule or field of a
 certificate changes; `certify_ed/` differs from 3.4.0 only in its version string, and the changes are in tests, in
-two experiment scripts and in documents.
+two experiment scripts, in the CI workflow and in documents.
 
 - The evidence run of 3.4.0 (`results/run_full_20261215`, tag `v3.4.0` = 76dbe64;
-  `docs/results/RESULT_evidence_run_3.4.0.md`) ran the test step and E0 to E5 and E7 to E10 with status ok. E6 aborted
-  after 97 s: its unmutated test suite failed in its copy of the repository, so the run measured no mutation score,
-  and `experiments/make_numbers_apps.py` stopped with KeyError 'summary'. In a copy of the tracked files without git,
-  the form of the copy E6 makes, nine tests fail: eight of `tests/test_d62_records.py`, which read the commits that
-  the Status lines of the derivation documents name, and `test_certificate_carries_capture_and_package_hash` of
-  `tests/test_envcapture.py`, which expected a package hash where a copy without git and without an installed
-  distribution has none. The rehearsal of the run on 12 December aborted in E6 in the same way; that abort was taken
-  for one of the failures expected at a development commit and was not traced. 3.4.0 remains a tag without a complete
-  evidence run; 3.4.1 is the version of the 3.4 evidence run (D-44).
+  `docs/results/RESULT_evidence_run_3.4.0.md`, with the job's logs in `docs/results/run_full_20261215_joblogs.txt`) ran
+  the test step and E0 to E5 and E7 to E10 with status ok. E6 aborted after 97 s: its unmutated test suite failed in
+  its copy of the repository, so the run measured no mutation score, and `experiments/make_numbers_apps.py` stopped
+  with KeyError 'summary'. In a copy of the tracked files without git, the form of the copy E6 makes, nine tests fail:
+  eight of `tests/test_d62_records.py`, which read the commits that the Status lines of the derivation documents name,
+  and `test_certificate_carries_capture_and_package_hash` of `tests/test_envcapture.py`, which expected a package hash
+  where a copy without git and without an installed distribution has none. The rehearsal of the run on 12 December
+  aborted in E6 in the same way; that abort was taken for one of the failures expected at a development commit and was
+  not traced. 3.4.0 remains a tag without a complete evidence run; the evidence run of 3.4 is to be made from the tag
+  of 3.4.1 (D-44).
 - `tests/test_d62_records.py`: the eight tests run only when the repository is the top level of a git checkout with
-  its full history (marker `needs_history`); a copy without git or a shallow clone skips them. In E6 they are
-  therefore not part of the suite that decides whether a mutant is killed, as in the 3.3.0 run, in which they did not
-  yet exist; they check the Status lines and records of the derivation documents, not results of the code.
+  its full history (marker `needs_history`; git is found as `tools/run_record.py` finds it, through the variable `GIT`
+  or the PATH); a copy without git, an sdist or a shallow clone skips them, unless `CERTIFY_ED_REQUIRE_HISTORY=1`, which
+  makes them run and fail there instead. The test job of `.github/workflows/ci.yml` checks out the full history
+  (`fetch-depth: 0`; the default shallow checkout would have failed these tests under 3.4.0 and skipped them under the
+  marker) and sets the variable. In E6 the eight tests do not run, as in the 3.3.0 run, in which they did not yet exist.
+  They must not: E6 writes each mutated module through `ast.unparse`, which changes the text of every function in it,
+  and the functions mapped by the derivation documents lie in 9 of its 15 target modules, so with the history in the
+  copies these tests would kill every mutant of those modules by its fingerprint, equivalent mutants included, and the
+  score would measure the records rather than the tests.
 - `tests/test_envcapture.py`: in a copy without git the source has no fingerprint, and the test accepts the record
   `{"kind": null, "value": null}` that `envcapture.package_hash` documents for that case.
 - `experiments/make_numbers_apps.py`: an E6 record without a summary (an aborted step) is a failed check that quotes
   the reason in the record, instead of a KeyError (`test_an_aborted_e6_record_fails_a_check_not_the_script`).
   `experiments/e6_mutation.py` records the first failing test of a failed baseline in the field
-  `baseline.first_failure` and names it in the log and in the reason of the abort; a run whose baseline passes writes
-  the same record as before.
+  `baseline.first_failure` and names it in the log and in the reason of the abort (a baseline that times out is named
+  so); a run whose baseline passes writes the same record as before.
+- `packaging/RELEASE_CHECKLIST.md`, section 0, gains three steps before the version bump: the tests of the Status
+  lines run with `CERTIFY_ED_REQUIRE_HISTORY=1` in the checkout, the whole suite passes in a copy of the tracked files
+  without git with no skip beyond the tests that need git (at 3.4.1 on the evidence stack, fourteen against a clone:
+  the eight above, three of `tests/test_driver.py` and one each of `tests/test_review_fixes.py`,
+  `tests/test_process_words.py` and `tests/test_verification_report.py`), and `python experiments/e6_mutation.py 2 1`
+  on the stack of the evidence run keeps a passing baseline in E6's own copy.
 - `packaging/SIGNING.md` gives the issuer of the release signatures as `https://accounts.google.com`: the assets of
-  3.4.0 were signed by sarangvehale2@gmail.com through Google, and the copy of the file in the tag `v3.4.0` names the
-  GitHub issuer, which does not match them. The assets of 3.4.1 are signed in the same way.
+  3.4.0 were signed through Google by the identity the file names, and the copy of the file in the tag `v3.4.0` names
+  the GitHub issuer, which does not match them.
 - Known issue, open for 3.5.0: a "Theorem 4 of `docs/theory.md`" is cited for the containment of a cluster's
-  eigenvalues in J = [a − ε, b + ε] (comments of `certify._certify`; the documents C-04, C-07b, E-07, c12_labels,
-  appA_model-shift and labels_underflow; `docs/schema.md`; `tools/run_record.THEORY_ONLY`; the introduction of 3.4.0
-  above), but `docs/theory.md` has no statement of that number. The containment follows from the cluster radius of
-  Theorems 2 and 2′ with the count of S3; the label is to be corrected, with the renewed evidence a change of a Status
-  line needs (`docs/project/failures/05_open_items.md`). The other known issues of 3.4.0 stand, except the KeyError of
-  `make_numbers_apps.py`, which is closed.
+  eigenvalues in J = [a − ε, b + ε] and in the growth of the cluster bounds with the model shift ("Theorems 2′ and 4"):
+  in the Status lines of C-04, C-07b, E-07, c12_labels and s4_quantum-numbers, in the content of c12_labels,
+  labels_underflow and appA_model-shift, in `docs/proofs/VERDICTS.md`, in comments of `certify._certify`, in
+  `docs/schema.md`, in a test docstring, in `tools/run_record.THEORY_ONLY` and in the introduction of 3.4.0 below.
+  `docs/theory.md` has no statement of that number; the containment follows from the cluster radius min(ρ, ε*) of
+  Theorems 2 and 2′ with the count of S3. No status of D-62 has ended, but the five Status lines name a statement that
+  does not exist under "rests on"; correcting them needs a review round, and correcting the content of c12_labels or
+  the comments in `certify._certify` (mapped by C-04, E-04, E-07, c12_labels and int05_underflow) ends those statuses
+  until their evidence is renewed (`docs/project/failures/05_open_items.md`). The other known issues of 3.4.0 stand,
+  except the KeyError of `make_numbers_apps.py`, which is closed; `e6_classify.py`, `figures/fig_mutation.py` and
+  `make_result_candidate.py` still do not handle an E6 record without a summary (open for 3.5.0).
 - The version is 3.4.1 in `pyproject.toml`, `certify_ed/__init__.py`, `CITATION.cff` and `.zenodo.json`; the conda
   recipe keeps 3.1.0 until a version is on PyPI.
 
