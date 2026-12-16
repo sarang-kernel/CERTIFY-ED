@@ -14,7 +14,8 @@ usage: python paper/regenerate_numbers.py RUN_DIR --prev PREV_RUN [--prev-e6 PRE
    also defines \\MutRecheckSurvivorModules, the modules of the survivors of the E6 re-run record that
    paper/numbers_hand.tex names on its line '% Record:'.
 4. paper/NUMBERS.md is written: every macro of the text from the three number files, in the order of first use, with its
-   line, experiment, value in the cited run and record (experiment and record are kept from the previous NUMBERS.md).
+   line, experiment, value in the cited run and record (the record is the note of the cited run's number file where
+   it has one; the experiment, and a record without such a note, are kept from the previous NUMBERS.md).
 5. With --build, the PDF is built in paper/ (pdflatex, bibtex, pdflatex twice; --tex-bin puts a TeX bin folder first on
    the PATH) and the log is searched for undefined references and errors.
 
@@ -291,8 +292,8 @@ def write_numbers_md(run, nr_text, args, t, t6, hand=()):
             rows.append(f"| `\\{name}` | {first[name]} | E6 re-run | {value} | {note} |")
             continue
         if name in man_m:
-            value, note = "(sentence)", "numbers_manual.tex (regenerate_numbers.py): " + man_m[name][1]
-            exp = "comparison"
+            value, c = "(sentence)", man_m[name][1]
+            note, exp = ("numbers_manual.tex (regenerate_numbers.py): " + c) if c else "", "comparison"
         elif name in hand_m:
             value, note = plain(hand_m[name][0]), "numbers_hand.tex (by hand): " + hand_m[name][1]
             exp = "E6 re-run" if name.startswith("Mut") else "by hand"
@@ -305,7 +306,8 @@ def write_numbers_md(run, nr_text, args, t, t6, hand=()):
             value, note = plain(run_m[name][0]), run_m[name][1]
             exp = experiment_of(note)
         o = old.get(name, {})
-        rows.append(f"| `\\{name}` | {first[name]} | {o.get('experiment', exp)} | {value} | {o.get('record', note)} |")
+        record = note.replace("|", "\\|") if note else o.get("record", "")
+        rows.append(f"| `\\{name}` | {first[name]} | {o.get('experiment', exp)} | {value} | {record} |")
     head = f"""# Numbers of the combined paper that come from an evidence run
 
 The paper `certify_ed_paper.tex` reads every number of the cited evidence run from `numbers_run.tex`, which
