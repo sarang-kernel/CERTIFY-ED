@@ -33,7 +33,9 @@ two experiment scripts, in the CI workflow and in documents.
   the reason in the record, instead of a KeyError (`test_an_aborted_e6_record_fails_a_check_not_the_script`).
   `experiments/e6_mutation.py` records the first failing test of a failed baseline in the field
   `baseline.first_failure` and names it in the log and in the reason of the abort (a baseline that times out is named
-  so); a run whose baseline passes writes the same record as before.
+  so); a run whose baseline passes writes the same record as before. Its `run_tests` drops `CERTIFY_ED_REQUIRE_HISTORY`
+  from the environment of the copies, which never have the history (inherited from the shell that starts `run.py`, the
+  variable would fail the baseline again), and it finds git through `GIT` as the tests do.
 - `packaging/RELEASE_CHECKLIST.md`, section 0, gains three steps before the version bump: the tests of the Status
   lines run with `CERTIFY_ED_REQUIRE_HISTORY=1` in the checkout, the whole suite passes in a copy of the tracked files
   without git with no skip beyond the tests that need git (at 3.4.1 on the evidence stack, fourteen against a clone:

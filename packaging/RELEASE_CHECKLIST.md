@@ -11,7 +11,8 @@ that went wrong gets a new patch version, never a rewritten tag.
 - [ ] `pytest -q` passes on the release machine with QuSpin and python-flint installed (the full suite,
       about 8 minutes; the number of tests and skips goes into the CHANGELOG).
 - [ ] In the checkout, `CERTIFY_ED_REQUIRE_HISTORY=1 pytest -q tests/test_d62_records.py` passes: the tests of the
-      Status lines of `docs/proofs` run instead of skipping (they need the git history).
+      Status lines of `docs/proofs` run instead of skipping (they need the git history). The variable belongs to this
+      command and to CI, not to `run.py`; E6 drops it from the environment of its copies, which have no history.
 - [ ] The suite passes in a copy of the tracked files without git, the form in which E6 runs its unmutated baseline
       (since 3.4.1; the 3.4.0 evidence run lost E6 to this): copy the files that `git ls-files` lists into a directory
       outside any repository and run `pytest -q -rs tests` there with the interpreter of the evidence run. Compared with

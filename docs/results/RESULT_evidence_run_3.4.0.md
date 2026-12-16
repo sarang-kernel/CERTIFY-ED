@@ -68,13 +68,15 @@ relative, and the half-widths grow by at most 3.1e-15 absolute. This is the chan
 E5 are the times of the twelve rows.
 
 The text-numbers leaf of E1 is the radius printed in the reason of F8 at P3: 1.09e-04 in 3.3.0 against 8.21e-05 in
-3.4.0, FAILED in both runs (the statement: the radius exceeds the claimed accuracy 1e-10). It depends on the input, not
-on the version. F8 certifies the result of `scipy.sparse.linalg.eigsh` with `tol=1e-4` from a fixed start vector, and
-that result is not reproducible from one process to the next: on the Windows workstation, three runs of the same call at
-3.3.0 on the same matrix (bitwise the same at 3.3.0 and 3.4.0) gave fourth eigenvalues −4.56937441080217,
-−4.569374410804698 and −4.569374348894383, and a full E1 run there gave the F8 radius 1.28e-04 at 3.3.0 and 2.13e-04 at
-3.4.0. The radius of an under-converged claim follows where the iteration stopped; `compare_runs.py` does not yet class
-this leaf as sample-dependent (open item).
+3.4.0, FAILED in both runs (the statement: the radius exceeds the claimed accuracy 1e-10). It follows the `eigsh`
+result that F8 certifies, which varies between processes, and no change of the version is needed to explain it. F8
+certifies the result of `scipy.sparse.linalg.eigsh` with `tol=1e-4` from a fixed start vector, and that result is not
+reproducible from one process to the next at fixed code: on the Windows workstation (NumPy 2.4.4 and SciPy 1.17.1 with
+OpenBLAS limited to one thread), the matrix built as E1 builds it has the same bytes at 3.3.0 and 3.4.0 (SHA-256 of the
+dense array beginning 232673d3663629f8), three runs of the same call at 3.3.0 gave fourth eigenvalues
+−4.56937441080217, −4.569374410804698 and −4.569374348894383, and a full E1 run there gave the F8 radius 1.28e-04 at
+3.3.0 and 2.13e-04 at 3.4.0. The radius of an under-converged claim follows where the iteration stopped;
+`compare_runs.py` does not yet class this leaf as sample-dependent (open item).
 
 The MISMATCH and missing leaves:
 

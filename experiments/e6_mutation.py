@@ -105,8 +105,8 @@ def apply_mutation(source, index):
 def _tracked_files():
     """Files git tracks in ROOT (relative paths), or [] when git is unavailable."""
     try:
-        out = subprocess.run(["git", "-c", "core.quotepath=off", "ls-files", "-z"], cwd=ROOT, capture_output=True,
-                             timeout=120)
+        out = subprocess.run([os.environ.get("GIT", "git"), "-c", "core.quotepath=off", "ls-files", "-z"], cwd=ROOT,
+                             capture_output=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired):
         return []
     if out.returncode:
@@ -156,9 +156,12 @@ def _remove_copies(copies):
 def run_tests(workdir, timeout):
     t = time.time()
     try:
+        # a copy never has the git history, so the switch that makes tests/test_d62_records.py require it is dropped
+        # (3.4.1; inherited, it would fail the baseline as in the 3.4.0 run)
+        env = {k: v for k, v in os.environ.items() if k != "CERTIFY_ED_REQUIRE_HISTORY"}
         p = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider",
                             "tests"], cwd=workdir, capture_output=True, text=True, timeout=timeout,
-                           env=dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1"))
+                           env=dict(env, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1"))
     except subprocess.TimeoutExpired:
         return "timeout", None, time.time() - t
     first = next((l.split()[1] for l in p.stdout.splitlines() if l.startswith(("FAILED", "ERROR"))), None)
