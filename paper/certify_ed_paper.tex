@@ -968,7 +968,7 @@ that\_the\_isometry\_\allowbreak{}defect\_stretches}
 of \code{tests/test\_gaps\_from\_mutation.py} builds that counterexample and kills the mutant. The other
 \MutRecheckSurvived{} survivors, \MutRecheckSurvivorModules, have not been read and have no verdict. From their source
 lines some of them may be soundness-relevant: \code{fp.py:436} and \code{fp.py:437} make the additive underflow term of
-the radius smaller, the shape of a soundness-relevant survivor of the 3.3.0 run
+the residual bound smaller, the shape of a soundness-relevant survivor of the 3.3.0 run
 (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}; open item in \code{docs/project/failures/05\_open\_items.md}). The
 score of the 3.3.0 run (45 of 64) was measured on other mutation sites of other code, before the pin-table check
 existed, and is comparable with neither score. Survivors of earlier runs were turned into the test files
@@ -1004,8 +1004,11 @@ Run & Version & mutation sites & killed of \MutN & score \\
 
 Mutation analysis has a limit that the project records: a mutant that shrinks a worst-case rounding term cannot be
 detected by tests, because real rounding errors are far below the worst case; such terms are protected by the exact
-checker and by tests that pin the formulas. The converse lesson is recorded as well: two soundness gaps were found by
-writing proofs against the code, and mutation analysis could not have found them.
+checker and, where a test pins the formula, by that test (\code{E6\_mutation.md}). Two of the \MutRecheckSurvived{}
+unread survivors of the cited run, \code{fp.py:436} and \code{fp.py:437}, change the additive underflow term of the
+residual bound, and no behavioural test kills them; nothing is stated about their effect until they are read. The
+converse lesson is recorded as well: two soundness gaps were found by writing proofs against the code, and mutation
+analysis could not have found them.
 
 %======================================================================================================================
 \section{Cost and reach}
@@ -1574,12 +1577,13 @@ In the cited run, \MutBehaviourSurvived{} of the \MutN{} mutants survive the beh
 counts \MutKilledPinTable{} kills by a check of the source text; Section~\ref{sec:e6}), and the count by itself says
 nothing about their effect. One of them, a change of the factor by which the isometry defect stretches the sector
 residual in the radius lifted from a symmetry sector, is soundness-relevant and no test of version 3.4.1 pins it (a test
-added after the tag does; Section~\ref{sec:e6}). The other \MutRecheckSurvived{} have not been read; from their source
-lines some of them may be soundness-relevant, such as \code{fp.py:436} and \code{fp.py:437}, which make the additive
-underflow term of the radius smaller (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}; open item in
-\code{docs/project/failures/05\_open\_items.md}). If one of them shrinks a worst-case rounding term, tests of values on
-ordinary inputs cannot detect it, because real rounding is far below the worst case; such terms are protected by the
-exact checker and by tests that pin the formulas, and a test that builds the worst case, as the one added after the tag
+added after the tag does; Section~\ref{sec:e6}). The other \MutRecheckSurvived{} have not been read, and nothing is
+stated about their effect until they are; two of them, \code{fp.py:436} and \code{fp.py:437}, change the additive
+underflow term of the residual bound, no behavioural test kills them, and from their source lines they may be
+soundness-relevant (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}; open item in
+\code{docs/project/failures/05\_open\_items.md}). A worst-case rounding term is protected by the exact checker and,
+where a test pins its formula, by that test; tests of values on ordinary inputs cannot detect a mutant that shrinks it,
+because real rounding is far below the worst case, but a test that builds the worst case, as the one added after the tag
 does, detects such a mutant.
 
 \paragraph{Applications.}
@@ -1598,19 +1602,21 @@ and M6 bound integrated weights only, and the continued fraction (M4) is not imp
 \section{Reproducibility and availability}
 \label{sec:repro}
 
-The source code is at \url{https://github.com/sarang-kernel/CERTIFY-ED} under the MIT licence and is archived on
-Zenodo under the concept DOI \href{https://doi.org/10.5281/zenodo.20066565}{10.5281/zenodo.20066565}; version
-\RunVersion{} is installed with \code{pip install certify-ed==\RunVersion}. The evidence run cited here is
-\code{results/\RunName} (version \RunVersion). A full evidence run is one command, \code{certify-ed reproduce}
-(equivalently \code{python run.py}), which runs the test suite, the experiments E0 to E10 and the two number scripts
-into one directory with a manifest recording the source hash, the versions and the environment; in the cited run E6
-alone took \RunESixSeconds~s. The numbers of this paper are then written by \code{python paper/make\_paper\_numbers.py
-results/\RunName}. A comparison script classifies every leaf of two runs' records as identical, within a stated
-tolerance, a recorded statistic, a random draw, a timing or a mismatch, and explains each mismatch. The planted-error
-corpus is generated deterministically by \code{corpus/make\_corpus.py}, and any checker can be scored on it with
-\code{corpus/run\_corpus.py}. The Lean libraries are rebuilt and re-checked with the commands of
-\code{docs/lean/VERIFICATION\_REPORT.md}. The records of the results outside the evidence run are named where they are
-used.
+The source code is at \url{https://github.com/sarang-kernel/CERTIFY-ED} under the MIT licence and is archived on Zenodo
+under the concept DOI \href{https://doi.org/10.5281/zenodo.20066565}{10.5281/zenodo.20066565}; the source of version
+3.4.1 has the DOI \href{https://doi.org/10.5281/zenodo.25282937}{10.5281/zenodo.25282937} \cite{CertifyEDZenodo341}
+(\code{CITATION.cff}). Version \RunVersion{} is not on the Python package index; it is installed from its tag with
+\code{pip install "git+https://github.com/\allowbreak{}sarang-kernel/\allowbreak{}CERTIFY-ED@v\RunVersion"}. The
+evidence run cited here is \code{results/\RunName} (version \RunVersion). A full evidence run is one command,
+\code{certify-ed reproduce} (equivalently \code{python run.py}), which runs the test suite, the experiments E0 to E10
+and the two number scripts into one directory with a manifest recording the source hash, the versions and the
+environment; in the cited run E6 alone took \RunESixSeconds~s. The numbers of this paper are then written by
+\code{python paper/make\_paper\_numbers.py results/\RunName}. A comparison script classifies every leaf of two runs'
+records as identical, within a stated tolerance, a recorded statistic, a random draw, a timing or a mismatch, and
+explains each mismatch. The planted-error corpus is generated deterministically by \code{corpus/make\_corpus.py}, and
+any checker can be scored on it with \code{corpus/run\_corpus.py}. The Lean libraries are rebuilt and re-checked with
+the commands of \code{docs/lean/VERIFICATION\_REPORT.md}. The records of the results outside the evidence run are named
+where they are used.
 
 %======================================================================================================================
 \section{Conclusions}
@@ -1638,11 +1644,14 @@ still lack, and the check by one of us that rule D-12 still requires for the new
 \code{docs/theory.md} without a derivation document.
 
 \section*{Data and code availability}
-The source code of CERTIFY-ED, the records of every experiment cited, the planted-error corpus, the derivation
-documents with their verification scripts and the Lean libraries with their results are in the repository
-\url{https://github.com/sarang-kernel/CERTIFY-ED}, archived under
-\href{https://doi.org/10.5281/zenodo.20066565}{10.5281/zenodo.20066565}. The run directory of the cited evidence run
-is archived with the release of version \RunVersion. Every number in this paper is copied from a record of that
+The source code of CERTIFY-ED, the records of every experiment cited, the planted-error corpus, the derivation documents
+with their verification scripts and the Lean libraries with their results are in the repository
+\url{https://github.com/sarang-kernel/CERTIFY-ED}, archived under the concept DOI
+\href{https://doi.org/10.5281/zenodo.20066565}{10.5281/zenodo.20066565}; Zenodo's record of version 3.4.1
+(\href{https://doi.org/10.5281/zenodo.25282937}{10.5281/zenodo.25282937}) holds the source of its tag
+\cite{CertifyEDZenodo341}. The run directory of the cited evidence run, with the user-specific path components of its
+logs replaced (\code{\RunName\_public.tgz}), is to be attached to the GitHub release of version 3.4.1; its SHA-256 is in
+\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}. Every number in this paper is copied from a record of that
 repository or of that run, named where the number is used.
 
 \appendix
