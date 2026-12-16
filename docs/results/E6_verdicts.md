@@ -662,7 +662,10 @@ smaller than the proven one (tighter, below the resolution of value tests: decis
 Run `run_full_20261216` (3.4.1), record `e6_mutation_20261216_115233`: source `c22105411c89cfb0`, tests
 `798a7706f947992b`, commit `eab8969`. 64 mutants, 63 killed, 1 survived, none classed 'needs inspection', so
 `make_numbers_apps.py` awaits no verdict for this run. The survivor is read here because 3.4.1 is the cited version. A
-rule class is not a verdict.
+rule class is not a verdict. For 26 of the 63 kills the first failing test was the check of the pin table's source text
+(`tests/test_e6_pin_table.py`), which fails for every mutant of a module with a pinned site; re-run without it, 12 of
+the 26 survive (`docs/results/e6_recheck_pin_20261216.json`, `RESULT_evidence_run_3.4.1.md`). Those 12 are not read
+here yet and have no verdict (open item).
 
 | site (3.4.1) | site index | function | mutation | rule class | verdict | test |
 |---|---|---|---|---|---|---|

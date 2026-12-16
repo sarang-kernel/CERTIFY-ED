@@ -15,6 +15,14 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
   sqrt(1 + iso) -> sqrt(1 - iso)): soundness-relevant, below the resolution of the value tests;
   `tests/test_gaps_from_mutation.py::test_lift_radius_covers_a_residual_that_the_isometry_defect_stretches`
   kills its mutant. `certify_ed/` is unchanged.
+- `experiments/e6_mutation.py` leaves `tests/test_e6_pin_table.py` out of every test run (`TEXT_TESTS`). E6 writes a
+  mutant back with `ast.unparse`, which reformats the whole module, and the pin table's check of the source text then
+  failed for every mutant of a module with a pinned site: 26 of the 63 kills of the 3.4.1 run. Re-run without it
+  (`docs/results/e6_recheck_pin_20261216.json`), 14 of the 26 are killed and 12 survive, a score of 51 of 64 for the
+  run; the 12 have no verdict yet. The first failing test is taken from a summary line that names a test, so that
+  printed output beginning with FAILED or ERROR is not taken for it (a lone word no longer raises IndexError).
+- `docs/results/RESULT_evidence_run_3.4.1.md` and `docs/results/run_full_20261216_joblogs.txt`: the evidence run of 3.4
+  (`results/run_full_20261216`, every step ok) against the 3.4.0 run and, for E6, the 3.3.0 run.
 - `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history
   of `fix/3.4.1` no longer contains after the rewrite that removed host paths (its entries are those of the tag).
 - `docs/results/BENCHMARKS.md` is regenerated for 3.4.1 on the Linux host with the stack of the evidence run
