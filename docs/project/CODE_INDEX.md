@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `d7d2c03fc` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 466 files ending in `.py`, `.c` or `.sh`, with 133751 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `e33eb6eb4` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 466 files ending in `.py`, `.c` or `.sh`, with 133754 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -26,7 +26,7 @@ Of these program files, 99 count in the source fingerprint, 39 are excluded by t
 | Group | Files | Lines |
 |---|---|---|
 | The package `certify_ed/` | 84 | 28352 |
-| Experiments `experiments/` | 54 | 10061 |
+| Experiments `experiments/` | 54 | 10064 |
 | Tests `tests/` | 125 | 30152 |
 | Verifier, corpus and conformance | 10 | 3026 |
 | Examples and the driver | 5 | 90 |
@@ -150,7 +150,7 @@ of runs and the figure scripts.
 | `experiments/e4_workflows.py` | 212 | E4: four research workflows: W1 a certified low-energy spectrum assembled from QuSpin symmetry blocks, W2 a degenerate multiplet with certified quantum numbers, W3 a matrix-free producer at d = 2^20, W4 certified reference values for commonly used benchmark systems. | defines `qs`, `w1_sectors`, `w2_multiplet`, `w3_matrix_free`, `w4_benchmarks`, `main`; runs as a script; imports `certify_ed`, `compose`; names E4 | source |
 | `experiments/e5_arpack_multiplet.py` | 118 | E5: an error that nobody planted: ARPACK, asked through QuSpin for the eight lowest states of the 4x4 Heisenberg S^z = 0 block, sometimes returns three of the four members of a fourfold level; the script records what certify-ed states for seeded start vectors. | defines `main`; runs as a script; imports `certify_ed`; names E5 | source |
 | `experiments/e6_classify.py` | 67 | Classify surviving mutants of E6 by what the mutated line does (rules below), and list the ones that need human inspection. | defines `func_of`; reads files; writes `classification.json`; imports `provenance`; names E6 | excluded |
-| `experiments/e6_mutation.py` | 273 | E6: mutation analysis of CERTIFY-ED itself. | defines `mutation_sites`, `describe`, `apply_mutation`, `run_tests`, `main`; runs as a script; reads files; writes files; names E6 | source |
+| `experiments/e6_mutation.py` | 276 | E6: mutation analysis of CERTIFY-ED itself. | defines `mutation_sites`, `describe`, `apply_mutation`, `run_tests`, `main`; runs as a script; reads files; writes files; names E6 | source |
 | `experiments/e6_pin_check.py` | 374 | Check that pinning tests kill their mutants (3.2.2, roadmap N-02; extended for the E6 verdicts). | defines `resolve`, `baseline`, `run_mutant`, `check`, `check_3_2`, `provenance`, `main`; arguments `--set`, `--out`; runs as a script; reads files; writes files; imports `provenance`; names E6 | source |
 | `experiments/e6_recheck.py` | 73 | Re-run surviving mutants of an E6 run against the current test suite. | defines `provenance_stamp`, `main`; runs as a script; reads files; writes files; imports `provenance`; names E6 | excluded |
 | `experiments/e7_exact_benchmarks.py` | 84 | E7: the W4 benchmark ground-state energies re-derived with no floating-point assumption. | defines `square_translations`, `main`; runs as a script; imports `basis`, `certify_ed`, `exact_sectors`; names E0, E7 | source |
