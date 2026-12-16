@@ -18,6 +18,8 @@ documents written before it cite them by file name or by their path in the archi
 | `RESULT_evidence_run_3.2.2.md` | evidence run of 3.2.2 (`results/run_full_20261112`) against 3.2.1 |
 | `RESULT_evidence_run_3.2.3.md` | evidence run of 3.2.3 (`results/run_full_20261112b`) against 3.2.1 |
 | `RESULT_evidence_run_3.3.0.md` | evidence run of 3.3.0 (`results/run_full_20261128`, Linux host) against 3.2.3 |
+| `RESULT_evidence_run_3.4.0.md` | evidence run of 3.4.0 (`results/run_full_20261215`) against 3.3.0; E6 aborted |
+| `run_full_20261215_joblogs.txt` | logs and script of the job of the 3.4.0 evidence run (host, git, verify_C-07b) |
 | `RESULT_figures.md` | figures track (`track/figures`) |
 | `RESULT_integration_3.2.md` | integration of roadmap Waves 0 and 1 into `dev/3.2`, with the 3.2 mutation sample |
 | `RESULT_new-statements.md` | track of new statements (C-03, C-04, E-04, C-12, C-13, E-07) |
