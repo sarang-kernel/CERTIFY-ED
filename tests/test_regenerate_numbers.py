@@ -105,3 +105,32 @@ def test_hand_kept_e6_counts_are_checked_against_the_record():
     hand_m["MutBehaviourKilled"] = ("52", "")
     assert not all(ok for _, ok in m.check_hand(run_m, hand_m))
     assert m.check_hand(run_m, {}) == []
+
+
+def test_hand_kept_e6_values_are_checked_against_the_rerun_record(tmp_path):
+    m = _load()
+    run = tmp_path / "run"
+    (run / "e6_mutation_1").mkdir(parents=True)
+    src = {"git_commit": "abc", "source_hash": "f00"}
+    (run / "manifest.json").write_text(json.dumps({"git_commit": "abc", "source": src}), encoding="utf-8")
+    pin = "tests/test_e6_pin_table.py::test_every_pinned_site_resolves_on_this_tree"
+    mutants = [
+        {"module": "fp.py", "site": 1, "line": 10, "mutation": "Add->Sub", "status": "killed", "first_failure": pin},
+        {"module": "fp.py", "site": 2, "line": 20, "mutation": "Sub->Add", "status": "killed", "first_failure": pin},
+        {"module": "a.py", "site": 3, "line": 30, "mutation": "Eq->NotEq", "status": "killed", "first_failure": "t"},
+    ]
+    (run / "e6_mutation_1" / "data.json").write_text(json.dumps({"mutants": mutants}), encoding="utf-8")
+    results = [dict(x, status=s) for x, s in zip(mutants[:2], ("killed", "survived"))]
+    record = {"provenance": src, "killed": 1, "survived": 1, "timeouts": 0, "results": results}
+    (tmp_path / "rec.json").write_text(json.dumps(record), encoding="utf-8")
+    hand = {"MutRecheckRun": "2", "MutRecheckKilled": "1", "MutRecheckSurvived": "1", "MutRecheckTimeouts": "0"}
+    hand_m = {k: (v, "") for k, v in hand.items()}
+    text = "% Survivors: fp.py:20\n% Record: rec.json\n"
+    checks = m.check_record(str(run), hand_m, text, root=str(tmp_path))
+    assert len(checks) == 5 and all(ok for _, ok in checks)
+    checks = m.check_record(str(run), hand_m, text.replace("fp.py:20", "fp.py:10"), root=str(tmp_path))
+    assert [ok for _, ok in checks] == [True, True, True, True, False]
+    hand_m["MutRecheckKilled"] = ("2", "")
+    assert not all(ok for _, ok in m.check_record(str(run), hand_m, text, root=str(tmp_path)))
+    assert m.check_record(str(run), hand_m, "% no record\n", root=str(tmp_path)) == []
+    assert m.check_record(str(run), hand_m, "% Record: gone.json\n", root=str(tmp_path))[0][1] is False

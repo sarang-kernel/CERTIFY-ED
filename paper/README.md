@@ -17,7 +17,7 @@ run they come from. The paper cites the 3.4.1 run `results/run_full_20261216`. T
 
 ```
 python paper/regenerate_numbers.py results/run_full_20261216 --prev results/run_full_20261215 \
-    --prev-e6 results/run_full_20261128 [--result-doc docs/results/RESULT_evidence_run_3.4.1.md] --build
+    --prev-e6 results/run_full_20261128 --result-doc docs/results/RESULT_evidence_run_3.4.1.md --build
 ```
 
 It runs `make_paper_numbers.py` on the run, `experiments/compare_runs.py` against the two previous runs (CSV files in
@@ -26,11 +26,12 @@ twice in this folder (`--tex-bin` puts a TeX bin folder first on the PATH). It e
 `make_paper_numbers.py` fails (printed as `CHECK FAILED`; the sentence it names must then be reworded by hand), when a
 macro of the text is defined by neither number file, when the comparison has a MISMATCH leaf and neither a result
 document named with `--result-doc` nor sentences given with `--note` read it, or when the build fails; the files are
-written in every case. `NUMBERS.md` lists every macro with its record. For the 3.4.1 run the note reads the four
-mismatches of E2 and the one of E6 (the header of `numbers_manual.tex` says which sentences are the note).
-`numbers_hand.tex` holds the values that the command cannot read from the run, the counts of the E6 re-run without the
-check of the pin table (record `docs/results/e6_recheck_pin_20261216.json` on the post-release branch); they are kept by
-hand, and the command checks them against the E6 record of the run.
+written in every case. `NUMBERS.md` lists every macro with its record. For the 3.4.1 run the result document
+`docs/results/RESULT_evidence_run_3.4.1.md` reads the four mismatches of E2 and the one of E6. `numbers_hand.tex` holds
+the values that the command cannot read from the run directory, the counts of the E6 re-run without the check of the pin
+table, made after the tag; they are kept by hand, and the command checks them against the E6 record of the run and
+against the re-run record that the file names (`docs/results/e6_recheck_pin_20261216.json`): its commit, its mutants,
+its counts and its survivors (printed as `HAND CHECK FAILED` when one does not hold).
 
 The other eight figures are read from `../docs/figures/`. The packages used are amsmath, amssymb, amsthm, mathtools,
 graphicx, booktabs, multirow, array, geometry, xcolor, hyperref, url, natbib and lmodern; the bibliography style is
