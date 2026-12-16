@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `6711c38d5` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 466 files ending in `.py`, `.c` or `.sh`, with 133754 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `23a6d608a` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 466 files ending in `.py`, `.c` or `.sh`, with 133807 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -26,8 +26,8 @@ Of these program files, 99 count in the source fingerprint, 39 are excluded by t
 | Group | Files | Lines |
 |---|---|---|
 | The package `certify_ed/` | 84 | 28352 |
-| Experiments `experiments/` | 54 | 10064 |
-| Tests `tests/` | 125 | 30152 |
+| Experiments `experiments/` | 54 | 10075 |
+| Tests `tests/` | 125 | 30194 |
 | Verifier, corpus and conformance | 10 | 3026 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 97 | 46317 |
@@ -150,7 +150,7 @@ of runs and the figure scripts.
 | `experiments/e4_workflows.py` | 212 | E4: four research workflows: W1 a certified low-energy spectrum assembled from QuSpin symmetry blocks, W2 a degenerate multiplet with certified quantum numbers, W3 a matrix-free producer at d = 2^20, W4 certified reference values for commonly used benchmark systems. | defines `qs`, `w1_sectors`, `w2_multiplet`, `w3_matrix_free`, `w4_benchmarks`, `main`; runs as a script; imports `certify_ed`, `compose`; names E4 | source |
 | `experiments/e5_arpack_multiplet.py` | 118 | E5: an error that nobody planted: ARPACK, asked through QuSpin for the eight lowest states of the 4x4 Heisenberg S^z = 0 block, sometimes returns three of the four members of a fourfold level; the script records what certify-ed states for seeded start vectors. | defines `main`; runs as a script; imports `certify_ed`; names E5 | source |
 | `experiments/e6_classify.py` | 67 | Classify surviving mutants of E6 by what the mutated line does (rules below), and list the ones that need human inspection. | defines `func_of`; reads files; writes `classification.json`; imports `provenance`; names E6 | excluded |
-| `experiments/e6_mutation.py` | 276 | E6: mutation analysis of CERTIFY-ED itself. | defines `mutation_sites`, `describe`, `apply_mutation`, `run_tests`, `main`; runs as a script; reads files; writes files; names E6 | source |
+| `experiments/e6_mutation.py` | 287 | E6: mutation analysis of CERTIFY-ED itself. | defines `mutation_sites`, `describe`, `apply_mutation`, `run_tests`, `main`; runs as a script; reads files; writes files; names E6 | source |
 | `experiments/e6_pin_check.py` | 374 | Check that pinning tests kill their mutants (3.2.2, roadmap N-02; extended for the E6 verdicts). | defines `resolve`, `baseline`, `run_mutant`, `check`, `check_3_2`, `provenance`, `main`; arguments `--set`, `--out`; runs as a script; reads files; writes files; imports `provenance`; names E6 | source |
 | `experiments/e6_recheck.py` | 73 | Re-run surviving mutants of an E6 run against the current test suite. | defines `provenance_stamp`, `main`; runs as a script; reads files; writes files; imports `provenance`; names E6 | excluded |
 | `experiments/e7_exact_benchmarks.py` | 84 | E7: the W4 benchmark ground-state energies re-derived with no floating-point assumption. | defines `square_translations`, `main`; runs as a script; imports `basis`, `certify_ed`, `exact_sectors`; names E0, E7 | source |
@@ -226,7 +226,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_driver.py` | 58 | The reproduction driver (certify-ed reproduce / run.py): provenance, resume, parallel jobs, numbers. | 3 test functions; reads files; imports `cli`, `provenance` | tests |
 | `tests/test_dropped_parts_records.py` | 398 | Records of the imaginary parts that are dropped from complex claimed values (the statements concern the real parts, as in 3.x), outside certify(): the generalized-pencil record (certify_generalized), the exact re-checks (exact_recheck_lowest, exact_recheck_sector_lowest) and the ALPS reader (read_alps_spectrum, claim_from_alps). | 16 test functions; reads files; writes files; imports `basis`, `certify_ed`, `checker`, `corroborate`, `exact_sectors`, `generalized` (+2) | tests |
 | `tests/test_duplicate_entries.py` | 710 | Repeated entries of a sparse matrix (CSR, CSC or BSR with repeated indices, COO with repeated coordinates, DIA with a repeated offset) are summed on a copy before any product and before any format conversion (precision.summed), so that every product, norm and modulus of a call refers to one matrix, the summed one, and the caller's matrix stays as given. | 27 test functions; reads files; writes files; imports `certificate_v2`, `certify_ed`, `construct`, `correlations`, `davis_kahan`, `eigenspace` (+9) | tests |
-| `tests/test_e6_cleanup.py` | 114 | E6 removes its repository copies whatever happens (experiments/e6_mutation.py). | 6 test functions; writes files; names E6 | tests |
+| `tests/test_e6_cleanup.py` | 137 | E6 removes its repository copies whatever happens (experiments/e6_mutation.py). | 7 test functions; writes files; names E6 | tests |
 | `tests/test_e6_pin_table.py` | 39 | The pin table of experiments/e6_pin_check.py names sites that exist on this tree. | 2 test functions; reads files | tests |
 | `tests/test_e6_pins.py` | 258 | Pinning tests for the soundness-relevant survivors of the 3.2 mutation sample (roadmap N-02, 3.2.2). | 12 test functions; imports `checker`, `eigenspace`, `exact_sectors`, `fp`, `localops`, `sectors` (+1); names E6 | tests |
 | `tests/test_e6_verdicts.py` | 711 | Pinning tests for the E6 survivors whose verdict is 'test gap' or 'soundness-relevant' (docs/results/E6_verdicts.md). | 48 test functions; imports `basis`, `certify`, `certify_ed`, `checker`, `compose`, `construct` (+7); names E6 | tests |
@@ -244,7 +244,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_fp_environment.py` | 104 | The run-time probe of the floating-point model, including a real negative control: a shared library compiled with -ffast-math that sets flush-to-zero/denormals-are-zero when loaded. | 6 test functions; writes files; imports `certify_ed`, `fp` | tests |
 | `tests/test_g10_benchmarks.py` | 135 | Benchmark page (roadmap G-10): experiments/g10_benchmarks.py on a small point. | 9 test functions; reads files; imports `basis`, `certify_ed`, `envcapture`, `rigorous` | tests |
 | `tests/test_gaps_crossings.py` | 226 | C-01 gap records and C-11 certified crossings (Wave 1, track/statements). | 13 test functions; reads files; imports `certificate_v2`, `certify_ed`, `cli`, `crossings`, `gaps`; names S2, S3 | tests |
-| `tests/test_gaps_from_mutation.py` | 173 | Tests written to close gaps found by mutation analysis (experiments/e6_mutation.py, first run 2026-10-17): code paths that no test exercised, or exercised without checking the result. | 11 test functions; imports `basis`, `certify_ed`, `checker`, `fp`, `sectors`, `spec` (+1) | tests |
+| `tests/test_gaps_from_mutation.py` | 192 | Tests written to close gaps found by mutation analysis (experiments/e6_mutation.py, first run 2026-10-17): code paths that no test exercised, or exercised without checking the result. | 12 test functions; imports `basis`, `certify_ed`, `checker`, `fp`, `sectors`, `spec` (+1) | tests |
 | `tests/test_gaps_from_mutation_2.py` | 250 | Tests closing gaps found by inspecting the survivors of the second E6 mutation run (experiments/results/e6_mutation_20261017_081613, classification.json, 'needs inspection'). | 14 test functions; imports `certify_ed`, `checker`, `fp`, `sectors`, `spec`; names E6 | tests |
 | `tests/test_gaps_from_mutation_3.py` | 119 | Tests closing gaps found by the survivors of the 2026-10-18 full-run mutation analysis (results/run_full_final/e6_mutation_20261018_192859, 12 survivors inspected; see inspection.json). | 7 test functions; imports `basis`, `certify_ed`, `exact_sectors`, `sectors` | tests |
 | `tests/test_gaps_from_mutation_4.py` | 125 | Tests closing the gaps found by the mutation analysis of the 2026-10-21 run (E6 record e6_mutation_20261021_073237; the inspection verdicts are in that record's inspection.json). | 7 test functions; imports `certify_ed`, `checker`, `fp`, `inertia`, `sectors`, `su2` | tests |
