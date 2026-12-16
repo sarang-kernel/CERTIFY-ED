@@ -57,6 +57,21 @@ two experiment scripts, in the CI workflow and in documents.
   until their evidence is renewed (`docs/project/failures/05_open_items.md`). The other known issues of 3.4.0 stand,
   except the KeyError of `make_numbers_apps.py`, which is closed; `e6_classify.py`, `figures/fig_mutation.py` and
   `make_result_candidate.py` still do not handle an E6 record without a summary (open for 3.5.0).
+- Release record (computational source hash c22105411c89cfb0 and tests fingerprint 798a7706f947992b on the clean tree
+  of the head of `fix/3.4.1`; the suites ran at 8ebd04f and 98db756, and the head differs from 98db756 only in
+  `experiments/e6_mutation.py`, the environment and the git of E6's copies, and in documents, and from 8ebd04f also in
+  `tests/test_d62_records.py` and `.github/workflows/ci.yml`; the commits after 8ebd04f were rewritten before they
+  were published, to keep host paths of an earlier version of the job-log file out of the history, and the suites ran
+  on the trees before that rewrite, which differ from those of 98db756 and 8877cf3 at most in that file): Windows,
+  Python 3.11.17, 2787 passed, 84 skipped (at 8ebd04f); Linux, Python 3.12.3, 2740 passed, 126 skipped; Python 3.9
+  floor 2545 passed, 300 skipped; Python 3.10 floor 2581 passed, 264 skipped; on the stack of the evidence run (Python
+  3.11.16 with QuSpin 1.0.1 and python-flint 0.9.0), a full clone with `CERTIFY_ED_REQUIRE_HISTORY=1` 2794 passed, 77
+  skipped, and a plain copy of the 1809 tracked files without git 2780 passed, 91 skipped, whose only additional skips
+  are the fourteen tests named above; 0 failed everywhere. At 8877cf3, whose code and tests are those of the head, on
+  that stack in a full clone of the Linux host: the history gate passes (19 passed); `experiments/e6_mutation.py 2 1`
+  with `CERTIFY_ED_REQUIRE_HISTORY=1` exported for the whole run keeps a passing baseline in its copy (497 s) and
+  kills both mutants; the E6 pin record `docs/results/e6_pin_check.json` has a passing baseline (85 passed) and 54 of
+  54 pinned mutants killed. `lean/` is unchanged since 3.4.0 and was not rebuilt.
 - The version is 3.4.1 in `pyproject.toml`, `certify_ed/__init__.py`, `CITATION.cff` and `.zenodo.json`; the conda
   recipe keeps 3.1.0 until a version is on PyPI.
 
