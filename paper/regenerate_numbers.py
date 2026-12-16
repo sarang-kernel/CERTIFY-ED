@@ -35,6 +35,7 @@ ROOT = os.path.dirname(HERE)
 TEX = os.path.join(HERE, "certify_ed_paper.tex")
 NUMBERS_RUN = os.path.join(HERE, "numbers_run.tex")
 NUMBERS_MANUAL = os.path.join(HERE, "numbers_manual.tex")
+NUMBERS_HAND = os.path.join(HERE, "numbers_hand.tex")
 NUMBERS_MD = os.path.join(HERE, "NUMBERS.md")
 WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
@@ -248,12 +249,13 @@ def experiment_of(note):
     return "run"
 
 
-def write_numbers_md(run, nr_text, args, t, t6):
-    run_m, man_m = parse_macros(NUMBERS_RUN), parse_macros(NUMBERS_MANUAL)
+def write_numbers_md(run, nr_text, args, t, t6, hand=()):
+    run_m, man_m, hand_m = parse_macros(NUMBERS_RUN), parse_macros(NUMBERS_MANUAL), parse_macros(NUMBERS_HAND)
     tex = open(TEX, encoding="utf-8").read().split("\n")
     first = {}
     old = old_table()
-    for name in list(run_m) + list(man_m) + [k for k in old if k not in run_m and k not in man_m]:
+    known = set(run_m) | set(man_m) | set(hand_m)
+    for name in list(run_m) + list(man_m) + list(hand_m) + [k for k in old if k not in known]:
         pat = re.compile(r"\\" + name + r"(?![A-Za-z])")
         for i, line in enumerate(tex):
             if not line.lstrip().startswith("%") and pat.search(line):
@@ -268,6 +270,11 @@ def write_numbers_md(run, nr_text, args, t, t6):
         if name in man_m:
             value, note = "(sentence)", "numbers_manual.tex (regenerate_numbers.py): " + man_m[name][1]
             exp = "comparison"
+        elif name in hand_m:
+            value, note = plain(hand_m[name][0]), "numbers_hand.tex (by hand): " + hand_m[name][1]
+            exp = "E6 re-run" if name.startswith("Mut") else "by hand"
+            rows.append(f"| `\\{name}` | {first[name]} | {exp} | {value} | {note} |")
+            continue
         elif name not in run_m:
             value, note, exp = "(NOT DEFINED)", "", "?"
             undefined.append(name)
@@ -293,13 +300,24 @@ python paper/regenerate_numbers.py results/run_full_<date> --prev <previous run>
 printed as `CHECK FAILED` and written as a comment into `numbers_run.tex`; the sentence it names must then be reworded
 by hand. `regenerate_numbers.py` then compares the previous run with the cited run (`experiments/compare_runs.py`) and
 writes the sentence `\\PrevRunComparison` of `numbers_manual.tex` from the counts; a previous run whose E6 aborted is
-replaced for E6 by the run named with `--prev-e6`. The table below lists every macro the text uses, in the order of
-first use: its line in the source, the experiment it comes from, its value in the committed file and its record.
+replaced for E6 by the run named with `--prev-e6`. `numbers_hand.tex` holds the values that the generator cannot read
+from the run: the counts of the E6 re-run without the check of the pin table, whose record
+(`docs/results/e6_recheck_pin_20261216.json`) is on the post-release branch. They are typed by hand with a pointer to
+that record, and the command checks that they agree with the E6 record of the cited run. The table below lists every
+macro the text uses, in the order of first use: its line in the source, the experiment it comes from, its value in the
+committed file and its record.
 
 This file was written from the {version} run `results/{os.path.basename(run)}`
 (source hash {man.get("source", {}).get("source_hash", "?")}, commit {str(man.get("git_commit", "?"))[:12]});
 checks: {checks.group(1) + " of " + checks.group(2) + " hold" if checks else "not recorded"}.
 """
+    if hand:
+        bad = [st for st, ok in hand if not ok]
+        head += (
+            f"\nHand-kept values of `numbers_hand.tex`: {len(hand) - len(bad)} of {len(hand)} checks against the E6 "
+            "record of the run hold.\n"
+        )
+        head += "".join(f"- failed: {st}\n" for st in bad)
     if undefined:
         msg = "Macros of the text that neither number file defines: " + ", ".join(undefined) + "."
         head += "\n" + "\n".join(textwrap.wrap(msg, 120, break_long_words=False, break_on_hyphens=False)) + "\n"
@@ -331,6 +349,41 @@ E6 record and no row. Third, the corpus numbers come from the corpus report in t
     with open(NUMBERS_MD, "w", encoding="utf-8", newline="\n") as f:
         f.write(head + "\n" + "\n".join(table) + "\n")
     return undefined
+
+
+def check_hand(run_m, hand_m):
+    """Checks of the hand-kept E6 re-run counts against the E6 record of the cited run: (statement, holds)."""
+    names = (
+        "MutRecheckRun",
+        "MutRecheckKilled",
+        "MutRecheckSurvived",
+        "MutRecheckTimeouts",
+        "MutBehaviourKilled",
+        "MutBehaviourSurvived",
+        "MutBehaviourScore",
+    )
+    if not all(n in hand_m for n in names):
+        return []
+    try:
+        h = {n: hand_m[n][0].replace("\\,", "") for n in names}
+        r = {n: int(run_m[n][0].replace("\\,", "")) for n in ("MutN", "MutKilled", "MutKilledPinTable", "MutTimeouts")}
+        run_, kill, surv, tout = (int(h[n]) for n in names[:4])
+        bk, bs = int(h["MutBehaviourKilled"]), int(h["MutBehaviourSurvived"])
+    except (KeyError, ValueError) as e:
+        return [(f"the hand-kept E6 values can be read with the run macros ({e})", False)]
+    return [
+        ("the re-run covers the kills by the pin-table check", run_ == r["MutKilledPinTable"]),
+        ("the re-run counts add up", kill + surv + tout == run_),
+        (
+            "behavioural kills = recorded kills - pin-table kills + re-run kills",
+            bk == r["MutKilled"] - r["MutKilledPinTable"] + kill,
+        ),
+        (
+            "behavioural survivors = mutants - behavioural kills - time-outs",
+            bs == r["MutN"] - bk - r["MutTimeouts"] - tout,
+        ),
+        ("behavioural score = behavioural kills / mutants", h["MutBehaviourScore"] == repr(bk / r["MutN"])),
+    ]
 
 
 def build(tex_bin):
@@ -408,7 +461,12 @@ def main(argv=None):
             "and name the result document that reads them with --result-doc",
         )
         rc = 1
-    undefined = write_numbers_md(args.run, nr_text, args, t, t6)
+    hand = check_hand(parse_macros(NUMBERS_RUN), parse_macros(NUMBERS_HAND))
+    for statement, holds in hand:
+        if not holds:
+            print("HAND CHECK FAILED:", statement)
+            rc = 1
+    undefined = write_numbers_md(args.run, nr_text, args, t, t6, hand)
     print("wrote", NUMBERS_MD)
     for name in undefined:
         print("MACRO NOT DEFINED by the number files:", name)

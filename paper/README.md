@@ -1,11 +1,12 @@
 # The combined paper
 
 This folder holds the LaTeX source of the combined paper on CERTIFY-ED (`certify_ed_paper.tex`), its bibliography
-(`certify_ed_refs.bib`), the numbers it reads (`numbers_run.tex`, `numbers_manual.tex`), the scripts that write the
-run-dependent numbers (`make_paper_numbers.py`, `regenerate_numbers.py`), the list of those numbers (`NUMBERS.md`), the
-two figures that are not in `docs/figures/` (`m6_spectral_bounds.png`, the Heisenberg ring of 25 November 2026, and
-`m6_square_lattice.png`, the J1-J2 model on the 4 x 4 torus at J2 = 0.5 of 26 November 2026, both drawn from the records
-of the M5 and M6 experiments in `docs/results/RESULT_m6_spectral_bounds.md`) and the compiled PDF.
+(`certify_ed_refs.bib`), the numbers it reads (`numbers_run.tex`, `numbers_manual.tex`, `numbers_hand.tex`), the scripts
+that write the run-dependent numbers (`make_paper_numbers.py`, `regenerate_numbers.py`), the list of those numbers
+(`NUMBERS.md`), the two figures that are not in `docs/figures/` (`m6_spectral_bounds.png`, the Heisenberg ring of 25
+November 2026, and `m6_square_lattice.png`, the J1-J2 model on the 4 x 4 torus at J2 = 0.5 of 26 November 2026, both
+drawn from the records of the M5 and M6 experiments in `docs/results/RESULT_m6_spectral_bounds.md`) and the compiled
+PDF.
 
 Every number in the text is copied from a record of this repository or of the cited evidence run, which the text names
 where the number is used. The numbers of the evidence run are macros of `numbers_run.tex`, whose first lines name the
@@ -27,6 +28,9 @@ macro of the text is defined by neither number file, when the comparison has a M
 document named with `--result-doc` nor sentences given with `--note` read it, or when the build fails; the files are
 written in every case. `NUMBERS.md` lists every macro with its record. For the 3.4.1 run the note reads the four
 mismatches of E2 and the one of E6 (the header of `numbers_manual.tex` says which sentences are the note).
+`numbers_hand.tex` holds the values that the command cannot read from the run, the counts of the E6 re-run without the
+check of the pin table (record `docs/results/e6_recheck_pin_20261216.json` on the post-release branch); they are kept by
+hand, and the command checks them against the E6 record of the run.
 
 The other eight figures are read from `../docs/figures/`. The packages used are amsmath, amssymb, amsthm, mathtools,
 graphicx, booktabs, multirow, array, geometry, xcolor, hyperref, url, natbib and lmodern; the bibliography style is
@@ -37,5 +41,5 @@ comparison of the nine-coupling enclosure with the printed digits of arXiv:2601.
 since rule D-62 was adopted (final wording of 8 December 2026), which replaces the wording of the verification rule D-12
 by that of rule D-62 in four places. The other sentences on the status of the results describe the 3.4.1 tree without a
 switch, so switching it off no longer gives the earlier text. A copy for a publisher is a single folder with the source,
-the bibliography, the two number files and the ten figure files, with the comment lines and the switch definitions
+the bibliography, the three number files and the ten figure files, with the comment lines and the switch definitions
 removed and each switched block resolved as the switch is set.
