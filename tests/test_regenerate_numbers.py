@@ -86,3 +86,22 @@ def test_a_note_is_appended_to_the_sentence(tmp_path):
     rows = [_row("e2", "a.summary", "MISMATCH")]
     s, t, t6 = m.sentence(run, prev, None, rows, [], None, "The mismatch of E2 is a  reason text.")
     assert s.endswith(" The mismatch of E2 is a reason text.")
+
+
+def test_hand_kept_e6_counts_are_checked_against_the_record():
+    m = _load()
+    run_m = {"MutN": ("64", ""), "MutKilled": ("63", ""), "MutKilledPinTable": ("26", ""), "MutTimeouts": ("0", "")}
+    hand = {
+        "MutRecheckRun": "26",
+        "MutRecheckKilled": "14",
+        "MutRecheckSurvived": "12",
+        "MutRecheckTimeouts": "0",
+        "MutBehaviourKilled": "51",
+        "MutBehaviourSurvived": "13",
+        "MutBehaviourScore": "0.796875",
+    }
+    hand_m = {k: (v, "") for k, v in hand.items()}
+    assert all(ok for _, ok in m.check_hand(run_m, hand_m)) and len(m.check_hand(run_m, hand_m)) == 5
+    hand_m["MutBehaviourKilled"] = ("52", "")
+    assert not all(ok for _, ok in m.check_hand(run_m, hand_m))
+    assert m.check_hand(run_m, {}) == []
