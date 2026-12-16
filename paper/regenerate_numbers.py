@@ -10,8 +10,10 @@ usage: python paper/regenerate_numbers.py RUN_DIR --prev PREV_RUN [--prev-e6 PRE
    <RUN_DIR>_paper beside the run).
 3. paper/numbers_manual.tex is written with the sentence \\PrevRunComparison from the counts of the comparison;
    --result-doc names the result document of the run that reads each difference, and the sentence then cites it;
-   --note appends sentences that read the mismatches (for a run whose result document is not yet written).
-4. paper/NUMBERS.md is written: every macro of the text from the two number files, in the order of first use, with its
+   --note appends sentences that read the mismatches (for a run whose result document is not yet written). The file
+   also defines \\MutRecheckSurvivorModules, the modules of the survivors of the E6 re-run record that
+   paper/numbers_hand.tex names on its line '% Record:'.
+4. paper/NUMBERS.md is written: every macro of the text from the three number files, in the order of first use, with its
    line, experiment, value in the cited run and record (experiment and record are kept from the previous NUMBERS.md).
 5. With --build, the PDF is built in paper/ (pdflatex, bibtex, pdflatex twice; --tex-bin puts a TeX bin folder first on
    the PATH) and the log is searched for undefined references and errors.
@@ -38,6 +40,7 @@ NUMBERS_RUN = os.path.join(HERE, "numbers_run.tex")
 NUMBERS_MANUAL = os.path.join(HERE, "numbers_manual.tex")
 NUMBERS_HAND = os.path.join(HERE, "numbers_hand.tex")
 NUMBERS_MD = os.path.join(HERE, "NUMBERS.md")
+PIN_TABLE_TEST = "tests/test_e6_pin_table.py"
 WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
 
@@ -161,20 +164,9 @@ def sentence(run, prev, prev_e6, rows, rows_e6, result_doc, note=None):
     return s, t, t6
 
 
-def write_manual(s, args):
-    src = (
-        f"\\PrevRunComparison: experiments/compare_runs.py of {os.path.basename(args.prev)} against "
-        f"{os.path.basename(args.run)}"
-    )
-    src += f", and of {os.path.basename(args.prev_e6)} for E6." if args.prev_e6 else "."
-    if args.note:
-        src += " The last sentences of the macro are the reading of the mismatches given with --note."
-    head = [
-        "% Values of the paper that no evidence run writes. Written by paper/regenerate_numbers.py; do not edit them",
-        "% by hand, rerun it when the cited run changes (NUMBERS.md lists these macros with the generated ones).",
-        "%",
-    ] + ["% " + x for x in textwrap.wrap(src, 118, break_long_words=False, break_on_hyphens=False)]
-    words, lines, cur = ("\\newcommand{\\PrevRunComparison}{" + s + "}").split(), [], ""
+def wrap_macro(name, value, comment=""):
+    """The definition of a macro, wrapped at 118 characters, with a comment after the closing brace when it fits."""
+    words, lines, cur = ("\\newcommand{\\" + name + "}{" + value + "}").split(), [], ""
     for w in words:
         if cur and len(cur) + 1 + len(w) > 118:
             lines.append(cur)
@@ -182,9 +174,33 @@ def write_manual(s, args):
         else:
             cur = f"{cur} {w}" if cur else w
     lines.append(cur)
-    body = "\n".join(lines)
+    if comment:
+        if len(lines[-1]) + 4 + len(comment) <= 120:
+            lines[-1] += "  % " + comment
+        else:
+            lines.append("% " + comment)
+    return "\n".join(lines)
+
+
+def write_manual(s, args, extra=()):
+    """numbers_manual.tex: the sentence on the previous runs and the EXTRA macros, (name, value, source, comment)."""
+    src = (
+        f"\\PrevRunComparison: experiments/compare_runs.py of {os.path.basename(args.prev)} against "
+        f"{os.path.basename(args.run)}"
+    )
+    src += f", and of {os.path.basename(args.prev_e6)} for E6." if args.prev_e6 else "."
+    if args.note:
+        src += " The last sentences of the macro are the reading of the mismatches given with --note."
+    for name, _value, source, _comment in extra:
+        src += f" \\{name}: {source}."
+    head = [
+        "% Values of the paper that no evidence run writes. Written by paper/regenerate_numbers.py; do not edit them",
+        "% by hand, rerun it when the cited run changes (NUMBERS.md lists these macros with the generated ones).",
+        "%",
+    ] + ["% " + x for x in textwrap.wrap(src, 118, break_long_words=False, break_on_hyphens=False)]
+    body = [wrap_macro("PrevRunComparison", s)] + [wrap_macro(n, v, c) for n, v, _src, c in extra]
     with open(NUMBERS_MANUAL, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(head) + "\n" + body + "\n")
+        f.write("\n".join(head) + "\n" + "\n".join(body) + "\n")
 
 
 def parse_macros(path):
@@ -270,6 +286,10 @@ def write_numbers_md(run, nr_text, args, t, t6, hand=()):
     failed = re.findall(r"% CHECK FAILED: (.*)", nr_text)
     rows, undefined = [], []
     for name in sorted(first, key=lambda k: (first[k], k)):
+        if name in man_m and name != "PrevRunComparison":
+            value, note = plain(man_m[name][0]), "numbers_manual.tex (regenerate_numbers.py): " + man_m[name][1]
+            rows.append(f"| `\\{name}` | {first[name]} | E6 re-run | {value} | {note} |")
+            continue
         if name in man_m:
             value, note = "(sentence)", "numbers_manual.tex (regenerate_numbers.py): " + man_m[name][1]
             exp = "comparison"
@@ -290,7 +310,8 @@ def write_numbers_md(run, nr_text, args, t, t6, hand=()):
 
 The paper `certify_ed_paper.tex` reads every number of the cited evidence run from `numbers_run.tex`, which
 `make_paper_numbers.py` writes from the run directory, and the comparison of the cited run with the previous runs from
-`numbers_manual.tex`. This file and both number files are written by one command:
+`numbers_manual.tex`, which also names the modules of the survivors of the E6 re-run record. This file and both number
+files are written by one command:
 
 ```
 python paper/regenerate_numbers.py results/run_full_<date> --prev <previous run> [--prev-e6 <run for E6>] [--build]
@@ -350,8 +371,8 @@ Besides these macros, three things depend on the run and are not generated. Firs
 the corpus run of 29 October 2026; their captions say so, and `make_paper_numbers.py` checks that the E1 outcomes of the
 cited run are those of the figure. They can be redrawn from the cited run with `experiments/figures/*.py`. Second, the
 static row of Table `tab:e6` for the 3.3.0 run is printed only when the cited run is not 3.3.0; the run of 3.4.0 has no
-E6 record and no row. Third, the corpus numbers come from the corpus report in the repository, which
-`python corpus/run_corpus.py` rewrites; the corpus is not a step of the evidence run.
+E6 score (E6 aborted before its first mutant) and no row. Third, the corpus numbers come from the corpus report in the
+repository, which `python corpus/run_corpus.py` rewrites; the corpus is not a step of the evidence run.
 """
     table = [f"| macro | line | experiment | value ({version} run) | record |", "|---|---|---|---|---|"] + rows
     with open(NUMBERS_MD, "w", encoding="utf-8", newline="\n") as f:
@@ -374,7 +395,7 @@ def check_hand(run_m, hand_m):
         return []
     try:
         h = {n: hand_m[n][0].replace("\\,", "") for n in names}
-        r = {n: int(run_m[n][0].replace("\\,", "")) for n in ("MutN", "MutKilled", "MutKilledPinTable", "MutTimeouts")}
+        r = {n: int(run_m[n][0].replace("\\,", "")) for n in ("MutN", "MutKilled", "MutKilledPinTable")}
         run_, kill, surv, tout = (int(h[n]) for n in names[:4])
         bk, bs = int(h["MutBehaviourKilled"]), int(h["MutBehaviourSurvived"])
     except (KeyError, ValueError) as e:
@@ -383,13 +404,11 @@ def check_hand(run_m, hand_m):
         ("the re-run covers the kills by the pin-table check", run_ == r["MutKilledPinTable"]),
         ("the re-run counts add up", kill + surv + tout == run_),
         (
-            "behavioural kills = recorded kills - pin-table kills + re-run kills",
-            bk == r["MutKilled"] - r["MutKilledPinTable"] + kill,
+            "behavioural kills = recorded kills - pin-table kills + re-run kills + re-run time-outs "
+            "(E6 counts a time-out as killed)",
+            bk == r["MutKilled"] - r["MutKilledPinTable"] + kill + tout,
         ),
-        (
-            "behavioural survivors = mutants - behavioural kills - time-outs",
-            bs == r["MutN"] - bk - r["MutTimeouts"] - tout,
-        ),
+        ("behavioural survivors = mutants - behavioural kills", bs == r["MutN"] - bk),
         ("behavioural score = behavioural kills / mutants", h["MutBehaviourScore"] == repr(bk / r["MutN"])),
     ]
 
@@ -423,7 +442,7 @@ def check_record(run, hand_m, hand_text, root=ROOT):
     prov = rec.get("provenance", {})
     results = rec.get("results", [])
     key = lambda x: (x.get("module"), x.get("site"), x.get("line"), x.get("mutation"))  # noqa: E731
-    pinned = {key(x) for x in mutants if "tests/test_e6_pin_table.py" in (x.get("first_failure") or "")}
+    pinned = {key(x) for x in mutants if PIN_TABLE_TEST in (x.get("first_failure") or "")}
     status = [x.get("status") for x in results]
     alive = sorted(f"{x.get('module')}:{x.get('line')}" for x in results if x.get("status") == "survived")
     return [
@@ -447,7 +466,41 @@ def check_record(run, hand_m, hand_text, root=ROOT):
             == (rec.get("killed"), rec.get("survived"), rec.get("timeouts")),
         ),
         ("the survivors listed in numbers_hand.tex are those of the re-run record", sorted(surv) == alive),
-    ]
+        (
+            "every kill of the re-run names a first failing test outside the pin-table file",
+            all(
+                x.get("first_failure") and PIN_TABLE_TEST not in x["first_failure"]
+                for x in results
+                if x.get("status") == "killed"
+            ),
+        ),
+    ] + (
+        [
+            (
+                "the repetition of the re-run gave the same status for every mutant and the same counts",
+                rep.get("same_status_for_all") is True
+                and (rep.get("killed"), rep.get("survived"), rep.get("timeouts"))
+                == (rec.get("killed"), rec.get("survived"), rec.get("timeouts")),
+            )
+        ]
+        if (rep := rec.get("repeated")) is not None
+        else []
+    )
+
+
+def survivor_modules(record):
+    """The modules of the survivors of a re-run record in words: 'five in fp.py, ... and one each in a.py and b.py'."""
+    n = {}
+    for x in record.get("results", []):
+        if x.get("status") == "survived":
+            n[x["module"]] = n.get(x["module"], 0) + 1
+    groups = []
+    for c in sorted(set(n.values()), reverse=True):
+        mods = [f"\\code{{{esc(m)}}}" for m in sorted(m for m in n if n[m] == c)]
+        word = WORDS[c] if c < len(WORDS) else str(c)
+        where_ = mods[0] if len(mods) == 1 else ", ".join(mods[:-1]) + " and " + mods[-1]
+        groups.append(f"{word} {'each ' if len(mods) > 1 else ''}in {where_}")
+    return groups[0] if len(groups) == 1 else ", ".join(groups[:-1]) + " and " + groups[-1]
 
 
 def build(tex_bin):
@@ -511,7 +564,20 @@ def main(argv=None):
         else []
     )
     s, t, t6 = sentence(args.run, args.prev, args.prev_e6, rows, rows_e6, args.result_doc, args.note)
-    write_manual(s, args)
+    extra = []
+    hand_text = open(NUMBERS_HAND, encoding="utf-8").read() if os.path.exists(NUMBERS_HAND) else ""
+    rec_path = hand_record(hand_text)[0]
+    if rec_path and os.path.exists(os.path.join(ROOT, rec_path)):
+        rec = json.load(open(os.path.join(ROOT, rec_path), encoding="utf-8"))
+        extra.append(
+            (
+                "MutRecheckSurvivorModules",
+                survivor_modules(rec),
+                f"the modules of the survivors of {rec_path}",
+                "E6 re-run: modules of its survivors",
+            )
+        )
+    write_manual(s, args, extra)
     print(
         "wrote",
         NUMBERS_MANUAL,
