@@ -1,0 +1,14 @@
+% Values of the paper that no evidence run writes. Written by paper/regenerate_numbers.py; do not edit them
+% by hand, rerun it when the cited run changes (NUMBERS.md lists these macros with the generated ones).
+%
+% \PrevRunComparison: experiments/compare_runs.py of run_full_20261215 against run_full_20261216, and of
+% run_full_20261128 for E6. \MutRecheckSurvivorModules: the modules of the survivors of
+% docs/results/e6_recheck_pin_20261216.json.
+\newcommand{\PrevRunComparison}{Against the previous evidence run, of version 3.4.0 (\code{run\_full\_20261215}), the
+comparison script (\code{experiments/compare\_runs.py}) classed 4 of the 3\,403 leaves of the records of E0 to E5 and
+E7 to E10 as a mismatch (in E2) and found no leaves missing; since E6 aborted in that run, the E6 record was compared
+with that of the 3.3.0 run (\code{run\_full\_20261128}), with 1 of its 474 leaves a mismatch and no leaves missing.
+Outside E6, every status leaf of the two runs is the same (183 leaves). The result document of the run reads each
+difference (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}).}
+\newcommand{\MutRecheckSurvivorModules}{five in \code{fp.py}, three in \code{certify.py}, two in \code{checker.py} and
+one each in \code{compose.py} and \code{spectrum.py}}  % E6 re-run: modules of its survivors

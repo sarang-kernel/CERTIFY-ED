@@ -1,0 +1,20 @@
+% Values of the paper that the generator cannot read from the cited run, kept by hand with their record.
+% paper/regenerate_numbers.py lists them in NUMBERS.md and checks them against the E6 record of the cited run and
+% against the record named on the line "Record:" (its commit, its mutants, its counts, the survivors listed here, the
+% first failing test of each kill and its repetition).
+%
+% E6 re-run of the mutants of run_full_20261216 whose first failing test was
+% tests/test_e6_pin_table.py::test_every_pinned_site_resolves_on_this_tree, in copies of the tracked files of tag
+% v3.4.1 with that file left out and the same time-out rule (the unmutated suite passed there in 511 s), made after the
+% tag; experiments/e6_recheck_first_failure.py repeated it with the same status for all 26 and named the first failing
+% test of every kill (block "repeated" of the record). Its 12 survivors (lines of the tag), none of which has been read:
+% Survivors: checker.py:398 checker.py:590 certify.py:1777 certify.py:2299 certify.py:2319 spectrum.py:70
+% Survivors: fp.py:436 fp.py:437 fp.py:516 fp.py:579 fp.py:598 compose.py:169
+% Record: docs/results/e6_recheck_pin_20261216.json
+\newcommand{\MutRecheckRun}{26}  % mutants re-run: the kills of the E6 record first detected by the pin-table check
+\newcommand{\MutRecheckKilled}{14}  % re-run: killed by a behavioural test
+\newcommand{\MutRecheckSurvived}{12}  % re-run: survived
+\newcommand{\MutRecheckTimeouts}{0}  % re-run: time-outs
+\newcommand{\MutBehaviourKilled}{51}  % MutKilled - MutKilledPinTable + MutRecheckKilled + MutRecheckTimeouts
+\newcommand{\MutBehaviourSurvived}{13}  % MutN - MutBehaviourKilled (E6 counts a time-out as killed)
+\newcommand{\MutBehaviourScore}{0.796875}  % MutBehaviourKilled / MutN
