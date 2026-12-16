@@ -4,8 +4,9 @@ Generated 2026-10-21 19:27 UTC by `survey/analyze.py` + `survey/make_result.py`.
 Pre-registration: PREREG_practice_survey.md (v0.1 written before any fetch; v0.2 changelog records every deviation).
 Wording revised 2026-11-19 (pre-registration v0.3: neutral terms for the coder and the check reading); the numbers are unchanged.
 `survey_handcheck.csv` holds the codes of the check reading (its name is the old one).
-Hand check: the maintainer states (16 December 2026) that the coding has been checked by hand; the per-paper record
-of that check is not in this folder. Section 4 below describes the earlier automatic check reading.
+Hand check: the maintainer reports (16 December 2026) a check by hand made on working notes that were not kept; no
+per-paper record of it exists, and the paper does not rely on it. The paper cites the automatic check reading of
+Section 4 and calls the percentages indicative.
 Status: **full survey per the pre-registered stop rule (n_analysis >= 40)**.
 
 ## 1. Sample
