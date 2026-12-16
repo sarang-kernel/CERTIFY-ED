@@ -112,3 +112,26 @@ def test_handler_does_not_chmod_a_link_target(tmp_path):
     assert not os.path.lexists(link)
     assert not stat.S_IMODE(os.stat(target).st_mode) & stat.S_IWRITE      # the target keeps its mode
     os.chmod(target, stat.S_IWRITE | stat.S_IREAD)
+
+
+class _Done:
+    def __init__(self, returncode, stdout):
+        self.returncode, self.stdout = returncode, stdout
+
+
+def test_run_tests_leaves_out_the_tests_that_read_source_text(monkeypatch, tmp_path):
+    """A mutant is written back by ast.unparse, which reformats its module; the site check of the pin table then fails
+    for every mutant of a module with a pinned site. E6 leaves that file out (26 of the 63 kills of the 3.4.1 run)."""
+    calls = []
+
+    def fake_run(args, **kw):
+        calls.append(args)
+        return outputs.pop(0)
+
+    outputs = [_Done(1, "ERROR\n"),       # an error outside a test: the line is named as it stands
+               _Done(1, "FAILED\nFAILED tests/test_x.py::test_y - AssertionError\n")]   # printed output first
+    monkeypatch.setattr(e6.subprocess, "run", fake_run)
+    status, first, _ = e6.run_tests(str(tmp_path), 10)
+    assert "--ignore=tests/test_e6_pin_table.py" in calls[0]
+    assert (status, first) == ("killed", "ERROR")
+    assert e6.run_tests(str(tmp_path), 10)[:2] == ("killed", "tests/test_x.py::test_y")
