@@ -679,8 +679,8 @@ the residual (-s, 0) lies where V stretches and the vector where it shrinks: the
 e) / (1 - e)), and the mutant's radius about s, below it. For an audit that passes (iso at most 1e-10) the mutant's
 radius falls short by a relative amount up to about iso, far below the resolution of the value tests, but it is a
 number recorded as a bound that a counterexample refutes, so the verdict is soundness-relevant; the rule class does not
-tell the direction of the change. The test builds this example with e = s = 1e-3; it passes at the head and fails on
-the mutant.
+tell the direction of the change, and here it misnames the factor, which is not a rounding allowance. The test builds
+this example with e = s = 1e-3; it passes at the head and fails on the mutant.
 
 ## What the verdicts change
 

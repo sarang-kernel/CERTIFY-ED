@@ -251,9 +251,19 @@
    "line": 111,
    "mutation": "constant 4->5",
    "status": "killed",
-   "first_failure": null,
+   "first_failure": "tests/test_proofs_props.py::test_the_label_verify_scripts_pass_at_reduced_size[verify_s4_quantum-numbers-4000]",
    "seconds": 378.3,
-   "note": "re-run alone; the first output line beginning with FAILED was not a summary line, so the failing test is not named"
+   "note": "the first run of the re-run named no test (the first output line beginning with FAILED was not a summary line); the repetition names it"
   }
- ]
+ ],
+ "repeated": {
+  "script": "experiments/e6_recheck_first_failure.py",
+  "command": "python experiments/e6_recheck_first_failure.py <run>/e6_mutation_20261216_115233 tests/test_e6_pin_table.py <out> 14 --repo <checkout of v3.4.1>",
+  "date": "2026-12-16",
+  "same_status_for_all": true,
+  "killed": 14,
+  "survived": 12,
+  "timeouts": 0,
+  "baseline": "survived"
+ }
 }
