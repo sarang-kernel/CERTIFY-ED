@@ -35,10 +35,14 @@ this version and a release is signed by hand.
 ```
 python -m sigstore verify identity \
     --cert-identity sarangvehale2@gmail.com \
-    --cert-oidc-issuer https://github.com/login/oauth \
+    --cert-oidc-issuer https://accounts.google.com \
     certify_ed-X.Y.Z.tar.gz
 sha256sum -c SHA256SUMS
 ```
+
+The release assets are signed by sarangvehale2@gmail.com through Google (since 3.4.0), so their issuer is
+`https://accounts.google.com`. The copy of this file in the tag `v3.4.0` names the GitHub issuer
+`https://github.com/login/oauth`, which does not match the signatures of 3.4.0; the command above verifies them.
 
 Both the identity and the issuer must match: a valid signature by someone else is a failure. The expected
 identity for releases is the maintainer address above (`GOVERNANCE.md`); a change of identity is announced

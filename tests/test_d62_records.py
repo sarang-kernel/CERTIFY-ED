@@ -15,6 +15,9 @@ commits are read from the Status line, not fixed here."""
 import importlib.util
 import os
 import re
+import subprocess
+
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROOFS = os.path.join(ROOT, "docs", "proofs")
@@ -49,6 +52,23 @@ def _tool():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def _git_history():
+    """True when ROOT is the top of a git checkout with its full history: the checks of the Status lines read the
+    commits they name. A copy of the tracked files without git (the copies of the E6 mutation run) has neither."""
+    try:
+        out = subprocess.run(["git", "-C", ROOT, "rev-parse", "--show-toplevel", "--is-shallow-repository"],
+                             capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    lines = out.stdout.split("\n")
+    return (out.returncode == 0 and len(lines) >= 2 and lines[1].strip() == "false"
+            and os.path.normcase(os.path.realpath(lines[0].strip())) == os.path.normcase(os.path.realpath(ROOT)))
+
+
+needs_history = pytest.mark.skipif(not _git_history(), reason="needs a git checkout with its history (the Status lines "
+                                   "name commits)")
 
 
 RR = _tool()
@@ -97,6 +117,7 @@ def _proof_documents():
     return sorted(out)
 
 
+@needs_history
 def test_the_phrase_of_d62_stands_only_in_status_lines_that_pass_the_check():
     for document in _proof_documents():
         form, problems = RR.check_document(document)
@@ -105,6 +126,7 @@ def test_the_phrase_of_d62_stands_only_in_status_lines_that_pass_the_check():
             assert form == "final", document
 
 
+@needs_history
 def test_each_document_of_the_track_states_its_d62_form():
     """Each of the twelve documents names legs (1) and (2) of D-62 or carries the full status line (c12_labels too
     since stage 2 of 3.4.0: Lemma F of labels_underflow.md replaced the no-underflow hypothesis INT-01, which the code
@@ -160,6 +182,7 @@ def test_the_gate_rejects_the_phrase_outside_its_status_line():
     assert RR.check_document("docs/proofs/appA_model-shift.md", text=appa)[1]
 
 
+@needs_history
 def test_the_gate_reads_the_result_of_the_record():
     """A violation in the summary, a control detected in no case, a run with tracked changes (C F33-4 g3, A F33-7)."""
     text, record = _e04()
@@ -173,6 +196,7 @@ def test_the_gate_reads_the_result_of_the_record():
     assert unnamed != record and RR.check_document(E04, text=text, record=unnamed)[1]
 
 
+@needs_history
 def test_the_gate_compares_the_verdict_and_the_re_derivations_with_the_row():
     """A verdict word that is not the row's (C F33-4 g4), an ERROR without a further re-derivation, a last
     re-derivation at a commit whose content is not that of the tree, and a GAP that no later re-derivation follows."""
@@ -191,6 +215,7 @@ def test_the_gate_compares_the_verdict_and_the_re_derivations_with_the_row():
     assert gap != text and any("not followed by a further re-derivation that agrees" in p for p in problems), problems
 
 
+@needs_history
 def test_the_gate_ties_the_record_to_the_content_and_the_mapped_functions():
     text, record = _e04()
     assert RR.check_document(E04, text=text, record=record)[1] == []
@@ -278,6 +303,7 @@ def _all_rests(name, commit, documents=None):
     return ", ".join(parts)
 
 
+@needs_history
 def test_the_full_status_line_needs_a_listed_round_with_three_approvals_covering_the_document():
     commit = RR.parse_status(RR.status_paragraph(_e04()[0]))["commit"]
     final, record, _, _ = _final_e04(_all_rests("E-04_parameter_intervals", commit), "99")
@@ -315,6 +341,7 @@ def test_an_apostrophe_s_is_not_a_prime():
     assert RR.cited_labels("## 2 Proof\n\nBy Lemmas 3 and 5, and Theorem 2's form.\n") == ["Theorem 2"]
 
 
+@needs_history
 def test_the_rests_on_field_is_checked():
     """Reviewer C F34-C-14: every derivation document named in the content of a document with the status has the
     status in the same tree or is named under 'rests on'; each commit there is the evidence commit; the content of each
@@ -358,6 +385,7 @@ CITED = [
 ]
 
 
+@needs_history
 def test_the_rests_on_field_sees_statements_cited_by_label():
     """Reviewers A, B and C, round 17b: a statement of another document cited by its label (Theorem 2, Theorem 2′,
     Theorem 8, Corollary 5, Proposition 15, ...) counts like its file, and a statement of docs/theory.md without a

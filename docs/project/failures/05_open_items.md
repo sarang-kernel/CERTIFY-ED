@@ -536,10 +536,24 @@ and 3)') into names that match no document; REVIEW_ROUNDS.md should say how a pa
 it (reviewer A F17d-A-2). Section 3 of `fp_modulus-up.md` gives the count of the moduli in
 `tests/abs_audit_allowlist.txt` of 18 November (157; 192 at 3.4.0) without its date (reviewer C F38-C-40).
 
-Open for 3.5.0 (rehearsal of the 3.4.0 evidence run, 12 December): when E6 aborts (its unmutated suite failed in the
-copy), its record has no summary, and `experiments/make_numbers_apps.py` and `paper/make_paper_numbers.py` stop with
-KeyError 'summary' instead of reporting a CHECK FAILED for E6. The run is reported as failed in either case (the
-manifest marks E6 failed), so no number is affected; the scripts should name the missing record.
+Closed in 3.4.1 for the repository (rehearsal of the 3.4.0 evidence run, 12 December, and the 3.4.0 run): when E6
+aborts (its unmutated suite failed in the copy), its record has no summary, and `experiments/make_numbers_apps.py`
+stopped with KeyError 'summary' instead of reporting a CHECK FAILED for E6. In 3.4.1 it reports the failed check with the
+reason the record gives, and E6 records and names the first failing test of an aborted baseline. The cause of both
+aborts, nine tests that need a git checkout and failed in the copy, which has none, is closed in 3.4.1 as well
+(`docs/results/RESULT_evidence_run_3.4.0.md`). The paper's `paper/make_paper_numbers.py`, which is not part of the
+package, has the same KeyError; it is open on the paper branch.
+
+Open for 3.5.0 (found while the paper was moved to 3.4.0, 16 December): `docs/theory.md` has no statement numbered
+Theorem 4 (its numbering runs Theorem 3, Lemma 4, Corollary 5), yet a Theorem 4 of `docs/theory.md` is cited for the
+containment of a cluster's eigenvalues in J = [a − ε, b + ε] (or for the growth of the cluster bounds with the model
+shift) by the comments of the cluster code in `certify._certify`, by the documents C-04, C-07b, E-07, c12_labels,
+appA_model-shift and labels_underflow (in the Status lines of the first four), by `docs/schema.md` (the field
+`eigenvalue_bound`), by the list `THEORY_ONLY` of `tools/run_record.py` and by the introduction of the 3.4.0 entry of
+the CHANGELOG. The containment follows from the cluster radius of Theorems 2 and 2′ together with the count of S3;
+which statement is to be named, and whether it needs its own entry in `docs/theory.md`, is to be decided, and a change
+of a Status line or of a mapped comment renews the evidence of its document. The Theorem 4 of E-02_non_hermitian is
+that document's own and is not meant.
 
 Open for 3.5.0 (release review of 3.4.0, round 23): the assumption strings and comments of the code still read
 UNVERIFIED (D-12) for documents that have the status of D-62 in 3.4.0 (for example `spectral_bounds.DERIVATION`, named

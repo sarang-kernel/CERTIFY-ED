@@ -219,10 +219,12 @@ def _mutate_all(run, pkg, sample, tracked, copies, workers):
             shutil.copy2(os.path.join(ROOT, "pyproject.toml"), d)
     # baseline: unmutated (unparsed) sources must pass
     base_status, base_first, base_t = run_tests(copies[0], 3600)   # the 3.2 suite takes ~25 min on 8 cores
-    run.record("baseline", {"status": base_status, "seconds": base_t})
-    run.log(f"baseline {base_status} in {base_t:.0f}s")
+    run.record("baseline", {"status": base_status, "seconds": base_t}
+               | ({} if base_status == "survived" else {"first_failure": base_first}))
+    run.log(f"baseline {base_status} in {base_t:.0f}s" + ("" if base_status == "survived" else f" (first: {base_first})"))
     if base_status != "survived":
-        raise SystemExit("baseline test run fails; aborting")
+        # 3.4.1: the first failing test is recorded and named (the abort of the 3.4.0 run named none)
+        raise SystemExit(f"baseline test run fails; aborting (first failing test: {base_first})")
     timeout = max(120, 4 * base_t)
     results = []
 

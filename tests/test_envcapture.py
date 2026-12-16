@@ -102,9 +102,13 @@ def test_certificate_carries_capture_and_package_hash(cert):
     assert cap["schema"] == E.ENV_SCHEMA and cap["capture_sha256"] == E.capture_sha256(cap)
     probe = cert.body["arithmetic"]["runtime_probe"]
     assert cap["float_probe"]["checks"] == probe["checks"]                       # the certification's own probe
-    # run from this checkout: the package hash is the computational source hash
+    # run from this checkout: the package hash is the computational source hash; a copy of the files without git (the
+    # copies of the E6 mutation run) has no source hash, and then no package hash is claimed
     assert cap["package"]["installed_as"] in ("checkout", "editable")
-    assert env["package_hash"] == {"kind": "source_hash", "value": env["source_hash"]}
+    if env["source_hash"] is None:
+        assert env["package_hash"] == {"kind": None, "value": None}
+    else:
+        assert env["package_hash"] == {"kind": "source_hash", "value": env["source_hash"]}
     assert env["distribution_sha256"] is None
     cur = E.capture_environment()
     diffs = E.compare_environments(cap, cur)
