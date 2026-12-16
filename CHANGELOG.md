@@ -25,7 +25,9 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
   written: a test that depends on the formatting of the source now aborts the baseline with its name instead of
   killing every mutant of the modules it reads (reviewer B, F25b-B-1). `experiments/e6_recheck_first_failure.py`
   re-runs the mutants of an E6 record whose first failing test lies in a given file, with `TEXT_TESTS` left out;
-  it repeats the re-run of `docs/results/e6_recheck_pin_20261216.json` (F25b-B-4).
+  it repeated the re-run of `docs/results/e6_recheck_pin_20261216.json` with the same status for all 26 mutants and
+  named the test that kills `fp.py:111` (F25b-B-4, F25b-C-2). It uses E6's file list and removal, runs its baseline on
+  the unparsed targets as E6 does, and writes the provenance block of the record (F25b2-A-1, F25b2-A-2).
 - `docs/results/RESULT_evidence_run_3.4.1.md` and `docs/results/run_full_20261216_joblogs.txt`: the evidence run of 3.4
   (`results/run_full_20261216`, every step ok) against the 3.4.0 run and, for E6, the 3.3.0 run.
 - `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history

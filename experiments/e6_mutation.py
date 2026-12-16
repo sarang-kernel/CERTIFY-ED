@@ -102,16 +102,16 @@ def apply_mutation(source, index):
     return ast.unparse(tree), desc, line
 
 
-def _tracked_files():
-    """Files git tracks in ROOT (relative paths), or [] when git is unavailable."""
+def _tracked_files(root=ROOT):
+    """Files git tracks in root (relative paths; default ROOT), or [] when git is unavailable."""
     try:
-        out = subprocess.run([os.environ.get("GIT", "git"), "-c", "core.quotepath=off", "ls-files", "-z"], cwd=ROOT,
+        out = subprocess.run([os.environ.get("GIT", "git"), "-c", "core.quotepath=off", "ls-files", "-z"], cwd=root,
                              capture_output=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired):
         return []
     if out.returncode:
         return []
-    return [p for p in out.stdout.decode("utf-8").split("\0") if p and os.path.isfile(os.path.join(ROOT, p))]
+    return [p for p in out.stdout.decode("utf-8").split("\0") if p and os.path.isfile(os.path.join(root, p))]
 
 
 _REMOVALS = (os.unlink, os.remove, os.rmdir)

@@ -96,10 +96,15 @@ test and 12 survived. With the text check left out the score of the run is 51 of
 `experiments/e6_mutation.py` now leaves that file out of every test run, and its baseline runs on the target modules
 written through `ast.unparse`, as a mutant's module is written, so that a test that depends on the formatting of the
 source aborts the baseline instead of killing mutants (after the tag; CHANGELOG [Unreleased]). The re-run can be
-repeated with `experiments/e6_recheck_first_failure.py`. The numbers step of the run read the recorded score: its
-outputs `paper/numbers_apps.tex` and `paper/tables/apps_e6.tex` in the run directory carry 0.98 with 63 killed and 1
-survived, and its E6 checks (among the 62 of 62) did not see the 12 survivors; the paper takes 51 of 64 and the 13
-survivors from the re-run record.
+repeated with `experiments/e6_recheck_first_failure.py`: run again on the checkout of the tag, it gave the same status
+for all 26 mutants and named the test that kills `fp.py:111` (constant 4->5 in `gamma_dot`), for which the first re-run
+named none:
+`tests/test_proofs_props.py::test_the_label_verify_scripts_pass_at_reduced_size[verify_s4_quantum-numbers-4000]`. E6
+with no mutant at the head of this branch, whose baseline runs on the target modules written through `ast.unparse`,
+passed its baseline in 508 s, so no other test of the suite depends on the formatting of those modules. The numbers step
+of the run read the recorded score: its outputs `paper/numbers_apps.tex` and `paper/tables/apps_e6.tex` in the run
+directory carry 0.98 with 63 killed and 1 survived, and its E6 checks (among the 62 of 62) did not see the 12 survivors;
+the paper takes 51 of 64 and the 13 survivors from the re-run record.
 
 The survivor of the run, `sectors.py:175` (`lift_radius`, Add->Sub, site 124), is classed by the rules of
 `e6_classify.py` as 'rounding allowance in a worst-case bound', so no survivor awaits a verdict for
