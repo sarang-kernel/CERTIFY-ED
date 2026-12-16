@@ -1,0 +1,73 @@
+# Logs of the job of the 3.4.0 evidence run (run directory <runs>/certify-ed-ev340-20261215 on the Linux host), with
+# the user-specific path components replaced (<runs> for the directory of runs, ~ for the home directory) and
+# otherwise as written; they are not part of the run archive results/run_full_20261215. run_head.txt is the job's
+# header (time, load, pinned cores, commit, stack, fingerprint, exit codes); status_after.txt is `git status --short`
+# after the run (empty: no change); verify_C-07b_v3.4.0.txt is docs/proofs/verify_C-07b.py run at the tag. The job
+# script that wrote them follows the logs.
+===== logs/run_head.txt
+warning: remote HEAD refers to nonexistent ref, unable to checkout
+Tue Dec 15 19:22:00 UTC 2026
+ 19:22:00 up 33 days, 17:54, 14 users,  load average: 89.41, 89.06, 87.45
+cores 192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207
+76dbe64d3ba705890cbed0e1a3a341b2243490d2
+v3.4.0
+3.11.16 2.4.4 1.17.1 0.9.0 1.0.1 3.8.0
+{'git_commit': '76dbe64d3ba705890cbed0e1a3a341b2243490d2', 'source_hash': '96b5fcbce3f36ee2', 'source_dirty': False, 'tests_hash': '63996d2b9d90f959', 'tests_dirty': False}
+run exit 1 after 14614 s
+verify_C-07b exit 0 after 103 s
+Tue Dec 15 23:27:25 UTC 2026
+===== logs/status_after.txt
+===== logs/verify_C-07b_v3.4.0.txt
+# verify_C-07b.py --cases 60 --seed 20261124; commit 76dbe64d3ba705890cbed0e1a3a341b2243490d2; tracked changes False; Python 3.11.16, NumPy 2.4.4, mpmath 1.4.1
+A exact tau_j = tr(P O T_j(A) O)/g inside the M5 intervals; spectral interval holds the spectrum: 755 random + 393 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+B exact F(xi) between the M6 bounds (default candidates, Chebyshev-Hermite alone, linear program alone; atoms at the query point): 480 random + 520 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+C Bernstein proofs: no sign violation where proved; one-unit dips never proved: 53 random + 96 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+R exact tau_j (Fractions) inside the M5 intervals for exact eigenvectors, s = eta = 0 (the rounding term alone carries the bound; O down to 2^-530): 410 random + 405 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+   negative control: s = eta = 0 claimed for tilted vectors breaks the M5 enclosure in 33/962 moments; a spectral lower bound 20% of the span too high breaks it in 442/962 moments
+   negative control: one moment interval shifted beyond its width moves the M6 bound in 221/260 queries and puts the exact F outside in 17
+   negative control: with the rounding term removed (the projector term alone, s = eta = 0, exact eigenvectors) the interval misses the exact tau_j in 717/755 moments
+   graded control in part R: at O near 2^-530 without the additive parts of the rounding term the interval misses the exact tau_j in 186/186 moments
+   informational, the margin of the rounding term in part R: with the term halved the interval misses the exact tau_j in 0/755 moments
+TOTAL: 1698 random + 1414 adversarial cases; violations: 0
+===== the job script
+#!/bin/bash
+# Evidence run of certify-ed 3.4.0 (D-44): tag v3.4.0, clean clone, reference library versions (Python 3.11).
+set -uo pipefail
+DATE=20261215
+R=<runs>/certify-ed-ev340-$DATE
+WD=$(pwd)
+mkdir -p "$R/logs" "$R/tmp" "$R/outputs" "$R/uvcache" "$R/uvpython" "$WD/out"
+export TMPDIR=$R/tmp MPLCONFIGDIR=$R/tmp/mpl XDG_CACHE_HOME=$R/tmp/cache CUDA_VISIBLE_DEVICES=""
+for v in OMP_NUM_THREADS OPENBLAS_NUM_THREADS MKL_NUM_THREADS NUMEXPR_NUM_THREADS VECLIB_MAXIMUM_THREADS GOTO_NUM_THREADS; do export $v=1; done
+unset PYTHONPATH PYTHONSAFEPATH
+UV=~/.local/bin/uv
+export UV_CACHE_DIR=$R/uvcache UV_PYTHON_INSTALL_DIR=$R/uvpython
+PV=$R/venv311
+if [ ! -x "$PV/bin/python" ]; then
+  $UV python install 3.11.16 > "$R/logs/venv.txt" 2>&1
+  $UV venv -q -p 3.11.16 "$PV" >> "$R/logs/venv.txt" 2>&1
+  $UV pip install -q -p "$PV/bin/python" numpy==2.4.4 scipy==1.17.1 python-flint==0.9.0 "mpmath>=1.2" jsonschema pytest \
+    hypothesis h5py "threadpoolctl>=3" quspin-extensions parallel-sparse-tools dill joblib numba numexpr six gmpy2 matplotlib \
+    >> "$R/logs/venv.txt" 2>&1
+  $UV pip install -q -p "$PV/bin/python" --no-deps quspin==1.0.1 >> "$R/logs/venv.txt" 2>&1
+fi
+PY=$PV/bin/python
+# a resubmitted job resumes in the same clone (results/ lives inside it); a fresh job clones the bundle
+if [ ! -d "$R/repo/.git" ]; then git clone -q "$WD/release.bundle" "$R/repo" 2>> "$R/logs/run_head.txt"; fi
+cd "$R/repo" && git checkout -q v3.4.0
+OUTD=results/run_full_$DATE
+CORES=$(python3 -c "import os; c=sorted(os.sched_getaffinity(0)); print(','.join(map(str, c[-16:])))")
+{ date -u; uptime; echo "cores $CORES"; git rev-parse HEAD; git describe --tags; git status --short | head
+  $PY -c "import sys, numpy, scipy, flint, quspin, threadpoolctl; print(sys.version.split()[0], numpy.__version__, scipy.__version__, flint.__version__, quspin.__version__, threadpoolctl.__version__)"
+  $PY -c "from certify_ed.provenance import source_fingerprint as f; print(f())"; } >> "$R/logs/run_head.txt" 2>&1
+RES=""; [ -d "$OUTD" ] && RES="--resume"
+start=$(date +%s)
+nice -n 10 taskset -c "$CORES" $PY run.py --full --with-mutation --jobs 4 --out "$OUTD" $RES > "$R/logs/run.log" 2>&1
+echo "run exit $? after $(( $(date +%s) - start )) s" >> "$R/logs/run_head.txt"
+start=$(date +%s)
+nice -n 10 taskset -c "$CORES" $PY docs/proofs/verify_C-07b.py > "$R/logs/verify_C-07b_v3.4.0.txt" 2>&1
+echo "verify_C-07b exit $? after $(( $(date +%s) - start )) s" >> "$R/logs/run_head.txt"
+git status --short > "$R/logs/status_after.txt" 2>&1
+date -u >> "$R/logs/run_head.txt"
+tar -czf "$R/outputs/run_full_$DATE.tgz" -C results "run_full_$DATE"
+cp "$R/outputs/run_full_$DATE.tgz" "$R/logs/"*.txt "$R/logs/run.log" "$WD/out/"

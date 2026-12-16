@@ -512,6 +512,10 @@ else:
 e6 = latest("e6_mutation")
 if e6 is None:
     SKIPPED.append("E6 (mutation analysis; opt-in: --with-mutation)")
+elif "summary" not in e6:
+    # an E6 step that aborted (for example because the unmutated suite failed in the copy) wrote no summary: the run
+    # fails here with a check instead of a KeyError (the 3.4.0 run, docs/results/RESULT_evidence_run_3.4.0.md)
+    check(False, "E6 wrote its summary (the record says: " + str(e6.get("_aborted", "no summary")) + ")")
 else:
     e6dir = sorted(d for d in glob.glob(os.path.join(RES, "e6_mutation_2*")) if os.path.isdir(d))[-1]
     sm = e6["summary"]
