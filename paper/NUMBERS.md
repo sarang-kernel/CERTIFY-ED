@@ -1,19 +1,19 @@
 # Numbers of the combined paper that come from an evidence run
 
 The paper `certify_ed_paper.tex` reads every number of the cited evidence run from `numbers_run.tex`, which
-`make_paper_numbers.py` writes from the run directory. After the 3.4.0 evidence run, the lead regenerates it with
+`make_paper_numbers.py` writes from the run directory. The paper cites the 3.4.1 run `results/run_full_20261216`;
+`python paper/regenerate_numbers.py results/run_full_20261216 --prev results/run_full_20261215 --prev-e6
+results/run_full_20261128 --build` regenerates `numbers_run.tex`, the comparison sentence in `numbers_manual.tex` and
+this file, and rebuilds the PDF (`paper/README.md`). Until then the file below describes the committed 3.3.0 numbers.
 
-```
-python paper/make_paper_numbers.py results/run_full_<date>
-```
-
-and rebuilds the PDF. The script copies the macros of the run's `paper/numbers.tex` and `paper/numbers_apps.tex`
-(written by `experiments/make_numbers.py` and `experiments/make_numbers_apps.py` in the run), computes the others from
-the run's `data.json` records, `classification.json` and `manifest.json`, and from the repository's latest corpus report
-`corpus/results/certify-ed/report.json`, and checks 38 statements of the text against the records (all of them hold
-at the 3.3.0 run). A failed check is printed as `CHECK FAILED` and written as a comment into `numbers_run.tex`;
-the sentence it names must then be reworded by hand. One sentence is kept by hand in `numbers_manual.tex`: the
-comparison of the cited run with the previous run, from the result document of the cited run.
+The script copies the macros of the run's `paper/numbers.tex` and `paper/numbers_apps.tex` (written by
+`experiments/make_numbers.py` and `experiments/make_numbers_apps.py` in the run), computes the others from the run's
+`data.json` records, `classification.json` and `manifest.json`, and from the repository's latest corpus report
+`corpus/results/certify-ed/report.json`, and checks statements of the text against the records (38 at the 3.3.0 run, all
+of which held; 39 since the check that E6 wrote its summary). A failed check is printed as `CHECK FAILED` and written as
+a comment into `numbers_run.tex`; the sentence it names must then be reworded by hand. The sentence of
+`numbers_manual.tex`, the comparison of the cited run with the previous runs, is written by `regenerate_numbers.py` from
+the counts of `experiments/compare_runs.py`.
 
 The committed `numbers_run.tex` was generated from the 3.3.0 run `results/run_full_20261128` (archive artifact of 28
 November 2026). The table lists every macro the text uses, in the order of first use: its line in the source, the

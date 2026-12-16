@@ -2,11 +2,12 @@
 %
 % Sources. Every number of the text is taken from a record of the repository, named where it is used. The numbers of
 % the cited evidence run are macros of numbers_run.tex, which make_paper_numbers.py in this folder writes from the run
-% directory (python paper/make_paper_numbers.py results/run_full_<date>); NUMBERS.md lists every macro of the text with
-% its record and its value in the committed file. The paper cites the 3.4.0 run results/run_full_20261215, from which
-% numbers_run.tex is generated; the first lines of numbers_run.tex name the run its numbers come from. Numbers of
-% records outside the evidence run (spectral bounds, worker pool, GPU products, nine-coupling crown, Lean) are written
-% in the text with their record.
+% directory; NUMBERS.md lists every macro of the text with its record and its value in the committed file, and
+% numbers_manual.tex holds the comparison of the cited run with the previous run. One command writes all three: python
+% paper/regenerate_numbers.py results/run_full_20261216 --prev results/run_full_20261215 --prev-e6
+% results/run_full_20261128 (add --build to rebuild the PDF). The paper cites the 3.4.1 run results/run_full_20261216;
+% the first lines of numbers_run.tex name the run its numbers come from. Numbers of records outside the evidence run
+% (spectral bounds, worker pool, GPU products, nine-coupling crown, Lean) are written in the text with their record.
 %
 % Switches: \showSone (the spin 1 crown finding) and \showCrownComparison (the comparison with the printed digits of the
 % headline bound of Kranitz and Penc) are on; \showDsixtytwo (the wording for the verification rule D-62, adopted in its
@@ -171,10 +172,11 @@ re-derived it by hand. A derivation document has the status \emph{Verified under
 exist for its content and the code it maps, both unchanged since the evidence was obtained: a machine check with a run
 record, an independent re-derivation that agrees with it, and a review round in which three reviewers read the document
 and the code in full and approved it (\code{docs/proofs/REVIEW\_ROUNDS.md}). None of the three is a check by a person.
-In version 3.4.0 twelve of the thirty derivation documents have this status; the other eighteen are \code{UNVERIFIED},
-and the Status line of each names the evidence it lacks. The status of a document does not extend to the statements of
-other documents on which it rests, and the new mathematics stated in \code{docs/theory.md} without a derivation document
-stays \code{UNVERIFIED} under rule D-12. Appendix~\ref{app:records} gives the status of each derivation document.
+In version 3.4.1, as in 3.4.0, twelve of the thirty derivation documents have this status; the other eighteen are
+\code{UNVERIFIED}, and the Status line of each names the evidence it lacks. The status of a document does not extend to
+the statements of other documents on which it rests, and the new mathematics stated in \code{docs/theory.md} without a
+derivation document stays \code{UNVERIFIED} under rule D-12. Appendix~\ref{app:records} gives the status of each
+derivation document.
 \else
 The project's rule D-12 counts new mathematics as established only after one of us (S.V.) has re-derived it by hand;
 that check is pending for every derivation document, and the code marks every statement that rests on such a result
@@ -790,9 +792,11 @@ the defect was not an upper bound; the sweep gave the affinity defects the binar
 of the spacing itself, so that a tube could miss an eigenvalue by about $4\times10^{-17}$; and
 \code{gap\_from\_certificate} did not check that a gap certificate belonged to the operator of the record, so that the
 Temple statement of a variational certificate could be \CERT{} with a false bound from the certificate of another matrix
-of the same dimension. The CHANGELOG lists the records made with earlier versions that should be made again. The parts
-released in 3.3.0 have their own result documents, named where they are used, and no experiment of the evidence run
-exercises them.
+of the same dimension. The CHANGELOG lists the records made with earlier versions that should be made again. The
+evidence run of version 3.4.0 lost E6 to a defect of the test suite in the copy of the repository without git that E6
+makes, which version 3.4.1 (16 December 2026) repairs without changing any bound or status (\code{CHANGELOG.md}, 3.4.1).
+The parts released in 3.3.0 have their own result documents, named where they are used, and no experiment of the
+evidence run exercises them.
 
 %======================================================================================================================
 \section{Evidence: soundness, value and tightness}
@@ -805,8 +809,8 @@ The evidence for what CERTIFY-ED does comes from eleven experiments, E0 to E10, 
 The reproduction driver (\code{certify-ed reproduce}) runs the test suite, the experiments and two number scripts into
 one directory; the number scripts turn the records into macros and tables and check the qualitative statements a
 manuscript makes about them, and \code{paper/make\_paper\_numbers.py} does the same for this paper
-(\code{paper/NUMBERS.md}). Every cited or released version gets one full evidence run from one computational source,
-identified by a hash over the source files that can affect a result. The numbers of Sections~\ref{sec:evidence}
+(\code{paper/NUMBERS.md}). Every cited version gets one full evidence run from one computational source, identified by a
+hash over the source files that can affect a result. The numbers of Sections~\ref{sec:evidence}
 to~\ref{sec:apps} are those of the \RunVersion{} run \code{\RunName}, started on \RunDateText{} on a \RunPlatform{} host
 (\MachineCPU) from commit \code{\GitCommit} with source hash \code{\SourceHash}, unless another record is named; the run
 took \RunHours~h. \PrevRunComparison{} The memory caps are \CmemCap~GiB in E2 and \WcapGiB~GiB in E4. Each experiment
@@ -944,9 +948,10 @@ its continuations.
 
 \begin{table}[ht]
 \centering\small
-\caption{E6: mutation analysis of the verification core (\code{E6\_mutation.md} and the E6 record of the cited run).
-The mutation sites grow with the code, so the scores of different versions describe different test suites against
-different code and are not a trend.}
+\caption{E6: mutation analysis of the verification core (\code{E6\_mutation.md} and the E6 record of the cited run). The
+mutation sites grow with the code, so the scores of different versions describe different test suites against different
+code and are not a trend. The run of version 3.4.0 (\code{run\_full\_20261215}) has no E6 record
+(Section~\ref{sec:software}).}
 \label{tab:e6}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
@@ -1512,7 +1517,7 @@ certifying process, but a probe cannot establish them for every operation, and t
 not reach every intermediate quantity of the moment bounds. The exact layer removes the floating-point hypothesis for
 S2 and S3 of \code{lowest} claims, at a cost of minutes per benchmark.
 \ifshowDsixtytwo
-Of the thirty derivation documents of version 3.4.0, twelve are Verified under rule D-62 and eighteen are
+Of the thirty derivation documents of version 3.4.1, twelve are Verified under rule D-62 and eighteen are
 \code{UNVERIFIED} (Appendix~\ref{app:records}). The status of a document does not extend to the statements on which it
 rests, and the derived results stated in \code{docs/theory.md} without a derivation document, among them Theorem~6,
 Proposition~7 and the exact layer, stay \code{UNVERIFIED} under rule D-12. None of the independent re-derivations and
@@ -1604,7 +1609,7 @@ repository or of that run, named where the number is used.
 \label{app:records}
 
 Table~\ref{tab:records} names, for every derived result of this paper and for the three further derivation documents of
-version 3.4.0, the derivation document in \code{docs/proofs/}, the verification script that tests it in exact or
+version 3.4.1, the derivation document in \code{docs/proofs/}, the verification script that tests it in exact or
 high-precision arithmetic (its run records are in \code{docs/proofs/runs/}), and the status of the document. Every
 document has an independent re-derivation with an adversarial script in \code{docs/proofs/independent/}; the verdicts of
 these re-derivations and the corrections they led to are listed in \code{docs/proofs/VERDICTS.md}. The lemmas of the
@@ -1612,8 +1617,8 @@ exact layer and its Proposition~13 are derived in \code{docs/theory.md}~\S7, and
 the other new mathematics stated in \code{docs/theory.md} without a derivation document, among them Theorem~6 and
 Proposition~7, they stay \code{UNVERIFIED} under rule D-12.
 \ifshowDsixtytwo
-The status of each document is that of its Status line in version 3.4.0. Table~\ref{tab:d62} gives, for the twelve
-documents Verified under rule D-62, the commit of their evidence, the review round
+The status of each document is that of its Status line in version 3.4.1, unchanged since 3.4.0. Table~\ref{tab:d62}
+gives, for the twelve documents Verified under rule D-62, the commit of their evidence, the review round
 (\code{docs/proofs/REVIEW\_ROUNDS.md}) and the statements of other documents on which they rest, which their status does
 not cover; each Status line also names the exceptions of its machine check and its open conditions. Each of the other
 eighteen documents is \code{UNVERIFIED (D-12)}, and its Status line names the evidence it lacks: for all of them a run
@@ -1628,7 +1633,7 @@ Every document awaits the check of rule D-12.
 \centering\footnotesize
 \renewcommand{\_}{\textunderscore\allowbreak}
 \caption{Derivation documents, verification scripts and statuses of the derived results (Status lines of the documents
-in version 3.4.0). D-62: Verified under rule D-62 (Table~\ref{tab:d62}); \code{UNVERIFIED}: the Status line names the
+in version 3.4.1). D-62: Verified under rule D-62 (Table~\ref{tab:d62}); \code{UNVERIFIED}: the Status line names the
 evidence that rule D-62 requires and the document lacks.}
 \label{tab:records}
 \begin{tabular}{@{}p{4.0cm}p{4.6cm}p{4.2cm}l@{}}
@@ -1674,14 +1679,17 @@ M5 and M6 & \code{C-07b\_spectral\_bounds.md} & \code{verify\_C-07b.py} & D-62 \
 \begin{table}[ht]
 \centering\footnotesize
 \renewcommand{\_}{\textunderscore\allowbreak}
-\caption{The twelve derivation documents Verified under rule D-62 in version 3.4.0, each since 12 December 2026 (their
+\caption{The twelve derivation documents Verified under rule D-62 in version 3.4.1, each since 12 December 2026 (their
 Status lines; \code{docs/proofs/REVIEW\_ROUNDS.md}), named by the stem of their file in \code{docs/proofs/}. Commit: the
-evidence commit, at which the content and the mapped functions are identical to those of 3.4.0; round: the review round
+evidence commit, at which the content and the mapped functions are identical to those of 3.4.1; round: the review round
 with three approvals. The last column names, as the Status line does, the statements of other documents on which the
 document rests, each at its evidence commit; the status does not cover them. Of the documents named there,
 appA\_model-shift, cor5\_pairing, C-07\_moments, labels\_underflow, moments\_underflow, P15\_summed\_bounds,
 thm2\_polar-factor, thm2prime\_eps-star and thm8\_rho are \code{UNVERIFIED}, and the statements of \code{docs/theory.md}
-and the growth of the S4 cluster bounds with the model shift have no derivation document.}
+and the growth of the S4 cluster bounds with the model shift have no derivation document. The Status lines of C-04,
+C-07b, E-07, c12\_labels and s4\_quantum-numbers cite a Theorem~4 of \code{docs/theory.md}, which has no statement of
+that number; the containment it stands for follows from the cluster radius of Theorems~2 and~2$'$ with the count of S3,
+and no status has ended (\code{CHANGELOG.md}, known issue of 3.4.1).}
 \label{tab:d62}
 \begin{tabular}{@{}p{3.0cm}p{1.5cm}p{10.4cm}@{}}
 \toprule
