@@ -112,3 +112,58 @@ def test_handler_does_not_chmod_a_link_target(tmp_path):
     assert not os.path.lexists(link)
     assert not stat.S_IMODE(os.stat(target).st_mode) & stat.S_IWRITE      # the target keeps its mode
     os.chmod(target, stat.S_IWRITE | stat.S_IREAD)
+
+
+class _Done:
+    def __init__(self, returncode, stdout):
+        self.returncode, self.stdout = returncode, stdout
+
+
+def test_run_tests_leaves_out_the_tests_that_read_source_text(monkeypatch, tmp_path):
+    """A mutant is written back by ast.unparse, which reformats its module; the site check of the pin table then fails
+    for every mutant of a module with a pinned site. E6 leaves that file out (26 of the 63 kills of the 3.4.1 run)."""
+    calls = []
+
+    def fake_run(args, **kw):
+        calls.append(args)
+        return outputs.pop(0)
+
+    outputs = [_Done(1, "ERROR\n"),       # an error outside a test: the line is named as it stands
+               _Done(1, "FAILED\nFAILED tests/test_x.py::test_y - AssertionError\n")]   # printed output first
+    monkeypatch.setattr(e6.subprocess, "run", fake_run)
+    status, first, _ = e6.run_tests(str(tmp_path), 10)
+    assert "--ignore=tests/test_e6_pin_table.py" in calls[0]
+    assert (status, first) == ("killed", "ERROR")
+    assert e6.run_tests(str(tmp_path), 10)[:2] == ("killed", "tests/test_x.py::test_y")
+
+
+def test_baseline_runs_on_the_unparsed_targets(monkeypatch, tmp_path):
+    """The baseline sees the target modules as E6 writes a mutant's module (ast.unparse, unmutated), so that a test that
+    depends on the formatting of the source fails the baseline instead of killing every mutant; afterwards the copy
+    holds the tracked text again."""
+    copy_dir = tmp_path / "copies"
+    copy_dir.mkdir()
+    monkeypatch.setenv("CERTIFY_ED_E6_COPY_DIR", str(copy_dir))
+    monkeypatch.setenv("CERTIFY_RESULTS", str(tmp_path / "results"))     # the record of the aborted run goes there
+    monkeypatch.setattr(e6, "_tracked_files", lambda: ["certify_ed/" + f for f in e6.TARGETS])
+    seen = {}
+
+    def baseline(workdir, timeout):
+        for f in e6.TARGETS:
+            with open(os.path.join(workdir, "certify_ed", f), encoding="utf-8") as fh:
+                seen[f] = fh.read()
+        seen["dir"] = workdir
+        return "killed", "tests/test_x.py::test_y", 0.0
+
+    monkeypatch.setattr(e6, "run_tests", baseline)
+    monkeypatch.setattr(e6, "_remove_copies", lambda copies: [])          # keep the copy to look at it afterwards
+    monkeypatch.setattr(sys, "argv", ["e6_mutation.py", "1", "1"])
+    with pytest.raises(SystemExit):
+        e6.main()
+    pkg = os.path.join(ROOT, "certify_ed")
+    for f in e6.TARGETS:
+        with open(os.path.join(pkg, f), encoding="utf-8") as fh:
+            tracked = fh.read()
+        assert seen[f] == e6.ast.unparse(e6.ast.parse(tracked)), f
+        with open(os.path.join(seen["dir"], "certify_ed", f), encoding="utf-8") as fh:
+            assert fh.read() == tracked, f

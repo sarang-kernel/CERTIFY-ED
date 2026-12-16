@@ -102,16 +102,16 @@ def apply_mutation(source, index):
     return ast.unparse(tree), desc, line
 
 
-def _tracked_files():
-    """Files git tracks in ROOT (relative paths), or [] when git is unavailable."""
+def _tracked_files(root=ROOT):
+    """Files git tracks in root (relative paths; default ROOT), or [] when git is unavailable."""
     try:
-        out = subprocess.run([os.environ.get("GIT", "git"), "-c", "core.quotepath=off", "ls-files", "-z"], cwd=ROOT,
+        out = subprocess.run([os.environ.get("GIT", "git"), "-c", "core.quotepath=off", "ls-files", "-z"], cwd=root,
                              capture_output=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired):
         return []
     if out.returncode:
         return []
-    return [p for p in out.stdout.decode("utf-8").split("\0") if p and os.path.isfile(os.path.join(ROOT, p))]
+    return [p for p in out.stdout.decode("utf-8").split("\0") if p and os.path.isfile(os.path.join(root, p))]
 
 
 _REMOVALS = (os.unlink, os.remove, os.rmdir)
@@ -153,18 +153,29 @@ def _remove_copies(copies):
     return [d for d in copies if not _remove_tree(d)]
 
 
+# tests that read the source text of the package instead of running it, left out of every E6 test run: a mutant is
+# written back by ast.unparse, which reformats its whole module, so the site check of the pin table failed for
+# every mutant of a module with a pinned site and counted it as killed (26 of the 63 kills of the 3.4.1 run)
+TEXT_TESTS = ("tests/test_e6_pin_table.py",)
+
+
 def run_tests(workdir, timeout):
     t = time.time()
     try:
         # a copy never has the git history, so the switch that makes tests/test_d62_records.py require it is dropped
         # (3.4.1; inherited, it would fail the baseline as in the 3.4.0 run)
         env = {k: v for k, v in os.environ.items() if k != "CERTIFY_ED_REQUIRE_HISTORY"}
-        p = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider",
-                            "tests"], cwd=workdir, capture_output=True, text=True, timeout=timeout,
+        p = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", "tests"]
+                           + [f"--ignore={t}" for t in TEXT_TESTS], cwd=workdir, capture_output=True, text=True,
+                           timeout=timeout,
                            env=dict(env, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1"))
     except subprocess.TimeoutExpired:
         return "timeout", None, time.time() - t
-    first = next((l.split()[1] for l in p.stdout.splitlines() if l.startswith(("FAILED", "ERROR"))), None)
+    # the first summary line that names a test; a line that only begins with the word (printed output of a test, or
+    # an error outside a test) is named as it stands when no summary line names one
+    marked = [l.strip() for l in p.stdout.splitlines() if l.startswith(("FAILED", "ERROR"))]
+    first = next((l.split()[1] for l in marked if len(l.split()) > 1 and "::" in l.split()[1]),
+                 next(iter(marked), None))
     return ("survived" if p.returncode == 0 else "killed"), first, time.time() - t
 
 
@@ -220,8 +231,17 @@ def _mutate_all(run, pkg, sample, tracked, copies, workers):
                 shutil.copytree(os.path.join(ROOT, sub), os.path.join(d, sub),
                                 ignore=shutil.ignore_patterns("__pycache__", "results"))
             shutil.copy2(os.path.join(ROOT, "pyproject.toml"), d)
-    # baseline: unmutated (unparsed) sources must pass
+    # baseline: the suite must pass on the target modules as a mutant's module is written, through ast.unparse (which
+    # drops comments and reformats) but unmutated; a test that depends on the formatting of the source then fails
+    # here and aborts the run with its name, instead of killing every mutant of the modules it reads (the pin table in
+    # the 3.4.1 run). Up to 3.4.1 the baseline ran on the tracked text.
+    targets = [f for f in TARGETS if os.path.exists(os.path.join(copies[0], "certify_ed", f))]
+    for f in targets:
+        with open(os.path.join(copies[0], "certify_ed", f), "w") as fh:
+            fh.write(ast.unparse(ast.parse(Path(pkg, f).read_text())))
     base_status, base_first, base_t = run_tests(copies[0], 3600)   # the 3.2 suite takes ~25 min on 8 cores
+    for f in targets:                       # back to the tracked text; each mutant writes its own module
+        shutil.copy2(os.path.join(pkg, f), os.path.join(copies[0], "certify_ed", f))
     run.record("baseline", {"status": base_status, "seconds": base_t}
                | ({} if base_status == "survived" else {"first_failure": base_first}))
     run.log(f"baseline {base_status} in {base_t:.0f}s" + ("" if base_status == "survived" else f" (first: {base_first})"))

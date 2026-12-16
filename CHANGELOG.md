@@ -1,5 +1,41 @@
 # Changelog
 
+## [Unreleased]
+
+Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date of 3.4.1 until the next release.
+
+- `CITATION.cff` names the Zenodo DOI of release 3.4.1 (10.5281/zenodo.25282937) and describes
+  10.5281/zenodo.20066565 as the concept DOI of every version (it was described as the DOI of the v1.0.0 archive).
+- `packaging/RELEASE_CHECKLIST.md`: the run archive that goes with the release assets is made from a copy of the run
+  directory whose logs have the user-specific path components of the host replaced, and the copy is searched for
+  them before the upload (reviewer B, F24d-1; F25-A-1, F25-B-5). No run archive of an earlier version was published
+  as a release asset (the GitHub releases v1.0.0 and v3.4.1 had none on 16 December). The benchmark step names the
+  settings of the page (`--arb-eig-max-dim 256`) and its record.
+- `docs/results/E6_verdicts.md` reads the one survivor of the E6 run of 3.4.1 (`sectors.py:175`, `lift_radius`,
+  sqrt(1 + iso) -> sqrt(1 - iso)): soundness-relevant, below the resolution of the value tests;
+  `tests/test_gaps_from_mutation.py::test_lift_radius_covers_a_residual_that_the_isometry_defect_stretches`
+  kills its mutant. `certify_ed/` is unchanged.
+- `experiments/e6_mutation.py` leaves `tests/test_e6_pin_table.py` out of every test run (`TEXT_TESTS`). E6 writes a
+  mutant back with `ast.unparse`, which reformats the whole module, and the pin table's check of the source text then
+  failed for every mutant of a module with a pinned site: 26 of the 63 kills of the 3.4.1 run. Re-run without it
+  (`docs/results/e6_recheck_pin_20261216.json`), 14 of the 26 are killed and 12 survive, a score of 51 of 64 for the
+  run; the 12 have no verdict yet. The first failing test is taken from a summary line that names a test, so that
+  printed output beginning with FAILED or ERROR is not taken for it (a lone word no longer raises IndexError).
+- E6's baseline runs on the target modules written through `ast.unparse` (unmutated), as each mutant's module is
+  written: a test that depends on the formatting of the source now aborts the baseline with its name instead of
+  killing every mutant of the modules it reads (reviewer B, F25b-B-1). `experiments/e6_recheck_first_failure.py`
+  re-runs the mutants of an E6 record whose first failing test lies in a given file, with `TEXT_TESTS` left out;
+  it repeated the re-run of `docs/results/e6_recheck_pin_20261216.json` with the same status for all 26 mutants and
+  named the test that kills `fp.py:111` (F25b-B-4, F25b-C-2). It uses E6's file list and removal, runs its baseline on
+  the unparsed targets first, as E6 does, stops if it fails, and writes the provenance block of the record
+  (F25b2-A-1, F25b2-A-2, F25b2-B-2). The test of E6's baseline writes its record to a temporary folder (F25b2-B-1).
+- `docs/results/RESULT_evidence_run_3.4.1.md` and `docs/results/run_full_20261216_joblogs.txt`: the evidence run of 3.4
+  (`results/run_full_20261216`, every step ok) against the 3.4.0 run and, for E6, the 3.3.0 run.
+- `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history
+  of `fix/3.4.1` no longer contains after the rewrite that removed host paths (its entries are those of the tag).
+- `docs/results/BENCHMARKS.md` is regenerated for 3.4.1 on the Linux host with the stack of the evidence run
+  (`docs/results/g10_benchmarks_20261216.json`; release checklist step 3).
+
 ## [3.4.1] — 2026-12-16 (tag `v3.4.1`; the evidence run of 3.4 is to be made from this tag)
 
 3.4.1 repairs the evidence run of 3.4.0, in which E6 (mutation analysis) aborted. No bound, status rule or field of a
