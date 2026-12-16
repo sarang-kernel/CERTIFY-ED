@@ -940,18 +940,31 @@ was certified.
 A certifier is itself code. Mutation analysis measures how many deliberate faults in its verification core the test
 suite detects: a mutant is a copy of the code with one changed arithmetic operator, comparison, boolean operator, sign
 or constant; \MutN{} mutants are sampled with a fixed seed from the mutation sites of the core modules, and a mutant is
-killed if any test fails (\code{docs/project/experiments/E6\_mutation.md}). Table~\ref{tab:e6} gives the runs. In the
-cited run, with \MutSites{} mutation sites, \MutKilled{} of \MutN{} mutants were killed (time-outs:
-\MutTimeouts). Of the \MutSurvived{} survivors, which a rule assigns to classes before a person inspects them,
-\MutSurvivorClasses. Survivors of earlier runs were turned into the test files \code{test\_gaps\_from\_mutation} and
-its continuations.
+killed if any test fails (\code{docs/project/experiments/E6\_mutation.md}). Table~\ref{tab:e6} gives the runs.
+In the cited run, with \MutSites{} mutation sites, \MutKilled{} of \MutN{} mutants were killed (time-outs:
+\MutTimeouts), a score of \MutScoreExact. This score counts kills by a check of the source text, not of behaviour:
+\MutKilledPinTable{} of the kills were first detected by \code{test\_every\_pinned\_site\_resolves\_on\_this\_tree} of
+\code{tests/test\_e6\_pin\_table.py}, added in version 3.4.0, which checks that the source lines pinned by earlier
+verdicts are present in their modules. E6 writes each mutated module anew from its syntax tree, which rewrites its text
+(\code{CHANGELOG.md}, 3.4.1), so that this test can fail for a mutant whatever the mutant does; the scores of the
+earlier runs in Table~\ref{tab:e6} contain no such kills. \todo{Placeholder: a re-run of these mutants without that test
+file is pending; its counts of mutants killed by a behavioural test and of survivors replace this sentence and give the
+score of the behavioural tests.} The one survivor changes line 175 of \code{sectors.py}, in \code{lift\_radius}, which
+lifts the radius of a claim in a symmetry sector to the full space: the factor $\sqrt{1+\iota}$, with $\iota$ the
+isometry defect of the sector audit, becomes $\sqrt{1-\iota}$. The rule that assigns survivors to classes before a
+person inspects them puts it among the rounding allowances of worst-case bounds, which a smaller value makes tighter by
+less than a test of values can resolve (\code{classification.json} of the E6 record); by the verdict classes of
+\code{E6\_mutation.md} it is soundness-relevant, because the mutant certifies radii smaller than the bound that the
+unmutated formula gives. No test of version 3.4.1 pins this factor. Survivors of earlier runs were turned into the test
+files \code{test\_gaps\_from\_mutation} and its continuations.
 
 \begin{table}[ht]
 \centering\small
 \caption{E6: mutation analysis of the verification core (\code{E6\_mutation.md} and the E6 record of the cited run). The
 mutation sites grow with the code, so the scores of different versions describe different test suites against different
 code and are not a trend. The run of version 3.4.0 (\code{run\_full\_20261215}) has no E6 record
-(Section~\ref{sec:software}).}
+(Section~\ref{sec:software}). The score of the cited run includes \MutKilledPinTable{} kills by a check of the source
+text (Section~\ref{sec:e6}).}
 \label{tab:e6}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
@@ -1537,9 +1550,10 @@ the full operator are far larger than the exact radii of the same blocks (Sectio
 the heat capacity can be wide at low temperature.
 
 \paragraph{The certifier as code.}
-In the cited run, \MutSurvived{} of \MutN{} mutants survived the test suite, and \MutNeedInspection{} of them await a
-verdict by a person. Mutation analysis cannot detect a mutant that shrinks a worst-case rounding term; such terms are
-protected by the exact checker and by tests that pin the formulas.
+In the cited run, one of the \MutN{} mutants survived the test suite, a change of the rounding allowance of the radius
+lifted from a symmetry sector that no test of version 3.4.1 pins, and \MutKilledPinTable{} of the kills come from a
+check of the source text rather than of behaviour (Section~\ref{sec:e6}). Mutation analysis cannot detect a mutant that
+shrinks a worst-case rounding term; such terms are protected by the exact checker and by tests that pin the formulas.
 
 \paragraph{Applications.}
 The Anderson-type argument of Kr\'anitz and Penc, the matching conditions of the crown embedding and the gap criterion

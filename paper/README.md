@@ -23,9 +23,10 @@ It runs `make_paper_numbers.py` on the run, `experiments/compare_runs.py` agains
 `results/run_full_20261216_paper/`), writes the three files and, with `--build`, runs pdflatex, bibtex and pdflatex
 twice in this folder (`--tex-bin` puts a TeX bin folder first on the PATH). It exits with code 1 when a check of
 `make_paper_numbers.py` fails (printed as `CHECK FAILED`; the sentence it names must then be reworded by hand), when a
-macro of the text is defined by neither number file, when the comparison has a MISMATCH leaf and no result document that
-reads it is named with `--result-doc`, or when the build fails; the files are written in every case. `NUMBERS.md` lists
-every macro with its record.
+macro of the text is defined by neither number file, when the comparison has a MISMATCH leaf and neither a result
+document named with `--result-doc` nor sentences given with `--note` read it, or when the build fails; the files are
+written in every case. `NUMBERS.md` lists every macro with its record. For the 3.4.1 run the note reads the four
+mismatches of E2 and the one of E6 (the header of `numbers_manual.tex` says which sentences are the note).
 
 The other eight figures are read from `../docs/figures/`. The packages used are amsmath, amssymb, amsthm, mathtools,
 graphicx, booktabs, multirow, array, geometry, xcolor, hyperref, url, natbib and lmodern; the bibliography style is
