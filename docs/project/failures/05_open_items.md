@@ -85,6 +85,22 @@ not be read as checked; the 11 rule-classified survivors of 3.1.0 cannot be name
 repository. The check of the verdicts by Sarang remains open in the same sense as the check of the derivation
 documents.
 
+The 3.4.1 run (16 December 2026, record `e6_mutation_20261216_115233`) recorded 63 of 64 mutants killed, but for 26 of
+the kills the first failing test was the check of the pin table's source text (`tests/test_e6_pin_table.py`), which
+fails for every mutant of a module with a pinned site because E6 writes a mutant's module through `ast.unparse`. Run
+again without that file (`docs/results/e6_recheck_pin_20261216.json`), 12 of the 26 survive, so the run counts 51 of 64
+killed and 13 survivors. The survivor of the record, `sectors.py:175`, has a verdict (soundness-relevant) and a test
+that kills it. The 12 others have no verdict: `checker.py:398`, `checker.py:590`, `certify.py:1777`, `certify.py:2299`,
+`certify.py:2319`, `compose.py:169`, `fp.py:436`, `fp.py:437`, `fp.py:516`, `fp.py:579`, `fp.py:598` and
+`spectrum.py:70` (lines of the tag). From their source lines some may be soundness-relevant: `fp.py:436` and `fp.py:437`
+make the additive underflow term smaller, as `fp.py:329` did in the 3.3.0 run. Until they are read, the run is cited as
+51 of 64 killed with 13 survivors, 12 of them unread. Since 3.5.0.dev0 E6 leaves the pin-table file out and runs its
+baseline on the target modules written through `ast.unparse`, so that a test of the source's formatting stops the
+baseline instead of killing mutants; the list of files left out is kept by hand, and the record does not yet name it
+(reviewer C, F25b-C-3). The E6 block of `experiments/make_numbers_apps.py` reads the summary of the record only: it
+should read a re-run record of the same run when one exists and hold the score pending until every survivor is
+classified (reviewer B, F25b2-B-3).
+
 ## The memory gate
 
 The E4 crash of the 3.2.0 run showed that a multi-threaded allocation failure under a cap on committed memory can end
