@@ -8,7 +8,10 @@ repository-code: "https://github.com/sarang-kernel/CERTIFY-ED"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.20066565"
-    description: "Zenodo DOI of the v1.0.0 archive"
+    description: "Zenodo concept DOI (every version; it resolves to the latest)"
+  - type: doi
+    value: "10.5281/zenodo.25282937"
+    description: "Zenodo DOI of release 3.4.1"
 authors:
   - family-names: "Vehale"
     given-names: "Sarang"

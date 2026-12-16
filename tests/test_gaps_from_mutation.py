@@ -161,6 +161,25 @@ def test_lift_radius_refuses_non_isometry():
     assert lift_radius(1e-12, aud) == float("inf")
 
 
+def test_lift_radius_covers_a_residual_that_the_isometry_defect_stretches():
+    # E6 survivor of the 3.4.1 run (sectors.py:175, Add->Sub, sqrt(1 + iso) -> sqrt(1 - iso)): the residual of the
+    # sector vector can lie where V stretches by sqrt(1 + e) while the vector lies where V shrinks by sqrt(1 - e).
+    # H = diag(0, 1), V = diag(sqrt(1 + e), sqrt(1 - e)), Hs = diag(0, 1): H V = V Hs, so only the isometry defect acts.
+    from certify_ed.sectors import audit_sector, lift_radius
+    e, s = 1e-3, 1e-3
+    a, b = np.sqrt(1 + e), np.sqrt(1 - e)
+    H = sp.csr_matrix(np.diag([0.0, 1.0]))
+    V = sp.csr_matrix(np.diag([a, b]))
+    aud = audit_sector(H, V, sp.csr_matrix(np.diag([0.0, 1.0])))
+    assert e <= aud.isometry_defect < 2 * e and aud.invariance_defect < 1e-12
+    y, mu = np.array([s, 1.0]), 1.0                  # sector residual (-s, 0): radius s / sqrt(1 + s^2)
+    r_sector = np.linalg.norm(np.diag([0.0, 1.0]) @ y - mu * y) / np.linalg.norm(y)
+    x = V.toarray() @ y
+    r_full = np.linalg.norm(H.toarray() @ x - mu * x) / np.linalg.norm(x)   # about s sqrt((1 + e)/(1 - e))
+    assert r_full > r_sector * (1 + 0.9 * e)
+    assert lift_radius(r_sector * (1 + 1e-15), aud) >= r_full
+
+
 # ---------------------------------------------------------------- QuSpin importer
 @needs_quspin
 def test_importer_reads_pauli_pm1_and_boson_bases():

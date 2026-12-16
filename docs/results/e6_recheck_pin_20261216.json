@@ -1,0 +1,259 @@
+{
+ "what": "The 26 mutants of E6 record e6_mutation_20261216_115233 (run_full_20261216, 3.4.1) whose first failing test was in tests/test_e6_pin_table.py, re-run in copies of the tracked files of the tag with that file left out (pytest -x -q -p no:cacheprovider tests --ignore=tests/test_e6_pin_table.py; timeout 4 x the baseline of the run).",
+ "provenance": {
+  "git_commit": "eab8969d3c7931bcbb8db37f3b5ddda311bebfae",
+  "source_hash": "c22105411c89cfb0",
+  "tests_hash": "798a7706f947992b",
+  "host": "the Linux host of the run, cores 192 to 207, 14 workers",
+  "date": "2026-12-16"
+ },
+ "baseline": {
+  "module": null,
+  "site": null,
+  "line": null,
+  "mutation": "baseline",
+  "status": "survived",
+  "first_failure": null,
+  "seconds": 511.1
+ },
+ "killed": 14,
+ "survived": 12,
+ "timeouts": 0,
+ "results": [
+  {
+   "module": "checker.py",
+   "site": 58,
+   "line": 105,
+   "mutation": "Gt->GtE",
+   "status": "killed",
+   "first_failure": "tests/test_e6_verdicts.py::test_exact_residual_of_an_exact_factorization_is_zero",
+   "seconds": 136.2
+  },
+  {
+   "module": "fp.py",
+   "site": 399,
+   "line": 839,
+   "mutation": "constant 970->971",
+   "status": "killed",
+   "first_failure": "tests/test_exact_dot_range.py::test_rounding_interval_at_the_largest_number",
+   "seconds": 218.3
+  },
+  {
+   "module": "fp.py",
+   "site": 271,
+   "line": 882,
+   "mutation": "Pow->Mult",
+   "status": "killed",
+   "first_failure": "tests/test_exact_dot_range.py::test_one_pair_at_the_top_of_the_range_is_exact[3.3484643974570854e+299-8e-323]",
+   "seconds": 220.1
+  },
+  {
+   "module": "certify.py",
+   "site": 480,
+   "line": 1609,
+   "mutation": "Eq->NotEq",
+   "status": "killed",
+   "first_failure": "tests/test_e6_verdicts.py::test_s3_gate_uses_the_estimate_of_the_chosen_method[dense-True]",
+   "seconds": 220.9
+  },
+  {
+   "module": "certify.py",
+   "site": 835,
+   "line": 1786,
+   "mutation": "Add->Sub",
+   "status": "killed",
+   "first_failure": "tests/test_gaps_from_mutation_2.py::test_kato_temple_bounds_contain_exact_eigenvalue",
+   "seconds": 263.7
+  },
+  {
+   "module": "certify.py",
+   "site": 453,
+   "line": 1304,
+   "mutation": "constant 0->1",
+   "status": "killed",
+   "first_failure": "tests/test_gpu.py::test_options_device_without_gpu_records_the_fallback",
+   "seconds": 272.1
+  },
+  {
+   "module": "fp.py",
+   "site": 308,
+   "line": 351,
+   "mutation": "Eq->NotEq",
+   "status": "killed",
+   "first_failure": "tests/test_labels_underflow.py::test_inf_norm_upper_bounds_subnormal_complex_rows",
+   "seconds": 278.6
+  },
+  {
+   "module": "fp.py",
+   "site": 429,
+   "line": 330,
+   "mutation": "constant 0->1",
+   "status": "killed",
+   "first_failure": "tests/test_modulus_up.py::test_layouts_give_the_same_values_and_no_copy_of_the_input",
+   "seconds": 315.1
+  },
+  {
+   "module": "fp.py",
+   "site": 373,
+   "line": 707,
+   "mutation": "Sub->Add",
+   "status": "killed",
+   "first_failure": "tests/test_e6_verdicts.py::test_two_sum_sequence_recovers_every_rounding_error",
+   "seconds": 139.0
+  },
+  {
+   "module": "certify.py",
+   "site": 149,
+   "line": 127,
+   "mutation": "Lt->LtE",
+   "status": "killed",
+   "first_failure": "tests/test_records_3_4.py::test_write_bundle_without_nonzero_imaginary_parts_writes_no_field",
+   "seconds": 432.7
+  },
+  {
+   "module": "fp.py",
+   "site": 128,
+   "line": 44,
+   "mutation": "constant 1074->1075",
+   "status": "killed",
+   "first_failure": "tests/test_labels_underflow.py::test_umin_term_bounds_the_count_in_every_range",
+   "seconds": 288.2
+  },
+  {
+   "module": "checker.py",
+   "site": 519,
+   "line": 398,
+   "mutation": "drop USub",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 510.9
+  },
+  {
+   "module": "certify.py",
+   "site": 133,
+   "line": 2319,
+   "mutation": "IsNot->Is",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 512.4
+  },
+  {
+   "module": "certify.py",
+   "site": 650,
+   "line": 2299,
+   "mutation": "IsNot->Is",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 512.1
+  },
+  {
+   "module": "fp.py",
+   "site": 184,
+   "line": 426,
+   "mutation": "Add->Sub",
+   "status": "killed",
+   "first_failure": "tests/test_e6_verdicts.py::test_residual_entry_count_formula[1-False]",
+   "seconds": 129.3
+  },
+  {
+   "module": "spec.py",
+   "site": 99,
+   "line": 281,
+   "mutation": "drop Not",
+   "status": "killed",
+   "first_failure": "tests/test_gaps_from_mutation.py::test_heisenberg_square_open_bond_count",
+   "seconds": 264.4
+  },
+  {
+   "module": "spectrum.py",
+   "site": 25,
+   "line": 70,
+   "mutation": "constant 0->1",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 503.1
+  },
+  {
+   "module": "fp.py",
+   "site": 615,
+   "line": 579,
+   "mutation": "Add->Sub",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 506.9
+  },
+  {
+   "module": "fp.py",
+   "site": 74,
+   "line": 598,
+   "mutation": "Or->And",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 507.3
+  },
+  {
+   "module": "fp.py",
+   "site": 56,
+   "line": 437,
+   "mutation": "Add->Sub",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 505.2
+  },
+  {
+   "module": "checker.py",
+   "site": 393,
+   "line": 590,
+   "mutation": "constant 0->1",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 500.9
+  },
+  {
+   "module": "fp.py",
+   "site": 331,
+   "line": 516,
+   "mutation": "constant 1->2",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 517.2
+  },
+  {
+   "module": "certify.py",
+   "site": 629,
+   "line": 1777,
+   "mutation": "constant 1->2",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 497.2
+  },
+  {
+   "module": "fp.py",
+   "site": 187,
+   "line": 436,
+   "mutation": "Mult->Div",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 495.9
+  },
+  {
+   "module": "compose.py",
+   "site": 32,
+   "line": 169,
+   "mutation": "Pow->Mult",
+   "status": "survived",
+   "first_failure": null,
+   "seconds": 499.4
+  },
+  {
+   "module": "fp.py",
+   "site": 528,
+   "line": 111,
+   "mutation": "constant 4->5",
+   "status": "killed",
+   "first_failure": null,
+   "seconds": 378.3,
+   "note": "re-run alone; the first output line beginning with FAILED was not a summary line, so the failing test is not named"
+  }
+ ]
+}

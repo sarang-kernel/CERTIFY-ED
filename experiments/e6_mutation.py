@@ -153,18 +153,29 @@ def _remove_copies(copies):
     return [d for d in copies if not _remove_tree(d)]
 
 
+# tests that read the source text of the package instead of running it, left out of every E6 test run: a mutant is
+# written back by ast.unparse, which reformats its whole module, so the site check of the pin table failed for
+# every mutant of a module with a pinned site and counted it as killed (26 of the 63 kills of the 3.4.1 run)
+TEXT_TESTS = ("tests/test_e6_pin_table.py",)
+
+
 def run_tests(workdir, timeout):
     t = time.time()
     try:
         # a copy never has the git history, so the switch that makes tests/test_d62_records.py require it is dropped
         # (3.4.1; inherited, it would fail the baseline as in the 3.4.0 run)
         env = {k: v for k, v in os.environ.items() if k != "CERTIFY_ED_REQUIRE_HISTORY"}
-        p = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider",
-                            "tests"], cwd=workdir, capture_output=True, text=True, timeout=timeout,
+        p = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", "tests"]
+                           + [f"--ignore={t}" for t in TEXT_TESTS], cwd=workdir, capture_output=True, text=True,
+                           timeout=timeout,
                            env=dict(env, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1"))
     except subprocess.TimeoutExpired:
         return "timeout", None, time.time() - t
-    first = next((l.split()[1] for l in p.stdout.splitlines() if l.startswith(("FAILED", "ERROR"))), None)
+    # the first summary line that names a test; a line that only begins with the word (printed output of a test, or
+    # an error outside a test) is named as it stands when no summary line names one
+    marked = [l.strip() for l in p.stdout.splitlines() if l.startswith(("FAILED", "ERROR"))]
+    first = next((l.split()[1] for l in marked if len(l.split()) > 1 and "::" in l.split()[1]),
+                 next(iter(marked), None))
     return ("survived" if p.returncode == 0 else "killed"), first, time.time() - t
 
 
