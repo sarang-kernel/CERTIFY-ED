@@ -952,30 +952,36 @@ every test run (\code{CHANGELOG.md}, Unreleased). A re-run of those \MutRecheckR
 files of the tag without that test file, with the same rule for time-outs, killed \MutRecheckKilled{} by a behavioural
 test and left \MutRecheckSurvived{} alive (record \code{docs/results/e6\_recheck\_pin\_20261216.json}, made after the
 tag). The behavioural tests therefore kill \MutBehaviourKilled{} of the \MutN{} mutants, a score of \MutBehaviourScore,
-and \MutBehaviourSurvived{} survive. One of the survivors has been read. It changes line 175 of \code{sectors.py}, in
-\code{lift\_radius}, which lifts the radius of a claim in a symmetry sector to the full space: the factor
-$\sqrt{1+\iota}$, with $\iota$ the isometry defect of the sector audit, becomes $\sqrt{1-\iota}$. The rule that assigns
-survivors to classes before a person inspects them puts it among the rounding allowances of worst-case bounds, which a
-smaller value makes tighter by less than a test of values can resolve (\code{classification.json} of the E6 record); by
-the verdict classes of \code{E6\_mutation.md} it is soundness-relevant, because the mutant certifies radii smaller than
-the bound that the unmutated formula gives (\code{docs/results/E6\_verdicts.md}). No test of version 3.4.1 pins this
-factor; after the tag, with \code{certify\_ed/} unchanged,
+and \MutBehaviourSurvived{} survive. This score is a count of kills and states nothing about the effect of the
+\MutBehaviourSurvived{} survivors (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}). One of them has been read. It
+changes line 175 of \code{sectors.py}, in \code{lift\_radius}, which lifts the radius of a claim in a symmetry sector to
+the full space: the factor $\sqrt{1+\iota}$, which bounds how much the lift stretches the sector residual, with $\iota$
+the isometry defect of the sector audit, becomes $\sqrt{1-\iota}$. The rule that assigns survivors to classes before a
+person inspects them puts it among the rounding allowances of worst-case bounds, which a smaller value makes tighter by
+less than a test of values can resolve (\code{classification.json} of the E6 record); the class misnames the factor,
+which is not a rounding allowance (\code{docs/results/E6\_verdicts.md}). By the verdict classes of
+\code{E6\_mutation.md} the survivor is soundness-relevant, because on some inputs the mutant's radius is smaller than
+the full-space residual radius it is meant to bound (a counterexample in \code{docs/results/E6\_verdicts.md}). No test
+of version 3.4.1 pins this factor; after the tag, with \code{certify\_ed/} unchanged,
 \code{test\_lift\_radius\_\allowbreak{}covers\_a\_residual\_\allowbreak{}%
 that\_the\_isometry\_\allowbreak{}defect\_stretches}
-of \code{tests/test\_gaps\_from\_mutation.py} pins it and kills the mutant. The other \MutRecheckSurvived{} survivors,
-five in \code{fp.py}, three in \code{certify.py}, two in \code{checker.py} and one each in \code{spectrum.py} and
-\code{compose.py}, have not been read and have no verdict. The score of the 3.3.0 run (45 of 64) was measured on other
-mutation sites of other code, before the pin-table check existed, and is comparable with neither score. Survivors of
-earlier runs were turned into the test files \code{test\_gaps\_from\_mutation} and its continuations.
+of \code{tests/test\_gaps\_from\_mutation.py} builds that counterexample and kills the mutant. The other
+\MutRecheckSurvived{} survivors, \MutRecheckSurvivorModules, have not been read and have no verdict. From their source
+lines some of them may be soundness-relevant: \code{fp.py:436} and \code{fp.py:437} make the additive underflow term of
+the radius smaller, the shape of a soundness-relevant survivor of the 3.3.0 run
+(\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}; open item in \code{docs/project/failures/05\_open\_items.md}). The
+score of the 3.3.0 run (45 of 64) was measured on other mutation sites of other code, before the pin-table check
+existed, and is comparable with neither score. Survivors of earlier runs were turned into the test files
+\code{test\_gaps\_from\_mutation} and its continuations.
 
 \begin{table}[ht]
 \centering\small
 \caption{E6: mutation analysis of the verification core (\code{E6\_mutation.md} and the E6 record of the cited run). The
 mutation sites grow with the code, so the scores of different versions describe different test suites against different
-code and are not a trend. The run of version 3.4.0 (\code{run\_full\_20261215}) has no E6 record
-(Section~\ref{sec:software}). The recorded score of the cited run includes \MutKilledPinTable{} kills by a check of the
-source text; the last row counts the kills of the behavioural tests alone, from the re-run without that check
-(Section~\ref{sec:e6}).}
+code and are not a trend. The run of version 3.4.0 (\code{run\_full\_20261215}) has no E6 score: E6 aborted before its
+first mutant (Section~\ref{sec:software}). The recorded score of the cited run includes \MutKilledPinTable{} kills by a
+check of the source text; the last row counts the kills of the behavioural tests alone, from the re-run without that
+check (Section~\ref{sec:e6}).}
 \label{tab:e6}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
@@ -988,7 +994,9 @@ Run & Version & mutation sites & killed of \MutN & score \\
 \ifx\RunVersion\PaperVersionThreeThreeZero\else
 \code{run\_full\_20261128} & 3.3.0 & 4051 & 45 & 0.703125 \\
 \fi
-\code{\RunName} & \RunVersion & \MutSites & \MutKilled & \MutScoreExact \\
+\begin{tabular}[t]{@{}l@{}}\code{\RunName}, as recorded\\
+  (\MutKilledPinTable{} kills by a source-text check)\end{tabular}
+  & \RunVersion & \MutSites & \MutKilled & \MutScoreExact \\
 \code{\RunName}, behavioural tests & \RunVersion & \MutSites & \MutBehaviourKilled & \MutBehaviourScore \\
 \bottomrule
 \end{tabular}
@@ -1563,11 +1571,16 @@ the heat capacity can be wide at low temperature.
 
 \paragraph{The certifier as code.}
 In the cited run, \MutBehaviourSurvived{} of the \MutN{} mutants survive the behavioural tests (the recorded score also
-counts \MutKilledPinTable{} kills by a check of the source text; Section~\ref{sec:e6}). One of them, a change of the
-rounding allowance of the radius lifted from a symmetry sector, is soundness-relevant and no test of version 3.4.1 pins
-it (a test added after the tag does; Section~\ref{sec:e6}); the other \MutRecheckSurvived{} have not been read. Mutation
-analysis cannot detect a mutant that shrinks a worst-case rounding term; such terms are protected by the exact checker
-and by tests that pin the formulas.
+counts \MutKilledPinTable{} kills by a check of the source text; Section~\ref{sec:e6}), and the count by itself says
+nothing about their effect. One of them, a change of the factor by which the isometry defect stretches the sector
+residual in the radius lifted from a symmetry sector, is soundness-relevant and no test of version 3.4.1 pins it (a test
+added after the tag does; Section~\ref{sec:e6}). The other \MutRecheckSurvived{} have not been read; from their source
+lines some of them may be soundness-relevant, such as \code{fp.py:436} and \code{fp.py:437}, which make the additive
+underflow term of the radius smaller (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}; open item in
+\code{docs/project/failures/05\_open\_items.md}). If one of them shrinks a worst-case rounding term, tests of values on
+ordinary inputs cannot detect it, because real rounding is far below the worst case; such terms are protected by the
+exact checker and by tests that pin the formulas, and a test that builds the worst case, as the one added after the tag
+does, detects such a mutant.
 
 \paragraph{Applications.}
 The Anderson-type argument of Kr\'anitz and Penc, the matching conditions of the crown embedding and the gap criterion
