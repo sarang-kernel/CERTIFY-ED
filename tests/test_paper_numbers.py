@@ -80,14 +80,29 @@ def test_an_aborted_e6_record_fails_a_check_not_the_script(tmp_path):
     (run / "paper").mkdir(parents=True)
     (run / "paper" / "numbers.tex").write_text("\\newcommand{\\VaBallW}{1}\n", encoding="utf-8")
     steps = {"E6": {"status": "failed", "seconds": 97.0, "returncode": 1}}
-    (run / "manifest.json").write_text(json.dumps({"started": "2026-12-15T19:22:09", "finished": "2026-12-15T23:25:42",
-                                                   "environment": {"certify_ed": "3.4.0", "platform": "linux"},
-                                                   "steps": steps}), encoding="utf-8")
+    (run / "manifest.json").write_text(
+        json.dumps(
+            {
+                "started": "2026-12-15T19:22:09",
+                "finished": "2026-12-15T23:25:42",
+                "environment": {"certify_ed": "3.4.0", "platform": "linux"},
+                "steps": steps,
+            }
+        ),
+        encoding="utf-8",
+    )
     e6 = run / "e6_mutation_20261215_232149"
     e6.mkdir()
-    (e6 / "data.json").write_text(json.dumps({"sites_per_module": {"fp.py": 689}, "baseline": {"status": "killed"},
-                                              "_aborted": "SystemExit: baseline test run fails; aborting"}),
-                                  encoding="utf-8")
+    (e6 / "data.json").write_text(
+        json.dumps(
+            {
+                "sites_per_module": {"fp.py": 689},
+                "baseline": {"status": "killed"},
+                "_aborted": "SystemExit: baseline test run fails; aborting",
+            }
+        ),
+        encoding="utf-8",
+    )
     out = tmp_path / "numbers_run.tex"
     assert m.main(str(run), str(out)) == 1
     text = out.read_text(encoding="utf-8")
