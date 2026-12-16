@@ -16,17 +16,17 @@ printed as `CHECK FAILED` and written as a comment into `numbers_run.tex`; the s
 by hand. `regenerate_numbers.py` then compares the previous run with the cited run (`experiments/compare_runs.py`) and
 writes the sentence `\PrevRunComparison` of `numbers_manual.tex` from the counts; a previous run whose E6 aborted is
 replaced for E6 by the run named with `--prev-e6`. `numbers_hand.tex` holds the values that the generator cannot read
-from the run: the counts of the E6 re-run without the check of the pin table, whose record
-(`docs/results/e6_recheck_pin_20261216.json`) is on the post-release branch. They are typed by hand with a pointer to
-that record, and the command checks that they agree with the E6 record of the cited run. The table below lists every
-macro the text uses, in the order of first use: its line in the source, the experiment it comes from, its value in the
-committed file and its record.
+from the run directory: the counts of the E6 re-run without the check of the pin table, whose record
+(`docs/results/e6_recheck_pin_20261216.json`, named in the file) was made after the tag. They are typed by hand, and the
+command checks them against the E6 record of the cited run and against the re-run record: its commit, its mutants, its
+counts and its survivors. The table below lists every macro the text uses, in the order of first use: its line in the
+source, the experiment it comes from, its value in the committed file and its record.
 
 This file was written from the 3.4.1 run `results/run_full_20261216`
 (source hash c22105411c89cfb0, commit eab8969d3c79);
 checks: 38 of 38 hold.
 
-Hand-kept values of `numbers_hand.tex`: 5 of 5 checks against the E6 record of the run hold.
+Hand-kept values of `numbers_hand.tex`: 10 of 10 checks against the E6 record of the run and the re-run record hold.
 
 Comparison: run_full_20261215 against run_full_20261216, 4 MISMATCH and 0 missing leaves of 3403; E6 from
 run_full_20261128, 1 MISMATCH and 0 missing of 474 (CSV files in the work folder of the command).
@@ -129,91 +129,91 @@ E6 record and no row. Third, the corpus numbers come from the corpus report in t
 | `\MutKilledPinTable` | 946 | E6 | 26 | E6 mutants killed with first_failure in tests/test_e6_pin_table.py |
 | `\MutScoreExact` | 946 | E6 | 0.984375 | E6 summary killed / n |
 | `\MutTimeouts` | 946 | E6 | 0 | numbers_apps.tex |
-| `\MutRecheckRun` | 950 | E6 re-run | 26 | numbers_hand.tex (by hand): mutants re-run: the kills of the E6 record first detected by the pin-table check |
+| `\MutRecheckRun` | 951 | E6 re-run | 26 | numbers_hand.tex (by hand): mutants re-run: the kills of the E6 record first detected by the pin-table check |
 | `\MutRecheckKilled` | 952 | E6 re-run | 14 | numbers_hand.tex (by hand): re-run: killed by a behavioural test |
-| `\MutRecheckSurvived` | 952 | E6 re-run | 12 | numbers_hand.tex (by hand): re-run: survived |
+| `\MutRecheckSurvived` | 953 | E6 re-run | 12 | numbers_hand.tex (by hand): re-run: survived |
 | `\MutBehaviourKilled` | 954 | E6 re-run | 51 | numbers_hand.tex (by hand): MutKilled - MutKilledPinTable + MutRecheckKilled |
 | `\MutBehaviourScore` | 954 | E6 re-run | 0.796875 | numbers_hand.tex (by hand): MutBehaviourKilled / MutN |
-| `\MutBehaviourSurvived` | 954 | E6 re-run | 13 | numbers_hand.tex (by hand): MutN - MutBehaviourKilled - time-outs |
-| `\CStwoMax` | 1006 | E2 | 0.03 | numbers.tex |
-| `\EtwoLimit` | 1006 | E2 | 900 | E2 settings.certifier_timeout_s |
-| `\CSoneUoneMax` | 1007 | E2 | 0.53 | numbers.tex |
-| `\CSoneUoneMaxDim` | 1007 | E2 | 48,620 | numbers.tex |
-| `\CkTwentyTwoSoneTable` | 1007 | E2 | 15.2 | numbers.tex % E2 data.json: S1.model_fidelity seconds of the chain N=22 (S^z=0, k=0) row, from the certificate Table e2 prints (MS-N05) |
-| `\CkTwentyTwoDim` | 1008 | E2 | 32,066 | numbers.tex |
-| `\CmaxFeasibleDim` | 1009 | E2 | 12,870 | numbers.tex |
-| `\EtwoSquareSthree` | 1010 | E2 | 91.1 | E2 square N=16 J2=0.0: S3 seconds |
-| `\EtwoSquareTotal` | 1010 | E2 | 273.0 | E2 square N=16 J2=0.0: certifier total seconds |
-| `\CfillExponent` | 1011 | E2 | 2.0 | numbers.tex |
-| `\EtwoSquareMiB` | 1011 | E2 | 1,732 | E2 square N=16 J2=0.0: certifier maxrss_mb, rounded up |
-| `\CfillNpoints` | 1012 | E2 | 3 | numbers.tex |
-| `\EtwoStops` | 1012 | E2 | (text of 188 characters) | E2 rows whose S3 is not CERTIFIED, by recorded reason |
-| `\CmaxFeasibleDimRounded` | 1014 | E2 | 10^4 | numbers.tex |
-| `\WoneBlocks` | 1020 | E4 | 242 | numbers.tex |
-| `\WoneJtwo` | 1021 | E4 | 0.3 | numbers.tex |
-| `\WoneK` | 1021 | E4 | 13 | numbers.tex |
-| `\WoneN` | 1021 | E4 | 16 | numbers.tex |
-| `\WoneRadius` | 1022 | E4 | 3.3e-9 | numbers.tex |
-| `\WoneCert` | 1023 | E4 | 20 | numbers.tex |
-| `\WoneNext` | 1023 | E4 | -5.708271753 | numbers.tex |
-| `\WtwoQNBound` | 1024 | E4 | 1.8e-11 | numbers.tex |
-| `\WtwoObs` | 1025 | E4 | -1.342925102940 | numbers.tex |
-| `\WtwoObsBound` | 1025 | E4 | 4.4e-12 | numbers.tex |
-| `\WtwoSpreadMax` | 1026 | E4 | -0.32 | numbers.tex |
-| `\WtwoSpreadMin` | 1026 | E4 | -0.68 | numbers.tex |
-| `\WthreeDimThin` | 1027 | E4 | 1,048,576 | numbers.tex |
-| `\WthreeProbe` | 1028 | E4 | 1.1e-16 | numbers.tex |
-| `\WthreeRadius` | 1028 | E4 | 2.0e-12 | numbers.tex |
-| `\EfourTableRows` | 1045 | E5 | (text of 388 characters) | E4 W4: system, dim, E0 (claimed), gap_lower_bound (down), radius (up) |
-| `\EsevenRadiusMax` | 1092 | E7 | 4.35e-14 | E7 largest exact_radius, rounded up |
-| `\EsevenRadiusMin` | 1092 | E7 | 1.20e-14 | E7 smallest exact_radius, rounded down |
-| `\EsevenRatioMin` | 1092 | E7 | 59 | W4 radius over E7 exact radius, smallest, two digits rounded down |
-| `\EsevenRatioMax` | 1093 | E7 | 8,400 | W4 radius over E7 exact radius, largest, two digits rounded up |
-| `\EsevenMaxSeconds` | 1097 | E7 | 214 | numbers_apps.tex |
-| `\EsevenMinSeconds` | 1097 | E7 | 77 | numbers_apps.tex |
-| `\EsevenTableRows` | 1109 | E7 | (text of 347 characters) | E7 E7: system, block_dim, E0 (claimed), exact_radius (up) |
-| `\EsevenMGDist` | 1115 | E7 | 4.175e-14 | E7 /E0 + 7.5/, rounded up |
-| `\EsevenMGEzero` | 1115 | E7 | -7.499999999999958 | E7 Majumdar-Ghosh claimed E0 |
-| `\EsevenMGk` | 1115 | E7 | 47 | E7 Majumdar-Ghosh E0 = -7.5 + k 2^-50 |
-| `\EsevenMGRadius` | 1116 | E7 | 4.205e-14 | E7 Majumdar-Ghosh exact_radius, rounded down |
-| `\SymveigPtwoOutside` | 1126 | E8 (audit) | 58 | numbers_apps.tex % docs/symveig_audit.md: '58 of 64 true eigenvalues lie outside' (audit of symveig 1.0.0, staggered field 0.05 sigma^x, L = 6; not a run record |
-| `\EeightConfigs` | 1128 | E8 | 17 | E8 number of configurations |
-| `\EeightDmax` | 1129 | E8 | 4,096 | E8 largest dimension |
-| `\EeightMedianRatioMax` | 1130 | E8 | 29 | numbers_apps.tex |
-| `\EeightMedianRatioMin` | 1130 | E8 | 17 | numbers_apps.tex |
-| `\EeightSlopeOursMedian` | 1131 | E8 | 0.95 | numbers_apps.tex |
-| `\EeightSlopeSymMedian` | 1131 | E8 | 1.45 | numbers_apps.tex |
-| `\EeightSlopeOursMax` | 1132 | E8 | 1.05 | numbers_apps.tex |
-| `\EeightSlopeSymMax` | 1132 | E8 | 1.47 | numbers_apps.tex |
-| `\EeightSlowdownMin` | 1132 | E8 | 1.0 | numbers_apps.tex |
-| `\EeightSlowdownMax` | 1133 | E8 | 2.1 | numbers_apps.tex |
-| `\CrownHalfSectors` | 1151 | E9 | 128 | E9 spin_half.n_sectors |
-| `\CrownHalfLargest` | 1152 | E9 | 3,890 | E9 spin_half.largest_sector |
-| `\CrownHalfExact` | 1154 | E9 | -0.5501582988212038 | E9 spin_half.lower_bound (exact count, rounded down to binary64) |
-| `\CrownHalfBound` | 1156 | E9 | -0.550158299 | numbers_apps.tex |
-| `\CrownHalfEstimate` | 1157 | E9 | -0.5501582979 | numbers_apps.tex |
-| `\CrownHalfReducedPaper` | 1157 | E9 | -0.550158(2) | numbers_apps.tex % literature: Kranitz & Penc, arXiv:2601.07800, Table I, reduced model Crown* (c3 = c12, c5 = 0) |
-| `\CrownHalfHeadlinePaper` | 1159 | E9 | -0.549832(8) | numbers_apps.tex % literature: Kranitz & Penc, arXiv:2601.07800, abstract and Table I, nine-coupling headline bound |
-| `\CrownOneRingEzero` | 1203 | E9 | -8.617423181814 | numbers_apps.tex % E9 spin1_printed.E0_ring (floating-point lowest eigenvalue of the spin-1 ring of 6; run-stack value) |
-| `\CrownOneRingRadiusExact` | 1204 | E9 | 4.7e-15 | numbers_apps.tex % E9 spin1_printed.E0_radius_exact, rounded up |
-| `\CrownOneRingRadiusFP` | 1204 | E9 | 1.4e-13 | numbers_apps.tex % E9 spin1_printed.E0_radius_standard_model, rounded up (RA-09) |
-| `\CrownOneEigUpperDropped` | 1207 | E9 | -1.6380246425131772 | E9 spin1_printed.eigenvalue_upper (digits in parentheses dropped), up |
-| `\CrownOneEigUpperAppended` | 1208 | E9 | -1.6380239016053590 | recomputed from E9 spin1_printed with the digits in parentheses appended, up |
-| `\CrownOneMarginMin` | 1208 | E9 | 5.038e-3 | smaller margin below the published bound over the two readings, rounded down |
-| `\CrownOneNamedSectorA` | 1210 | E9 | -1.6329867 | numbers_apps.tex % E9 spin1_printed.named_sectors: lowest eigenvalue of the pair-spin class [0, 0, 0, 2, 0, 2] at the printed couplings (floating point, S^z=0 b |
-| `\CrownOneNamedSectorB` | 1210 | E9 | -1.6329849 | numbers_apps.tex % E9 spin1_printed.named_sectors: lowest eigenvalue of the pair-spin class [0, 2, 2, 0, 2, 2] at the printed couplings (floating point, S^z=0 b |
-| `\CrownOneEigUpper` | 1213 | E9 | -1.6380239 | E9 spin1_printed: weaker upper bound of the two readings, 7 decimals up |
-| `\CrownOneClasses` | 1216 | E9 | 92 | E9 spin1_landscape.classes |
-| `\CrownOneLandCone` | 1216 | E9 | 0.053975140683 | E9 spin1_landscape.couplings.c1 |
-| `\CrownOneLandCthree` | 1217 | E9 | 0.082882671381 | E9 spin1_landscape.couplings.c3 |
-| `\CrownOneLandscapeMin` | 1217 | E9 | -1.6343596 | numbers_apps.tex |
-| `\CrownOneBigClassDim` | 1218 | E9 | 1,116,229 | numbers_apps.tex % E9 spin1_landscape: dim of the largest class ([4, 4, 4, 4, 4, 4]) |
-| `\EtenKerDecHoney` | 1243 | E10 | 36 | E10 kernel.decorated_honeycomb[0].vbs_rank |
-| `\EtenKerSO` | 1243 | E10 | 64 | E10 kernel.square_octagon[0].vbs_rank |
-| `\EtenKerStar` | 1243 | E10 | 16 | E10 kernel.star[0].vbs_rank |
-| `\EtenTableRows` | 1260 | E10 | (text of 414 characters) | E10 lattices: eta_upper, eta_published, criterion rounded up at 5 decimals |
-| `\AKLTMaxExcessObserved` | 1266 | E10 | 2.0e-9 | numbers_apps.tex % E10 lattices: max over lattices of eta_upper - eta_published (decorated_square), two digits, rounded up (IMP-27 / SS-15) |
-| `\EtenSOSum` | 1266 | E10 | 0.8481546963604274 | E10 square_octagon.sum_upper |
-| `\DecSquareLargestBlock` | 1267 | E10 | 4034 | numbers_apps.tex |
-| `\DecSquareMinutes` | 1268 | E10 | 17 | numbers_apps.tex |
-| `\RunESixSeconds` | 1589 | run (manifest) | 3,474.9 | manifest steps.E6.seconds |
+| `\MutBehaviourSurvived` | 955 | E6 re-run | 13 | numbers_hand.tex (by hand): MutN - MutBehaviourKilled - time-outs |
+| `\CStwoMax` | 1010 | E2 | 0.03 | numbers.tex |
+| `\EtwoLimit` | 1010 | E2 | 900 | E2 settings.certifier_timeout_s |
+| `\CSoneUoneMax` | 1011 | E2 | 0.53 | numbers.tex |
+| `\CSoneUoneMaxDim` | 1011 | E2 | 48,620 | numbers.tex |
+| `\CkTwentyTwoSoneTable` | 1011 | E2 | 15.2 | numbers.tex % E2 data.json: S1.model_fidelity seconds of the chain N=22 (S^z=0, k=0) row, from the certificate Table e2 prints (MS-N05) |
+| `\CkTwentyTwoDim` | 1012 | E2 | 32,066 | numbers.tex |
+| `\CmaxFeasibleDim` | 1013 | E2 | 12,870 | numbers.tex |
+| `\EtwoSquareSthree` | 1014 | E2 | 91.1 | E2 square N=16 J2=0.0: S3 seconds |
+| `\EtwoSquareTotal` | 1014 | E2 | 273.0 | E2 square N=16 J2=0.0: certifier total seconds |
+| `\CfillExponent` | 1015 | E2 | 2.0 | numbers.tex |
+| `\EtwoSquareMiB` | 1015 | E2 | 1,732 | E2 square N=16 J2=0.0: certifier maxrss_mb, rounded up |
+| `\CfillNpoints` | 1016 | E2 | 3 | numbers.tex |
+| `\EtwoStops` | 1016 | E2 | (text of 188 characters) | E2 rows whose S3 is not CERTIFIED, by recorded reason |
+| `\CmaxFeasibleDimRounded` | 1018 | E2 | 10^4 | numbers.tex |
+| `\WoneBlocks` | 1024 | E4 | 242 | numbers.tex |
+| `\WoneJtwo` | 1025 | E4 | 0.3 | numbers.tex |
+| `\WoneK` | 1025 | E4 | 13 | numbers.tex |
+| `\WoneN` | 1025 | E4 | 16 | numbers.tex |
+| `\WoneRadius` | 1026 | E4 | 3.3e-9 | numbers.tex |
+| `\WoneCert` | 1027 | E4 | 20 | numbers.tex |
+| `\WoneNext` | 1027 | E4 | -5.708271753 | numbers.tex |
+| `\WtwoQNBound` | 1028 | E4 | 1.8e-11 | numbers.tex |
+| `\WtwoObs` | 1029 | E4 | -1.342925102940 | numbers.tex |
+| `\WtwoObsBound` | 1029 | E4 | 4.4e-12 | numbers.tex |
+| `\WtwoSpreadMax` | 1030 | E4 | -0.32 | numbers.tex |
+| `\WtwoSpreadMin` | 1030 | E4 | -0.68 | numbers.tex |
+| `\WthreeDimThin` | 1031 | E4 | 1,048,576 | numbers.tex |
+| `\WthreeProbe` | 1032 | E4 | 1.1e-16 | numbers.tex |
+| `\WthreeRadius` | 1032 | E4 | 2.0e-12 | numbers.tex |
+| `\EfourTableRows` | 1049 | E5 | (text of 388 characters) | E4 W4: system, dim, E0 (claimed), gap_lower_bound (down), radius (up) |
+| `\EsevenRadiusMax` | 1096 | E7 | 4.35e-14 | E7 largest exact_radius, rounded up |
+| `\EsevenRadiusMin` | 1096 | E7 | 1.20e-14 | E7 smallest exact_radius, rounded down |
+| `\EsevenRatioMin` | 1096 | E7 | 59 | W4 radius over E7 exact radius, smallest, two digits rounded down |
+| `\EsevenRatioMax` | 1097 | E7 | 8,400 | W4 radius over E7 exact radius, largest, two digits rounded up |
+| `\EsevenMaxSeconds` | 1101 | E7 | 214 | numbers_apps.tex |
+| `\EsevenMinSeconds` | 1101 | E7 | 77 | numbers_apps.tex |
+| `\EsevenTableRows` | 1113 | E7 | (text of 347 characters) | E7 E7: system, block_dim, E0 (claimed), exact_radius (up) |
+| `\EsevenMGDist` | 1119 | E7 | 4.175e-14 | E7 /E0 + 7.5/, rounded up |
+| `\EsevenMGEzero` | 1119 | E7 | -7.499999999999958 | E7 Majumdar-Ghosh claimed E0 |
+| `\EsevenMGk` | 1119 | E7 | 47 | E7 Majumdar-Ghosh E0 = -7.5 + k 2^-50 |
+| `\EsevenMGRadius` | 1120 | E7 | 4.205e-14 | E7 Majumdar-Ghosh exact_radius, rounded down |
+| `\SymveigPtwoOutside` | 1130 | E8 (audit) | 58 | numbers_apps.tex % docs/symveig_audit.md: '58 of 64 true eigenvalues lie outside' (audit of symveig 1.0.0, staggered field 0.05 sigma^x, L = 6; not a run record |
+| `\EeightConfigs` | 1132 | E8 | 17 | E8 number of configurations |
+| `\EeightDmax` | 1133 | E8 | 4,096 | E8 largest dimension |
+| `\EeightMedianRatioMax` | 1134 | E8 | 29 | numbers_apps.tex |
+| `\EeightMedianRatioMin` | 1134 | E8 | 17 | numbers_apps.tex |
+| `\EeightSlopeOursMedian` | 1135 | E8 | 0.95 | numbers_apps.tex |
+| `\EeightSlopeSymMedian` | 1135 | E8 | 1.45 | numbers_apps.tex |
+| `\EeightSlopeOursMax` | 1136 | E8 | 1.05 | numbers_apps.tex |
+| `\EeightSlopeSymMax` | 1136 | E8 | 1.47 | numbers_apps.tex |
+| `\EeightSlowdownMin` | 1136 | E8 | 1.0 | numbers_apps.tex |
+| `\EeightSlowdownMax` | 1137 | E8 | 2.1 | numbers_apps.tex |
+| `\CrownHalfSectors` | 1155 | E9 | 128 | E9 spin_half.n_sectors |
+| `\CrownHalfLargest` | 1156 | E9 | 3,890 | E9 spin_half.largest_sector |
+| `\CrownHalfExact` | 1158 | E9 | -0.5501582988212038 | E9 spin_half.lower_bound (exact count, rounded down to binary64) |
+| `\CrownHalfBound` | 1160 | E9 | -0.550158299 | numbers_apps.tex |
+| `\CrownHalfEstimate` | 1161 | E9 | -0.5501582979 | numbers_apps.tex |
+| `\CrownHalfReducedPaper` | 1161 | E9 | -0.550158(2) | numbers_apps.tex % literature: Kranitz & Penc, arXiv:2601.07800, Table I, reduced model Crown* (c3 = c12, c5 = 0) |
+| `\CrownHalfHeadlinePaper` | 1163 | E9 | -0.549832(8) | numbers_apps.tex % literature: Kranitz & Penc, arXiv:2601.07800, abstract and Table I, nine-coupling headline bound |
+| `\CrownOneRingEzero` | 1207 | E9 | -8.617423181814 | numbers_apps.tex % E9 spin1_printed.E0_ring (floating-point lowest eigenvalue of the spin-1 ring of 6; run-stack value) |
+| `\CrownOneRingRadiusExact` | 1208 | E9 | 4.7e-15 | numbers_apps.tex % E9 spin1_printed.E0_radius_exact, rounded up |
+| `\CrownOneRingRadiusFP` | 1208 | E9 | 1.4e-13 | numbers_apps.tex % E9 spin1_printed.E0_radius_standard_model, rounded up (RA-09) |
+| `\CrownOneEigUpperDropped` | 1211 | E9 | -1.6380246425131772 | E9 spin1_printed.eigenvalue_upper (digits in parentheses dropped), up |
+| `\CrownOneEigUpperAppended` | 1212 | E9 | -1.6380239016053590 | recomputed from E9 spin1_printed with the digits in parentheses appended, up |
+| `\CrownOneMarginMin` | 1212 | E9 | 5.038e-3 | smaller margin below the published bound over the two readings, rounded down |
+| `\CrownOneNamedSectorA` | 1214 | E9 | -1.6329867 | numbers_apps.tex % E9 spin1_printed.named_sectors: lowest eigenvalue of the pair-spin class [0, 0, 0, 2, 0, 2] at the printed couplings (floating point, S^z=0 b |
+| `\CrownOneNamedSectorB` | 1214 | E9 | -1.6329849 | numbers_apps.tex % E9 spin1_printed.named_sectors: lowest eigenvalue of the pair-spin class [0, 2, 2, 0, 2, 2] at the printed couplings (floating point, S^z=0 b |
+| `\CrownOneEigUpper` | 1217 | E9 | -1.6380239 | E9 spin1_printed: weaker upper bound of the two readings, 7 decimals up |
+| `\CrownOneClasses` | 1220 | E9 | 92 | E9 spin1_landscape.classes |
+| `\CrownOneLandCone` | 1220 | E9 | 0.053975140683 | E9 spin1_landscape.couplings.c1 |
+| `\CrownOneLandCthree` | 1221 | E9 | 0.082882671381 | E9 spin1_landscape.couplings.c3 |
+| `\CrownOneLandscapeMin` | 1221 | E9 | -1.6343596 | numbers_apps.tex |
+| `\CrownOneBigClassDim` | 1222 | E9 | 1,116,229 | numbers_apps.tex % E9 spin1_landscape: dim of the largest class ([4, 4, 4, 4, 4, 4]) |
+| `\EtenKerDecHoney` | 1247 | E10 | 36 | E10 kernel.decorated_honeycomb[0].vbs_rank |
+| `\EtenKerSO` | 1247 | E10 | 64 | E10 kernel.square_octagon[0].vbs_rank |
+| `\EtenKerStar` | 1247 | E10 | 16 | E10 kernel.star[0].vbs_rank |
+| `\EtenTableRows` | 1264 | E10 | (text of 414 characters) | E10 lattices: eta_upper, eta_published, criterion rounded up at 5 decimals |
+| `\AKLTMaxExcessObserved` | 1270 | E10 | 2.0e-9 | numbers_apps.tex % E10 lattices: max over lattices of eta_upper - eta_published (decorated_square), two digits, rounded up (IMP-27 / SS-15) |
+| `\EtenSOSum` | 1270 | E10 | 0.8481546963604274 | E10 square_octagon.sum_upper |
+| `\DecSquareLargestBlock` | 1271 | E10 | 4034 | numbers_apps.tex |
+| `\DecSquareMinutes` | 1272 | E10 | 17 | numbers_apps.tex |
+| `\RunESixSeconds` | 1594 | run (manifest) | 3,474.9 | manifest steps.E6.seconds |

@@ -2,12 +2,10 @@
 % by hand, rerun it when the cited run changes (NUMBERS.md lists these macros with the generated ones).
 %
 % \PrevRunComparison: experiments/compare_runs.py of run_full_20261215 against run_full_20261216, and of
-% run_full_20261128 for E6. The last sentences of the macro are the reading of the mismatches given with --note.
+% run_full_20261128 for E6.
 \newcommand{\PrevRunComparison}{Against the previous evidence run, of version 3.4.0 (\code{run\_full\_20261215}), the
 comparison script (\code{experiments/compare\_runs.py}) classed 4 of the 3\,403 leaves of the records of E0 to E5 and
 E7 to E10 as a mismatch (in E2) and found no leaves missing; since E6 aborted in that run, the E6 record was compared
 with that of the 3.3.0 run (\code{run\_full\_20261128}), with 1 of its 474 leaves a mismatch and no leaves missing.
-Outside E6, every status leaf of the two runs is the same (183 leaves). The four mismatches of E2 are reason texts of
-S8 for the three rows whose sparse factorization the memory gate refuses, which name the memory in use under the cap
-(284, 795 and 431~MB in the 3.4.0 run, 283, 794 and 430~MB in the cited run); the estimates and the statuses are the
-same. The mismatch of E6 is the number of tracked files that E6 copies (1534 at 3.3.0, 1809 at 3.4.1).}
+Outside E6, every status leaf of the two runs is the same (183 leaves). The result document of the run reads each
+difference (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}).}
