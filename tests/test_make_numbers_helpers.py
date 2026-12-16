@@ -371,3 +371,23 @@ def test_the_landscape_of_a_quick_record_must_be_sorted(tmp_path):
     assert "CHECK FAILED E9 landscape: classes are sorted by energy" in out and rc != 0
     assert all(k in todo for k in ("CrownOneLandscapeMin", "CrownOneMinClassDim", "CrownOneBigClassDim",
                                     "CrownOneBigClassAbove"))
+
+
+def test_an_aborted_e6_record_fails_a_check_not_the_script(tmp_path):
+    """An E6 step that aborted (its unmutated suite failed in the copy, as in the 3.4.0 evidence run) leaves a record
+    without a summary; make_numbers_apps.py reports a failed check naming the reason instead of stopping with a
+    KeyError."""
+    res = tmp_path / "results"
+    e6 = res / "e6_mutation_20261215_232149"
+    e6.mkdir(parents=True)
+    (e6 / "data.json").write_text(json.dumps({"baseline": {"status": "killed", "seconds": 95.1},
+                                              "_aborted": "SystemExit: baseline test run fails; aborting"}))
+    (e6 / "environment.json").write_text(json.dumps({"source_hash": "0123456789abcdef", "source_dirty": False}))
+    paper = tmp_path / "paper"
+    p = subprocess.run([sys.executable, os.path.join(EXP, "make_numbers_apps.py"), str(paper)], cwd=ROOT,
+                       env=dict(os.environ, CERTIFY_RESULTS=str(res)), capture_output=True, text=True)
+    out = (p.stdout + p.stderr).splitlines()
+    assert not any("KeyError" in line for line in out), out[-5:]
+    assert any(line.startswith("CHECK FAILED E6 wrote its summary") and "baseline test run fails" in line
+               for line in out), out[-5:]
+    assert p.returncode != 0

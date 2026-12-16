@@ -536,10 +536,58 @@ and 3)') into names that match no document; REVIEW_ROUNDS.md should say how a pa
 it (reviewer A F17d-A-2). Section 3 of `fp_modulus-up.md` gives the count of the moduli in
 `tests/abs_audit_allowlist.txt` of 18 November (157; 192 at 3.4.0) without its date (reviewer C F38-C-40).
 
-Open for 3.5.0 (rehearsal of the 3.4.0 evidence run, 12 December): when E6 aborts (its unmutated suite failed in the
-copy), its record has no summary, and `experiments/make_numbers_apps.py` and `paper/make_paper_numbers.py` stop with
-KeyError 'summary' instead of reporting a CHECK FAILED for E6. The run is reported as failed in either case (the
-manifest marks E6 failed), so no number is affected; the scripts should name the missing record.
+Closed in 3.4.1 for the repository (rehearsal of the 3.4.0 evidence run, 12 December, and the 3.4.0 run): when E6
+aborts (its unmutated suite failed in the copy), its record has no summary, and `experiments/make_numbers_apps.py`
+stopped with KeyError 'summary' instead of reporting a CHECK FAILED for E6. In 3.4.1 it reports the failed check with
+the reason the record gives, and E6 records and names the first failing test of an aborted baseline. The cause of both
+aborts, nine tests that need a git checkout and failed in the copy, which has none, is closed in 3.4.1 as well
+(`docs/results/RESULT_evidence_run_3.4.0.md`). The paper's `paper/make_paper_numbers.py`, which is not part of the
+package, had the same KeyError; its repair is commit 015ada0 on the paper branch (`docs/paper-int`).
+
+Open for 3.5.0 (found while the paper was moved to 3.4.0, 16 December; completed in review round 24): `docs/theory.md`
+has no statement numbered Theorem 4 in any version (its numbering runs Theorem 3, Lemma 4, Corollary 5), yet a Theorem
+4 of `docs/theory.md` is cited for the containment of a cluster's eigenvalues in J = [a − ε, b + ε], or for the growth
+of the S4 cluster bounds with the model shift ("Theorems 2′ and 4"), in these places: the Status lines of C-04, C-07b,
+E-07, c12_labels and s4_quantum-numbers, five documents with the status of D-62; the content of c12_labels (sections 1
+to 3), labels_underflow and appA_model-shift; the rows of appA_model-shift, C-04, E-07, s4_quantum-numbers, c12_labels
+and C-07b in `docs/proofs/VERDICTS.md`; three comments of `certify._certify`; `docs/schema.md` (the field
+`eigenvalue_bound`); the docstring of a test in `tests/test_davis_kahan.py`; the list `THEORY_ONLY` of
+`tools/run_record.py`; the independent re-derivations `independent/c12_labels.md`, `independent/E-07_davis_kahan.md`
+(which also names a Proposition 1 of `docs/theory.md`, which has none) and `independent/appA_model-shift_r16k.md`,
+`_r16l.md` and `_r16m.md`; the items above on the growth of the cluster bounds and on the gate's list; and the
+introduction of the 3.4.0 entry of the CHANGELOG. The containment is true: the cluster radius is min(ρ, ε*), so it
+follows from Theorem 2 of `thm2_polar-factor.md` (UNVERIFIED) and Theorem 2′ of `thm2prime_eps-star.md` with the count
+of S3. No event that ends a status under D-62 has occurred (nothing changed and there is no counterexample), so the
+five statuses stand; but their "rests on" fields name a statement that does not exist in place of the ones used, and
+those of C-04, C-07b, c12_labels and s4_quantum-numbers do not name Theorem 2 of `thm2_polar-factor.md` (only E-07
+does), so they meet the "rests on" clause of D-62 to the letter only once corrected (reviewers A and B, round 24;
+rounds 17c and 17d missed it). What a correction costs: the Status paragraph is not part of the content of a document,
+so the Status lines of the five can be corrected without ending their status, through a review round; the content of
+c12_labels cites Theorem 4, so correcting it ends that status until it is renewed; the three comments lie inside
+`certify._certify`, which C-04, E-04, E-07, c12_labels and int05_underflow map, so correcting them ends those five
+statuses, E-04 and int05_underflow included; and "Theorem 4" can leave `THEORY_ONLY` only together with the content of
+c12_labels. The corrected fields name Theorem 2 of `thm2_polar-factor.md` and Corollary 5 of `cor5_pairing.md` (both
+UNVERIFIED), each at its evidence commit, Theorem 2′ of `thm2prime_eps-star.md` and the count of S3.
+`tools/run_record.check_rests_on` should then require that each label of `THEORY_ONLY` is a statement of
+`docs/theory.md` (reviewer C, round 24). The fix of c12_labels and of the comments is planned with the next evidence
+of c12_labels, C-04, E-04, E-07 and int05_underflow. The Theorem 4 of E-02_non_hermitian is that document's own and is
+not meant.
+
+Open for 3.5.0 (round 24, the scripts around E6; none affects a number of a complete run): the E6 record does not hold
+the summary line of the baseline, so it does not show which suite decided the kills (in a copy without git fourteen
+tests that need git skip), and no test covers the abort path with a replaced `run_tests` (reviewer C F24-C-6,
+F24-C-12); `experiments/make_result_candidate.py` prints a score of 0.000 for an E6 record without a summary, which no
+run measured, and `experiments/e6_classify.py` and `experiments/figures/fig_mutation.py` stop with KeyError on such a
+record (F24-C-7); and in a copy of the tracked files that lies inside another git checkout,
+`provenance.source_fingerprint` runs `git ls-files` in the outer repository and returns the hash of an empty list and
+the outer commit instead of None (F24-C-9; the marker of `tests/test_d62_records.py` compares the top level with the
+root and is not affected).
+
+Open for 3.5.0 (round 24, `experiments/compare_runs.py`): the rule that classes a different memory figure in the reason
+of a NOT_CHECKED S3 as explained does not cover the S8 summaries, which carry the same text, so the comparison of the
+3.3.0 and 3.4.0 runs lists four of them as MISMATCH; and the radius printed in the reason of E1's F8 depends on an
+`eigsh` result with `tol=1e-4` that varies from one process to the next, so that leaf should be classed as
+sample-dependent (`docs/results/RESULT_evidence_run_3.4.0.md`).
 
 Open for 3.5.0 (release review of 3.4.0, round 23): the assumption strings and comments of the code still read
 UNVERIFIED (D-12) for documents that have the status of D-62 in 3.4.0 (for example `spectral_bounds.DERIVATION`, named
