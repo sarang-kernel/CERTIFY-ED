@@ -31,7 +31,11 @@ written in every case. `NUMBERS.md` lists every macro with its record. For the 3
 the values that the command cannot read from the run directory, the counts of the E6 re-run without the check of the pin
 table, made after the tag; they are kept by hand, and the command checks them against the E6 record of the run and
 against the re-run record that the file names (`docs/results/e6_recheck_pin_20261216.json`): its commit, its mutants,
-its counts and its survivors (printed as `HAND CHECK FAILED` when one does not hold).
+its counts, its survivors, the first failing test of each kill and its repetition (printed as `HAND CHECK FAILED` when
+one does not hold). The behavioural kills are the recorded kills less the kills by the pin-table check plus the kills
+and time-outs of the re-run, since E6 counts a time-out as killed; the behavioural survivors are the remaining mutants.
+`numbers_manual.tex` also names the modules of the re-run's survivors (`\MutRecheckSurvivorModules`), which the command
+reads from that record.
 
 The other eight figures are read from `../docs/figures/`. The packages used are amsmath, amssymb, amsthm, mathtools,
 graphicx, booktabs, multirow, array, geometry, xcolor, hyperref, url, natbib and lmodern; the bibliography style is

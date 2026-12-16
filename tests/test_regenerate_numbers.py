@@ -107,6 +107,25 @@ def test_hand_kept_e6_counts_are_checked_against_the_record():
     assert m.check_hand(run_m, {}) == []
 
 
+def test_a_rerun_time_out_counts_as_a_kill():
+    m = _load()
+    # E6 counts a time-out as killed: 63 recorded kills, one of them a time-out; one re-run mutant times out.
+    run_m = {"MutN": ("64", ""), "MutKilled": ("63", ""), "MutKilledPinTable": ("26", ""), "MutTimeouts": ("1", "")}
+    hand = {
+        "MutRecheckRun": "26",
+        "MutRecheckKilled": "13",
+        "MutRecheckSurvived": "12",
+        "MutRecheckTimeouts": "1",
+        "MutBehaviourKilled": "51",
+        "MutBehaviourSurvived": "13",
+        "MutBehaviourScore": "0.796875",
+    }
+    hand_m = {k: (v, "") for k, v in hand.items()}
+    assert all(ok for _, ok in m.check_hand(run_m, hand_m))
+    hand_m["MutBehaviourSurvived"] = ("12", "")
+    assert not all(ok for _, ok in m.check_hand(run_m, hand_m))
+
+
 def test_hand_kept_e6_values_are_checked_against_the_rerun_record(tmp_path):
     m = _load()
     run = tmp_path / "run"
@@ -120,17 +139,44 @@ def test_hand_kept_e6_values_are_checked_against_the_rerun_record(tmp_path):
         {"module": "a.py", "site": 3, "line": 30, "mutation": "Eq->NotEq", "status": "killed", "first_failure": "t"},
     ]
     (run / "e6_mutation_1" / "data.json").write_text(json.dumps({"mutants": mutants}), encoding="utf-8")
-    results = [dict(x, status=s) for x, s in zip(mutants[:2], ("killed", "survived"))]
+    results = [
+        dict(mutants[0], status="killed", first_failure="tests/test_fp.py::test_sum"),
+        dict(mutants[1], status="survived", first_failure=None),
+    ]
     record = {"provenance": src, "killed": 1, "survived": 1, "timeouts": 0, "results": results}
-    (tmp_path / "rec.json").write_text(json.dumps(record), encoding="utf-8")
+
+    def write(rec):
+        (tmp_path / "rec.json").write_text(json.dumps(rec), encoding="utf-8")
+
+    write(record)
     hand = {"MutRecheckRun": "2", "MutRecheckKilled": "1", "MutRecheckSurvived": "1", "MutRecheckTimeouts": "0"}
     hand_m = {k: (v, "") for k, v in hand.items()}
     text = "% Survivors: fp.py:20\n% Record: rec.json\n"
     checks = m.check_record(str(run), hand_m, text, root=str(tmp_path))
-    assert len(checks) == 5 and all(ok for _, ok in checks)
+    assert len(checks) == 6 and all(ok for _, ok in checks)
     checks = m.check_record(str(run), hand_m, text.replace("fp.py:20", "fp.py:10"), root=str(tmp_path))
-    assert [ok for _, ok in checks] == [True, True, True, True, False]
+    assert [ok for _, ok in checks] == [True, True, True, True, False, True]
+    rep = {"same_status_for_all": True, "killed": 1, "survived": 1, "timeouts": 0}
+    write(dict(record, repeated=rep))
+    checks = m.check_record(str(run), hand_m, text, root=str(tmp_path))
+    assert len(checks) == 7 and all(ok for _, ok in checks)
+    write(dict(record, repeated=dict(rep, same_status_for_all=False)))
+    assert not m.check_record(str(run), hand_m, text, root=str(tmp_path))[-1][1]
+    write(dict(record, results=[dict(results[0], first_failure=None), results[1]]))
+    assert not m.check_record(str(run), hand_m, text, root=str(tmp_path))[5][1]
+    write(record)
     hand_m["MutRecheckKilled"] = ("2", "")
     assert not all(ok for _, ok in m.check_record(str(run), hand_m, text, root=str(tmp_path)))
     assert m.check_record(str(run), hand_m, "% no record\n", root=str(tmp_path)) == []
     assert m.check_record(str(run), hand_m, "% Record: gone.json\n", root=str(tmp_path))[0][1] is False
+
+
+def test_the_modules_of_the_survivors_are_named_in_words():
+    m = _load()
+    mods = ["fp.py"] * 5 + ["certify.py"] * 3 + ["checker.py"] * 2 + ["spectrum.py", "compose.py"]
+    rec = {"results": [{"module": x, "status": "survived"} for x in mods] + [{"module": "z.py", "status": "killed"}]}
+    assert m.survivor_modules(rec) == (
+        "five in \\code{fp.py}, three in \\code{certify.py}, two in \\code{checker.py} and one each in "
+        "\\code{compose.py} and \\code{spectrum.py}"
+    )
+    assert m.survivor_modules({"results": [{"module": "a_b.py", "status": "survived"}]}) == "one in \\code{a\\_b.py}"
