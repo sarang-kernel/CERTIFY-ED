@@ -79,7 +79,8 @@ with exact re-checks and applications to published proofs}
 \begin{abstract}
 Exact diagonalization (ED) of quantum lattice Hamiltonians produces eigenvalues that are quoted as benchmarks, used to
 calibrate other methods and entered as numerical lemmas into proofs. They are usually accepted on the strength of a
-residual check made with the producer's own matrix. We describe CERTIFY-ED, a program that takes the output of any ED
+residual check made with the producer's own matrix or of a comparison with another code. We describe CERTIFY-ED, a
+program that takes the output of any ED
 code together with an independently written specification of the intended model and returns a certificate: a list of
 statements on model fidelity, eigenvalue enclosures matched to distinct eigenvalues, completeness of a claimed
 low-lying spectrum, eigenspaces of degenerate levels, an exact re-check in rational arithmetic, thermodynamic intervals
@@ -113,14 +114,60 @@ practice does not establish is that they are what the text says: that the matrix
 that the reported values are distinct eigenvalues of it, that no eigenvalue below the reported ones is missing, and
 that a quoted observable of a degenerate level is a property of the level and not of one vector in it.
 
-The usual check is a residual: the producer computes $\norm{Hx-\mu x}$ with its own matrix $H$ and finds it small. A
-small residual shows that $\mu$ lies near some eigenvalue of that matrix \cite{Parlett1998}. It does not show that the
+The usual checks are a residual and a comparison. For the residual, the producer computes $\norm{Hx-\mu x}$ with its
+own matrix $H$ and finds it small. A small residual shows that $\mu$ lies near some eigenvalue of that matrix
+\cite{Parlett1998}. It does not show that the
 matrix is the intended one, that two reported values belong to two distinct eigenvalues, or that the reported values
 are the lowest ones. These are not hypothetical gaps. Section~\ref{sec:evidence} describes \FnErr{} realistic ways in
-which an ED result can be wrong, \FnPoneMissed{} of which pass the residual check, and an error of the ARPACK
+which an ED result can be wrong, \FnPoneMissed{} of which pass the residual check and \EonePtwoMissed{} a recomputation
+with an independent code, and an
+error of the ARPACK
 eigensolver \cite{ARPACK}, met in our own measurements, which returned only \EfMembersSeen{} members of a
 \EfLevelMult{} level; a comparison with a second run flagged \EfPtwoTruncPhrase{} incomplete runs and also
-\EfPtwoFlagCorrect{} correct ones.
+\EfPtwoFlagCorrect{} correct ones.\ifshowSone{} The clearest case we know is in a published proof. For spin~1, the lower
+bound that Kr\'anitz and Penc obtain from an 18-site cluster \cite{KranitzPenc2026} is reproduced to within
+$2\times10^{-6}$ in the configurations they name, which is what a comparison with a published value checks; yet at
+their printed couplings the cluster has an eigenvalue certified to lie at least \CrownOneMarginMin{} below that bound,
+in a configuration that their search did not include (Section~\ref{sec:crown}).\fi
+
+\paragraph{Checks in current use.}
+Groups that use ED check their codes and their results, and we do not claim otherwise. To see which checks papers
+report, we coded 67 research articles that compute ED results themselves, drawn at random (80 drawn, 13 excluded by
+pre-registered rules) from the 878 arXiv records of 2024 to 2026 matched by a pre-registered query; the coding was
+checked by hand (\code{experiments/survey/RESULT\_practice\_survey.md}). The evidence most often given for the ED
+numbers is a comparison with another code (57\,\%) or with an analytic limit (51\,\%); 18\,\% give no evidence, 4\,\%
+state a residual or convergence tolerance, 33\,\% state the precision of the numbers, and 9\,\% publish the data or
+code. A survey measures what is reported, not what is done: production codes compute residuals that papers do not
+print. What matters for this paper is which question each check answers (Table~\ref{tab:practices}). A residual
+computed with the producer's matrix shows that each value lies near an eigenvalue of that matrix. A comparison with an
+independent code or a published value shows that the eigenvalues agree; it cannot see an error in vectors, labels or a
+block that holds no state below the cut (E1, Section~\ref{sec:evidence}), and it says nothing about a part of the
+spectrum that neither computation includes (the crown case). Unit and regression tests show that a code reproduces
+known results on test inputs, usually at small sizes; they are a property of the code, while a certificate is a
+property of one result, at the size at which it was produced, against a model written independently of the producer.
+The two are complementary. CERTIFY-ED has its own test suite (Section~\ref{sec:software}), and its planted-error
+corpus (Section~\ref{sec:evidence}) is a regression test that any checker can run.
+
+\begin{table}[ht]
+\centering\small
+\caption{What each check establishes about a reported ED result. ``Test inputs'' means only for the inputs of the
+test suite, not for the result at hand. The last row names the statements of the certificate
+(Section~\ref{sec:certificate}).}
+\label{tab:practices}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.7cm}
+  >{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}
+  >{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Check & matrix is the stated model & values are distinct eigenvalues & none missing below the values & observable of a
+degenerate level \\
+\midrule
+residual with the producer's matrix & no & no & no & no \\
+comparison with another code or a published value & eigenvalues only & no & only within what both compute & no \\
+unit and regression tests of the code & test inputs & test inputs & test inputs & test inputs \\
+certificate & S1 & S2 & S3 & S4 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Related work.}
 Enclosures of eigenvalues computed in floating point with guaranteed error terms are classical
@@ -867,7 +914,11 @@ recomputation of the eigenvalues cannot reveal the error. P3 refuses all \FnErr,
 F2 the least-squares fit of S1 names a global factor of \FnFtwoScale{} between the producer's matrix and the declared
 model. For the control F12 the certificate reports the basis-independent $\tr(PO)$ of the level with a bound of
 \FnFtwelveBound, while the single-vector values of the same observable spread by \FnFtwelveSpread{} across bases of the
-level. Figure~\ref{fig:e1} shows the matrix.
+level. Figure~\ref{fig:e1} shows the matrix. The errors of E1 were chosen by us, on one model: they show which
+mechanisms each check can see, not how often each occurs in published work. The corpus below widens the classes, E5
+is an error that we did not plant, and the crown case (Section~\ref{sec:crown}) is one in a published proof. How
+often such errors reach print is not known; the survey of the introduction shows why it is hard to tell, since 9\,\%
+of the papers publish the data or code from which it could be checked.
 
 \begin{figure}[t]
 \centering
@@ -1233,7 +1284,8 @@ $c_3=\CrownOneLandCthree$ gives the max-min \CrownOneLandscapeMin, in the class 
 value is an estimate, because certifying it would need an exact count in the class of \CrownOneBigClassDim{} states in
 which every pair spin is 2 (a direct count of the $S^z=0$ states of six spins~2 and six spins~1; the paper gives
 1,116,220, \code{docs/project/applications/crown\_kranitz\_penc.md}). The values of the paper used here were read
-from its arXiv e-print \cite{KranitzPencArXiv}; the journal version \cite{KranitzPenc2026} was not compared.
+from its arXiv e-print \cite{KranitzPencArXiv}; the abstract of the journal version \cite{KranitzPenc2026} states the
+same spin-1 bound, $-1.632985$, and its couplings were not compared with the e-print.
 \begin{figure}[t]
 \centering
 \repofig{fig_crown_sectors.png}{0.95}
@@ -1565,7 +1617,12 @@ re-derivations made so far are not checks by a person, and the code marks the st
 
 \paragraph{Reach.}
 S2 reaches dimension $2^{24}$ matrix-free, but S3 reaches dimensions of about $10^4$, in floating point on a
-workstation and per block in exact arithmetic (12,870 in E7), because both need a factorization. The exact sector decomposition
+workstation and per block in exact arithmetic (12,870 in E7), because both need a factorization. For a production run
+this
+means that S1 and S2, which need only products with the operator, apply matrix-free up to that dimension, while S3
+applies per symmetry block up to about $10^4$ states; beyond that the certificate states
+\INC{} with the reason, never \CERT. A certificate never repeats the producer's computation, and its cost is set by
+the statements requested (Section~\ref{sec:cost}). The exact sector decomposition
 needs one-dimensional characters with values in $\{\pm1,\pm i\}$, which excludes the elements of order 3 of the crown's
 point group, and the honeycomb criterion of Pomata and Wei needs 12,462~GiB for one copy of its largest block. The
 assembly of sectors is about three orders of magnitude loose, and the floating-point radii of sector blocks lifted to
@@ -1626,7 +1683,11 @@ A certificate of an ED result states what has been established about the result,
 model, statement by statement, and what has not. The statements that matter in practice, that the matrix is the
 intended one, that the values are distinct eigenvalues, that none is missing below them and that a quoted observable
 of a degenerate level belongs to the level, are not established by the residual check that is the usual practice: of
-\FnErr{} realistic errors it flags \FnPone, and it flags none of the incomplete multiplets returned by ARPACK. With the
+\FnErr{} realistic errors it flags \FnPone, and it flags none of the incomplete multiplets returned by ARPACK. A
+recomputation with an independent code flags \FnPtwo{} of the \FnErr.\ifshowSone{} Agreement with a published value is
+what the spin-1 crown bound had.\fi{} These checks remain necessary, and a certificate does not replace the tests of
+the code
+that produced a result; it answers the questions that they leave open, for the result at hand. With the
 floating-point accounting written out as the code implements it, an inertia count with a measured backward error, and
 an exact layer that removes the floating-point hypothesis where the size allows, the certified statements held against
 every independent reference in our evidence runs. The Kato--Temple intervals and the single-pair residual bounds are
