@@ -67,7 +67,9 @@ tree is fixed in `X.Y.(Z+1)`.
       RESULT file next to the comparison.
 - [ ] The benchmark page: `python experiments/g10_benchmarks.py --md docs/results/BENCHMARKS.md` on the reference
       stack; commit the page with the RESULT file.
-- [ ] Archive the run directory (tar.zst) with the release assets; it is the evidence, not the code.
+- [ ] Archive the run directory (tar.zst) with the release assets; it is the evidence, not the code. Its logs name
+      the directories of the host (run directory, home directory): replace the user-specific path components in a
+      copy of the run directory first and add a note to the archive that says so (the records do not hash the logs).
 
 ## 4. Build the distributions
 
