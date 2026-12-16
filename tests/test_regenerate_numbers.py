@@ -1,0 +1,79 @@
+"""Tests of paper/regenerate_numbers.py: the sentence on the previous runs, the list of experiments, table values."""
+
+import importlib.util
+import json
+import os
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PATH = os.path.join(ROOT, "paper", "regenerate_numbers.py")
+
+pytestmark = pytest.mark.skipif(not os.path.exists(PATH), reason="the paper folder is not in this checkout")
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("regenerate_numbers", PATH)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _run(tmp_path, name, version, e6_status):
+    d = tmp_path / name
+    d.mkdir()
+    man = {"environment": {"certify_ed": version}, "steps": {"E6": {"status": e6_status}}}
+    (d / "manifest.json").write_text(json.dumps(man), encoding="utf-8")
+    return str(d)
+
+
+def _row(exp, path, cls):
+    return {"experiment": exp, "path": path, "value_A": "", "value_B": "", "class": cls, "rel_diff": "", "note": ""}
+
+
+def test_the_list_of_experiments_names_ranges():
+    m = _load()
+    assert m.exp_list(["e0", "e1", "e2", "e3", "e4", "e5", "e7", "e8", "e9", "e10"]) == "E0 to E5 and E7 to E10"
+    assert m.exp_list(["e2", "e4", "e6"]) == "E2, E4 and E6"
+    assert m.exp_list(["e6"]) == "E6"
+    assert m.exp_list(["e1", "e2"]) == "E1 and E2"
+
+
+def test_e6_is_taken_from_the_second_previous_run(tmp_path):
+    m = _load()
+    run = _run(tmp_path, "run_full_20261216", "3.4.1", "ok")
+    prev = _run(tmp_path, "run_full_20261215", "3.4.0", "failed")
+    prev_e6 = _run(tmp_path, "run_full_20261128", "3.3.0", "ok")
+    rows = [
+        _row("e0", "a.status", "same"),
+        _row("e2", "b", "MISMATCH"),
+        _row("e4", "c", "missing"),
+        _row("e6", "baseline.status", "MISMATCH"),
+    ]
+    rows_e6 = [_row("e0", "a.status", "same"), _row("e6", "summary.score", "explained"), _row("e6", "x", "missing")]
+    s, t, t6 = m.sentence(run, prev, prev_e6, rows, rows_e6, None)
+    assert t["leaves"] == 3 and t["mismatch"] == 1 and t["missing"] == 1 and t["status"] == 1
+    assert t6["leaves"] == 2 and t6["mismatch"] == 0 and t6["missing"] == 1
+    assert "of version 3.4.0 (\\code{run\\_full\\_20261215})" in s
+    assert "since E6 aborted in that run, the E6 record was compared with that of the 3.3.0 run" in s
+    assert "records of E0, E2 and E4 as a mismatch (in E2)" in s
+    assert "Outside E6, every status leaf of the two runs is the same (one leaf)." in s
+
+
+def test_without_a_second_run_every_record_is_compared_with_the_first(tmp_path):
+    m = _load()
+    run = _run(tmp_path, "r2", "3.4.1", "ok")
+    prev = _run(tmp_path, "r1", "3.4.0", "ok")
+    rows = [_row("e6", "baseline.status", "MISMATCH"), _row("e1", "x.status", "same")]
+    s, t, t6 = m.sentence(run, prev, None, rows, [], "docs/results/R.md")
+    assert t6 is None and t["mismatch"] == 1 and t["status_differ"] == 1
+    assert "Of the two status leaves of the two runs, one differs." in s
+    assert s.endswith("(\\code{docs/results/R.md}).")
+
+
+def test_table_values_are_plain_text():
+    m = _load()
+    assert m.plain("\\ensuremath{3.4\\times10^{-12}}") == "3.4e-12"
+    assert m.plain("6\\,391") == "6,391"
+    assert m.plain("run\\_full\\_20261216") == "run_full_20261216"
+    assert m.plain("x" * 80).startswith("(text of 80 characters")
