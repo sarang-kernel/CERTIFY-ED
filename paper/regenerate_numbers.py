@@ -17,8 +17,9 @@ usage: python paper/regenerate_numbers.py RUN_DIR --prev PREV_RUN [--prev-e6 PRE
    the PATH) and the log is searched for undefined references and errors.
 
 The exit code is 1 when a check of make_paper_numbers.py fails, when a comparison leaf is a MISMATCH and neither a
-result document nor a note reads it, when a macro of the text is defined by neither number file, or when the build
-fails; every file is written in any case. Only the standard library is used.
+result document nor a note reads it, when a hand-kept value of numbers_hand.tex disagrees with the E6 record of the
+run or with the re-run record that the file names (HAND CHECK FAILED), when a macro of the text is defined by neither
+number file, or when the build fails; every file is written in any case. Only the standard library is used.
 """
 
 import argparse
@@ -263,6 +264,8 @@ def write_numbers_md(run, nr_text, args, t, t6, hand=()):
                 break
     man = manifest(run)
     version = man.get("environment", {}).get("certify_ed", "?")
+    hand_text = open(NUMBERS_HAND, encoding="utf-8").read() if os.path.exists(NUMBERS_HAND) else ""
+    rec_path = hand_record(hand_text)[0] or "none"
     checks = re.search(r"% checks: (\d+) of (\d+) hold", nr_text)
     failed = re.findall(r"% CHECK FAILED: (.*)", nr_text)
     rows, undefined = [], []
@@ -301,21 +304,26 @@ printed as `CHECK FAILED` and written as a comment into `numbers_run.tex`; the s
 by hand. `regenerate_numbers.py` then compares the previous run with the cited run (`experiments/compare_runs.py`) and
 writes the sentence `\\PrevRunComparison` of `numbers_manual.tex` from the counts; a previous run whose E6 aborted is
 replaced for E6 by the run named with `--prev-e6`. `numbers_hand.tex` holds the values that the generator cannot read
-from the run: the counts of the E6 re-run without the check of the pin table, whose record
-(`docs/results/e6_recheck_pin_20261216.json`) is on the post-release branch. They are typed by hand with a pointer to
-that record, and the command checks that they agree with the E6 record of the cited run. The table below lists every
-macro the text uses, in the order of first use: its line in the source, the experiment it comes from, its value in the
-committed file and its record.
+from the run directory: the counts of the E6 re-run without the check of the pin table, whose record (`{rec_path}`,
+named in the file) was made after the tag. They are typed by hand, and the command checks them against the E6 record of
+the cited run and against the re-run record: its commit, its mutants, its counts and its survivors. The table below
+lists every macro the text uses, in the order of first use: its line in the source, the experiment it comes from, its
+value in the committed file and its record.
 
 This file was written from the {version} run `results/{os.path.basename(run)}`
 (source hash {man.get("source", {}).get("source_hash", "?")}, commit {str(man.get("git_commit", "?"))[:12]});
 checks: {checks.group(1) + " of " + checks.group(2) + " hold" if checks else "not recorded"}.
 """
+    parts = head.split("\n\n")
+    for k, p in enumerate(parts):
+        if p.startswith("`make_paper_numbers.py` copies"):
+            parts[k] = textwrap.fill(" ".join(p.split()), 120, break_long_words=False, break_on_hyphens=False)
+    head = "\n\n".join(parts)
     if hand:
         bad = [st for st, ok in hand if not ok]
         head += (
             f"\nHand-kept values of `numbers_hand.tex`: {len(hand) - len(bad)} of {len(hand)} checks against the E6 "
-            "record of the run hold.\n"
+            "record of the run and the re-run record hold.\n"
         )
         head += "".join(f"- failed: {st}\n" for st in bad)
     if undefined:
@@ -383,6 +391,62 @@ def check_hand(run_m, hand_m):
             bs == r["MutN"] - bk - r["MutTimeouts"] - tout,
         ),
         ("behavioural score = behavioural kills / mutants", h["MutBehaviourScore"] == repr(bk / r["MutN"])),
+    ]
+
+
+def hand_record(hand_text):
+    """The re-run record named in numbers_hand.tex (`% Record: PATH`) and its survivors (`% Survivors: m.py:L ...`)."""
+    rec = re.search(r"^% Record: (\S+)\s*$", hand_text, re.M)
+    surv = " ".join(re.findall(r"^% Survivors: (.*)$", hand_text, re.M)).split()
+    return (rec.group(1) if rec else None), surv
+
+
+def check_record(run, hand_m, hand_text, root=ROOT):
+    """Checks of the hand-kept E6 re-run values against the re-run record they name: (statement, holds)."""
+    path, surv = hand_record(hand_text)
+    if not path:
+        return []
+    full = os.path.join(root, path)
+    if not os.path.exists(full):
+        return [(f"the re-run record {path} is in the repository", False)]
+    try:
+        rec = json.load(open(full, encoding="utf-8"))
+        h = {
+            n: int(hand_m[n][0])
+            for n in ("MutRecheckRun", "MutRecheckKilled", "MutRecheckSurvived", "MutRecheckTimeouts")
+        }
+        e6 = [d for d in sorted(os.listdir(run)) if d.startswith("e6_mutation_")]
+        mutants = json.load(open(os.path.join(run, e6[-1], "data.json"), encoding="utf-8"))["mutants"]
+    except (OSError, KeyError, ValueError, IndexError, TypeError) as e:
+        return [(f"the re-run record {path} and the E6 record of the run can be read ({e})", False)]
+    man = manifest(run)
+    prov = rec.get("provenance", {})
+    results = rec.get("results", [])
+    key = lambda x: (x.get("module"), x.get("site"), x.get("line"), x.get("mutation"))  # noqa: E731
+    pinned = {key(x) for x in mutants if "tests/test_e6_pin_table.py" in (x.get("first_failure") or "")}
+    status = [x.get("status") for x in results]
+    alive = sorted(f"{x.get('module')}:{x.get('line')}" for x in results if x.get("status") == "survived")
+    return [
+        (
+            "the re-run record names the commit and source hash of the run",
+            prov.get("git_commit") == man.get("git_commit")
+            and prov.get("source_hash") == man.get("source", {}).get("source_hash"),
+        ),
+        (
+            "the re-run record holds the kills of the run first detected by the pin-table check",
+            {key(x) for x in results} == pinned,
+        ),
+        (
+            "killed, survived and time-outs of the re-run record are those of numbers_hand.tex",
+            (rec.get("killed"), rec.get("survived"), rec.get("timeouts"), len(results))
+            == (h["MutRecheckKilled"], h["MutRecheckSurvived"], h["MutRecheckTimeouts"], h["MutRecheckRun"]),
+        ),
+        (
+            "the statuses of the re-run mutants give the counts of the record",
+            (status.count("killed"), status.count("survived"), status.count("timeout"))
+            == (rec.get("killed"), rec.get("survived"), rec.get("timeouts")),
+        ),
+        ("the survivors listed in numbers_hand.tex are those of the re-run record", sorted(surv) == alive),
     ]
 
 
@@ -461,7 +525,9 @@ def main(argv=None):
             "and name the result document that reads them with --result-doc",
         )
         rc = 1
-    hand = check_hand(parse_macros(NUMBERS_RUN), parse_macros(NUMBERS_HAND))
+    hand_m = parse_macros(NUMBERS_HAND)
+    hand_text = open(NUMBERS_HAND, encoding="utf-8").read() if os.path.exists(NUMBERS_HAND) else ""
+    hand = check_hand(parse_macros(NUMBERS_RUN), hand_m) + check_record(args.run, hand_m, hand_text)
     for statement, holds in hand:
         if not holds:
             print("HAND CHECK FAILED:", statement)
