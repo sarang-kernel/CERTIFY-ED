@@ -97,7 +97,9 @@ make the additive underflow term smaller, as `fp.py:329` did in the 3.3.0 run. U
 51 of 64 killed with 13 survivors, 12 of them unread. Since 3.5.0.dev0 E6 leaves the pin-table file out and runs its
 baseline on the target modules written through `ast.unparse`, so that a test of the source's formatting stops the
 baseline instead of killing mutants; the list of files left out is kept by hand, and the record does not yet name it
-(reviewer C, F25b-C-3).
+(reviewer C, F25b-C-3). The E6 block of `experiments/make_numbers_apps.py` reads the summary of the record only: it
+should read a re-run record of the same run when one exists and hold the score pending until every survivor is
+classified (reviewer B, F25b2-B-3).
 
 ## The memory gate
 

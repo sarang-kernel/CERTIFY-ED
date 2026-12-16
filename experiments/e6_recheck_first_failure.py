@@ -9,8 +9,8 @@ usage: python experiments/e6_recheck_first_failure.py E6_RECORD_DIR TEST_FILE OU
 
 E6_RECORD_DIR is a record of e6_mutation.py (its data.json is read); TEST_FILE is matched against the start of each
 mutant's first failing test; --repo is the checkout whose tracked files are copied and mutated (default: this one; give
-the checkout of the run's commit to reproduce the run's tree). The baseline (no mutant) runs in its own copy on
-the target modules written through ast.unparse, as E6's baseline does.
+the checkout of the run's commit to reproduce the run's tree). The baseline (no mutant) runs first, in its own copy
+on the target modules written through ast.unparse, as E6's baseline does; if it fails, no mutant is run.
 """
 import ast
 import json
@@ -77,8 +77,11 @@ def main(argv):
 
     t0 = time.time()
     try:
+        res = [job(None)]                   # the baseline first: a failing baseline stops the re-run
+        if res[0]["status"] != "survived":
+            raise SystemExit(f"baseline {res[0]['status']} (first failing test: {res[0]['first_failure']})")
         with ThreadPoolExecutor(workers) as ex:
-            res = list(ex.map(job, [None] + todo))
+            res += list(ex.map(job, todo))
     finally:
         _remove_tree(base)
     muts = res[1:]

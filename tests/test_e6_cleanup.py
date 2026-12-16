@@ -144,6 +144,7 @@ def test_baseline_runs_on_the_unparsed_targets(monkeypatch, tmp_path):
     copy_dir = tmp_path / "copies"
     copy_dir.mkdir()
     monkeypatch.setenv("CERTIFY_ED_E6_COPY_DIR", str(copy_dir))
+    monkeypatch.setenv("CERTIFY_RESULTS", str(tmp_path / "results"))     # the record of the aborted run goes there
     monkeypatch.setattr(e6, "_tracked_files", lambda: ["certify_ed/" + f for f in e6.TARGETS])
     seen = {}
 
