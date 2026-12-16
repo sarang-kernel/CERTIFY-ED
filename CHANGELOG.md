@@ -4,6 +4,9 @@
 
 Version 3.5.0.dev0.
 
+- `CITATION.cff` names the Zenodo DOI of release 3.4.1 (10.5281/zenodo.25282937) and describes
+  10.5281/zenodo.20066565 as the concept DOI of every version (it was described as the DOI of the v1.0.0 archive).
+
 ## [3.4.1] — 2026-12-16 (tag `v3.4.1`; the evidence run of 3.4 is to be made from this tag)
 
 3.4.1 repairs the evidence run of 3.4.0, in which E6 (mutation analysis) aborted. No bound, status rule or field of a
