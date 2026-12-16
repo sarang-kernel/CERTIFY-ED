@@ -2,12 +2,15 @@
 
 ## [Unreleased]
 
-Version 3.5.0.dev0.
+Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date of 3.4.1 until the next release.
 
 - `CITATION.cff` names the Zenodo DOI of release 3.4.1 (10.5281/zenodo.25282937) and describes
   10.5281/zenodo.20066565 as the concept DOI of every version (it was described as the DOI of the v1.0.0 archive).
 - `packaging/RELEASE_CHECKLIST.md`: the run archive that goes with the release assets is made from a copy of the run
-  directory whose logs have the user-specific path components of the host replaced (reviewer B, F24d-1).
+  directory whose logs have the user-specific path components of the host replaced, and the copy is searched for
+  them before the upload (reviewer B, F24d-1; F25-A-1, F25-B-5). No run archive of an earlier version was published
+  as a release asset (the GitHub releases v1.0.0 and v3.4.1 had none on 16 December). The benchmark step names the
+  settings of the page (`--arb-eig-max-dim 256`) and its record.
 - `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history
   of `fix/3.4.1` no longer contains after the rewrite that removed host paths (its entries are those of the tag).
 - `docs/results/BENCHMARKS.md` is regenerated for 3.4.1 on the Linux host with the stack of the evidence run

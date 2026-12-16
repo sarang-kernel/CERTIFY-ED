@@ -65,11 +65,13 @@ tree is fixed in `X.Y.(Z+1)`.
 - [ ] `certify-ed env --check results/run_full_<previous release>/manifest.json` (run from the new run's environment)
       lists the environment differences from the previous evidence run; those that may change results go into the
       RESULT file next to the comparison.
-- [ ] The benchmark page: `python experiments/g10_benchmarks.py --md docs/results/BENCHMARKS.md` on the reference
-      stack; commit the page with the RESULT file.
+- [ ] The benchmark page: `python experiments/g10_benchmarks.py --md docs/results/BENCHMARKS.md --arb-eig-max-dim 256
+      --record docs/results/g10_benchmarks_<date>.json` on the reference stack; commit the page and its record with the
+      RESULT file.
 - [ ] Archive the run directory (tar.zst) with the release assets; it is the evidence, not the code. Its logs name
       the directories of the host (run directory, home directory): replace the user-specific path components in a
       copy of the run directory first and add a note to the archive that says so (the records do not hash the logs).
+      Then search the copy for the directory names of the host; none may remain.
 
 ## 4. Build the distributions
 
