@@ -1,7 +1,7 @@
 """Regenerate every run-dependent file of the combined paper from one evidence run, in one command.
 
 usage: python paper/regenerate_numbers.py RUN_DIR --prev PREV_RUN [--prev-e6 PREV_E6_RUN] [--result-doc PATH]
-                                          [--work DIR] [--build] [--tex-bin DIR]
+                                          [--note TEXT] [--work DIR] [--build] [--tex-bin DIR]
 
 1. paper/make_paper_numbers.py RUN_DIR writes paper/numbers_run.tex (its CHECK FAILED lines are passed on).
 2. experiments/compare_runs.py compares PREV_RUN with RUN_DIR, and, when PREV_E6_RUN is given, PREV_E6_RUN with
@@ -9,14 +9,16 @@ usage: python paper/regenerate_numbers.py RUN_DIR --prev PREV_RUN [--prev-e6 PRE
    previous run whose E6 aborted, such as run_full_20261215 of 3.4.0). The CSV files go to DIR (default: a folder
    <RUN_DIR>_paper beside the run).
 3. paper/numbers_manual.tex is written with the sentence \\PrevRunComparison from the counts of the comparison;
-   --result-doc names the result document of the run that reads each difference, and the sentence then cites it.
+   --result-doc names the result document of the run that reads each difference, and the sentence then cites it;
+   --note appends sentences that read the mismatches (for a run whose result document is not yet written).
 4. paper/NUMBERS.md is written: every macro of the text from the two number files, in the order of first use, with its
    line, experiment, value in the cited run and record (experiment and record are kept from the previous NUMBERS.md).
 5. With --build, the PDF is built in paper/ (pdflatex, bibtex, pdflatex twice; --tex-bin puts a TeX bin folder first on
    the PATH) and the log is searched for undefined references and errors.
 
-The exit code is 1 when a check of make_paper_numbers.py fails, when a comparison leaf is a MISMATCH and no result
-document is named, or when the build fails; every file is written in any case. Only the standard library is used.
+The exit code is 1 when a check of make_paper_numbers.py fails, when a comparison leaf is a MISMATCH and neither a
+result document nor a note reads it, when a macro of the text is defined by neither number file, or when the build
+fails; every file is written in any case. Only the standard library is used.
 """
 
 import argparse
@@ -110,7 +112,7 @@ def where(exps):
     return f" (in {exp_list(exps)})" if exps else ""
 
 
-def sentence(run, prev, prev_e6, rows, rows_e6, result_doc):
+def sentence(run, prev, prev_e6, rows, rows_e6, result_doc, note=None):
     """The sentence \\PrevRunComparison and the counts behind it."""
     mp = manifest(prev)
     pv = mp.get("environment", {}).get("certify_ed", "?")
@@ -150,6 +152,8 @@ def sentence(run, prev, prev_e6, rows, rows_e6, result_doc):
     else:
         s += f" {scope}every status leaf of the two runs is the same ({count(t['status'], 'leaf', 'leaves')})."
     s = s.replace(". every", ". Every").replace(". of the", ". Of the")
+    if note:
+        s += " " + " ".join(note.split())
     if result_doc:
         s += f" The result document of the run reads each difference (\\code{{{esc(result_doc)}}})."
     return s, t, t6
@@ -161,9 +165,11 @@ def write_manual(s, args):
         f"{os.path.basename(args.run)}"
     )
     src += f", and of {os.path.basename(args.prev_e6)} for E6." if args.prev_e6 else "."
+    if args.note:
+        src += " The last sentences of the macro are the reading of the mismatches given with --note."
     head = [
-        "% Values of the paper that no evidence run writes. Written by paper/regenerate_numbers.py -- do not edit by",
-        "% hand; rerun it when the cited run changes (NUMBERS.md lists these macros with the generated ones).",
+        "% Values of the paper that no evidence run writes. Written by paper/regenerate_numbers.py; do not edit them",
+        "% by hand, rerun it when the cited run changes (NUMBERS.md lists these macros with the generated ones).",
         "%",
     ] + ["% " + x for x in textwrap.wrap(src, 118, break_long_words=False, break_on_hyphens=False)]
     words, lines, cur = ("\\newcommand{\\PrevRunComparison}{" + s + "}").split(), [], ""
@@ -357,6 +363,7 @@ def main(argv=None):
     ap.add_argument("--prev", required=True)
     ap.add_argument("--prev-e6")
     ap.add_argument("--result-doc")
+    ap.add_argument("--note", help="LaTeX sentences appended to the comparison sentence: the reading of its mismatches")
     ap.add_argument("--work")
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--tex-bin")
@@ -386,7 +393,7 @@ def main(argv=None):
         if args.prev_e6
         else []
     )
-    s, t, t6 = sentence(args.run, args.prev, args.prev_e6, rows, rows_e6, args.result_doc)
+    s, t, t6 = sentence(args.run, args.prev, args.prev_e6, rows, rows_e6, args.result_doc, args.note)
     write_manual(s, args)
     print(
         "wrote",
@@ -394,7 +401,7 @@ def main(argv=None):
         f"(MISMATCH {t['mismatch']}, missing {t['missing']} of {t['leaves']}"
         + (f"; E6: MISMATCH {t6['mismatch']}, missing {t6['missing']} of {t6['leaves']})" if t6 else ")"),
     )
-    if (t["mismatch"] or (t6 and t6["mismatch"])) and not args.result_doc:
+    if (t["mismatch"] or (t6 and t6["mismatch"])) and not (args.result_doc or args.note):
         print(
             "NOTE: the comparison has MISMATCH leaves; read them in the CSV files of",
             work,

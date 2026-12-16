@@ -77,3 +77,12 @@ def test_table_values_are_plain_text():
     assert m.plain("6\\,391") == "6,391"
     assert m.plain("run\\_full\\_20261216") == "run_full_20261216"
     assert m.plain("x" * 80).startswith("(text of 80 characters")
+
+
+def test_a_note_is_appended_to_the_sentence(tmp_path):
+    m = _load()
+    run = _run(tmp_path, "r2", "3.4.1", "ok")
+    prev = _run(tmp_path, "r1", "3.4.0", "ok")
+    rows = [_row("e2", "a.summary", "MISMATCH")]
+    s, t, t6 = m.sentence(run, prev, None, rows, [], None, "The mismatch of E2 is a  reason text.")
+    assert s.endswith(" The mismatch of E2 is a reason text.")

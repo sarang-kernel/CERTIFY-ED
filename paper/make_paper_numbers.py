@@ -454,6 +454,15 @@ def main(run, out_tex):
         macro("MutSites", thin(sum(e6["sites_per_module"].values())), "E6 sites_per_module, summed")
         s = e6["summary"]
         macro("MutScoreExact", repr(s["killed"] / s["n"]), "E6 summary killed / n")
+        # kills whose first failing test is the check of the pin table (tests/test_e6_pin_table.py): it compares the
+        # source text of the pinned lines, which E6's rewriting of a mutated module changes, not the behaviour
+        pin = sum(
+            1
+            for m in e6.get("mutants", [])
+            if m.get("status") == "killed"
+            and str(m.get("first_failure") or "").startswith("tests/test_e6_pin_table.py")
+        )
+        macro("MutKilledPinTable", str(pin), "E6 mutants killed with first_failure in tests/test_e6_pin_table.py")
         cl = os.path.join(d6, "classification.json")
         if os.path.exists(cl):
             with open(cl, encoding="utf-8") as f:
