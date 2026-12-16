@@ -180,3 +180,35 @@ def test_the_modules_of_the_survivors_are_named_in_words():
         "\\code{compose.py} and \\code{spectrum.py}"
     )
     assert m.survivor_modules({"results": [{"module": "a_b.py", "status": "survived"}]}) == "one in \\code{a\\_b.py}"
+
+
+def test_the_record_of_a_run_macro_is_the_note_of_the_run(tmp_path, monkeypatch):
+    m = _load()
+    run = _run(tmp_path, "run_full_20261216", "3.4.1", "ok")
+    files = {
+        "TEX": "\\PrevRunComparison \\Foo \\Bar\n",
+        "NUMBERS_RUN": (
+            "\\newcommand{\\Foo}{1}  % E7 |E0 + 7.5|, rounded up\n\\newcommand{\\Bar}{2}\n% checks: 1 of 1 hold\n"
+        ),
+        "NUMBERS_MANUAL": "\\newcommand{\\PrevRunComparison}{Against the previous run.}\n",
+        "NUMBERS_MD": (
+            "| `\\PrevRunComparison` | 1 | comparison | (sentence) | kept record |\n"
+            "| `\\Foo` | 1 | E7 | 1 | old note |\n"
+            "| `\\Bar` | 1 | E8 | 2 | old record of Bar |\n"
+        ),
+    }
+    for const, text in files.items():
+        path = tmp_path / const.lower()
+        path.write_text(text, encoding="utf-8")
+        monkeypatch.setattr(m, const, str(path))
+    monkeypatch.setattr(m, "NUMBERS_HAND", str(tmp_path / "absent.tex"))
+
+    class Args:
+        prev, prev_e6 = run, None
+
+    t = {"mismatch": 0, "missing": 0, "leaves": 1}
+    assert m.write_numbers_md(run, files["NUMBERS_RUN"], Args, t, None) == []
+    rows = (tmp_path / "numbers_md").read_text(encoding="utf-8")
+    assert "| `\\Foo` | 1 | E7 | 1 | E7 \\|E0 + 7.5\\|, rounded up |" in rows
+    assert "| `\\Bar` | 1 | E8 | 2 | old record of Bar |" in rows
+    assert "| `\\PrevRunComparison` | 1 | comparison | (sentence) | kept record |" in rows
