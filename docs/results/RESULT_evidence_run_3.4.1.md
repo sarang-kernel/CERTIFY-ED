@@ -93,7 +93,13 @@ does. The test file is new in 3.4.0, so no earlier E6 run counted such kills. Th
 day, each in a copy of the tracked files of the tag with that file left out (`pytest -x`, the timeout rule of E6, the
 unmutated suite passing first in 511 s; record `docs/results/e6_recheck_pin_20261216.json`): 14 were killed by another
 test and 12 survived. With the text check left out the score of the run is 51 of 64 (0.796875), with 13 survivors.
-`experiments/e6_mutation.py` now leaves that file out of every test run (after the tag; CHANGELOG [Unreleased]).
+`experiments/e6_mutation.py` now leaves that file out of every test run, and its baseline runs on the target modules
+written through `ast.unparse`, as a mutant's module is written, so that a test that depends on the formatting of the
+source aborts the baseline instead of killing mutants (after the tag; CHANGELOG [Unreleased]). The re-run can be
+repeated with `experiments/e6_recheck_first_failure.py`. The numbers step of the run read the recorded score: its
+outputs `paper/numbers_apps.tex` and `paper/tables/apps_e6.tex` in the run directory carry 0.98 with 63 killed and 1
+survived, and its E6 checks (among the 62 of 62) did not see the 12 survivors; the paper takes 51 of 64 and the 13
+survivors from the re-run record.
 
 The survivor of the run, `sectors.py:175` (`lift_radius`, Add->Sub, site 124), is classed by the rules of
 `e6_classify.py` as 'rounding allowance in a worst-case bound', so no survivor awaits a verdict for
@@ -105,7 +111,11 @@ reading are in `docs/results/E6_verdicts.md`, and
 the mutant. The 12 survivors of the re-run have not been read and have no verdict (open item): `checker.py:398` drop
 USub, `checker.py:590` constant 0->1, `certify.py:1777` constant 1->2, `certify.py:2299` IsNot->Is, `certify.py:2319`
 IsNot->Is, `compose.py:169` Pow->Mult, `fp.py:436` Mult->Div, `fp.py:437` Add->Sub, `fp.py:516` constant 1->2,
-`fp.py:579` Add->Sub, `fp.py:598` Or->And and `spectrum.py:70` constant 0->1 (lines of the tag).
+`fp.py:579` Add->Sub, `fp.py:598` Or->And and `spectrum.py:70` constant 0->1 (lines of the tag). From their source lines
+some of them may be soundness-relevant (reviewer B, F25b-B-2): `fp.py:436` and `fp.py:437` make the additive underflow
+term of `residual_additive_term` smaller, the shape of `fp.py:329` of the 3.3.0 run, which was soundness-relevant;
+`fp.py:579` narrows a chunk of the scan for underflow in `tiny_nonzero`; `checker.py:398` and `checker.py:590` are in
+the exact checker. Until they are read, 51 of 64 is a count of kills, and nothing is stated about the effect of the 13.
 
 `compare_runs.py <3.3.0 run> results/run_full_20261216`, 3877 leaves: outside E6 the counts per class are those of the
 comparison of the 3.4.0 run with 3.3.0 (`RESULT_evidence_run_3.4.0.md`: the documented changes of 3.4.0 in E1, E3 and
@@ -133,6 +143,9 @@ E6 runs to its end: 63 of 64 mutants killed as recorded, 51 of 64 when the check
 out. What it does not show: verdicts for the 12 survivors that the text check hid. The run archive that goes with the
 release assets is a copy of the run directory in which the user-specific path components of the logs are replaced
 (`PATHS_REPLACED.txt` in it; the records do not hash the logs): `run_full_20261216_public.tgz`, SHA-256
-d33ba6a47abb8c216ce80d81c592f507b122d63a748234c3b6b674fa1bf4e528. The Zenodo record of 3.4.1 (10.5281/zenodo.25282937,
-concept DOI 10.5281/zenodo.20066565, version 3.4.1) holds the source archive of the tag; the run archive is attached to
-the GitHub release.
+0461e67be363b050250007256961475f29ca9c17882c189ee8ecc4cb315845bd. The Zenodo record of 3.4.1 (10.5281/zenodo.25282937,
+concept DOI 10.5281/zenodo.20066565, version 3.4.1) holds the source archive of the tag: Zenodo made it from the GitHub
+release of the tag, published before the run began, so it cannot hold the run archive. The run archive is to be attached
+to the GitHub release of 3.4.1 by the maintainer, with the distributions. It has no signature. Section 6 of the release
+checklist lists the distributions and the run directory for Zenodo as well; the integration with GitHub archives the
+source of the tag only, so the Zenodo record holds neither (reviewer C, F25b-C-4).
