@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `c51f764f0` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 467 files ending in `.py`, `.c` or `.sh`, with 133949 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `cbc81e45b` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 467 files ending in `.py`, `.c` or `.sh`, with 133953 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -26,8 +26,8 @@ Of these program files, 100 count in the source fingerprint, 39 are excluded by 
 | Group | Files | Lines |
 |---|---|---|
 | The package `certify_ed/` | 84 | 28352 |
-| Experiments `experiments/` | 55 | 10186 |
-| Tests `tests/` | 125 | 30225 |
+| Experiments `experiments/` | 55 | 10189 |
+| Tests `tests/` | 125 | 30226 |
 | Verifier, corpus and conformance | 10 | 3026 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 97 | 46317 |
@@ -153,7 +153,7 @@ of runs and the figure scripts.
 | `experiments/e6_mutation.py` | 296 | E6: mutation analysis of CERTIFY-ED itself. | defines `mutation_sites`, `describe`, `apply_mutation`, `run_tests`, `main`; runs as a script; reads files; writes files; names E6 | source |
 | `experiments/e6_pin_check.py` | 374 | Check that pinning tests kill their mutants (3.2.2, roadmap N-02; extended for the E6 verdicts). | defines `resolve`, `baseline`, `run_mutant`, `check`, `check_3_2`, `provenance`, `main`; arguments `--set`, `--out`; runs as a script; reads files; writes files; imports `provenance`; names E6 | source |
 | `experiments/e6_recheck.py` | 73 | Re-run surviving mutants of an E6 run against the current test suite. | defines `provenance_stamp`, `main`; runs as a script; reads files; writes files; imports `provenance`; names E6 | excluded |
-| `experiments/e6_recheck_first_failure.py` | 102 | Re-run the E6 mutants of one record whose first failing test lies in a given test file, with the tests that read source text left out (e6_mutation.TEXT_TESTS), each in its own copy of the tracked files. | defines `main`; runs as a script; reads `data.json`; writes files; imports `provenance`; names E6 | source |
+| `experiments/e6_recheck_first_failure.py` | 105 | Re-run the E6 mutants of one record whose first failing test lies in a given test file, with the tests that read source text left out (e6_mutation.TEXT_TESTS), each in its own copy of the tracked files. | defines `main`; runs as a script; reads `data.json`; writes files; imports `provenance`; names E6 | source |
 | `experiments/e7_exact_benchmarks.py` | 84 | E7: the W4 benchmark ground-state energies re-derived with no floating-point assumption. | defines `square_translations`, `main`; runs as a script; imports `basis`, `certify_ed`, `exact_sectors`; names E0, E7 | source |
 | `experiments/e8_symveig_comparison.py` | 69 | E8: symveig 1.0.0 (Vehale & Goel, arXiv:2606.16217) against certify_ed.spectrum on symveig's own benchmark configurations (same matrices: symveig's model builders), sector path. | defines `outside`, `main`; runs as a script; imports `spectrum`; names E8 | source |
 | `experiments/e9_pyrochlore.py` | 66 | E9: pyrochlore crown cluster (Kranitz & Penc, arXiv:2601.07800), reduced model c5 = 0. | defines `named_sectors`, `main`; runs as a script; imports `apps.pyrochlore.spin_half`, `apps.pyrochlore.spin_one`; names E9, S1 | source |
@@ -227,7 +227,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_driver.py` | 58 | The reproduction driver (certify-ed reproduce / run.py): provenance, resume, parallel jobs, numbers. | 3 test functions; reads files; imports `cli`, `provenance` | tests |
 | `tests/test_dropped_parts_records.py` | 398 | Records of the imaginary parts that are dropped from complex claimed values (the statements concern the real parts, as in 3.x), outside certify(): the generalized-pencil record (certify_generalized), the exact re-checks (exact_recheck_lowest, exact_recheck_sector_lowest) and the ALPS reader (read_alps_spectrum, claim_from_alps). | 16 test functions; reads files; writes files; imports `basis`, `certify_ed`, `checker`, `corroborate`, `exact_sectors`, `generalized` (+2) | tests |
 | `tests/test_duplicate_entries.py` | 710 | Repeated entries of a sparse matrix (CSR, CSC or BSR with repeated indices, COO with repeated coordinates, DIA with a repeated offset) are summed on a copy before any product and before any format conversion (precision.summed), so that every product, norm and modulus of a call refers to one matrix, the summed one, and the caller's matrix stays as given. | 27 test functions; reads files; writes files; imports `certificate_v2`, `certify_ed`, `construct`, `correlations`, `davis_kahan`, `eigenspace` (+9) | tests |
-| `tests/test_e6_cleanup.py` | 168 | E6 removes its repository copies whatever happens (experiments/e6_mutation.py). | 8 test functions; reads files; writes files; names E6 | tests |
+| `tests/test_e6_cleanup.py` | 169 | E6 removes its repository copies whatever happens (experiments/e6_mutation.py). | 8 test functions; reads files; writes files; names E6 | tests |
 | `tests/test_e6_pin_table.py` | 39 | The pin table of experiments/e6_pin_check.py names sites that exist on this tree. | 2 test functions; reads files | tests |
 | `tests/test_e6_pins.py` | 258 | Pinning tests for the soundness-relevant survivors of the 3.2 mutation sample (roadmap N-02, 3.2.2). | 12 test functions; imports `checker`, `eigenspace`, `exact_sectors`, `fp`, `localops`, `sectors` (+1); names E6 | tests |
 | `tests/test_e6_verdicts.py` | 711 | Pinning tests for the E6 survivors whose verdict is 'test gap' or 'soundness-relevant' (docs/results/E6_verdicts.md). | 48 test functions; imports `basis`, `certify`, `certify_ed`, `checker`, `compose`, `construct` (+7); names E6 | tests |
