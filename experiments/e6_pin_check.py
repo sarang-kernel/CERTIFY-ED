@@ -235,6 +235,19 @@ PINNED = [
     ("fp.py", "return (products * (1.0 + gamma(w + 1)) + 2.0 * g * w * (1.0 + gamma(w)) * (1 + 4 * U)", "Add->Sub", 2,
      (V + "::test_residual_entry_count_formula",),
      "3.3.0:329"),
+    ("fp.py", "idx, mags = _scan_chunk(np.asarray(src[r:r + step]), threshold)", "Add->Sub", 0,
+     (V + "::test_tiny_nonzero_finds_an_entry_in_the_last_row_chunk",),
+     "3.4.1:579 (re-run without the pin-table check)"),
+    ("fp.py", "t = math.sqrt(float(n)) * residual_entry_count(w, complex_arith) * _GUARD * _GUARD", "Mult->Div", 1,
+     (V + "::test_residual_additive_term_keeps_its_guard_factors",),
+     "3.4.1:436 (re-run without the pin-table check)"),
+    ("spectrum.py", "keys = np.round(S / atol).astype(np.int64) if atol > 0 else S", "constant 0->1", 0,
+     (V + "::test_sector_blocks_group_values_within_atol",),
+     "3.4.1:70 (re-run without the pin-table check)"),
+    ("checker.py", "Af = np.array([[float(int(x) >> s_down) if x >= 0 else -float((-int(x)) >> s_down) for x in row]",
+     "drop USub", 1,
+     (V + "::test_inertia_exact_of_huge_negative_entries_is_tight",),
+     "3.4.1:398 (re-run without the pin-table check)"),
 ]
 
 

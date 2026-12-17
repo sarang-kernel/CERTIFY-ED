@@ -113,14 +113,13 @@ sqrt(1 - iso) in place of sqrt(1 + iso), and the lifted radius falls below the t
 the isometry defect (at most 1e-10 for an audit that passes), below the resolution of the value tests. Its verdict and
 reading are in `docs/results/E6_verdicts.md`, and
 `test_lift_radius_covers_a_residual_that_the_isometry_defect_stretches` (after the tag, `certify_ed/` unchanged) kills
-the mutant. The 12 survivors of the re-run have not been read and have no verdict (open item): `checker.py:398` drop
-USub, `checker.py:590` constant 0->1, `certify.py:1777` constant 1->2, `certify.py:2299` IsNot->Is, `certify.py:2319`
-IsNot->Is, `compose.py:169` Pow->Mult, `fp.py:436` Mult->Div, `fp.py:437` Add->Sub, `fp.py:516` constant 1->2,
-`fp.py:579` Add->Sub, `fp.py:598` Or->And and `spectrum.py:70` constant 0->1 (lines of the tag). From their source lines
-some of them may be soundness-relevant (reviewer B, F25b-B-2): `fp.py:436` and `fp.py:437` make the additive underflow
-term of `residual_additive_term` smaller, the shape of `fp.py:329` of the 3.3.0 run, which was soundness-relevant;
-`fp.py:579` narrows a chunk of the scan for underflow in `tiny_nonzero`; `checker.py:398` and `checker.py:590` are in
-the exact checker. Until they are read, 51 of 64 is a count of kills, and nothing is stated about the effect of the 13.
+the mutant. The 12 survivors of the re-run are read in `docs/results/E6_verdicts.md` (section 'The 12 survivors of the
+re-run'): `fp.py:579` (the row chunk of the scan for underflow in `tiny_nonzero`) and `fp.py:437` (the additive
+underflow term of `residual_additive_term`) are soundness-relevant, `fp.py:436`, `spectrum.py:70` and `checker.py:398`
+are test gaps, and the other seven are equivalent or change only resources or record wording. A test in
+`tests/test_e6_verdicts.py` kills each of the five mutants that are not equivalent (after the tag; `certify_ed/`
+unchanged). Of the 13 survivors of 51 of 64, three are soundness-relevant, three are test
+gaps and seven are equivalent or change only resources or record wording; none changes a statement of this run.
 
 `compare_runs.py <3.3.0 run> results/run_full_20261216`, 3877 leaves: outside E6 the counts per class are those of the
 comparison of the 3.4.0 run with 3.3.0 (`RESULT_evidence_run_3.4.0.md`: the documented changes of 3.4.0 in E1, E3 and
@@ -145,7 +144,7 @@ left at its default; its times are for orientation, as the page says.
 What the 3.4.1 run shows: at the computational source of the tag, every step is ok, the numbers steps pass 44/44 and
 62/62 checks, no status of E0 to E5 and E7 to E10 differs from the 3.4.0 and 3.3.0 runs on the same host and stack, and
 E6 runs to its end: 63 of 64 mutants killed as recorded, 51 of 64 when the check of the pin table's source text is left
-out. What it does not show: verdicts for the 12 survivors that the text check hid. The run archive that goes with the
+out. The run archive that goes with the
 release assets is a copy of the run directory in which the user-specific path components of the logs are replaced
 (`PATHS_REPLACED.txt` in it; the records do not hash the logs): `run_full_20261216_public.tgz`, SHA-256
 0461e67be363b050250007256961475f29ca9c17882c189ee8ecc4cb315845bd. The Zenodo record of 3.4.1 (10.5281/zenodo.25282937,
