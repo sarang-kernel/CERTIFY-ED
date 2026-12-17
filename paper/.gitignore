@@ -1,0 +1,12 @@
+# manuscripts are kept outside the public repository
+*.tex
+*.pdf
+*.bib
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.png
+report/
+NUMBERS.md

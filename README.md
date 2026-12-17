@@ -207,4 +207,4 @@ rule D-12), `GOVERNANCE.md` (maintainers, decisions, release cadence, deprecatio
 ## License and citation
 
 MIT (see `LICENSE`). Citation metadata: `CITATION.cff`. Preprints: CERTIFY-ED v1, arXiv:2605.11787;
-symveig, arXiv:2606.16217. A combined paper is in preparation.
+symveig, arXiv:2606.16217.
