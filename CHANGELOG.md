@@ -20,11 +20,18 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
   sqrt(1 + iso) -> sqrt(1 - iso)): soundness-relevant, below the resolution of the value tests;
   `tests/test_gaps_from_mutation.py::test_lift_radius_covers_a_residual_that_the_isometry_defect_stretches`
   kills its mutant. `certify_ed/` is unchanged.
+- `docs/results/E6_verdicts.md` reads the 12 survivors of the re-run of the 3.4.1 E6 record without the pin-table
+  check: `fp.py:579` (`tiny_nonzero` missed an entry below the underflow threshold in the last row chunk) and `fp.py:437`
+  (`residual_additive_term` below the Lemma U4 bound) are soundness-relevant, `fp.py:436`, `spectrum.py:70` and
+  `checker.py:398` are test gaps, and seven are equivalent or change only resources or record wording. Five tests in
+  `tests/test_e6_verdicts.py` kill the five mutants that are not equivalent; `experiments/e6_pin_check.py` pins four
+  of them (the line of `fp.py:437` occurs twice in `fp.py`, so its test is named in the verdict file), and
+  `docs/results/e6_pin_check.json` was made again: 58 of 58 pinned mutants killed. `certify_ed/` is unchanged.
 - `experiments/e6_mutation.py` leaves `tests/test_e6_pin_table.py` out of every test run (`TEXT_TESTS`). E6 writes a
   mutant back with `ast.unparse`, which reformats the whole module, and the pin table's check of the source text then
   failed for every mutant of a module with a pinned site: 26 of the 63 kills of the 3.4.1 run. Re-run without it
   (`docs/results/e6_recheck_pin_20261216.json`), 14 of the 26 are killed and 12 survive, a score of 51 of 64 for the
-  run; the 12 have no verdict yet. The first failing test is taken from a summary line that names a test, so that
+  run; their verdicts are in `docs/results/E6_verdicts.md` (entry below). The first failing test is taken from a summary line that names a test, so that
   printed output beginning with FAILED or ERROR is not taken for it (a lone word no longer raises IndexError).
 - E6's baseline runs on the target modules written through `ast.unparse` (unmutated), as each mutant's module is
   written: a test that depends on the formatting of the source now aborts the baseline with its name instead of
@@ -38,6 +45,19 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
   (`results/run_full_20261216`, every step ok) against the 3.4.0 run and, for E6, the 3.3.0 run.
 - `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history
   of `fix/3.4.1` no longer contains after the rewrite that removed host paths (its entries are those of the tag).
+- The combined paper (`paper/`) is revised after a review in three passes and three further readings: the numbers of
+  the cited evidence run are macros of `paper/numbers_run.tex`, written by the new `paper/make_paper_numbers.py` from a
+  run directory (it copies the macros of the run's number files, computes the rest from the records and checks 38
+  statements of the text; `paper/NUMBERS.md` lists every macro with its record, and the committed file holds the values
+  of the 3.3.0 run). The text describes what main gained since the draft (release 3.3.0, the outward evaluation of the
+  S4 and C-12 label bounds, the underflow scans of the label functions, squares of norm bounds as products, the record
+  check of M6) and corrects the E2 stopping points, the outward rounding of the E10 criteria, the reading of the printed
+  digits of the spin 1 crown couplings, the Kato-Temple hypothesis, the premises of the vectorless window count, the
+  second-checker coverage of the Lean libraries and the count of problems of the symveig audit. A related-work
+  paragraph, an appendix of derivation documents, DOIs for every reference that has one and the switch
+  `\showDsixtytwo` are added; the table of contents and the internal decision codes other than D-12 are removed.
+- `docs/project/CODE_INDEX.md` has a group for the scripts under `paper/` (`regenerate_numbers.py`, which makes the
+  number files of the paper from a run directory, and `make_paper_numbers.py`), merged with `docs/paper-int`.
 - `docs/results/BENCHMARKS.md` is regenerated for 3.4.1 on the Linux host with the stack of the evidence run
   (`docs/results/g10_benchmarks_20261216.json`; release checklist step 3).
 
