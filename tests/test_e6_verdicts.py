@@ -709,3 +709,66 @@ def test_final_probe_widens_when_the_backward_error_reaches_half_the_margin(monk
                    Options(only=("S2", "S3"), kato_temple=False, gap_fractions=()))
     assert seen[:2] == [1e-8, 2e-8]
     assert _statement(c, "S3.completeness")["status"] == "CERTIFIED"
+
+
+# ---------------------------------------------------------------- the 12 survivors of the E6 re-run of 3.4.1
+# docs/results/e6_recheck_pin_20261216.json: mutants that only the pin-table check had killed. Verdicts in
+# docs/results/E6_verdicts.md ('The 12 survivors of the re-run'); the tests below kill the five that are not equivalent.
+
+# fp.py:579 tiny_nonzero (3.4.1; soundness-relevant): Add->Sub in the row chunk src[r:r + step]. The first chunk then
+# reads rows 0 .. n - step - 1 and every later chunk is empty, so an entry below the threshold in the last `step` rows
+# is not reported and the no-underflow hypothesis is taken as checked.
+
+def test_tiny_nonzero_finds_an_entry_in_the_last_row_chunk(monkeypatch):
+    monkeypatch.setattr(FP, "_SCAN_CHUNK_BYTES", 1024)          # 32 rows of 4 float64 per chunk
+    a = np.ones((200, 4))
+    a[199, 3] = 1e-310
+    out = FP.tiny_nonzero(a)
+    assert out is not None and out["count"] == 1 and out["first_indices"] == [199 * 4 + 3]
+
+
+# fp.py:437 residual_additive_term (3.4.1; soundness-relevant): Add->Sub, ldexp(t, -1075) - ULP_MIN. The additive term
+# of the residual bound falls below sqrt(n) c_w u_min (Lemma U4 of docs/proofs/int05_underflow.md), by up to 2 ULP_MIN.
+
+def test_residual_additive_term_covers_the_lemma_u4_bound():
+    for k in (1, 2, 3, 4, 1000):
+        for w in (1, 3, 8, 64):
+            for cplx in (False, True):
+                c = Fraction(FP.residual_entry_count(w, cplx))
+                assert Fraction(FP.residual_additive_term(k * k, w, cplx)) >= k * c * Fraction(1, 2 ** 1075)
+
+
+# fp.py:436 residual_additive_term (3.4.1; test gap): Mult->Div drops the guard factors (1 + 8u)^2 that cover the
+# roundings of sqrt(n) c_w. In the subnormal range ULP_MIN absorbs the loss; where ldexp is exact (t >= 2^53) the
+# documented margin is visible: the term exceeds sqrt(n) c_w u_min by more than 12u relative.
+
+def test_residual_additive_term_keeps_its_guard_factors():
+    for k in (2 ** 26 - 1, 3 ** 16, 2 ** 25 + 7):
+        for w in (2 ** 30, 3 * 2 ** 29):
+            c = Fraction(FP.residual_entry_count(w, False))
+            assert Fraction(FP.residual_additive_term(k * k, w, False)) >= (
+                k * c * (1 + 12 * Fraction(2) ** -53) * Fraction(1, 2 ** 1075))
+
+
+# spectrum.py:70 _sector_blocks (3.4.1; test gap): constant 0 -> 1 in 'if atol > 0'. For 0 < atol <= 1 the values of
+# S are compared unrounded, so values within atol of each other form different sectors, and a matrix coupling them
+# is refused as not conserving S (a wrong refusal, not a wrong bound).
+
+def test_sector_blocks_group_values_within_atol():
+    from certify_ed.spectrum import _sector_blocks
+    H = sp.csr_matrix(np.array([[1.0, 1.0, 0.0], [1.0, 2.0, 0.0], [0.0, 0.0, 3.0]]))
+    blocks = _sector_blocks(H, [0.5 + 1e-12, 0.5, -0.5], 1e-6)
+    assert sorted(len(v) for v in blocks.values()) == [1, 2]
+
+
+# checker.py:398 inertia_exact (3.4.1; test gap): drop USub in -float((-int(x)) >> s_down). For entries above 2^900 the
+# floating-point proposal gets the wrong sign on negative entries; the exact residual beta still bounds the error, so
+# the counts stay valid, but beta is of the size of the matrix and the result is useless.
+
+@needs_flint
+def test_inertia_exact_of_huge_negative_entries_is_tight():
+    from certify_ed.checker import inertia_exact
+    a, b = 2 ** 950, 2 ** 949
+    M = np.array([[a, -b], [-b, a]], dtype=object)
+    neg, pos, beta = inertia_exact(M)
+    assert (neg, pos) == (0, 2) and beta < Fraction(a, 2 ** 40)

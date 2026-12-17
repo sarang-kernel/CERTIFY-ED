@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `cbc81e45b` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 467 files ending in `.py`, `.c` or `.sh`, with 133953 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `6872d67` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 471 files ending in `.py`, `.c` or `.sh`, with 135657 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -21,19 +21,20 @@ is excluded from it by `NON_COMPUTATIONAL` (`excluded`), counts in the test fing
 (`none`); see `docs/project/software/05_provenance.md`.
 
 Of these program files, 100 count in the source fingerprint, 39 are excluded by the 29 entries of `NON_COMPUTATIONAL`,
-125 count in the test fingerprint and 203 are outside both.
+127 count in the test fingerprint and 205 are outside both.
 
 | Group | Files | Lines |
 |---|---|---|
 | The package `certify_ed/` | 84 | 28352 |
-| Experiments `experiments/` | 55 | 10189 |
-| Tests `tests/` | 125 | 30226 |
+| Experiments `experiments/` | 55 | 10202 |
+| Tests `tests/` | 127 | 30613 |
 | Verifier, corpus and conformance | 10 | 3026 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 97 | 46317 |
 | Scripts under `lean/` | 23 | 3542 |
+| Paper scripts `paper/` | 2 | 1301 |
 | Packaging `packaging/` | 1 | 256 |
-| Repository tools `tools/` | 10 | 3055 |
+| Repository tools `tools/` | 10 | 3058 |
 | Legacy code `legacy/` | 57 | 8900 |
 
 ## The package `certify_ed/`
@@ -119,7 +120,7 @@ The library itself: the statements, the arithmetic they rest on, the importers, 
 | `certify_ed/sectors.py` | 286 | Audit of a producer's symmetry-sector decomposition, and composition of per-sector statements into statements about the full operator. | defines `SectorAudit`, `audit_sector`, `audit_orthogonality`, `DecompositionAudit`, `audit_decomposition`, `trace_moments_check`, `decomposition_shift`, `lift_radius` (+3); imports `basis`, `construct`, `fp`, `precision`; imported by 17 files | source |
 | `certify_ed/spec.py` | 332 | Declarative model specifications (the "what was meant" side of a certificate). | defines `canonical_json`, `Term`, `ModelSpec`, `local_space_from_quspin_basis`, `spec_from_quspin`, `heisenberg_chain`, `tfim_chain`, `heisenberg_square` (+3); imports `integrations.pauli`, `localops`; imported by 65 files | source |
 | `certify_ed/spectral_bounds.py` | 957 | Certified Chebyshev moments and bounds on the spectral distribution of an operator on a certified level (C-07, second part; 3.3.0.dev0; docs/proofs/C-07b_spectral_bounds.md, UNVERIFIED until Sarang's check, D-12). | defines `chebyshev_interval`, `certified_chebyshev_moments`, `distribution_bounds`, `spectral_bounds_from_certificate`, `format_spectral`; imports `certificate_v2`, `certify`, `crossings`, `davis_kahan`, `diagnostics`, `fp` (+2); imported by 13 files | source |
-| `certify_ed/spectrum.py` | 163 | Enclosure of the whole spectrum of a Hermitian matrix, optionally sector by sector: the symveig functionality rebuilt on the CERTIFY-ED engine, with three corrections. | defines `SpectrumInterval`, `SpectrumEnclosure`, `intervals_from_enclosure`, `merge_intervals`, `enclose_spectrum`; imports `_linalg`, `enclosure`, `fp`, `precision`; imported by 13 files | source |
+| `certify_ed/spectrum.py` | 163 | Enclosure of the whole spectrum of a Hermitian matrix, optionally sector by sector: the symveig functionality rebuilt on the CERTIFY-ED engine, with three corrections. | defines `SpectrumInterval`, `SpectrumEnclosure`, `intervals_from_enclosure`, `merge_intervals`, `enclose_spectrum`; imports `_linalg`, `enclosure`, `fp`, `precision`; imported by 14 files | source |
 | `certify_ed/su2.py` | 98 | Structural SU(2) invariance of a specification, and the total-spin Casimir on a basis. | defines `su2_structural`, `casimir_spec`, `allowed_casimir_values`; imports `localops`, `spec`; imported by 4 files | source |
 | `certify_ed/sweep.py` | 610 | Certified parameter intervals (roadmap E-04): eigenvalue tubes over a coupling interval from certificates at grid couplings and a bound on the derivative of the Hamiltonian. | defines `derivative_spec`, `term_norm_bound`, `h1_norm_bound`, `matrix_affinity_defect`, `affinity_defect`, `certified_sweep`, `tube_at`, `next_level_lower_bound_at` (+3); imports `_linalg`, `basis`, `certificate_v2`, `certify`, `construct`, `crossings` (+3); imported by 17 files; names S2, S3 | source |
 | `certify_ed/testing.py` | 36 | Helpers shared by the test suite and the experiments: the local spaces exercised everywhere and a random Hermitian operator-string model generator. | defines `random_spec`; imports `localops`, `spec`; imported by 2 files | excluded |
@@ -151,7 +152,7 @@ of runs and the figure scripts.
 | `experiments/e5_arpack_multiplet.py` | 118 | E5: an error that nobody planted: ARPACK, asked through QuSpin for the eight lowest states of the 4x4 Heisenberg S^z = 0 block, sometimes returns three of the four members of a fourfold level; the script records what certify-ed states for seeded start vectors. | defines `main`; runs as a script; imports `certify_ed`; names E5 | source |
 | `experiments/e6_classify.py` | 67 | Classify surviving mutants of E6 by what the mutated line does (rules below), and list the ones that need human inspection. | defines `func_of`; reads files; writes `classification.json`; imports `provenance`; names E6 | excluded |
 | `experiments/e6_mutation.py` | 296 | E6: mutation analysis of CERTIFY-ED itself. | defines `mutation_sites`, `describe`, `apply_mutation`, `run_tests`, `main`; runs as a script; reads files; writes files; names E6 | source |
-| `experiments/e6_pin_check.py` | 374 | Check that pinning tests kill their mutants (3.2.2, roadmap N-02; extended for the E6 verdicts). | defines `resolve`, `baseline`, `run_mutant`, `check`, `check_3_2`, `provenance`, `main`; arguments `--set`, `--out`; runs as a script; reads files; writes files; imports `provenance`; names E6 | source |
+| `experiments/e6_pin_check.py` | 387 | Check that pinning tests kill their mutants (3.2.2, roadmap N-02; extended for the E6 verdicts). | defines `resolve`, `baseline`, `run_mutant`, `check`, `check_3_2`, `provenance`, `main`; arguments `--set`, `--out`; runs as a script; reads files; writes files; imports `provenance`; names E6 | source |
 | `experiments/e6_recheck.py` | 73 | Re-run surviving mutants of an E6 run against the current test suite. | defines `provenance_stamp`, `main`; runs as a script; reads files; writes files; imports `provenance`; names E6 | excluded |
 | `experiments/e6_recheck_first_failure.py` | 105 | Re-run the E6 mutants of one record whose first failing test lies in a given test file, with the tests that read source text left out (e6_mutation.TEXT_TESTS), each in its own copy of the tracked files. | defines `main`; runs as a script; reads `data.json`; writes files; imports `provenance`; names E6 | source |
 | `experiments/e7_exact_benchmarks.py` | 84 | E7: the W4 benchmark ground-state energies re-derived with no floating-point assumption. | defines `square_translations`, `main`; runs as a script; imports `basis`, `certify_ed`, `exact_sectors`; names E0, E7 | source |
@@ -230,7 +231,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_e6_cleanup.py` | 169 | E6 removes its repository copies whatever happens (experiments/e6_mutation.py). | 8 test functions; reads files; writes files; names E6 | tests |
 | `tests/test_e6_pin_table.py` | 39 | The pin table of experiments/e6_pin_check.py names sites that exist on this tree. | 2 test functions; reads files | tests |
 | `tests/test_e6_pins.py` | 258 | Pinning tests for the soundness-relevant survivors of the 3.2 mutation sample (roadmap N-02, 3.2.2). | 12 test functions; imports `checker`, `eigenspace`, `exact_sectors`, `fp`, `localops`, `sectors` (+1); names E6 | tests |
-| `tests/test_e6_verdicts.py` | 711 | Pinning tests for the E6 survivors whose verdict is 'test gap' or 'soundness-relevant' (docs/results/E6_verdicts.md). | 48 test functions; imports `basis`, `certify`, `certify_ed`, `checker`, `compose`, `construct` (+7); names E6 | tests |
+| `tests/test_e6_verdicts.py` | 774 | Pinning tests for the E6 survivors whose verdict is 'test gap' or 'soundness-relevant' (docs/results/E6_verdicts.md). | 53 test functions; imports `basis`, `certify`, `certify_ed`, `checker`, `compose`, `construct` (+8); names E6 | tests |
 | `tests/test_e9_named_sectors.py` | 49 | E9 named-sector step (review B3-2): the two pair-spin sectors Kranitz & Penc name reproduce their S = 1 value at the printed couplings. | 3 test functions; imports `apps.pyrochlore.spin_one`; names E9 | tests |
 | `tests/test_entanglement.py` | 289 | C-03 (3.2): certified entanglement entropy and spectrum (certify_ed.entanglement; docs/proofs/C-03_entanglement.md). | 10 test functions; imports `certify_ed`, `eigenspace`, `entanglement`, `localops`, `spec` | tests |
 | `tests/test_envcapture.py` | 713 | Environment capture in every certificate and `certify-ed env --check` (roadmap H-06), and the package hash in the certificate record (roadmap B-09): certify_ed/envcapture.py. | 37 test functions; reads `environment.json`; writes files; imports `certificate_v2`, `certify_ed`, `cli`, `cost`, `envcapture`, `provenance` (+1) | tests |
@@ -285,6 +286,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_ozaki.py` | 224 | D-03 prototype (certify_ed/ozaki.py, UNVERIFIED): error-free splits, Gram products and residuals against exact rational arithmetic (python-flint fmpq_mat), negative controls, and the refusal paths. docs/proofs/D-03_ozaki_draft.md. | 11 test functions; imports `enclosure`, `ozaki` | tests |
 | `tests/test_ozaki_upper.py` | 15 | D-03 (draft), Theorem R: the stored `upper` bounds the exact sum of the two norm bounds (rounded up since 2026-12-08; docs/proofs/D-03_ozaki_draft.md and its independent re-derivation). | 1 test functions; imports `ozaki` | tests |
 | `tests/test_packaging.py` | 164 | Packaging metadata (A-03), CI workflows (H-01) and container recipes (H-05): the files parse and agree with each other and with the documented evidence-run stack. | 10 test functions; reads files | tests |
+| `tests/test_paper_numbers.py` | 110 | Tests of paper/make_paper_numbers.py: the outward rounding of printed bounds and the macro parser. | 5 test functions; reads files; writes files | tests |
 | `tests/test_parallel.py` | 148 | D-04 (certify_ed/parallel.py, compose.certify_low_energy(workers=...)): every bound and status is the same for 1, 2 and 4 workers, and the scheduler's rules (budget per worker from the process cap, deferral, serial retry after a worker failure) hold. | 6 test functions; imports `certify_ed`, `compose`, `construct`, `parallel`; names E4 | tests |
 | `tests/test_pauli_specs.py` | 280 | F-05: ModelSpec from Pauli strings, OpenFermion QubitOperator and Qiskit SparsePauliOp. | 14 test functions; imports `certify_ed`, `integrations.pauli`, `spec` | tests |
 | `tests/test_perf_regression.py` | 76 | Performance regression tests from E2 points (roadmap H-04). | 2 test functions; reads files; names E2 | tests |
@@ -297,6 +299,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_properties_fp.py` | 315 | Property-based tests of fp.py and enclosure.py against exact rational arithmetic (roadmap H-02, 3.2.2). | 9 test functions; imports `enclosure`, `fp` | tests |
 | `tests/test_recorder.py` | 251 | A-07: the producer record hook `with certify_ed.record(spec, path) as rec:` and the decorator `recorded`. | 15 test functions; reads `meta.json`, `spec.json`; imports `certify_ed`, `conformance`, `io.formats`, `schema` | tests |
 | `tests/test_records_3_4.py` | 481 | Records of 3.4.0 (branch fix/records-3.4): the reasons of S4, S7 and S8 for a claim with eigenvectors and a non-finite value (the existing code NOT_APPLICABLE), the certificate schema 2.1 (nothing added that needs a minor version) with the stored 2.1 certificates (six load under the default validation; four show the known issue of 3.4.0, docs/limitations.md and docs/rfcs/0001-schema-2.2.md, and are read with validate_schema=False), and the producer-bundle field dropped_imaginary_parts. | 15 test functions; reads `certificate-2.1.schema.json`, `lowest_spec.json`, `meta.json`; writes `lowest_spec.arrays.npz`, `meta.json`; imports `certificate_v2`, `certify_ed`, `cli`, `diagnostics`, `fp`, `io` (+3); names S2, S3, S4, S6, S7, S8 | tests |
+| `tests/test_regenerate_numbers.py` | 214 | Tests of paper/regenerate_numbers.py: the sentence on the previous runs, the list of experiments, table values. | 10 test functions; reads files; writes files | tests |
 | `tests/test_report.py` | 188 | A-02: the methods paragraph. | 6 test functions; reads files; imports `certificate_v2`, `certify_ed`, `cli`, `report` | tests |
 | `tests/test_review_fixes.py` | 524 | Regression tests for the fixes of the external review of 2026-10-21 (ids IMP-xx, SS-xx, MS-Nxx refer to REVIEW_CERTIFY-ED_2026-10-21). | 28 test functions; reads `pyproject.toml`, `data.json`, `environment.json`, `CITATION.cff` (+2); writes files; imports `basis`, `certificate_v2`, `certify_ed`, `checker`, `cli`, `compose` (+5) | tests |
 | `tests/test_s4_quantum_numbers_fp.py` | 443 | The S4 quantum-number bound and the Lemma 5 term of the variational record, evaluated upward (3.3.1.dev0; docs/proofs/s4_quantum-numbers.md, UNVERIFIED until Sarang's check, D-12). | 25 test functions; imports `construct`, `eigenspace`, `fp`, `spec`, `variational`; names S4 | tests |
@@ -491,6 +494,16 @@ checkers and the second kernel, and the scripts that write the audit and result 
 | `lean/export/run_cev.py` | 51 | Run the C verifier of certify-ed (`verifier/src/cev.c`, built with `verifier/build.py --out ...`) on the validation certificates and on the forgeries, the way `verifier/validation/run_validation.py` runs it (the producer bundle's `operator.npz` is passed with --operator when the bundle has one), and collect the results for the agreement table. | defines `main`; arguments `--cev`, `--index`, `--certs`, `--out`, `--summary`; runs as a script; reads files; writes files | none |
 | `lean/export/second_kernel.py` | 157 | Checks the compiled CertifyCore library a second time, after `lake build CertifyCore cecheck`. | defines `modules`, `theorems`, `env`, `run`, `tool`, `per_module`, `nanoda`, `save` (+1); arguments `--lean-bin`, `--timeout`, `modes`; runs as a script; reads `axioms.txt`; writes files | none |
 
+## Paper scripts `paper/`
+
+The scripts that write the number files of the paper from a run directory and check them against the run's records and
+the re-run record of E6.
+
+| File | Lines | What it does | Contents | Fingerprint |
+|---|---|---|---|---|
+| `paper/make_paper_numbers.py` | 687 | Write the run-dependent numbers of the combined paper from the records of one evidence run. | defines `macro`, `check`, `word`, `thin`, `directed`, `sci`, `shortest`, `esc` (+3); runs as a script; reads `data.json`, `manifest.json`; writes files | none |
+| `paper/regenerate_numbers.py` | 614 | Regenerate every run-dependent file of the combined paper from one evidence run, in one command. | defines `thin`, `count`, `esc`, `manifest`, `exp_key`, `exp_list`, `compare`, `tally` (+16); arguments `run`, `--prev`, `--prev-e6`, `--result-doc`, `--note`, `--work`, `--build`, `--tex-bin`; runs as a script; reads `manifest.json`, `certify_ed_paper.log`, `data.json`; writes files | none |
+
 ## Packaging `packaging/`
 
 The release script that writes the bill of materials and the package hashes of the distributions.
@@ -508,7 +521,7 @@ documentation lint, the roadmap, the Lean status tables and the verification rep
 |---|---|---|---|---|
 | `tools/changelog/build.py` | 291 | Assemble docs/project/CHANGELOG_PROJECT.md from the tables in tools/changelog/ and check it. | defines `arg`, `tsv`, `show_date`, `month_key`, `main`; runs as a script; reads `intro.md`; writes files | none |
 | `tools/changelog/collect.py` | 118 | Machine-readable tables of the dated sources of CERTIFY-ED, for docs/project/CHANGELOG_PROJECT.md. | defines `arg`, `git`, `write`, `main`; runs as a script; reads `HASH_MAP.csv`, `DECISIONS_LOG.md`, `README.md`; writes files | none |
-| `tools/codeindex/make_code_index.py` | 424 | Write docs/project/CODE_INDEX.md, one row for every program file of certify-ed at one revision. | defines `git`, `non_computational`, `fingerprint`, `first_sentence`, `sanitize`, `literal_name`, `scan_io`, `io_text` (+9); runs as a script; reads files; writes files; names S1, S8 | none |
+| `tools/codeindex/make_code_index.py` | 427 | Write docs/project/CODE_INDEX.md, one row for every program file of certify-ed at one revision. | defines `git`, `non_computational`, `fingerprint`, `first_sentence`, `sanitize`, `literal_name`, `scan_io`, `io_text` (+9); runs as a script; reads files; writes files; names S1, S8 | none |
 | `tools/codeindex/purposes.py` | 103 | Hand-written sentences for docs/project/CODE_INDEX.md, used by make_code_index.py instead of the docstring's first sentence. | no top-level definitions | none |
 | `tools/codeindex/source_hash.py` | 69 | Recompute the computational source hash and the test-suite hash of certify-ed at any commit. | defines `git`, `non_computational`, `ls_files_form`, `hashes`; runs as a script | none |
 | `tools/lint_docs.py` | 179 | House-style and safety checks for the documents of the project record. | defines `strip_inline_code`, `lint`, `files`; runs as a script; reads files | none |
