@@ -4,6 +4,11 @@
 
 Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date of 3.4.1 until the next release.
 
+- The combined paper answers the objection that ED results are already checked in practice: a paragraph and a table
+  in the introduction say which question each check in use settles (residual, comparison with another code or a
+  published value, unit and regression tests, certificate) and cite the practice survey (67 articles); the
+  spin-1 crown case moves into the introduction; E1 states that its errors were chosen by us on one model; the
+  limitations state what reaches production size; the crown section compares the journal abstract.
 - `CITATION.cff` names the Zenodo DOI of release 3.4.1 (10.5281/zenodo.25282937) and describes
   10.5281/zenodo.20066565 as the concept DOI of every version (it was described as the DOI of the v1.0.0 archive).
 - `packaging/RELEASE_CHECKLIST.md`: the run archive that goes with the release assets is made from a copy of the run

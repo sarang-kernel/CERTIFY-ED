@@ -1,0 +1,10 @@
+4x4 J2=0.5 q=(pi, pi) K=32: M5 0.1s M6 10.7s, violations 0, mean width 8.63e-02, lowest window [1.552668, 1.666801] vs ref 1.647072
+4x4 J2=0.5 q=(pi, pi) K=64: M5 0.2s M6 20.6s, violations 0, mean width 8.27e-02, lowest window [1.552668, 1.666801] vs ref 1.647072
+4x4 J2=0.5 q=(pi, pi) K=128: M5 0.4s M6 50.6s, violations 0, mean width 2.93e-02, lowest window [1.643024, 1.647978] vs ref 1.647072
+4x4 J2=0.5 q=(pi, pi) K=256: M5 0.5s M6 144.2s, violations 0, mean width 2.69e-02, lowest window [1.643024, 1.647978] vs ref 1.647072
+4x4 J2=0.5 q=(pi, 0) K=32: M5 0.1s M6 12.9s, violations 0, mean width 5.24e-02, lowest window [0.143690, 0.416163] vs ref 0.316294
+4x4 J2=0.5 q=(pi, 0) K=64: M5 0.2s M6 24.8s, violations 0, mean width 4.02e-02, lowest window [0.225953, 0.376597] vs ref 0.316294
+4x4 J2=0.5 q=(pi, 0) K=128: M5 0.3s M6 59.0s, violations 0, mean width 1.74e-02, lowest window [0.309383, 0.322075] vs ref 0.316294
+4x4 J2=0.5 q=(pi, 0) K=256: M5 0.5s M6 167.5s, violations 0, mean width 1.01e-02, lowest window [0.310313, 0.319649] vs ref 0.316294
+done
+sq05 exit 0
