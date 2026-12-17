@@ -689,7 +689,8 @@ The 12 mutants of the re-run that no behavioural test killed, read at the head o
 Five are not equivalent: two are soundness-relevant and three are test gaps; each now has a test in
 `tests/test_e6_verdicts.py` that kills its mutant (`run_mutant` of `experiments/e6_pin_check.py`, outcome `killed`).
 Four of them are entries of `PINNED` in that script; `fp.py:437` is not, because its source line also ends
-`gram_additive_term` and the pin table names only lines that occur once, so its test is named here. Seven are equivalent or change only resources or record wording.
+`gram_additive_term` and the pin table names only lines that occur once, so its test is named here. The record
+`docs/results/e6_pin_check.json` was made again with the four entries: 58 of 58 pinned mutants killed. Seven are equivalent or benign (they change only resources or record wording).
 
 | site (3.4.1) | site index | function | mutation | verdict | test |
 |---|---|---|---|---|---|
@@ -700,11 +701,11 @@ Four of them are entries of `PINNED` in that script; `fp.py:437` is not, because
 | `checker.py:398` | 519 | `inertia_exact` | drop USub | test gap | `test_inertia_exact_of_huge_negative_entries_is_tight` |
 | `checker.py:590` | 393 | `_status` | constant 0->1 | equivalent | none |
 | `fp.py:516` | 331 | `inf_norm_upper` | constant 1->2 | equivalent | none |
-| `fp.py:598` | 74 | `min_nonzero_magnitude` | Or->And | equivalent (no caller) | none |
+| `fp.py:598` | 74 | `min_nonzero_magnitude` | Or->And | equivalent | none |
 | `certify.py:1777` | 629 | `certify` (S2 block loop) | constant 1->2 | equivalent | none |
-| `certify.py:2319` | 133 | `certify` (device copy) | IsNot->Is | resources only | none |
-| `certify.py:2299` | 650 | `certify` (record scope) | IsNot->Is | record wording | none |
-| `compose.py:169` | 32 | `_sector_predicted_mb` | Pow->Mult | resources only | none |
+| `certify.py:2319` | 133 | `certify` (device copy) | IsNot->Is | benign (resources) | none |
+| `certify.py:2299` | 650 | `certify` (record scope) | IsNot->Is | benign (record wording) | none |
+| `compose.py:169` | 32 | `_sector_predicted_mb` | Pow->Mult | benign (resources) | none |
 
 **`fp.py:579`.** The row chunk `src[r:r + step]` becomes `src[r:r - step]`: the first chunk reads rows 0 to n - step - 1
 and every later chunk is empty, so an entry below the underflow threshold in the last `step` rows of a chunked array
@@ -713,7 +714,8 @@ residual and label bounds is then recorded as checked when it does not hold. The
 of 32 rows with one entry of 1e-310 in the last row.
 
 **`fp.py:437`.** `ldexp(t, -1075) + ULP_MIN` becomes `- ULP_MIN`: the additive term A_{n,w} of the residual bound falls
-up to 2 ULP_MIN below sqrt(n) c_w u_min, the bound of Lemma U4 (`docs/proofs/int05_underflow.md`); for n = 1 it is 0.
+below sqrt(n) c_w u_min, the bound of Lemma U4 (`docs/proofs/int05_underflow.md`), by up to about 1.5 ULP_MIN; for n = 1
+and w = 1 it is 1 ULP_MIN against the bound's 2 ULP_MIN (the unmutated term is 3 ULP_MIN).
 The term is about 1e-320, so it changes a computed radius only when the residual is itself in the subnormal range,
 which is why no value test saw it (decision D-35, as for `fp.py:329` above). The test checks the term against
 sqrt(n) c_w 2^-1075 in exact rationals for perfect squares n.
@@ -753,8 +755,8 @@ collected. Resources only.
 **`certify.py:2299`.** The `scope` sentence of the record names a sector block when the audit is absent and the whole
 operator when it is present: a wrong sentence in the record, no statement or bound changes. Record wording.
 
-**`compose.py:169`.** The advisory memory estimate of a sector uses 2 * 20 = 40 instead of 2^20 bytes per MiB, so it
-is about 26 000 times too large and the scheduler runs the sectors one at a time. Resources only.
+**`compose.py:169`.** The advisory memory estimate of a sector uses 2 * 20 = 40 instead of 2^20 bytes per MiB in its
+vector term, which is then about 26 000 times too large and the scheduler runs the sectors one at a time. Resources only.
 
 With these verdicts the behavioural score of the 3.4.1 run is unchanged (51 of 64 killed): the verdicts classify the
 survivors, they do not re-run E6. Of the 13 survivors, three are soundness-relevant (`sectors.py:175`, `fp.py:579`,
