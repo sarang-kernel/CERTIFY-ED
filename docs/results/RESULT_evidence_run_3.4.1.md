@@ -149,7 +149,8 @@ release assets is a copy of the run directory in which the user-specific path co
 (`PATHS_REPLACED.txt` in it; the records do not hash the logs): `run_full_20261216_public.tgz`, SHA-256
 0461e67be363b050250007256961475f29ca9c17882c189ee8ecc4cb315845bd. The Zenodo record of 3.4.1 (10.5281/zenodo.25282937,
 concept DOI 10.5281/zenodo.20066565, version 3.4.1) holds the source archive of the tag: Zenodo made it from the GitHub
-release of the tag, published before the run began, so it cannot hold the run archive. The run archive is to be attached
-to the GitHub release of 3.4.1 by the maintainer, with the distributions. It has no signature. Section 6 of the release
+release of the tag, published before the run began, so it cannot hold the run archive. The run archive is attached to
+the GitHub release of 3.4.1 (since 17 December 2026), with the distributions and their signatures. It has no signature
+of its own; its SHA-256 is given above. Section 6 of the release
 checklist lists the distributions and the run directory for Zenodo as well; the integration with GitHub archives the
 source of the tag only, so the Zenodo record holds neither (reviewer C, F25b-C-4).
