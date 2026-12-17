@@ -1,13 +1,13 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `6872d67` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 471 files ending in `.py`, `.c` or `.sh`, with 135657 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `e856014` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 473 files ending in `.py`, `.c` or `.sh`, with 135715 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
 
 The columns are the following. Lines is the number of lines of the committed file. What it does is the first sentence
-of the module docstring; for the 27 files listed in `tools/codeindex/purposes.py` it is a sentence written by reading
+of the module docstring; for the 29 files listed in `tools/codeindex/purposes.py` it is a sentence written by reading
 the file, because the file has no docstring, its docstring opens with a heading only or a sentence too vague to stand
 alone, or the sentence uses a word that the style rules of this documentation exclude. Contents lists the public
 top-level functions and classes (or the number of test functions of a test file), the command-line arguments of a
@@ -21,7 +21,7 @@ is excluded from it by `NON_COMPUTATIONAL` (`excluded`), counts in the test fing
 (`none`); see `docs/project/software/05_provenance.md`.
 
 Of these program files, 100 count in the source fingerprint, 39 are excluded by the 29 entries of `NON_COMPUTATIONAL`,
-127 count in the test fingerprint and 205 are outside both.
+127 count in the test fingerprint and 207 are outside both.
 
 | Group | Files | Lines |
 |---|---|---|
@@ -33,8 +33,9 @@ Of these program files, 100 count in the source fingerprint, 39 are excluded by 
 | Scripts under `docs/` | 97 | 46317 |
 | Scripts under `lean/` | 23 | 3542 |
 | Paper scripts `paper/` | 2 | 1301 |
+| Scripts of committed result folders `results/` | 2 | 54 |
 | Packaging `packaging/` | 1 | 256 |
-| Repository tools `tools/` | 10 | 3058 |
+| Repository tools `tools/` | 10 | 3062 |
 | Legacy code `legacy/` | 57 | 8900 |
 
 ## The package `certify_ed/`
@@ -504,6 +505,15 @@ the re-run record of E6.
 | `paper/make_paper_numbers.py` | 687 | Write the run-dependent numbers of the combined paper from the records of one evidence run. | defines `macro`, `check`, `word`, `thin`, `directed`, `sci`, `shortest`, `esc` (+3); runs as a script; reads `data.json`, `manifest.json`; writes files | none |
 | `paper/regenerate_numbers.py` | 614 | Regenerate every run-dependent file of the combined paper from one evidence run, in one command. | defines `thin`, `count`, `esc`, `manifest`, `exp_key`, `exp_list`, `compare`, `tally` (+16); arguments `run`, `--prev`, `--prev-e6`, `--result-doc`, `--note`, `--work`, `--build`, `--tex-bin`; runs as a script; reads `manifest.json`, `certify_ed_paper.log`, `data.json`; writes files | none |
 
+## Scripts of committed result folders `results/`
+
+The job script and the table writer of the spectral-bound experiments re-run with version 3.4.1.
+
+| File | Lines | What it does | Contents | Fingerprint |
+|---|---|---|---|---|
+| `results/m6_341/job.sh` | 8 | Runs the spectral-bound experiments M5 and M6 (Heisenberg ring and J1-J2 square lattice) with version 3.4.1. | no top-level definitions | none |
+| `results/m6_341/mk.py` | 46 | Writes the table macros of the spectral-bound experiments from the records of results/m6_341. | defines `dn`, `up`, `e1`, `e`; reads files; writes files | none |
+
 ## Packaging `packaging/`
 
 The release script that writes the bill of materials and the package hashes of the distributions.
@@ -521,8 +531,8 @@ documentation lint, the roadmap, the Lean status tables and the verification rep
 |---|---|---|---|---|
 | `tools/changelog/build.py` | 291 | Assemble docs/project/CHANGELOG_PROJECT.md from the tables in tools/changelog/ and check it. | defines `arg`, `tsv`, `show_date`, `month_key`, `main`; runs as a script; reads `intro.md`; writes files | none |
 | `tools/changelog/collect.py` | 118 | Machine-readable tables of the dated sources of CERTIFY-ED, for docs/project/CHANGELOG_PROJECT.md. | defines `arg`, `git`, `write`, `main`; runs as a script; reads `HASH_MAP.csv`, `DECISIONS_LOG.md`, `README.md`; writes files | none |
-| `tools/codeindex/make_code_index.py` | 427 | Write docs/project/CODE_INDEX.md, one row for every program file of certify-ed at one revision. | defines `git`, `non_computational`, `fingerprint`, `first_sentence`, `sanitize`, `literal_name`, `scan_io`, `io_text` (+9); runs as a script; reads files; writes files; names S1, S8 | none |
-| `tools/codeindex/purposes.py` | 103 | Hand-written sentences for docs/project/CODE_INDEX.md, used by make_code_index.py instead of the docstring's first sentence. | no top-level definitions | none |
+| `tools/codeindex/make_code_index.py` | 429 | Write docs/project/CODE_INDEX.md, one row for every program file of certify-ed at one revision. | defines `git`, `non_computational`, `fingerprint`, `first_sentence`, `sanitize`, `literal_name`, `scan_io`, `io_text` (+9); runs as a script; reads files; writes files; names S1, S8 | none |
+| `tools/codeindex/purposes.py` | 105 | Hand-written sentences for docs/project/CODE_INDEX.md, used by make_code_index.py instead of the docstring's first sentence. | no top-level definitions | none |
 | `tools/codeindex/source_hash.py` | 69 | Recompute the computational source hash and the test-suite hash of certify-ed at any commit. | defines `git`, `non_computational`, `ls_files_form`, `hashes`; runs as a script | none |
 | `tools/lint_docs.py` | 179 | House-style and safety checks for the documents of the project record. | defines `strip_inline_code`, `lint`, `files`; runs as a script; reads files | none |
 | `tools/make_development_roadmap.py` | 239 | Write docs/project/roadmap/DEVELOPMENT_ROADMAP.md. | defines `clean`, `main`; runs as a script; reads files; writes files | none |
