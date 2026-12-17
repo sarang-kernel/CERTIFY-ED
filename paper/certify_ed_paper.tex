@@ -100,11 +100,11 @@ vector in it.
 Groups that use ED check their codes and their results, and we do not claim otherwise. To see which checks papers
 report, we coded 67 research articles that compute ED results, drawn at random (80 drawn, 13 excluded by pre-registered
 rules) from the 878 arXiv records of 2024 to 2026 matched by a pre-registered query
-(\code{experiments/survey/RESULT\_practice\_survey.md}). Each article was coded by an automatic reading and checked
-by a second, independent automatic reading; the two agreed on at least 80\,\% of the articles for four of the 13
-coded fields, so the percentages are indicative. The evidence most often given for the ED numbers is a comparison with another code (57\,\%) or with an
+(\code{experiments/survey/RESULT\_practice\_survey.md}). Each article was coded by an automatic reading of its text,
+and a second, independent automatic reading of 12 of them agreed with the first on at least 80\,\% of those articles
+for four of the 13 coded fields, so the percentages are indicative. The evidence most often given for the ED numbers is a comparison with another code (57\,\%) or with an
 analytic limit (51\,\%); 18\,\% give no evidence, 4\,\% state a residual or convergence tolerance, and 9\,\% publish
-the data or code. A survey measures what is reported, not what is done: production codes compute residuals that papers
+the data and code (a further 15\,\% in part). A survey measures what is reported, not what is done: production codes compute residuals that papers
 do not print. What matters is which question each check answers (Table~\ref{tab:practices}). A residual computed with
 the producer's matrix shows that each value lies near an eigenvalue of that matrix \cite{Parlett1998}; it cannot show
 that the matrix is the intended one, that two values belong to two distinct eigenvalues, or that they are the lowest. A
@@ -385,8 +385,8 @@ Independent certifications run in worker processes (speed-ups 1.77, 2.58 and 2.7
 eleven $U(1)$ sectors of the 16-site chain, with statement records and arrays identical bit for bit to the one-worker run apart from timings;
 \code{docs/results/RESULT\_d04\_speedup.md}). The two products from which every S2 radius is built can be formed on a
 GPU with kernels that perform SciPy's operations in SciPy's order without contraction to fused multiply-add, so the
-products and bounds equal the CPU's bit for bit; on an H100 the products at dimension $2^{24}$ took 0.675~s against
-3.031~s on one CPU thread (\code{docs/results/RESULT\_D-05.md}).
+products and bounds equal the CPU's bit for bit; on an H100 the products at dimension $2^{24}$ took 0.675~s (without the duty
+cycle of the shared node) against 3.031~s on one CPU thread (\code{docs/results/RESULT\_D-05.md}).
 
 %======================================================================================================================
 \section{Evidence: soundness, value and tightness}
@@ -572,7 +572,7 @@ of the code orbit by orbit, and the permutations preserving every orbit form the
 48,620 states with $S^z=0$ split into 8 blocks (dimensions 5961 to 6194) under a subgroup of order 8 with characters in
 $\{\pm1,\pm i\}$. A floating-point count below a dyadic shift and an integer Rayleigh quotient give
 $\lambda_{\min}\in[-0.5498329145683885,-0.5498329144473251]$, the upper end without floating-point hypothesis; the
-exact re-check of all 8 blocks raises the lower end to $-0.5498329145062226$ without one
+exact re-check of all 8 blocks (Proposition~13) raises the lower end to $-0.5498329145062226$ without one
 (\code{docs/lean/APPS\_NEXT.md}). So $e_{\mathrm{GS}}\ge-0.549832915$ for spin~1/2 under this reading of the printed
 digits. The printed headline $-0.549832(8)$ read with its digit exceeds this lower end by $1.145\times10^{-7}$; a
 six-decimal statement that holds at the printed couplings is $e_{\mathrm{GS}}\ge-0.549833$.
@@ -705,11 +705,12 @@ $J_2=0.5$ on the $4\times4$ torus, $q=(\pi,\pi)$ and $(\pi,0)$ (version 3.4.1, \
 The formal parts were restated in Lean~4 \cite{Lean4} with Mathlib \cite{Mathlib2020} (v4.35.0) in three libraries
 (\code{docs/lean/VERIFICATION\_REPORT.md}): \code{CertifyCore}, kernel-reducible checks with a compiled certificate
 checker \code{cecheck}; \code{CertifyMathlib}, the theorems on enclosures, counts, applications and non-Hermitian
-eigenpairs; and \code{CertifyApps}, with a program \code{ceapps} that recomputes the application numbers. 1167 named
-and 823 auxiliary theorems use only the standard axioms, with no \code{sorry} and no \code{native\_decide}; Lean's
-second checker \code{leanchecker} replayed every module, and the independent kernel nanoda accepted 234 of 236 selected
+eigenpairs; and \code{CertifyApps}, with a program \code{ceapps} that recomputes the application numbers. In the
+axiom audit of 9 December 2026, 1180 named and 826 auxiliary theorems use only the standard axioms, with no
+\code{sorry} and no \code{native\_decide}; Lean's second checker \code{leanchecker} replayed the 78 modules of 11
+November 2026, and the modules added later separately, and the independent kernel nanoda accepted 234 of 236 selected
 theorems (two stopped at its memory limit). The enclosure part formalizes 22 statements (18 completely), the counting
-part 27 (18 completely, 7 in part). \code{cecheck} decodes every binary64 value of a certificate exactly and re-checks
+part 27 (18 completely, 7 in part, 2 not at all). \code{cecheck} decodes every binary64 value of a certificate exactly and re-checks
 S2 radii and S3 counts in rational arithmetic: on 55 certificates it confirmed every \CERT{} S2 and S3 statement and all
 70 inertia counts, reproduced all 18 \FAIL{} statuses, and rejected all 80 forged certificates, of which CERTIFY-ED's
 own integrity check rejects 40 (a lowered radius with resealed hashes is consistent as a record and caught only by
