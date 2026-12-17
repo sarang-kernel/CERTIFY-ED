@@ -62,6 +62,8 @@ GROUPS = [
     ("paper/", "Paper scripts `paper/`",
      "The scripts that write the number files of the paper from a run directory and check them against the run's "
      "records and the re-run record of E6."),
+    ("results/", "Scripts of committed result folders `results/`",
+     "The job script and the table writer of the spectral-bound experiments re-run with version 3.4.1."),
     ("packaging/", "Packaging `packaging/`",
      "The release script that writes the bill of materials and the package hashes of the distributions."),
     ("tools/", "Repository tools `tools/`",
