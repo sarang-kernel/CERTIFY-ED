@@ -41,10 +41,7 @@ The other eight figures are read from `../docs/figures/`. The packages used are 
 graphicx, booktabs, multirow, array, geometry, xcolor, hyperref, url, natbib and lmodern; the bibliography style is
 unsrtnat, which prints the DOIs.
 
-The source has three switches near the top: `\showSone` for the spin 1 crown finding and `\showCrownComparison` for the
-comparison of the nine-coupling enclosure with the printed digits of arXiv:2601.07800, both on, and `\showDsixtytwo`, on
-since rule D-62 was adopted (final wording of 8 December 2026), which replaces the wording of the verification rule D-12
-by that of rule D-62 in four places. The other sentences on the status of the results describe the 3.4.1 tree without a
-switch, so switching it off no longer gives the earlier text. A copy for a publisher is a single folder with the source,
-the bibliography, the three number files and the ten figure files, with the comment lines and the switch definitions
-removed and each switched block resolved as the switch is set.
+`certify_ed_paper.tex` is the journal version (18 pages). `certify_ed_report.tex` is the long account from which it was
+condensed (41 pages at commit c1369c6); it keeps every detail and is the base of the full report. Both read the same
+number files and figures. The journal version also reads `numbers_m6.tex`, the numbers of the spectral-bound
+experiments re-run with version 3.4.1 (`results/m6_341/`), written by `results/m6_341/mk.py`.

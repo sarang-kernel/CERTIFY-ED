@@ -1,0 +1,373 @@
+\begin{thebibliography}{51}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Wei{\ss}e and Fehske(2008)]{WeisseFehske2008}
+Alexander Wei{\ss}e and Holger Fehske.
+\newblock Exact diagonalization techniques.
+\newblock In \emph{Computational Many-Particle Physics}, volume 739 of
+  \emph{Lecture Notes in Physics}, pages 529--544. Springer, Berlin,
+  Heidelberg, 2008.
+\newblock \doi{10.1007/978-3-540-74686-7_18}.
+
+\bibitem[Sandvik(2010)]{Sandvik2010}
+Anders~W. Sandvik.
+\newblock Computational studies of quantum spin systems.
+\newblock In \emph{Lectures on the Physics of Strongly Correlated Systems XIV},
+  volume 1297 of \emph{AIP Conference Proceedings}, pages 135--338, 2010.
+\newblock \doi{10.1063/1.3518900}.
+
+\bibitem[Anderson(1951)]{Anderson1951}
+P.~W. Anderson.
+\newblock Limits on the energy of the antiferromagnetic ground state.
+\newblock \emph{Physical Review}, 83:\penalty0 1260, 1951.
+\newblock \doi{10.1103/PhysRev.83.1260}.
+
+\bibitem[Kr{\'a}nitz and Penc(2026{\natexlab{a}})]{KranitzPenc2026}
+P{\'e}ter Kr{\'a}nitz and Karlo Penc.
+\newblock Rigorous {Anderson}-type lower bounds on the ground-state energy of
+  the pyrochlore {Heisenberg} antiferromagnet.
+\newblock \emph{Zeitschrift f{\"u}r Naturforschung A}, 81\penalty0
+  (5):\penalty0 373--393, 2026{\natexlab{a}}.
+\newblock \doi{10.1515/zna-2026-0009}.
+
+\bibitem[Knabe(1988)]{Knabe1988}
+Stefan Knabe.
+\newblock Energy gaps and elementary excitations for certain {VBS}-quantum
+  antiferromagnets.
+\newblock \emph{Journal of Statistical Physics}, 52:\penalty0 627--638, 1988.
+\newblock \doi{10.1007/BF01019721}.
+
+\bibitem[Pomata and Wei(2020)]{PomataWei2019}
+Nicholas Pomata and Tzu-Chieh Wei.
+\newblock Demonstrating the {Affleck-Kennedy-Lieb-Tasaki} spectral gap on {2D}
+  degree-3 lattices.
+\newblock \emph{Physical Review Letters}, 124:\penalty0 177203, 2020.
+\newblock \doi{10.1103/PhysRevLett.124.177203}.
+\newblock arXiv:1911.01410.
+
+\bibitem[Parlett(1998)]{Parlett1998}
+Beresford~N. Parlett.
+\newblock \emph{The Symmetric Eigenvalue Problem}, volume~20 of \emph{Classics
+  in Applied Mathematics}.
+\newblock SIAM, Philadelphia, 1998.
+\newblock \doi{10.1137/1.9781611971163}.
+
+\bibitem[Lehoucq et~al.(1998)Lehoucq, Sorensen, and Yang]{ARPACK}
+R.~B. Lehoucq, D.~C. Sorensen, and C.~Yang.
+\newblock \emph{{ARPACK} Users' Guide: Solution of Large-Scale Eigenvalue
+  Problems with Implicitly Restarted {Arnoldi} Methods}.
+\newblock SIAM, Philadelphia, 1998.
+\newblock \doi{10.1137/1.9780898719628}.
+
+\bibitem[Kahan(1967)]{Kahan1967}
+W.~Kahan.
+\newblock Inclusion theorems for clusters of eigenvalues of {Hermitian}
+  matrices.
+\newblock Technical report, Computer Science Department, University of Toronto,
+  1967.
+
+\bibitem[Higham(2002)]{Higham2002}
+Nicholas~J. Higham.
+\newblock \emph{Accuracy and Stability of Numerical Algorithms}.
+\newblock SIAM, Philadelphia, second edition, 2002.
+\newblock \doi{10.1137/1.9780898718027}.
+
+\bibitem[Rump(2010)]{Rump2010}
+Siegfried~M. Rump.
+\newblock Verification methods: Rigorous results using floating-point
+  arithmetic.
+\newblock \emph{Acta Numerica}, 19:\penalty0 287--449, 2010.
+\newblock \doi{10.1017/S096249291000005X}.
+
+\bibitem[Rump(2006)]{Rump2006}
+Siegfried~M. Rump.
+\newblock Verification of positive definiteness.
+\newblock \emph{BIT Numerical Mathematics}, 46:\penalty0 433--452, 2006.
+\newblock \doi{10.1007/s10543-006-0056-1}.
+
+\bibitem[Rump(1999)]{Rump1999}
+Siegfried~M. Rump.
+\newblock {INTLAB}: {INTerval LABoratory}.
+\newblock In \emph{Developments in Reliable Computing}, pages 77--104. Springer
+  Netherlands, 1999.
+\newblock \doi{10.1007/978-94-017-1247-7_7}.
+
+\bibitem[Johansson(2017)]{Johansson2017}
+Fredrik Johansson.
+\newblock Arb: Efficient arbitrary-precision midpoint-radius interval
+  arithmetic.
+\newblock \emph{IEEE Transactions on Computers}, 66:\penalty0 1281--1292, 2017.
+\newblock \doi{10.1109/TC.2017.2690633}.
+
+\bibitem[Rump(2001)]{Rump2001}
+Siegfried~M. Rump.
+\newblock Computational error bounds for multiple or nearly multiple
+  eigenvalues.
+\newblock \emph{Linear Algebra and its Applications}, 324:\penalty0 209--226,
+  2001.
+\newblock \doi{10.1016/S0024-3795(00)00279-2}.
+
+\bibitem[Miyajima(2010)]{Miyajima2010}
+Shinya Miyajima.
+\newblock Fast enclosure for all eigenvalues in generalized eigenvalue
+  problems.
+\newblock \emph{Journal of Computational and Applied Mathematics}, 233\penalty0
+  (11):\penalty0 2994--3004, 2010.
+\newblock \doi{10.1016/j.cam.2009.11.048}.
+
+\bibitem[Gosset and Mozgunov(2016)]{GossetMozgunov2016}
+David Gosset and Evgeny Mozgunov.
+\newblock Local gap threshold for frustration-free spin systems.
+\newblock \emph{Journal of Mathematical Physics}, 57:\penalty0 091901, 2016.
+\newblock \doi{10.1063/1.4962337}.
+
+\bibitem[Lemm and Mozgunov(2019)]{LemmMozgunov2019}
+Marius Lemm and Evgeny Mozgunov.
+\newblock Spectral gaps of frustration-free spin systems with boundary.
+\newblock \emph{Journal of Mathematical Physics}, 60:\penalty0 051901, 2019.
+\newblock \doi{10.1063/1.5089773}.
+
+\bibitem[Lemm et~al.(2020)Lemm, Sandvik, and Wang]{LemmSandvikWang2020}
+Marius Lemm, Anders~W. Sandvik, and Ling Wang.
+\newblock Existence of a spectral gap in the {Affleck-Kennedy-Lieb-Tasaki}
+  model on the hexagonal lattice.
+\newblock \emph{Physical Review Letters}, 124:\penalty0 177204, 2020.
+\newblock \doi{10.1103/PhysRevLett.124.177204}.
+\newblock arXiv:1910.11810.
+
+\bibitem[Wei{\ss}e et~al.(2006)Wei{\ss}e, Wellein, Alvermann, and
+  Fehske]{KPM2006}
+Alexander Wei{\ss}e, Gerhard Wellein, Andreas Alvermann, and Holger Fehske.
+\newblock The kernel polynomial method.
+\newblock \emph{Reviews of Modern Physics}, 78:\penalty0 275--306, 2006.
+\newblock \doi{10.1103/RevModPhys.78.275}.
+
+\bibitem[Golub and Meurant(2010)]{GolubMeurant2010}
+Gene~H. Golub and G{\'e}rard Meurant.
+\newblock \emph{Matrices, Moments and Quadrature with Applications}.
+\newblock Princeton University Press, Princeton, 2010.
+\newblock \doi{10.1515/9781400833887}.
+
+\bibitem[Vehale and Goel(2026{\natexlab{a}})]{CertifyEDv1}
+Sarang Vehale and Ritu Goel.
+\newblock {CERTIFY-ED}: A multi-layer verification framework for exact
+  diagonalization of quantum many-body systems.
+\newblock arXiv:2605.11787, 2026{\natexlab{a}}.
+
+\bibitem[Vehale and Goel(2026{\natexlab{b}})]{Symveig}
+Sarang Vehale and Ritu Goel.
+\newblock symveig: Verified eigenvalue enclosures for symmetry-decomposed
+  {Hermitian} matrices.
+\newblock arXiv:2606.16217, 2026{\natexlab{b}}.
+
+\bibitem[Weinberg and Bukov(2017)]{QuSpin1}
+Phillip Weinberg and Marin Bukov.
+\newblock {QuSpin}: a {Python} package for dynamics and exact diagonalisation
+  of quantum many body systems part {I}: spin chains.
+\newblock \emph{SciPost Physics}, 2:\penalty0 003, 2017.
+\newblock \doi{10.21468/SciPostPhys.2.1.003}.
+
+\bibitem[Weinberg and Bukov(2019)]{QuSpin2}
+Phillip Weinberg and Marin Bukov.
+\newblock {QuSpin}: a {Python} package for dynamics and exact diagonalisation
+  of quantum many body systems. {Part II}: bosons, fermions and higher spins.
+\newblock \emph{SciPost Physics}, 7:\penalty0 020, 2019.
+\newblock \doi{10.21468/SciPostPhys.7.2.020}.
+
+\bibitem[Davis and Kahan(1970)]{DavisKahan1970}
+Chandler Davis and W.~M. Kahan.
+\newblock The rotation of eigenvectors by a perturbation. {III}.
+\newblock \emph{SIAM Journal on Numerical Analysis}, 7:\penalty0 1--46, 1970.
+\newblock \doi{10.1137/0707001}.
+
+\bibitem[Kato(1949)]{Kato1949}
+Tosio Kato.
+\newblock On the upper and lower bounds of eigenvalues.
+\newblock \emph{Journal of the Physical Society of Japan}, 4:\penalty0
+  334--339, 1949.
+\newblock \doi{10.1143/JPSJ.4.334}.
+
+\bibitem[Temple(1928)]{Temple1928}
+G.~Temple.
+\newblock The theory of {Rayleigh's} principle as applied to continuous
+  systems.
+\newblock \emph{Proceedings of the Royal Society of London. Series A},
+  119:\penalty0 276--293, 1928.
+\newblock \doi{10.1098/rspa.1928.0098}.
+
+\bibitem[Horn and Johnson(2012)]{HornJohnson2013}
+Roger~A. Horn and Charles~R. Johnson.
+\newblock \emph{Matrix Analysis}.
+\newblock Cambridge University Press, Cambridge, second edition, 2012.
+\newblock \doi{10.1017/CBO9781139020411}.
+
+\bibitem[Li(2005)]{SuperLU}
+Xiaoye~S. Li.
+\newblock An overview of {SuperLU}: Algorithms, implementation, and user
+  interface.
+\newblock \emph{ACM Transactions on Mathematical Software}, 31:\penalty0
+  302--325, 2005.
+\newblock \doi{10.1145/1089014.1089017}.
+
+\bibitem[Bunch and Kaufman(1977)]{BunchKaufman1977}
+James~R. Bunch and Linda Kaufman.
+\newblock Some stable methods for calculating inertia and solving symmetric
+  linear systems.
+\newblock \emph{Mathematics of Computation}, 31:\penalty0 163--179, 1977.
+\newblock \doi{10.1090/S0025-5718-1977-0428694-0}.
+
+\bibitem[Hart(2010)]{FLINT}
+William~B. Hart.
+\newblock Fast library for number theory: An introduction.
+\newblock In \emph{Mathematical Software -- ICMS 2010}, volume 6327 of
+  \emph{Lecture Notes in Computer Science}, pages 88--91. Springer, 2010.
+\newblock \doi{10.1007/978-3-642-15582-6_18}.
+
+\bibitem[Barendregt and Wiedijk(2005)]{BarendregtWiedijk2005}
+Henk Barendregt and Freek Wiedijk.
+\newblock The challenge of computer mathematics.
+\newblock \emph{Philosophical Transactions of the Royal Society A},
+  363:\penalty0 2351--2375, 2005.
+\newblock \doi{10.1098/rsta.2005.1650}.
+
+\bibitem[Fannes(1973)]{Fannes1973}
+M.~Fannes.
+\newblock A continuity property of the entropy density for spin lattice
+  systems.
+\newblock \emph{Communications in Mathematical Physics}, 31:\penalty0 291--294,
+  1973.
+\newblock \doi{10.1007/BF01646490}.
+
+\bibitem[Audenaert(2007)]{Audenaert2007}
+Koenraad M.~R. Audenaert.
+\newblock A sharp continuity estimate for the von {Neumann} entropy.
+\newblock \emph{Journal of Physics A: Mathematical and Theoretical},
+  40:\penalty0 8127--8136, 2007.
+\newblock \doi{10.1088/1751-8113/40/28/S18}.
+
+\bibitem[Harris et~al.(2020)Harris, Millman, van~der Walt, Gommers, Virtanen,
+  Cournapeau, Wieser, Taylor, Berg, Smith, Kern, Picus, et~al.]{NumPy2020}
+Charles~R. Harris, K.~Jarrod Millman, St{\'e}fan~J. van~der Walt, Ralf Gommers,
+  Pauli Virtanen, David Cournapeau, Eric Wieser, Julian Taylor, Sebastian Berg,
+  Nathaniel~J. Smith, Robert Kern, Matti Picus, et~al.
+\newblock Array programming with {NumPy}.
+\newblock \emph{Nature}, 585:\penalty0 357--362, 2020.
+\newblock \doi{10.1038/s41586-020-2649-2}.
+
+\bibitem[Virtanen et~al.(2020)Virtanen, Gommers, Oliphant, Haberland, Reddy,
+  Cournapeau, Burovski, Peterson, Weckesser, Bright, et~al.]{SciPy2020}
+Pauli Virtanen, Ralf Gommers, Travis~E. Oliphant, Matt Haberland, Tyler Reddy,
+  David Cournapeau, Evgeni Burovski, Pearu Peterson, Warren Weckesser, Jonathan
+  Bright, et~al.
+\newblock {SciPy} 1.0: fundamental algorithms for scientific computing in
+  {Python}.
+\newblock \emph{Nature Methods}, 17:\penalty0 261--272, 2020.
+\newblock \doi{10.1038/s41592-019-0686-2}.
+
+\bibitem[Kawamura et~al.(2017)Kawamura, Yoshimi, Misawa, Yamaji, Todo, and
+  Kawashima]{HPhi}
+Mitsuaki Kawamura, Kazuyoshi Yoshimi, Takahiro Misawa, Youhei Yamaji, Synge
+  Todo, and Naoki Kawashima.
+\newblock Quantum lattice model solver {H$\Phi$}.
+\newblock \emph{Computer Physics Communications}, 217:\penalty0 180--192, 2017.
+\newblock \doi{10.1016/j.cpc.2017.04.006}.
+
+\bibitem[Bauer et~al.(2011)Bauer, Carr, Evertz, Feiguin, Freire, Fuchs, Gamper,
+  Gukelberger, Gull, Guertler, Hehn, Igarashi, et~al.]{ALPS2011}
+B.~Bauer, L.~D. Carr, H.~G. Evertz, A.~Feiguin, J.~Freire, S.~Fuchs, L.~Gamper,
+  J.~Gukelberger, E.~Gull, S.~Guertler, A.~Hehn, R.~Igarashi, et~al.
+\newblock The {ALPS} project release 2.0: open source software for strongly
+  correlated systems.
+\newblock \emph{Journal of Statistical Mechanics: Theory and Experiment},
+  2011\penalty0 (05):\penalty0 P05001, 2011.
+\newblock \doi{10.1088/1742-5468/2011/05/P05001}.
+
+\bibitem[Haldane(1983{\natexlab{a}})]{Haldane1983}
+F.~D.~M. Haldane.
+\newblock Nonlinear field theory of large-spin {Heisenberg} antiferromagnets:
+  Semiclassically quantized solitons of the one-dimensional easy-axis
+  {N{\'e}el} state.
+\newblock \emph{Physical Review Letters}, 50:\penalty0 1153--1156,
+  1983{\natexlab{a}}.
+\newblock \doi{10.1103/PhysRevLett.50.1153}.
+
+\bibitem[Haldane(1983{\natexlab{b}})]{Haldane1983b}
+F.~D.~M. Haldane.
+\newblock Continuum dynamics of the {1-D} {Heisenberg} antiferromagnet:
+  Identification with the {O(3)} nonlinear sigma model.
+\newblock \emph{Physics Letters A}, 93:\penalty0 464--468, 1983{\natexlab{b}}.
+\newblock \doi{10.1016/0375-9601(83)90631-X}.
+
+\bibitem[Majumdar and Ghosh(1969)]{MajumdarGhosh1969}
+Chanchal~K. Majumdar and Dipan~K. Ghosh.
+\newblock On next-nearest-neighbor interaction in linear chain. {I}.
+\newblock \emph{Journal of Mathematical Physics}, 10:\penalty0 1388--1398,
+  1969.
+\newblock \doi{10.1063/1.1664978}.
+
+\bibitem[Kr{\'a}nitz and Penc(2026{\natexlab{b}})]{KranitzPencArXiv}
+P{\'e}ter Kr{\'a}nitz and Karlo Penc.
+\newblock Rigorous {Anderson}-type lower bounds on the ground-state energy of
+  the pyrochlore {Heisenberg} antiferromagnet.
+\newblock arXiv:2601.07800, 2026{\natexlab{b}}.
+
+\bibitem[Affleck et~al.(1987)Affleck, Kennedy, Lieb, and Tasaki]{AKLT1987}
+Ian Affleck, Tom Kennedy, Elliott~H. Lieb, and Hal Tasaki.
+\newblock Rigorous results on valence-bond ground states in antiferromagnets.
+\newblock \emph{Physical Review Letters}, 59:\penalty0 799--802, 1987.
+\newblock \doi{10.1103/PhysRevLett.59.799}.
+
+\bibitem[Affleck et~al.(1988)Affleck, Kennedy, Lieb, and Tasaki]{AKLT1988}
+Ian Affleck, Tom Kennedy, Elliott~H. Lieb, and Hal Tasaki.
+\newblock Valence bond ground states in isotropic quantum antiferromagnets.
+\newblock \emph{Communications in Mathematical Physics}, 115:\penalty0
+  477--528, 1988.
+\newblock \doi{10.1007/BF01218021}.
+
+\bibitem[Haynsworth(1968)]{Haynsworth1968}
+Emilie~V. Haynsworth.
+\newblock Determination of the inertia of a partitioned {Hermitian} matrix.
+\newblock \emph{Linear Algebra and its Applications}, 1:\penalty0 73--81, 1968.
+\newblock \doi{10.1016/0024-3795(68)90050-5}.
+
+\bibitem[Farouki(2012)]{Farouki2012}
+Rida~T. Farouki.
+\newblock The {Bernstein} polynomial basis: A centennial retrospective.
+\newblock \emph{Computer Aided Geometric Design}, 29:\penalty0 379--419, 2012.
+\newblock \doi{10.1016/j.cagd.2012.03.001}.
+
+\bibitem[Akhiezer(1965)]{Akhiezer1965}
+N.~I. Akhiezer.
+\newblock \emph{The Classical Moment Problem and Some Related Questions in
+  Analysis}.
+\newblock Oliver \& Boyd, Edinburgh, 1965.
+
+\bibitem[de~Moura and Ullrich(2021)]{Lean4}
+Leonardo de~Moura and Sebastian Ullrich.
+\newblock The {Lean} 4 theorem prover and programming language.
+\newblock In \emph{Automated Deduction -- CADE 28}, volume 12699 of
+  \emph{Lecture Notes in Computer Science}, pages 625--635. Springer, 2021.
+\newblock \doi{10.1007/978-3-030-79876-5_37}.
+
+\bibitem[{The mathlib Community}(2020)]{Mathlib2020}
+{The mathlib Community}.
+\newblock The {Lean} mathematical library.
+\newblock In \emph{Proceedings of the 9th ACM SIGPLAN International Conference
+  on Certified Programs and Proofs (CPP 2020)}, pages 367--381, 2020.
+\newblock \doi{10.1145/3372885.3373824}.
+
+\bibitem[Vehale and Goel(2026{\natexlab{c}})]{CertifyEDZenodo341}
+Sarang Vehale and Ritu Goel.
+\newblock {CERTIFY-ED}: certificates for exact-diagonalization results, version
+  3.4.1.
+\newblock Zenodo, doi:
+  \href{https://doi.org/10.5281/zenodo.25282937}{10.5281/zenodo.25282937};
+  source archive of the tag v3.4.1; concept DOI of every version
+  \href{https://doi.org/10.5281/zenodo.20066565}{10.5281/zenodo.20066565},
+  2026{\natexlab{c}}.
+
+\end{thebibliography}

@@ -1,0 +1,46 @@
+This is BibTeX, Version 0.99d (TeX Live 2023/Debian)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: certify_ed_paper.aux
+The style file: unsrtnat.bst
+Database file #1: certify_ed_refs.bib
+You've used 51 entries,
+            2481 wiz_defined-function locations,
+            947 strings with 14028 characters,
+and the built_in function-call counts, 20182 in all, are:
+= -- 1860
+> -- 831
+< -- 53
++ -- 348
+- -- 242
+* -- 1489
+:= -- 3183
+add.period$ -- 204
+call.type$ -- 51
+change.case$ -- 99
+chr.to.int$ -- 47
+cite$ -- 51
+duplicate$ -- 1019
+empty$ -- 1880
+format.name$ -- 329
+if$ -- 4334
+int.to.chr$ -- 5
+int.to.str$ -- 52
+missing$ -- 52
+newline$ -- 310
+num.names$ -- 153
+pop$ -- 373
+preamble$ -- 1
+purify$ -- 51
+quote$ -- 0
+skip$ -- 619
+stack$ -- 0
+substring$ -- 1072
+swap$ -- 172
+text.length$ -- 11
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 339
+warning$ -- 0
+while$ -- 180
+width$ -- 0
+write$ -- 772

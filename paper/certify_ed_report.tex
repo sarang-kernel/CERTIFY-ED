@@ -1,0 +1,1849 @@
+% CERTIFY-ED: the long account (report). It holds every detail that the journal paper certify_ed_paper.tex leaves out.
+%
+% Sources. Every number of the text is taken from a record of the repository, named where it is used. The numbers of
+% the cited evidence run are macros of numbers_run.tex, which make_paper_numbers.py in this folder writes from the run
+% directory; NUMBERS.md lists every macro of the text with its record and its value in the committed file, and
+% numbers_manual.tex holds the comparison of the cited run with the previous run. One command writes all three: python
+% paper/regenerate_numbers.py results/run_full_20261216 --prev results/run_full_20261215 --prev-e6
+% results/run_full_20261128 (add --build to rebuild the PDF). The paper cites the 3.4.1 run results/run_full_20261216;
+% the first lines of numbers_run.tex name the run its numbers come from. Numbers of records outside the evidence run
+% (spectral bounds, worker pool, GPU products, nine-coupling crown, Lean) are written in the text with their record.
+%
+% Switches: \showSone (the spin 1 crown finding) and \showCrownComparison (the comparison with the printed digits of the
+% headline bound of Kranitz and Penc) are on; \showDsixtytwo (the wording for the verification rule D-62, adopted in its
+% final wording on 8 December 2026) is on.
+%
+% Build: pdflatex certify_ed_paper && bibtex certify_ed_paper && pdflatex certify_ed_paper (twice) in
+% <repository>/paper/. The figures are read from this folder first and then from ../docs/figures/; a missing figure
+% file prints a framed note instead of stopping the build.
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{url}
+\usepackage[numbers,sort&compress]{natbib}
+\emergencystretch=3em   % room for the long repository paths set in typewriter type
+
+\newif\ifshowSone
+\showSonetrue   % spin 1 crown finding (E9)
+\newif\ifshowCrownComparison
+\showCrownComparisontrue   % comparison with the printed digits of the nine-coupling headline bound
+\newif\ifshowDsixtytwo
+\showDsixtytwotrue   % wording for the verification rule D-62 (adopted in its final wording on 8 December 2026)
+
+% Figures: this folder first (paper/ holds m6_spectral_bounds.png), then the figures of the repository.
+\newcommand{\figdirA}{../docs/figures/}
+\newcommand{\repofig}[2]{%
+  \IfFileExists{#1}{\includegraphics[width=#2\linewidth]{#1}}{%
+  \IfFileExists{\figdirA#1}{\includegraphics[width=#2\linewidth]{\figdirA#1}}{%
+  \fbox{\parbox{#2\linewidth}{\centering\small\vspace{2em}figure file \texttt{#1} not found\vspace{2em}}}}}}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\status}[1]{\textsf{#1}}
+\newcommand{\CERT}{\status{CERTIFIED}}
+\newcommand{\FAIL}{\status{FAILED}}
+\newcommand{\INC}{\status{INCONCLUSIVE}}
+\newcommand{\NC}{\status{NOT\_CHECKED}}
+\newcommand{\fl}{\mathrm{fl}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\providecommand{\st}[1]{\status{#1}}
+\newcommand{\PaperVersionThreeThreeZero}{3.3.0}   % the 3.3.0 row of Table tab:e6 is printed unless the cited run is 3.3.0
+\input{numbers_run}   % numbers of the cited evidence run, written by make_paper_numbers.py
+\input{numbers_manual}   % values that no evidence run writes, written from the run comparison
+\input{numbers_hand}   % values that the generator cannot read from the run, kept by hand with their record
+
+% Results are numbered as in docs/theory.md so that every statement can be found there with its proof.
+\newenvironment{result}[1]{\par\medskip\noindent\textbf{#1.}\ \itshape}{\par\medskip}
+
+\title{CERTIFY-ED: certificates for exact-diagonalization results,\\
+with exact re-checks and applications to published proofs}
+\author{Sarang Vehale \and Ritu Goel}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Exact diagonalization (ED) of quantum lattice Hamiltonians produces eigenvalues that are quoted as benchmarks, used to
+calibrate other methods and entered as numerical lemmas into proofs. They are usually accepted on the strength of a
+residual check made with the producer's own matrix or of a comparison with another code. We describe CERTIFY-ED, a
+program that takes the output of any ED
+code together with an independently written specification of the intended model and returns a certificate: a list of
+statements on model fidelity, eigenvalue enclosures matched to distinct eigenvalues, completeness of a claimed
+low-lying spectrum, eigenspaces of degenerate levels, an exact re-check in rational arithmetic, thermodynamic intervals
+and degeneracy counts, each marked \CERT, \FAIL, \INC{} or \NC{} with its evidence. The floating-point bounds rest on
+the standard model of IEEE~754 binary64 arithmetic, which a probe checks on every run; the exact layer needs no
+floating-point hypothesis. In eleven experiments run as one evidence run, no bound was violated in \VaPairs{}
+enclosures and \VbChecks{} inertia counts compared with independent references. Of \FnErr{} erroneous results the
+certificate refuses all, where a residual check flags \FnPone{} and recomputation from the model \FnPtwo, and it
+detects incomplete multiplets returned by a widely used eigensolver. Two applications certify numerical lemmas of
+published proofs: a lower bound on the lowest eigenvalue of an 18-site cluster that bounds the ground-state energy of
+the pyrochlore Heisenberg antiferromagnet, and upper bounds on the finite-size quantity of the spectral-gap criteria
+of Pomata and Wei, which hold for five two-dimensional AKLT lattices.\ifshowSone{} For spin~1 the same cluster has, at
+the published couplings, an eigenvalue certified to lie below the published lower bound.\fi{} Certified bounds on
+integrated spectral weights from certified Chebyshev moments extend the statements beyond eigenvalues, and the
+theorems behind the floating-point bounds are restated in Lean~4. We state throughout which results are textbook
+material, which are new, and how strongly each has been checked.
+\end{abstract}
+
+%======================================================================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Exact diagonalization is the reference method of quantum many-body physics on small lattices
+\cite{WeisseFehske2008,Sandvik2010}. Its eigenvalues are quoted to ten or more digits, used to benchmark variational,
+tensor-network and quantum Monte Carlo methods, and, in a growing number of papers, entered as a numerical lemma into
+a proof: an Anderson-type lower bound on the ground-state energy per site of an infinite lattice is only as valid as
+the lowest eigenvalue of the finite cluster on which it rests \cite{Anderson1951,KranitzPenc2026}, and a finite-size
+criterion for a spectral gap is only as valid as the number computed for the finite subgraph
+\cite{Knabe1988,PomataWei2019}. The numbers are rarely in doubt to the authors who computed them. What the usual
+practice does not establish is that they are what the text says: that the matrix is the matrix of the stated model,
+that the reported values are distinct eigenvalues of it, that no eigenvalue below the reported ones is missing, and
+that a quoted observable of a degenerate level is a property of the level and not of one vector in it.
+
+The usual checks are a residual and a comparison. For the residual, the producer computes $\norm{Hx-\mu x}$ with its
+own matrix $H$ and finds it small. A small residual shows that $\mu$ lies near some eigenvalue of that matrix
+\cite{Parlett1998}. It does not show that the
+matrix is the intended one, that two reported values belong to two distinct eigenvalues, or that the reported values
+are the lowest ones. These are not hypothetical gaps. Section~\ref{sec:evidence} describes \FnErr{} realistic ways in
+which an ED result can be wrong, \FnPoneMissed{} of which pass the residual check and \EonePtwoMissed{} a recomputation
+with an independent code, and an
+error of the ARPACK
+eigensolver \cite{ARPACK}, met in our own measurements, which returned only \EfMembersSeen{} members of a
+\EfLevelMult{} level; a comparison with a second run flagged \EfPtwoTruncPhrase{} incomplete runs and also
+\EfPtwoFlagCorrect{} correct ones.\ifshowSone{} The clearest case we know is in a published proof. For spin~1, the lower
+bound that Kr\'anitz and Penc obtain from an 18-site cluster \cite{KranitzPenc2026} is reproduced to within
+$2\times10^{-6}$ in the configurations they name, which is what a comparison with a published value checks; yet at
+their printed couplings the cluster has an eigenvalue certified to lie at least \CrownOneMarginMin{} below that bound,
+in a configuration that their search did not include (Section~\ref{sec:crown}).\fi
+
+\paragraph{Checks in current use.}
+Groups that use ED check their codes and their results, and we do not claim otherwise. To see which checks papers
+report, we coded 67 research articles that compute ED results themselves, drawn at random (80 drawn, 13 excluded by
+pre-registered rules) from the 878 arXiv records of 2024 to 2026 matched by a pre-registered query. The coding is an
+automatic reading of each paper, checked by a second automatic reading that agreed with it on fewer than 80\,\% of
+the papers for 9 of the 13 fields, so the percentages are indicative
+(\code{experiments/survey/RESULT\_practice\_survey.md}). The evidence most often given for the ED
+numbers is a comparison with another code (57\,\%) or with an analytic limit (51\,\%); 18\,\% give no evidence, 4\,\%
+state a residual or convergence tolerance, 33\,\% state the precision of the numbers, and 9\,\% publish the data or
+code. A survey measures what is reported, not what is done: production codes compute residuals that papers do not
+print. What matters for this paper is which question each check answers (Table~\ref{tab:practices}). A residual
+computed with the producer's matrix shows that each value lies near an eigenvalue of that matrix. A comparison with an
+independent code or a published value shows that the eigenvalues agree; it cannot see an error in vectors, labels or a
+block that holds no state below the cut (E1, Section~\ref{sec:evidence}), and it says nothing about a part of the
+spectrum that neither computation includes (the crown case). Unit and regression tests show that a code reproduces
+known results on test inputs, usually at small sizes; they are a property of the code, while a certificate is a
+property of one result, at the size at which it was produced, against a model written independently of the producer.
+The two are complementary. CERTIFY-ED has its own test suite (Section~\ref{sec:software}), and its planted-error
+corpus (Section~\ref{sec:evidence}) is a regression test that any checker can run.
+
+\begin{table}[ht]
+\centering\small
+\caption{What each check establishes about a reported ED result. ``Test inputs'' means only for the inputs of the
+test suite, not for the result at hand. The last row names the statements of the certificate
+(Section~\ref{sec:certificate}).}
+\label{tab:practices}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.7cm}
+  >{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}
+  >{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Check & matrix is the stated model & values are distinct eigenvalues & none missing below the values & observable of a
+degenerate level \\
+\midrule
+residual with the producer's matrix & no & no & no & no \\
+comparison with another code or a published value & eigenvalues only & no & only within what both compute & no \\
+unit and regression tests of the code & test inputs & test inputs & test inputs & test inputs \\
+certificate & S1 & S2 & S3 & S4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Related work.}
+Enclosures of eigenvalues computed in floating point with guaranteed error terms are classical
+\cite{Kahan1967,Parlett1998,Higham2002,Rump2010}, and so is the verification of positive definiteness with
+floating-point factorizations, which certifies that no eigenvalue lies below a shift \cite{Rump2006}. Verified
+computing provides such enclosures in toolboxes such as INTLAB \cite{Rump1999} and in ball arithmetic
+\cite{Johansson2017}, including bounds for clusters of nearly multiple eigenvalues \cite{Rump2001} and enclosures of
+all eigenvalues of a matrix \cite{Miyajima2010}. These methods take the matrix as given. On the side of physics,
+computed numbers enter proofs of lower bounds on ground-state energies \cite{Anderson1951,KranitzPenc2026} and proofs
+of spectral gaps through finite-size criteria \cite{Knabe1988,GossetMozgunov2016,LemmMozgunov2019,PomataWei2019,LemmSandvikWang2020}; the correctness of the computed number is then a hypothesis of the proof. Moment methods compute
+spectral functions from Chebyshev moments \cite{KPM2006} or from Lanczos recursions and Gauss quadrature
+\cite{GolubMeurant2010}, as estimates. What ED practice lacks is a tool that applies the results of verified computing
+to the output of an arbitrary ED code, against an independently stated model, and that says exactly what it has
+established and under which hypotheses.
+
+CERTIFY-ED is such a tool. It never calls the producer's code. It takes the producer's eigenvalues, optionally
+eigenvectors, optionally the matrix or a symmetry block of it, and a specification of the model written independently,
+and it returns a certificate whose statements are each \CERT, \FAIL, \INC{} or \NC{} with the evidence and, for the
+last two, the reason and a suggested next action. Before it encloses anything it checks that the matrix is the matrix
+of the declared model; it certifies the completeness of a claimed low-lying spectrum by inertia counts with a measured
+backward error; and it can repeat the enclosures and the counts in exact rational arithmetic.
+
+This paper is the combined account of the program, of the mathematics on which its statements rest, and of the
+evidence that the statements hold. It supersedes the preprints on the first version \cite{CertifyEDv1} and on the
+whole-spectrum enclosure package symveig \cite{Symveig}, whose engine was rebuilt inside CERTIFY-ED after an audit
+found eight problems in it (Section~\ref{sec:e8}). The contributions are these. First, a definition of what a
+certificate of an ED result states, with eight statements and their dependencies (Section~\ref{sec:certificate}).
+Second, the mathematical basis of each statement, including the floating-point accounting as the code implements it,
+an inertia count with a measured backward error, sharper cluster radii and an exact re-check layer
+(Sections~\ref{sec:fp} and~\ref{sec:math}). Third, eleven experiments, run as one evidence run from one
+computational source, that measure soundness, the value of the certificate against common practice, tightness, cost
+and reach (Sections~\ref{sec:evidence} and~\ref{sec:cost}). Fourth, applications to the numerical lemmas of two
+published proofs (Section~\ref{sec:apps}). Fifth, certified bounds on integrated spectral weights from certified
+moments (Section~\ref{sec:spectral}), and a restatement of the formal parts in Lean~4 with Mathlib whose theorems the
+Lean kernel accepts, part of them also by a second, independent kernel (Section~\ref{sec:lean}).
+
+\paragraph{How strongly each result has been checked.}
+We use the following words with fixed meanings, as the project record does (\code{docs/project/STYLE.md}). A result
+is \emph{textbook} when it is a published theorem that we cite. A new result is \emph{derived} when a derivation
+document with a proof exists in \code{docs/proofs/}, \emph{machine-checked} when a script has tested it on random and
+adversarial cases in exact or high-precision arithmetic (a numerical test, not a formal proof), and
+\emph{kernel-checked in Lean} when a Lean theorem without \code{sorry} states it and the Lean kernel accepts it. For
+most derived results a second derivation was written independently, before the original proof was read, together
+with an adversarial test script (\code{docs/proofs/VERDICTS.md}); this is not a check by a person.
+\ifshowDsixtytwo
+The project's rule D-62 (\code{docs/\allowbreak project/\allowbreak decisions/\allowbreak
+06\_d62\_verified\_derivations.md}), adopted in its final wording on 8 December 2026, replaces for the derivation
+documents the requirement of rule D-12 that new mathematics counts as established only after one of us (S.V.) has
+re-derived it by hand. A derivation document has the status \emph{Verified under D-62} when three kinds of evidence
+exist for its content and the code it maps, both unchanged since the evidence was obtained: a machine check with a run
+record, an independent re-derivation that agrees with it, and a review round in which three reviewers read the document
+and the code in full and approved it (\code{docs/proofs/REVIEW\_ROUNDS.md}). None of the three is a check by a person.
+In version 3.4.1, as in 3.4.0, twelve of the thirty derivation documents have this status; the other eighteen are
+\code{UNVERIFIED}, and the Status line of each names the evidence it lacks. The status of a document does not extend to
+the statements of other documents on which it rests, and the new mathematics stated in \code{docs/theory.md} without a
+derivation document stays \code{UNVERIFIED} under rule D-12. Appendix~\ref{app:records} gives the status of each
+derivation document.
+\else
+The project's rule D-12 counts new mathematics as established only after one of us (S.V.) has re-derived it by hand;
+that check is pending for every derivation document, and the code marks every statement that rests on such a result
+\code{UNVERIFIED}.
+\fi
+Numbers are distinguished as \emph{certified bounds}, \emph{floating-point estimates} and \emph{published values}, and
+every number in this paper is copied from a record of the repository named where it is used; Appendix~\ref{app:records}
+lists the derivation documents and verification scripts behind each result.
+
+%======================================================================================================================
+\section{What a certificate states}
+\label{sec:certificate}
+
+\subsection{Claims, specifications and certificates}
+
+The output of the ED code, called the producer, is held in a \emph{claim}: the claimed eigenvalues, optionally the
+eigenvectors, optionally the operator (a dense or sparse matrix, or a matrix-free linear operator), optionally a basis
+(the states of a $U(1)$ block, or the isometry of a symmetry sector), and the \emph{kind} of the claim. The kind says
+which completeness the producer asserts: \code{subset} (some eigenpairs), \code{lowest} (the $k$ lowest eigenvalues),
+\code{window} (all eigenvalues in an interval) or \code{all} (the whole spectrum). A claim may state an accuracy target;
+without one, the enclosure statement presumes $10^{-8}\max(1,\norm{H})$
+(\code{docs/project/software/01\_architecture.md}).
+
+The \emph{specification} states what the producer was meant to compute: a local Hilbert space (spin $S$, spinless
+fermions with a Jordan--Wigner order, or bosons with an occupation cutoff), a list of operator strings with
+coefficients in the \code{static} format of QuSpin \cite{QuSpin1,QuSpin2}, a site order and a state order. It is
+serialised as canonical JSON and identified by its SHA-256 hash. It is written independently of the producer, and the
+certificate is about the declared model, not about the producer's matrix.
+
+The \emph{certificate} is a list of statements about the claim and the declared model, each with a status and its
+evidence. It also carries a scope block (what was attempted, what the user narrowed and what is out of scope, each
+with a reason code), the floating-point model that the bounds assume together with the result of a run-time probe of
+that model, the versions and the source fingerprint of the code that produced it, a list of what the certificate does
+not say, and an integrity hash over its canonical JSON. Large arrays go into a side file whose arrays are hashed into
+the body. The list of what a certificate does not say always contains two entries, that the specification is the
+Hamiltonian the user intended and that the producer's code is correct in general, and a third, that the bounds rely on
+the standard floating-point model, unless the exact re-check is certified. Figure~\ref{fig:anatomy} shows the parts.
+
+\begin{figure}[t]
+\centering
+\repofig{fig_certificate_anatomy.png}{0.95}
+\caption{What a certificate contains and how its statements depend on each other (concept figure, no data). (a) The JSON body: subject and claim, one record per statement, the scope
+block, integrity and environment, and the arrays side file; the statuses shown are an example. (b) The chain of
+statements: S1 fixes the matrix to which the enclosures refer, S2 encloses each claimed value, S3 counts the
+eigenvalues below a shift and orders the enclosures, S4 and S8 read clusters and counts off S2 and S3, S6 re-checks S2
+and S3 in exact arithmetic from the claim and the specification alone, S7 needs the whole-spectrum enclosure of a claim
+of kind \code{all}, and S5 is corroboration by a second solver.}
+\label{fig:anatomy}
+\end{figure}
+
+\subsection{The eight statements}
+
+Table~\ref{tab:statements} lists the statements. S1 to S4 form the core: a result whose S1 to S4 are \CERT{} has the
+matrix of the declared model, values that are distinct eigenvalues within stated radii, a list that is complete below
+its top value, and degenerate levels described by basis-independent quantities. S5 records corroboration by
+independent solvers; it is evidence and never a certified statement. S6 re-derives S2 and S3 of a \code{lowest} claim
+in exact arithmetic. The lemmas of the exact layer and its Proposition~13, on which S6 rests (\code{docs/theory.md}~\S7),
+and the results on which S7 and S8 rest are derived and machine-checked and are marked \code{UNVERIFIED} in the code:
+the former are stated in \code{docs/theory.md} without a derivation document and stay under rule D-12, and the
+derivation documents of the latter lack evidence that rule D-62 requires (Appendix~\ref{app:records}).
+
+\begin{table}[ht]
+\centering\small
+\caption{The statements of a certificate (\code{README.md};
+\code{docs/\allowbreak project/\allowbreak software/\allowbreak 01\_architecture.md}). S3, S6
+and S8 need S2; S4 and S7 need S2 and S3. A statement whose dependency did not run is not attempted and is recorded
+with its reason. Section numbers refer to \code{docs/theory.md}.}
+\label{tab:statements}
+\begin{tabular}{@{}p{0.7cm}p{2.7cm}p{7.4cm}p{3.6cm}@{}}
+\toprule
+& Identifier & What it says when \CERT & Basis \\
+\midrule
+S1 & \code{model\_fidelity} & the producer's matrix (or symmetry block) is the matrix of the declared model; on failure
+a least-squares fit names the terms whose coefficients differ & two independent reference builders \\
+S2 & \code{eigenpairs} & each claimed eigenvalue lies within a stated radius of a \emph{distinct} eigenvalue of the
+declared model & Theorems 1, 2, 2$'$ and 3 (\S2) \\
+S3 & \code{completeness} & no eigenvalue below the top claimed one (or inside the claimed window) is missing; the next
+eigenvalue is bounded below & Lemma 4, Corollary 5 (\S3) \\
+S4 & \code{eigenspaces} & distance of the claimed subspace to the eigenspace, basis-independent observables
+$\tr(PO)$, certified quantum numbers & Theorem 6, Proposition 7 (\S4) \\
+S5 & \code{corroboration} & independent solvers reproduce the values; the components they share are recorded &
+evidence only \\
+S6 & \code{exact\_recheck} & S2 and S3 of a \code{lowest} claim re-derived in exact arithmetic & \S7;
+\code{UNVERIFIED} parts \\
+S7 & \code{thermodynamics} & interval bounds on $Z$, $F$, $U$ and $C$ from a complete whole-spectrum enclosure & \S6,
+\S9; \code{UNVERIFIED} \\
+S8 & \code{degeneracy} & the number of eigenvalues in each certified cluster & \S9; \code{UNVERIFIED} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Statuses}
+
+The four statuses were fixed early in the project and keep their meaning in every statement. \CERT{} means that the
+statement holds under its stated hypotheses. \FAIL{} means that the claim is contradicted, or that a certified bound
+exceeds a stated threshold such as the accuracy target. \INC{} means that the evidence was too weak to decide; the
+claim is not contradicted. \NC{} means that the statement was not attempted, because the user narrowed the scope, a
+budget ran out, an input was missing or a factorization did not fit in memory; the reason code says which. Every
+\INC{} or \NC{} statement also carries a concrete next action (``supply eigenvectors'', ``use a window claim''), which
+is advice and changes no status. Records outside the eight statements use further statuses, among them
+\status{CORROBORATED} for S5, \status{CERTIFIED\_UNDER\_HYPOTHESIS} for a bound that holds under a named hypothesis
+supplied by the user, such as a declared spectral gap or a declared lower bound on $\lambda_{\min}(B)$,
+\status{DECLARED} for estimates that the producer declares, on which nothing rests, and \status{NOT\_IMPLEMENTED} for
+a statement of a record family that the code does not compute.
+
+\subsection{Records beyond the eight statements}
+
+Since version 3.2 a certificate can be extended by separate records that build on a certified cluster or a certified
+spectrum (\code{docs/project/software/01\_architecture.md}): gap records and certified level crossings, interval level
+statistics, the entanglement entropy and spectrum of a certified eigenvector, correlation functions lifted through a
+sector isometry, certified eigenvalue tubes over a coupling interval, Davis--Kahan bounds \cite{DavisKahan1970} for
+fidelities and for the labels of approximately conserved operators, truncated thermodynamics, exact degeneracy brackets, and four families with statements of their
+own: variational certificates for trial states that are not ED eigenvectors (V), certified moments and sum rules (M),
+non-Hermitian eigenpairs (N) and generalized eigenproblems $Ax=\lambda Bx$ with $B$ positive definite (G). Every such
+record that rests on new mathematics has a derivation document, whose status Appendix~\ref{app:records} gives. The
+strings and comments of the code keep the mark \code{UNVERIFIED (D-12)} also for five documents that are Verified under
+rule D-62 (\code{C-07b}, \code{D-03}, \code{c12\_labels}, \code{fp\_modulus-up} and \code{s4\_quantum-numbers}); their
+relabelling is open for version 3.5.0 (\code{CHANGELOG.md}, known issues of 3.4.0).
+
+%======================================================================================================================
+\section{The arithmetic model}
+\label{sec:fp}
+
+Throughout, $A$ is Hermitian, $n\times n$, with eigenvalues $\lambda_1\le\dots\le\lambda_n$; in a certificate, $A$ is
+the operator of the declared model on the producer's basis. Every quantity that enters a floating-point bound is
+computed in binary64 and then replaced by a bound on its exact value. The model is $\fl(a\circ b)=(a\circ b)(1+\delta)$
+with $\abs{\delta}\le u=2^{-53}$, which gives $\gamma_m=mu/(1-mu)$ for sums and products of length $m$
+\cite{Higham2002}. These bounds hold for any summation order and with fused multiply-add. They fail for Strassen-type
+products, reduced-precision BLAS kernels, flush-to-zero or denormals-are-zero modes and non-default rounding. A probe
+(\code{fp.probe\_float\_environment}) tests these properties in the certifying process on every run, and a failed
+property downgrades every certified floating-point statement to \INC.
+
+\paragraph{Underflow.}
+The relative model fails for results in the subnormal range, where the rounding error is absolute. Since version 3.2.0
+the residual radius of Theorem~1 and the cluster bounds are evaluated under the underflow-tolerant model
+$\fl(a\circ b)=(a\circ b)(1+\delta)+\eta$ with $\abs{\eta}\le 2^{-1075}$ and $\eta=0$ for additions and subtractions
+(\cite[eq.~(2.6)]{Higham2002}; \code{docs/proofs/int05\_underflow.md}). The norm and residual bounds then carry
+additive terms of order $10^{-160}$; they change no stored bound of a normal-sized quantity, and for inputs of tiny
+magnitude the radii grow instead of the run being refused. The remaining standard-model bounds (inertia backward
+errors, Rayleigh quotients, Kato--Temple arithmetic, the bounds of S4 labels) assume that every nonzero operand has
+magnitude at least $2^{-900}$. The certifier scans the claimed eigenvalues, the eigenvector entries, the stored entries
+of the operator and the model shift; for an operator given only by its specification it scans a bound on its norm and
+one product with a seeded random vector. Any finding makes S2, and every statement that rests on it, \INC{} with the
+reason \code{UNDERFLOW\_RISK}. The functions that certify quantum-number labels scan the symmetry operator in the same
+way: an operator of subnormal size had produced a certified label that the rounding term did not cover, and since
+version 3.4.0 such a record is \INC{} with the same reason; the compressed operator $X^HSX$ is formed under a bound that
+holds for cluster vectors of any magnitude, which are therefore not scanned (\code{docs/proofs/labels\_underflow.md}).
+Since version 3.4.0 the bounds of the moments $m_k$ of Section~\ref{sec:extensions} and of M5 in
+Section~\ref{sec:spectral} are evaluated one step up per operation with additive terms for the products that underflow,
+and hold for intermediate quantities of any magnitude (\code{docs/proofs/moments\_underflow.md}); the sum rules and M6
+keep the hypothesis for their intermediate quantities, which the scan of their inputs checks only in part
+(\code{docs/limitations.md}). S1 and the exact layer are not affected.
+
+\paragraph{Outward rounding.}
+The certified statement $\abs{\lambda-\mu}\le r$ is a statement about the stored numbers $\mu$ and $r$. An endpoint
+$\mu-r$ computed with rounding to nearest can land half a unit in the last place inside the exact interval: for
+example, $1-2^{-60}$ rounds to $1$. Since version 3.1 every endpoint, shift margin $\sigma\mp\beta$, separation and cut
+comparison is formed with directed steps of one unit in the last place outward. Since version 3.4.0 the bounds of the
+S4 quantum-number labels and of the labels of approximately conserved operators are evaluated with one such step after
+every operation, and their arguments are converted to binary64 in the safe direction; before, one guard factor per term
+covered a sequence of operations that included library functions. Squares of norm bounds are formed as products,
+because the library power \code{x**2} was found one unit in the last place away from the correctly rounded square in 2
+of 2000 random cases on one platform, which the standard model does not cover. The exact layer does not need any of
+this.
+
+\paragraph{The residual radius as implemented.}
+The Theorem~1 radius is computed in six steps, each with an explicit factor (\code{docs/theory.md}~\S2;
+\code{docs/proofs/thm1\_fp-accounting.md}). With $w$ the largest number of stored nonzeros in a row of $A$ and
+$g=\gamma_{w+2}$ for real data ($2\gamma_{w+6}$ for complex data): the residual $R=\fl(Ax-\fl(\mu x))$ differs from
+$Ax-\mu x$ entrywise by at most $g\,((\abs{A}\abs{x})_i+\abs{\mu}\abs{x_i})$; the product $\abs{A}\abs{x}$ is bounded
+from above by dividing its computed value by $1-\gamma_{w+1}$ and multiplying by $1+4u$; the entrywise rounding bound
+$E$ carries another factor $1+4u$; the norms carry the guards $(1\pm\gamma_{n+2})$ and $(1+8u)^{\pm1}$; the radius
+$\fl(\text{upper}/\text{lower})$ carries a third factor $1+4u$; and the model shift $\sigma$ of S1, when there is one,
+is added with one step upward, never multiplied in. The underflow terms of the norms enter the upper end of step 4,
+and the one further rounding of their addition is paid by the slack of the norm guards. Where a line has more
+roundings than its factor covers, the slack of $\gamma_{w+1}$ over $\gamma_w$, of $\gamma_{w+2}$ over the entrywise
+error and of $\gamma_{n+2}$ over $\gamma_n/2+u$ absorbs the rest. The guards hold for $n,w\le2^{26}$; outside this
+range the code forms no bound, and S2 and the statements that rest on it are \INC{} with the reason
+\code{FP\_GUARD\_RANGE} (Section~\ref{sec:lean}). A test recomputes a fixed $3\times3$ case in exact rational arithmetic and pins, stage
+by stage, that each computed quantity is at least what it bounds and at most that value times the listed factors
+(Figure~\ref{fig:accounting}).
+
+\begin{figure}[t]
+\centering
+\repofig{fig_rounding_accounting.png}{0.9}
+\caption{The floating-point accounting of the Theorem~1 radius as implemented (concept figure, no data): the residual vectors, the bound on $\abs{A}\abs{x}$ and the entrywise rounding
+bound $E$, each with one factor $1+4u$; the norms with the guards $1\pm\gamma_{n+2}$ and $1+8u$; the radius with a
+third factor $1+4u$; and the model shift $\sigma$ from S1, added with one step towards $+\infty$.}
+\label{fig:accounting}
+\end{figure}
+
+%======================================================================================================================
+\section{Mathematical basis of the statements}
+\label{sec:math}
+
+The results below are numbered as in \code{docs/theory.md}, where each is stated with its proof or with the
+derivation document that holds the proof. We mark each as textbook or as derived. A derived result with a derivation
+document has the status of that document (Appendix~\ref{app:records}): Verified under rule D-62, or \code{UNVERIFIED}
+with the missing evidence named in its Status line. A derived result stated in \code{docs/theory.md} without a
+derivation document, such as Theorem~6, Proposition~7 and the lemmas of the exact layer, stays \code{UNVERIFIED} under
+rule D-12.
+
+\subsection{Enclosures (S2)}
+
+\begin{result}{Theorem 1 (residual; textbook \cite{Parlett1998})}
+For $x\neq0$ and real $\mu$, some eigenvalue of $A$ satisfies $\abs{\lambda-\mu}\le\norm{Ax-\mu x}/\norm{x}$.
+\end{result}
+
+Theorem~1 gives existence only: two copies of one vector satisfy it with the same eigenvalue. Distinctness needs a
+statement about the claimed vectors together.
+
+\begin{result}{Theorem 2 (clusters with non-orthonormal vectors; derived)}
+Let $X$ be $n\times g$, $\Lambda=\operatorname{diag}(\mu)$ real, $R=AX-X\Lambda$ and $\eta=\norm{X^HX-I}<1$. Set
+$\delta=1-\sqrt{1-\eta}$ and $\rho=\norm{R}+(\norm{A}+\norm{\Lambda})\delta$. Then there are $g$ distinct indices $i_j$
+with $\abs{\lambda_{i_j}-\mu_j}\le\rho$.
+\end{result}
+
+The proof uses the polar factor $\hat Q=X(X^HX)^{-1/2}$, an isometry with $\norm{X-\hat Q}\le\delta$, so that
+$\norm{A\hat Q-\hat Q\Lambda}\le\rho$, and Kahan's inclusion theorem \cite{Kahan1967}: for an orthonormal $Q$ and any
+Hermitian $g\times g$ matrix $H$, the eigenvalues of $H$ are matched to distinct eigenvalues of $A$ within
+$\norm{AQ-QH}$. For orthonormal Ritz pairs this is Kahan's theorem with $\rho=\norm{R}$. Before version 3.2 the code
+used the radius of a Weyl-perturbation argument, which is never smaller than $\rho$.
+
+\begin{result}{Theorem 2$'$ (sharper cluster radius; derived)}
+Under the hypotheses of Theorem~2, with $\operatorname{spread}(\Lambda)=\lambda_{\max}(\Lambda)-\lambda_{\min}(\Lambda)$,
+there are $g$ distinct indices $i_j$ with
+\begin{equation}
+\abs{\lambda_{i_j}-\mu_j}\le\varepsilon^*:=\frac{\norm{R}}{\sqrt{1-\eta}}+\frac{\norm{X^HR}}{1-\eta}
++\frac{\delta\,\operatorname{spread}(\Lambda)}{\sqrt{1-\eta}}.
+\label{eq:epsstar}
+\end{equation}
+\end{result}
+
+\noindent\emph{Proof sketch.} Write $X=\hat QM$ with $M=(X^HX)^{1/2}$, whose eigenvalues lie in
+$[\sqrt{1-\eta},\sqrt{1+\eta}]$, so $\norm{M-I}\le\delta$ and $\norm{M^{-1}}\le(1-\eta)^{-1/2}$. (i) With
+$H'=\hat Q^HA\hat Q$, $A\hat Q=RM^{-1}+\hat QM\Lambda M^{-1}$ gives $(I-\hat Q\hat Q^H)A\hat Q=(I-\hat Q\hat Q^H)RM^{-1}$,
+so $\norm{A\hat Q-\hat QH'}\le\norm{R}/\sqrt{1-\eta}$, and Kahan's theorem matches the eigenvalues of $H'$ to distinct
+eigenvalues of $A$ within this bound. (ii) $H'-\Lambda=M^{-1}X^HRM^{-1}+[M-I,\Lambda-cI]M^{-1}$ for any scalar $c$;
+with $c$ the midpoint of the spectrum of $\Lambda$, $\norm{H'-\Lambda}\le\norm{X^HR}/(1-\eta)+\delta\operatorname{spread}
+(\Lambda)/\sqrt{1-\eta}$, and Weyl's inequality pairs the sorted eigenvalues of $H'$ and $\Lambda$ within this bound.
+(iii) The two matchings compose. $\square$
+
+\smallskip
+The code computes both $\rho$ and $\varepsilon^*$, each term as an upper bound, and uses $\min(\rho,\varepsilon^*)$.
+For exact eigenvectors of one degenerate level $\varepsilon^*$ is of the order of the residual, whereas $\rho$ is
+dominated by $(\norm{A}+\norm{\Lambda})\delta$. Groups whose Theorem~1 intervals overlap get Theorem~2 or~2$'$; if
+$\eta\ge1$ the group keeps existence only and S2 is \INC.
+
+\paragraph{Two radii per value.}
+A cluster member carries an \emph{existence radius}, its Theorem~1 radius, and the \emph{cluster radius}
+$\varepsilon$ under which the members are matched to distinct eigenvalues. Every indexed statement (``$\lambda_K$ lies
+within $\varepsilon$ of $\mu_K$'') uses the cluster radius, because the matching of Theorem~2 need not put the
+eigenvalue of a member's own interval at the sorted position of that member. The accuracy target is applied in two
+steps accordingly: if $\varepsilon$ meets it, S2 is \CERT; if only the existence radii meet it, the claim is accurate
+but its vectors are too far from orthonormal to certify the count at that accuracy, and S2 is \INC{} with that
+diagnosis; if an existence radius misses it, S2 is \FAIL.
+
+\begin{result}{Theorem 3 (Kato--Temple; textbook \cite{Kato1949,Temple1928})}
+With $\norm{x}=1$, $\theta=x^HAx$, $r=\norm{Ax-\theta x}$ and an interval $(\alpha,\beta)$ with
+$\alpha<\theta<\beta$ that contains exactly one eigenvalue $\lambda$:
+$\theta-r^2/(\beta-\theta)\le\lambda\le\theta+r^2/(\theta-\alpha)$.
+\end{result}
+
+The isolating interval comes from S3, which orders the enclosures, and its ends are the adjacent certified levels; the
+value is sharpened only when $\theta$ lies inside it.
+Figure~\ref{fig:geometry} shows how the radii and the counts fit together on the real line.
+
+\paragraph{Matrix-free operators.}
+When the claim carries no operator, the specification can be applied term by term
+(\code{Options(matrix\_free=True)}). The rounding count of the Theorem~1 accounting is then derived from the
+specification, $W=w_{\mathrm{row}}+L+q+1$ for real data, with $w_{\mathrm{row}}$ a bound on the number of monomial
+contributions to one output entry, $L$ the longest operator string and $q$ the number of letters per string whose
+stored amplitudes are rounded. The radius then bounds $\norm{H_{\mathrm{spec}}x-\mu x}/\norm{x}$ for the exact
+operator of the specification, so no model shift is added. This is derived and machine-checked on 182 random
+specifications and 18 adversarial cases at 60 digits with no violation (\code{docs/proofs/D-02\_matrix-free.md}). The
+document is Verified under rule D-62; the status does not cover the builder shift (Lemmas A1$'$ to A3$'$, Hypothesis H)
+of \code{appA\_model-shift.md} and Assumption~C of \code{labels\_underflow.md}, on which it rests and which are
+\code{UNVERIFIED}. Statements S3 and S8 still need a stored matrix.
+
+\begin{figure}[t]
+\centering
+\repofig{fig_enclosure_geometry.png}{0.95}
+\caption{The enclosures on the real line (positions illustrative; concept figure). Theorem~1 gives each claimed value an interval containing an eigenvalue; overlapping intervals form a cluster,
+and Theorem~2 or~2$'$ gives one cluster radius under which the members are matched to distinct eigenvalues.
+Theorem~3 sharpens an isolated value inside its isolating interval, whose ends are the neighbouring enclosures ordered
+by S3. Lemma~4 counts the inertia $\nu$ of $A-\sigma I$ with backward error $\beta$; with $\nu=k$ and $k$ distinct
+enclosures below $\sigma-\beta$ the enclosures hold $\lambda_1,\dots,\lambda_k$ and $\lambda_{k+1}\ge\sigma-\beta$.}
+\label{fig:geometry}
+\end{figure}
+
+\subsection{Counting (S3)}
+
+\begin{result}{Lemma 4 (inertia with backward error; textbook, from Sylvester's law of inertia and Weyl's inequality
+\cite{HornJohnson2013})}
+If $\norm{LDL^H-P(A-\sigma I)P^T}\le\beta$ for a unit lower-triangular $L$ and a block-diagonal $D$ with $\nu$
+negative eigenvalues, then $\#\{\lambda<\sigma-\beta\}\le\nu\le\#\{\lambda\le\sigma+\beta\}$.
+\end{result}
+
+The count $\nu$ is formed exactly: the sign of a $2\times2$ block is decided by the sign of a rational determinant.
+
+\begin{result}{Corollary 5 (completeness; derived)}
+If $k$ claimed values have distinct enclosures inside $(-\infty,\sigma-\beta)$ and $\nu=k$, the enclosures hold
+$\lambda_1,\dots,\lambda_k$, the $j$-th sorted enclosure holding $\lambda_j$, and $\lambda_{k+1}\ge\sigma-\beta$.
+\end{result}
+
+The sorted pairing holds because the enclosure groups have disjoint union intervals and the members of a cluster
+share the cluster radius; it fails for non-uniform radii, which is why the indexed statements use the cluster radius.
+With a model shift $\Delta$ the radii and $\beta$ grow by $\Delta$ (Weyl).
+
+\paragraph{A measured backward error.}
+For the symmetric-mode sparse factorization of SuperLU \cite{SuperLU} the version 3.1 code bounded $\beta$ a priori
+\cite[Theorem~9.3]{Higham2002}, which assumes that the library forms every entry of its factors by a standard
+inner-product update, a property of its supernodal kernels that is not established. Since version 3.2 $\beta$ is
+measured: the residual $E=LDL^H-P(A-\sigma I)P^T$ of the stored factors is formed in floating point in blocks of rows,
+its rounding is bounded entrywise by $\abs{E_{ij}}\le\abs{(E_c)_{ij}}/(1-u)+\gamma_{t_{ij}+1}(\abs{L}\abs{D}
+\abs{L}^T)_{ij}$ with $t_{ij}$ at most the smaller number of stored nonzeros of rows $i$ and $j$, and
+$\norm{E}_2\le\norm{E}_\infty$ gives $\beta$. Lemma~4 then applies with no hypothesis on how the factors were
+computed; an unstable factorization shows as a large $\beta$. The derivation is machine-checked on 400 random and 17
+adversarial cases in exact rational arithmetic with no violation (\code{docs/proofs/D-01\_sparse-residual.md}). The
+factorization is not attempted when the predicted memory exceeds the budget; S3 is then \NC, never a count.
+
+\paragraph{Windows without eigenvectors.}
+For a claim of kind \code{window} without eigenvectors there are no enclosures, and the certifier certifies only the
+number of eigenvalues in $(a,b)$. At each edge $e$, Lemma~4 gives $\nu_e$ with backward error $\beta_e$, and two
+further counts at $e\pm\delta$ with $\delta>\beta_e$ give counts $\nu_1$ and $\nu_2$ with backward errors $\beta_1$ and
+$\beta_2$. When $\nu_1=\nu_2$ and the collar $[e-\beta_e,e+\beta_e]$ lies inside
+$(e-\delta+\beta_1,e+\delta-\beta_2)$, the first inequality of Proposition~14 below shows that the collar holds no
+eigenvalue, and then $\nu_e=\#\{\lambda<e\}$ exactly. With both edges exact,
+$\nu_b-\nu_a=\#\{\lambda\in(a,b)\}$, and the statement is \CERT{} when this equals the number of claimed values and
+\FAIL{} otherwise; an eigenvalue near an edge makes it \INC. Figure~\ref{fig:inertia} shows the three cases.
+
+\begin{figure}[t]
+\centering
+\repofig{fig_inertia_completeness.png}{0.95}
+\caption{How inertia counts certify ``exactly $k$ eigenvalues below $\sigma$'' (illustrative spectra; concept
+figure). (a) A \code{lowest} claim. (b) A window claim without eigenvectors, with two
+further counts per edge. (c) What the count refuses: $\nu>k$ means an eigenvalue below $\sigma$ is missing from the
+claim (\FAIL); an eigenvalue inside the collar leaves the count undecided (\INC).}
+\label{fig:inertia}
+\end{figure}
+
+\subsection{Degenerate levels (S4)}
+
+\begin{result}{Theorem 6 (projector; derived)}
+If an interval contains the enclosures of a cluster and exactly $g$ eigenvalues, with spectral projector $P$, at
+distance at least $\mathrm{sep}$ from the rest of the spectrum, and $s=\rho/\mathrm{sep}<1$, then
+$\norm{\hat Q\hat Q^H-P}\le s$, $\norm{XX^H-P}\le s+\eta$ and $\abs{\tr(X^HOX)-\tr(PO)}\le2g\norm{O}(s+\eta)$.
+\end{result}
+
+The quantity $\tr(PO)$ is a property of the level, independent of the basis chosen inside it; the
+expectation value in one vector of a degenerate level is not, and S4 certifies the former only. The sine-theta bound
+of Davis and Kahan \cite{DavisKahan1970} in Frobenius form, with the polar identities of Theorem~2$'$, gives a second
+bound $s_{\mathrm{DK}}=\norm{R}_F/(\sqrt{1-\eta}\,(\mathrm{dist}-w'))$, with $\mathrm{dist}$ a certified lower bound
+on the distance from the level to the rest of the spectrum and $w'=\norm{X^HR}/(1-\eta)+\delta\operatorname{spread}
+(\Lambda)/\sqrt{1-\eta}$ the last two terms of $\varepsilon^*$; S4 uses the smaller of the two (derived).
+
+\begin{result}{Proposition 7 (quantum numbers; derived)}
+If $[A,S]=0$ and $S$ has eigenvalues $q_j$ on the range of $P$, the eigenvalues $m_j$ of $X^HSX$ satisfy
+$\abs{m_j-q_j}\le2s^2\norm{S}+(2\kappa+\kappa^2)(1+\eta)\norm{S}$ with $\kappa=(1-\eta)^{-1/2}-1$, so that
+$2\kappa+\kappa^2=\eta/(1-\eta)$.
+\end{result}
+
+On a lattice of labels with spacing $h$, a bound below $h/2$ snaps to the exact label. Total spin is certified through
+the Casimir $S(S+1)$, and momentum labels are audited through $\norm{GV-\lambda V}$ with a leakage bound. Since version
+3.4.0 the code forms the constant as $\eta/(1-\eta)$, by a quotient bounded from above, and evaluates the whole bound
+with one outward step per operation; the earlier form $(1-\eta)^{-1/2}-1$ cancelled to zero in binary64 for $\eta$ below
+$2^{-54}$, a shortfall that the rounding allowance carried. The function refuses a symmetry operator that is not
+exactly Hermitian. For an operator $S$ that commutes with $A$ only approximately, with a computed bound
+$\norm{[A,S]}\le c$, every eigenvalue of $Q^HSQ$, $Q$ an orthonormal basis of the range of $P$, has an eigenvalue of
+$S$ within $(c+\norm{S}w/2)/\gamma_0$, where $w$ is the width of the level enclosure and $\gamma_0=\mathrm{sep}+w/2$,
+and the sorted eigenvalues of $X^HSX$ lie within $(2s+2s^2+\eta)\norm{S}$ of those of $Q^HSQ$; this label bound is
+evaluated in the same way (derived).
+
+\subsection{Symmetry sectors}
+
+\begin{result}{Theorem 8 (assembly; the radius $\varepsilon=\rho$ derived)}
+Let $V_1,\dots,V_m$ be sector isometries with $\sum_sd_s=n$, $W=[V_1\cdots V_m]$ and $B=\bigoplus_sH_s$, with
+$\eta=\norm{W^HW-I}<1$, and let the claims of every sector below a cut $E_{\mathrm{cut}}$ be certified and counted.
+Then the pooled claimed values match $\lambda_1,\dots,\lambda_K$ within $r+\varepsilon$, and
+$\lambda_{K+1}\ge E_{\mathrm{cut}}-\max_s\beta_s-\varepsilon$.
+\end{result}
+
+Because $\sum_sd_s=n$ is checked first, $W$ is square and its polar factor $\hat Q$ is unitary; with $\hat R=H\hat
+Q-\hat QB$ one has $\norm{\hat R}\le\norm{HW-WB}+(\norm{H}+\norm{B})\delta=\rho$, and since $\hat Q^HH\hat Q-B=\hat
+Q^H\hat R$ is Hermitian and $\hat Q^HH\hat Q$ has the spectrum of $H$, Weyl's inequality pairs the sorted eigenvalues
+of $H$ and $B$ within $\rho$. Before version 3.1 the code used $(1+\sqrt5)\rho/2$.
+
+\subsection{The whole spectrum}
+
+For a claim of kind \code{all}, \code{enclose\_spectrum} encloses every eigenvalue (\code{docs/theory.md}~\S6). If a
+conserved diagonal quantity is given, conservation is first checked exactly: no stored entry may join two different
+values of it, since otherwise the sector spectra are not the spectrum of $H$. Each block is diagonalised and enclosed
+as in S2 with $\abs{A}\abs{x}$ rounding bounds. A merged chain of intervals is \emph{counted} only if Theorem~2
+applies to it; the enclosure is \emph{complete} when every interval is counted and the counts add up to $n$, and then
+each interval holds exactly its count (Proposition~9 of \code{docs/theory.md}). Without Theorem~2 a merged interval
+holds at least one eigenvalue and nothing more is said. The predecessor package symveig reported such counts without
+proof and did not check conservation (Section~\ref{sec:e8}).
+
+\subsection{The exact layer (S6)}
+\label{sec:exact}
+
+The exact layer re-derives S2 and S3 of a \code{lowest} claim from the claim and the specification alone, in integer
+and rational arithmetic, so that its statements need no floating-point hypothesis. It is derived and machine-checked,
+and marked \code{UNVERIFIED} pending the check of rule D-12 (\code{docs/theory.md}~\S7). It has three parts.
+
+\paragraph{A scaled basis.}
+For each local space there are integer weights $w_k$ such that $D=\operatorname{diag}(\sqrt{w_k})$ makes every operator
+letter rational in $D^{-1}\cdot D$: for spin $S$, $w_k=\binom{2S}{k}$, so that $S^+\mapsto k+1$ and $S^-\mapsto2S-k+1$;
+for bosons $w_k=k!$; for fermions and spin~$1/2$, $w_k=1$. The many-body weights are products over sites and are at
+least~1. The declared model, with its binary64 couplings taken as the exact rationals they are, becomes
+$K=D^{-1}HD=(\mathrm{Re}+i\,\mathrm{Im})/\mathrm{den}$ with integer entries, and the Hermiticity of $WK=DHD$ is checked
+exactly.
+
+\paragraph{Exact radii.}
+For a claimed vector $x$, take $y=\fl(x/\sqrt{w})$ and the test vector $x'=Dy$, which equals $x$ up to one rounding.
+Then $\norm{Hx'-\lambda x'}^2=\sum_rw_r\abs{(Ky-\lambda y)_r}^2$ and $\norm{x'}^2=\sum_rw_r\abs{y_r}^2$ are rational,
+the radius is bounded from above with an integer square root, and Theorem~1 applies.
+
+\paragraph{Exact counts.}
+At a rational shift $g=a/b$, $M=\mathrm{den}\cdot D(bH-aI)D$ is an integer symmetric matrix congruent to
+$b\,\mathrm{den}\,(H-g)$. A floating-point $LDL^T$ factorization proposes factors, which are moved to dyadic grids; the
+residual of the rounded factors against $M$ is computed exactly with FLINT \cite{FLINT}, block by block of rows, and
+gives $\beta$. Weyl's inequality, applied as in Lemma~4, bounds $\nu$ below by the number of eigenvalues of $M$
+below $-\beta$ and above by the number below $\beta$, strictly, because an eigenvalue of the factored matrix below zero
+puts the matching eigenvalue of $M$ below $\beta$. Since $D\succeq I$, Ostrowski's theorem \cite{HornJohnson2013}
+carries the counts to $H$: $\#\{\lambda<g-\delta\}\le\nu\le\#\{\lambda<g+\delta\}$ with $\delta=\beta/(b\,\mathrm{den})$.
+
+\paragraph{Exact ``$k$ lowest'' (Proposition 13).}
+The exact radii are merged into components $C_1<\dots<C_m$ with $m_j$ claimed values in $C_j$. The layer counts at
+one point in every gap and one above $C_m$, and brackets every component with $m_j\ge2$ by a point just below and a
+point just above it. If every count equals the number of claimed values below its point, and no component meets a
+window $[g-\delta,g+\delta]$, then each single-value component holds its indexed eigenvalue, each multi-value
+component's eigenvalues lie in its bracket widened by $\delta$, and $\lambda_{k+1}\ge g_{\mathrm{top}}-\delta$. A
+per-vector residual interval gives \emph{an} eigenvalue, not a distinct one; before version 3.1 a single count above a
+multi-value component was read as holding all its claimed eigenvalues, and two copies of the first excited vector
+claimed as ``the two lowest'' were certified although the ground state was missing. That case is now a test.
+
+\paragraph{Exact sectors.}
+Symmetry generators are site permutations and the spin flip with phases $\pm1$; commutation with $K$ and invariance
+of the weights are checked exactly. For a one-dimensional character with values in $\{\pm1,\pm i\}$ the orbit sums
+are Gaussian-integer vectors, mutually orthogonal, and the blocks they span are Gaussian-integer Hermitian matrices; a
+complex block is counted through its real embedding, in which every eigenvalue appears twice. Non-abelian groups are
+allowed when every irreducible representation met is one-dimensional, and completeness is checked by summing the
+sector dimensions. This is how the lower bound of Section~\ref{sec:crown} is obtained.
+
+\subsection{Thermodynamics and degeneracy counts (S7, S8)}
+
+The results of this subsection were stated and proved before their code was written, are derived with verification
+scripts in exact rational arithmetic or at 200 digits (\code{docs/theory.md}~\S9), and are \code{UNVERIFIED}: their
+derivation documents lack the run record from a clean checkout, the commit of the content that each independent
+re-derivation covered and the review round that rule D-62 requires (Appendix~\ref{app:records}).
+
+\begin{result}{Proposition 14 (bracketing count; derived)}
+Let a cluster of $g$ claimed pairs have enclosures certified distinct by Theorem~2 inside a level enclosure $J$, and
+let Lemma~4 at shifts $\sigma_{\mathrm{lo}}<J$ and $\sigma_{\mathrm{hi}}>J$ give $\nu_{\mathrm{lo}},\beta_{\mathrm{lo}}$
+and $\nu_{\mathrm{hi}},\beta_{\mathrm{hi}}$. Put $I_{\mathrm{in}}=(\sigma_{\mathrm{lo}}+\beta_{\mathrm{lo}},
+\sigma_{\mathrm{hi}}-\beta_{\mathrm{hi}})$ and $I_{\mathrm{out}}=[\sigma_{\mathrm{lo}}-\beta_{\mathrm{lo}},
+\sigma_{\mathrm{hi}}+\beta_{\mathrm{hi}}]$ and assume $I_{\mathrm{in}}\neq\emptyset$. Then
+$\#\{\lambda\in I_{\mathrm{in}}\}\le\nu_{\mathrm{hi}}-\nu_{\mathrm{lo}}\le\#\{\lambda\in I_{\mathrm{out}}\}$. If
+$J\subset I_{\mathrm{in}}$ and $\nu_{\mathrm{hi}}-\nu_{\mathrm{lo}}=g$, then $I_{\mathrm{in}}$ contains exactly $g$
+eigenvalues, the $g$ distinct eigenvalues matched to the cluster.
+\end{result}
+
+The hypothesis $I_{\mathrm{in}}\neq\emptyset$ was added on 10 November 2026, when the formalization in Lean exhibited a
+$1\times1$ counterexample to the first inequality without it; the code used the inequality only when $J\subset
+I_{\mathrm{in}}$, which implies the hypothesis, so no certificate changed. The certified statement is ``exactly $g$
+eigenvalues in an interval of stated width'', never ``$g$ equal eigenvalues'', which floating point cannot decide.
+
+\begin{result}{Proposition 15 (summed bounds; derived)}
+If $v_k$ are certified values of $\tr(PO_k)$ with bounds $b_k$, then for complex coefficients $a_k$,
+$\abs{\sum_ka_k\tr(PO_k)-\sum_ka_kv_k}\le\sum_k\abs{a_k}b_k$.
+\end{result}
+
+Proposition~15 turns Theorem~6 into certified two-point functions $C_{ij}=\tr(PO_iO_j)$ and static structure factors
+$S(q)=N^{-1}\sum_{i,j}e^{iq\cdot(r_i-r_j)}C_{ij}$, and, through the decomposition of a non-Hermitian $O$ into Hermitian
+parts whose floating-point formation is checked to be exact, into correlations such as $\tr(PS^+_iS^-_j)$.
+
+\begin{result}{Proposition 16 (thermodynamic intervals; derived)}
+Let intervals $[l_k,h_k]$ with counts $c_k$, $\sum_kc_k=n$, contain every eigenvalue, interval $k$ exactly $c_k$ of
+them, as the complete whole-spectrum enclosure provides. With $E_0=\min_kl_k$, $a_k=l_k-E_0$, $b_k=h_k-E_0$ and the
+weight intervals $W_k=c_k[e^{-b_k/T},e^{-a_k/T}]$ at temperature $T$, interval arithmetic gives enclosures
+$\tilde Z=Ze^{E_0/T}\in\sum_kW_k$, $F=E_0-T\ln\tilde Z$, $U=E_0+\langle e\rangle$ with $\langle e\rangle\in\sum_kW_k
+[a_k,b_k]/\tilde Z$, and $C=\operatorname{Var}(E)/T^2$ with $\operatorname{Var}(E)\in\sum_kW_k[a_k^2,b_k^2]/\tilde Z-\langle
+e\rangle^2$ intersected with $[0,\infty)$.
+\end{result}
+
+All arithmetic of Proposition~16 is done on intervals with dyadic ends at 192 bits, rounded outward, with enclosures of
+$\exp$ and $\ln$ from Taylor and $\operatorname{atanh}$ series with explicit remainders (Lemma~17, derived). The
+derivation of Lemma~17 corrected a remainder constant of the code
+($8/7$ for arguments up to $0.35$ instead of $9/8$ up to $1/3$, because the rounded upper argument can exceed $1/3$ by
+one grid unit). The interval for $C$ can be wide at low temperature, since the quotient ignores the correlation of
+numerator and denominator; the certificate says so.
+
+\subsection{Extensions}
+\label{sec:extensions}
+
+Each extension below has a derivation document in \code{docs/proofs/} with sections Statement, Proof, Where the code
+implements it, Computational verification, Analytic cross-check and Status, a verification script, and an independent
+re-derivation that is not a human check (\code{docs/proofs/VERDICTS.md}). Under rule D-62 the documents of the
+correlations through a sector isometry (\code{C-04}), the parameter intervals (\code{E-04}) and the variational
+certificates (\code{E-05}) are Verified, the statements on which they rest excepted (Table~\ref{tab:d62}); those of the
+entanglement (\code{C-03}), the generalized problems (\code{E-03}) and the moments and sum rules (\code{C-07}) are
+\code{UNVERIFIED}.
+
+\paragraph{Entanglement.}
+For a certified cluster and a cut $A|B$, with $\rho_A=\tr_B(P)/g$ and $\hat\rho_A=\tr_B(XX^H)/\tr(X^HX)$, the trace
+distance is at most $T^*=s+\eta/(1-\eta)$, the entropies differ by at most $T^*\ln(d_A-1)+h(T^*)$ when $T^*\le
+1-1/d_A$ \cite{Fannes1973,Audenaert2007}, and the entanglement spectra by at most $2T^*$ (Weyl).
+
+\paragraph{Correlations through a sector isometry.}
+For a symmetry-adapted claim audited by S1 and a cluster certified in the block, $\tr(P_sV^HOV)$ is a certified
+observable of the orthogonal projector $QP_sQ^H$, $Q$ the polar factor of $V$, within
+$2g\norm{O}_2\delta(1+\sqrt{1+\iota})$, $\delta=1-\sqrt{1-\iota}$ and $\iota\ge\norm{V^HV-I}$, plus the rounding of the
+compression.
+
+\paragraph{Parameter intervals.}
+For the affine interpolant $F_k(c)=H(c_k)+(c-c_k)H_1$ of certified grid Hamiltonians and $B\ge\norm{H_1}_2$, Weyl's
+inequality widens the S2 enclosures at $c_k$ into tubes over the segment with the ranks of S3 preserved; neighbouring
+tubes are intersected after a shift by the affinity defect, and a run of samples flanked by opposite certified
+orderings of two levels contains a crossing.
+
+\paragraph{Variational certificates.}
+For a trial vector $\psi$ that is not an ED eigenvector (a dense vector, a contracted matrix product state or a sparse
+configuration-interaction vector), $\lambda_1\le\theta=\langle\psi,H\psi\rangle/\langle\psi,\psi\rangle$ without
+hypothesis, an eigenvalue lies within the residual of $\theta$, and Temple's inequality
+$\lambda_1\ge\theta-r^2/(\rho-\theta)$ holds for $\theta<\rho\le\lambda_2$ \cite{Temple1928}. The Temple statement is
+\CERT{} only when $\rho$ comes from a certificate of a \code{lowest} claim on the same operator; a declared $\rho$ gives
+\status{CERTIFIED\_UNDER\_HYPOTHESIS}.
+
+\paragraph{Generalized problems.}
+For $Ax=\lambda Bx$ with $B=LL^H\succ0$, Theorem~1 for $L^{-1}AL^{-H}$ gives $\abs{\lambda-\mu}\le\norm{Ax-\mu
+Bx}_2/(\sqrt{\beta_c}\norm{x}_B)$ for a certified $\beta_c\le\lambda_{\min}(B)$, obtained from the inertia of
+$B-\beta I$; and $\nu(A-\sigma B)=\#\{\lambda<\sigma\}$ by Sylvester's law, so that a factorization with backward error
+$b$ counts within $b/\beta_c$.
+
+\paragraph{Moments and sum rules.}
+For a certified cluster and Hermitian $M$, $\abs{\tr(PM)-\tr(XX^HM)}\le(2gs+g\eta)\norm{M}_2$. Applied to
+$M=OH^kO$, with $\tr(XX^HOH^kO)=\sum_i\langle Ox_i,H^kOx_i\rangle$ evaluated by repeated products with entrywise bounds
+propagated as $D_k=\norm{H}D_{k-1}+\varepsilon_k$, it certifies the moments $m_k=\tr(POH^kO)/g$ without forming $H^k$.
+The sum rules $m_0=\tr(PO^2)/g$ and $m_1-\tr(PHPO^2)/g=\tr(P[O,[H,O]])/(2g)$ are certified on explicitly formed
+matrices, and the record states whether the two certified intervals overlap.
+
+%======================================================================================================================
+\section{Software}
+\label{sec:software}
+
+CERTIFY-ED is a Python package (\code{certify\_ed}) with a command line, a one-call entry point and a library
+interface, built on NumPy \cite{NumPy2020} and SciPy \cite{SciPy2020}. In the version \RunVersion{} of the cited
+evidence run the core package has \NcoreModules{} modules and about \LOCcore{} lines of code.
+It never calls the producer's code, with one opt-in exception: a matrix-free operator given as a Python file runs
+only with \code{--allow-code}.
+
+\paragraph{Data flow.}
+A claim passes through five stages, which the architecture document of the software
+(\code{docs/\allowbreak project/\allowbreak software/\allowbreak 01\_architecture.md}) describes in full. An importer
+turns the producer's
+output into a claim and, where possible, a specification: from QuSpin objects \cite{QuSpin1,QuSpin2}, from a producer
+bundle directory (files in NPY, NPZ, HDF5, CSV, text, JSON or Matrix Market format), or from the native output of
+H$\Phi$ \cite{HPhi}, DiagHam, SPINPACK and ALPS \cite{ALPS2011}. Options select the statements, from a preset or by
+default every statement whose inputs exist, with budgets of time and memory. The certifier runs the statements in
+order. For S1 it builds the reference matrix from the specification with two independent builders and compares; the
+difference plus the builders' rounding becomes the model shift, which is added to every later radius so that all
+bounds refer to the declared model rather than to the producer's matrix. S3 uses a dense
+Bunch--Kaufman factorization \cite{BunchKaufman1977} or the sparse SuperLU factorization with the measured residual of
+Section~\ref{sec:math}. The results are assembled into a certificate with its scope block and sealed by a hash of its
+canonical JSON. A certificate can be loaded with an integrity check, validated against a JSON Schema, turned into a
+one-sentence summary, a full report or a methods paragraph, rendered as an offline HTML page, or re-checked by an
+independent verifier written in C.
+
+\paragraph{Three paths beyond single claims.}
+The assembly of symmetry sectors checks that every block is present, that the blocks are mutually orthogonal and that
+their dimensions add up, and returns the $K$ lowest eigenvalues of the whole Hamiltonian with a common radius and a
+lower bound on the next (Theorem~8). The whole-spectrum enclosure, which replaced the engine of symveig, encloses
+every eigenvalue, optionally sector by sector, certifies the counts by the cluster theorem and checks
+conservation and Hermiticity exactly. The exact sector re-check re-derives the lowest eigenvalues of a symmetry sector
+in integer arithmetic with orbit-sum bases.
+
+\paragraph{The trusted part.}
+The exact layer relies on no floating-point model: floating point only proposes a factorization, and integer
+arithmetic through FLINT \cite{FLINT} checks it. It is kept small on purpose, in the sense of de Bruijn's criterion
+that the part of a system one must trust should be small enough to read \cite{BarendregtWiedijk2005}:
+\ExactCheckerLines{} lines of code without blank lines, comments and docstrings, \ExactCheckerLinesChecker{} in
+\code{checker.py} and \ExactCheckerLinesSectors{} in \code{exact\_sectors.py}.
+
+\paragraph{Rules for changes.}
+Two rules of the project govern the code
+(\code{docs/\allowbreak project/\allowbreak software/\allowbreak 08\_tests\_and\_mutation.md}). No change may make a
+statement \CERT{} where the previous release said less unless it implements a theorem already in \code{docs/theory.md},
+and every new code path that can affect a status needs a negative control, a test with a planted error that must not
+come out \CERT. A bound may become tighter only on the strength of a derivation document, while a looser correction may
+go in at once with a negative-control test.
+
+\paragraph{Tests.}
+In the cited evidence run the test suite had \NtestsTotal{} tests, of which \NtestsPassed{} passed and
+\NtestsSkipped{} were skipped. Besides unit tests the suite
+contains manufactured spectra with known eigenvalues, metamorphic relations between related inputs, adversarial
+inputs, a negative control of the floating-point probe that sets the processor's flush-to-zero flags, tests that pin
+the formulas of the derivation documents so that a change to a constant is caught even where value tests cannot see
+it, and tests written from the survivors of mutation analysis (Section~\ref{sec:e6}).
+
+\paragraph{Versions.}
+Version 3.3.0 (28 November 2026) added a pool of worker processes for independent certifications, products on a GPU
+for S2 that equal the CPU products bit for bit (Section~\ref{sec:cost}), the statements M5 and M6 of
+Section~\ref{sec:spectral}, the non-Hermitian statements and the exact re-check of the nine-coupling crown model of
+Section~\ref{sec:crown}. Version 3.4.0 (15 December 2026) added the decision of the labels in exact rational arithmetic
+and the outward evaluation of the label bounds, which, like the bounds of the moments $m_k$ and of M5, now hold without
+the no-underflow hypothesis for intermediate quantities (Sections~\ref{sec:fp} and~\ref{sec:math}), squares of norm
+bounds formed as products, the record check of M6, a record of the environment and of the hash of the installed package
+in every certificate, and the status of rule D-62 for twelve derivation documents (\code{CHANGELOG.md}). It also fixes
+defects of 3.3.0 and earlier, three of them with exact counterexamples: the affinity defect of a parameter-interval
+sweep squared the exact coefficient residue in binary64, so that a residue below about $2^{-537}$ counted as zero and
+the defect was not an upper bound; the sweep gave the affinity defects the binary64 rounding of the grid spacing instead
+of the spacing itself, so that a tube could miss an eigenvalue by about $4\times10^{-17}$; and
+\code{gap\_from\_certificate} did not check that a gap certificate belonged to the operator of the record, so that the
+Temple statement of a variational certificate could be \CERT{} with a false bound from the certificate of another matrix
+of the same dimension. The CHANGELOG lists the records made with earlier versions that should be made again. The
+evidence run of version 3.4.0 lost E6 to a defect of the test suite in the copy of the repository without git that E6
+makes, which version 3.4.1 (16 December 2026) repairs without changing any bound or status (\code{CHANGELOG.md}, 3.4.1).
+The parts released in 3.3.0 have their own result documents, named where they are used, and no experiment of the
+evidence run exercises them.
+
+%======================================================================================================================
+\section{Evidence: soundness, value and tightness}
+\label{sec:evidence}
+
+\subsection{Evidence policy}
+
+The evidence for what CERTIFY-ED does comes from eleven experiments, E0 to E10, each a script that writes a record
+(\code{data.json}, \code{environment.json}, \code{run.log}) into a run directory (\code{docs/project/experiments/}).
+The reproduction driver (\code{certify-ed reproduce}) runs the test suite, the experiments and two number scripts into
+one directory; the number scripts turn the records into macros and tables and check the qualitative statements a
+manuscript makes about them, and \code{paper/make\_paper\_numbers.py} does the same for this paper
+(\code{paper/NUMBERS.md}). Every cited version gets one full evidence run from one computational source, identified by a
+hash over the source files that can affect a result. The numbers of Sections~\ref{sec:evidence}
+to~\ref{sec:apps} are those of the \RunVersion{} run \code{\RunName}, started on \RunDateText{} on a \RunPlatform{} host
+(\MachineCPU) from commit \code{\GitCommit} with source hash \code{\SourceHash}, unless another record is named; the run
+took \RunHours~h. \PrevRunComparison{} The memory caps are \CmemCap~GiB in E2 and \WcapGiB~GiB in E4. Each experiment
+answers one question that an earlier result, a referee report or a cost argument made necessary, and each has a known
+truth against which its instrument is checked.
+
+\subsection{E0: do the bounds hold?}
+
+E0 tests the bounds against references that share none of CERTIFY-ED's own code: ball arithmetic in Arb
+\cite{Johansson2017}, reference counts from a dense eigensolver, an independent builder of the matrices and QuSpin. Of
+\VaMatricesGenerated{} generated matrices, \VaMatrices{} had an Arb reference; on them, \VaPairs{} enclosed eigenpairs
+were compared with Arb balls, the largest of width \VaBallW, and no enclosure missed its eigenvalue. On \VbMatrices{}
+matrices, \VbChecks{} inertia counts were compared with the reference counts, with a median measured backward error
+$\beta=\VbBetaMedian$ and a largest \VbBetaMax; no count was wrong. The largest $\beta$ had been $7.5\times10^{-3}$
+under the a-priori bound of version 3.0.0 and $5.4\times10^{-3}$ in 3.1.0 (\code{E0\_verifier\_validation.md}); the
+measured residual lowered it by about \VbOrdersWord{} orders of magnitude. On \VcModels{} models the largest difference
+between the builder and QuSpin was \VcMaxDiff. As a negative control, under the Jordan--Wigner direction of an earlier
+version \VdDisagree{} of \VdModels{} fermion models disagree with QuSpin, while the \VdConserving{} number-conserving
+models, for which the direction does not matter, all agree. E0 recorded no violation.
+
+\subsection{E1: which practice catches which error?}
+
+The second referee report on the first version said that the gap between what practitioners already do and what
+certification adds had not been demonstrated. E1 answers that objection by applying three practices to the same set of
+results for the Heisenberg chain of \FnN{} sites and its symmetry sectors: P1, the producer's own residual check with
+the producer's matrix (largest relative residual at most $10^{-8}$); P2, recomputation with QuSpin from the intended
+model; and P3, the certificate with an independently written specification. F0 is correct (the positive control),
+F12 is correct but quotes a single-vector observable of a degenerate level, and \FnErr{} results are wrong through
+ordinary mechanisms (Table~\ref{tab:e1}). The outcome per case was the same in every earlier evidence run
+(\code{E1\_failure\_matrix.md}).
+
+\begin{table}[ht]
+\centering\small
+\caption{E1: the erroneous results and what each practice does with them (E1 record of the \RunVersion{} run).
+``Passes'' means the practice accepts the result. The last column says whether the certificate locates the error in a
+term, a bond or a factor.}
+\label{tab:e1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.3cm}llll@{}}
+\toprule
+Case & Mechanism & P1 & P2 & P3 & located \\
+\midrule
+\EoneTableRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+P1 flags only the two accuracy errors \EonePoneList, because a residual check with the producer's own matrix cannot see
+a wrong matrix, a wrong scope or a missing sector. P2 flags \FnPtwo{} of the \FnErr{} and misses \EonePtwoMissedList: a
+site-order mismatch, swapped vectors whose values are right, and two errors in blocks that hold no state below the
+cut. In our reading, in these \EonePtwoMissed{} cases the reported eigenvalues are those of the intended model, so a
+recomputation of the eigenvalues cannot reveal the error. P3 refuses all \FnErr, with \FnPthreeFailed{} \FAIL{} and
+\INC{} for the spurious copies of \EoneIncList{} (Lanczos ghosts), and locates the error in \EoneLocated{} of them; for
+F2 the least-squares fit of S1 names a global factor of \FnFtwoScale{} between the producer's matrix and the declared
+model. For the control F12 the certificate reports the basis-independent $\tr(PO)$ of the level with a bound of
+\FnFtwelveBound, while the single-vector values of the same observable spread by \FnFtwelveSpread{} across bases of the
+level. Figure~\ref{fig:e1} shows the matrix. The errors of E1 were chosen by us, on one model: they show which
+mechanisms each check can see, not how often each occurs in published work. The corpus below widens the classes, E5
+is an error that we did not plant, and the crown case (Section~\ref{sec:crown}) is one in a published proof. How
+often such errors reach print is not known; the survey of the introduction shows why it is hard to tell, since 9\,\%
+of the papers publish the data or code from which it could be checked.
+
+\begin{figure}[t]
+\centering
+\repofig{fig_failure_matrix.png}{0.95}
+\caption{The E1 failure matrix: the results checked by three practices, drawn from the E1 record of the 3.1.0 run
+\code{run\_full\_20261022}. The outcome of every case under every practice is the same in the cited run, which
+\code{make\_paper\_numbers.py} checks, so the figure describes that run as well.}
+\label{fig:e1}
+\end{figure}
+
+\subsection{The planted-error corpus}
+
+E1 tests the certifier on one model. The planted-error corpus (\code{corpus/}) tests it as a black box on
+\CorpusCases{} small ED results in the producer bundle layout, each with one known error or none, generated
+deterministically, in \CorpusClasses{} error classes, so that any checker can be run on them; a runner scores the checker's output without trusting it
+(\code{docs/project/software/08\_tests\_and\_mutation.md}). A case is \emph{detected} when a statement that the error
+makes false is \FAIL{} or \INC, \emph{unsound} when such a statement is \CERT, and \emph{silent} when all of them are
+\NC; a \emph{false alarm} is a \FAIL{} statement on a case that a correct checker certifies. The corpus run of
+\CorpusDate{} (\code{corpus/results/certify-ed/report.md}) scored CERTIFY-ED at \CorpusDetected{} of
+\CorpusPlanted{} planted cases detected, \CorpusRefused{} of them by refusing the input, with none missed, unsound or
+silent, no false alarm, and \CorpusControls{} of \CorpusControls{} controls clean (Figure~\ref{fig:corpus}). One
+expectation of the corpus was revised before that score, and the scores before the revision are kept with it. The
+corpus is not a step of the evidence run, and its report records the date of the run but not the commit.
+
+\begin{figure}[t]
+\centering
+\repofig{fig_corpus_detection.png}{0.95}
+\caption{CERTIFY-ED on the planted-error corpus (corpus run of 29 October 2026): 53 planted cases in 14 error classes and 7 controls. Each cell counts, for the cases of a class, the status of
+one statement; a hatched cell is a refused input; a thick frame marks the statements the corpus expects not to be
+certified for that class.}
+\label{fig:corpus}
+\end{figure}
+
+\subsection{E3: how tight are the bounds?}
+
+A bound can be true and useless. E3 compares each kind of bound with a known truth (\code{E3\_tightness.md}). Over
+\TaKTDecades{} decades of ARPACK tolerance (\TaCases{} tolerances) the Kato--Temple intervals track the actual error of
+the claimed eigenvalue, at most \TaKTRatioMax{} times above it. For \TbPairs{} eigenpairs the binary64 bounds on the
+residual are \TbRatioMinDown{} to \TbRatioMaxUp{} times the residuals computed in Arb without any model assumption,
+which is the price of the worst-case rounding terms of the standard model. The shift of S3, placed at
+\TcShiftFraction{} of the floating-point gap estimate, sufficed at the first factorization in all \TcCasesUnique{}
+distinct cases. The weakest point is the assembly of sectors: over \TdSectors{} sectors the radius is \TdRadius{}
+against an actual error of \TdActual, about $10^{\TdLooseExp}$ times larger. On these problems the single-pair
+residual bounds and the Kato--Temple intervals are within a factor of ten of the truth.
+
+\subsection{E5: an error that was not planted}
+\label{sec:e5}
+
+The planted errors of E1 invite the objection that errors chosen by the authors of a method may be the ones the method
+catches. While measuring cost, ARPACK \cite{ARPACK}, asked through QuSpin for the eight lowest states of the $4\times4$
+Heisenberg $S^z=0$ block (dimension \EfDim), sometimes returned only part of a degenerate level, followed by members of
+the next level. Each returned pair is an accurate eigenpair; the list is not the eight lowest eigenvalues. The project
+made this an experiment, reported at whatever frequency seeded runs give, and rejected both re-seeding until the run
+came out clean and dropping the point (\code{E5\_arpack\_multiplet.md}).
+
+In \EfTrunc{} of \EfSeeds{} seeded runs ARPACK returned the \EfLevelMult{} level at \EfLevel{} with only
+\EfMembersSeen{} of its members; the next level is at \EfNextLevel. The residual check P1 flags \EfPoneFlag{} of the
+incomplete runs, since every returned pair is accurate. A second ARPACK run from another start (P2) flags
+\EfPtwoTruncPhrase{} incomplete runs but also \EfPtwoFlagCorrect{} of the \EfCorrect{} correct runs:
+when two runs disagree, the disagreement does not say which is wrong. The certificate of the claim ``these are the
+eight lowest eigenvalues'' gives S3 \FAIL{} for all \EfPthreeFailed{} incomplete runs, after \EfFailFact{}
+factorizations, and \INC{} for the \EfCorrect{} correct runs, because their eighth value belongs to a degenerate level
+that continues beyond it, and a claim that cuts a multiplet is \INC, not \FAIL, by a rule of the project. For the
+claim that a user aware of the degeneracy would make, the lowest states up to the first gap, S3 certifies the correct
+runs with $k=\EfKcorrect$ and diagnoses the cut multiplet in the incomplete ones ($k=\EfKtrunc$). No incorrect result
+was certified.
+
+\subsection{E6: how many faults in the certifier do the tests detect?}
+\label{sec:e6}
+
+A certifier is itself code. Mutation analysis measures how many deliberate faults in its verification core the test
+suite detects: a mutant is a copy of the code with one changed arithmetic operator, comparison, boolean operator, sign
+or constant; \MutN{} mutants are sampled with a fixed seed from the mutation sites of the core modules, and a mutant is
+killed if any test fails (\code{docs/project/experiments/E6\_mutation.md}). Table~\ref{tab:e6} gives the runs.
+In the cited run, with \MutSites{} mutation sites, the record counts \MutKilled{} of \MutN{} mutants as killed
+(time-outs: \MutTimeouts), a score of \MutScoreExact, but \MutKilledPinTable{} of these kills were first detected by
+\code{test\_every\_pinned\_site\_resolves\_on\_this\_tree} of \code{tests/test\_e6\_pin\_table.py}, added in version
+3.4.0, which checks that the source lines pinned by earlier verdicts are present in their modules, not what the code
+does. E6 writes each mutant back from its syntax tree, which reformats the whole module (\code{CHANGELOG.md}, 3.4.1), so
+this check fails for every mutant of a module that holds a pinned site; since the tag, E6 leaves that test file out of
+every test run (\code{CHANGELOG.md}, Unreleased). A re-run of those \MutRecheckRun{} mutants in copies of the tracked
+files of the tag without that test file, with the same rule for time-outs, killed \MutRecheckKilled{} by a behavioural
+test and left \MutRecheckSurvived{} alive (record \code{docs/results/e6\_recheck\_pin\_20261216.json}, made after the
+tag). The behavioural tests therefore kill \MutBehaviourKilled{} of the \MutN{} mutants, a score of \MutBehaviourScore,
+and \MutBehaviourSurvived{} survive. This score is a count of kills and states nothing about the effect of the
+\MutBehaviourSurvived{} survivors (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}). One of them has been read. It
+changes line 175 of \code{sectors.py}, in \code{lift\_radius}, which lifts the radius of a claim in a symmetry sector to
+the full space: the factor $\sqrt{1+\iota}$, which bounds how much the lift stretches the sector residual, with $\iota$
+the isometry defect of the sector audit, becomes $\sqrt{1-\iota}$. The rule that assigns survivors to classes before a
+person inspects them puts it among the rounding allowances of worst-case bounds, which a smaller value makes tighter by
+less than a test of values can resolve (\code{classification.json} of the E6 record); the class misnames the factor,
+which is not a rounding allowance (\code{docs/results/E6\_verdicts.md}). By the verdict classes of
+\code{E6\_mutation.md} the survivor is soundness-relevant, because on some inputs the mutant's radius is smaller than
+the full-space residual radius it is meant to bound (a counterexample in \code{docs/results/E6\_verdicts.md}). No test
+of version 3.4.1 pins this factor; after the tag, with \code{certify\_ed/} unchanged,
+\code{test\_lift\_radius\_\allowbreak{}covers\_a\_residual\_\allowbreak{}%
+that\_the\_isometry\_\allowbreak{}defect\_stretches}
+of \code{tests/test\_gaps\_from\_mutation.py} builds that counterexample and kills the mutant. The other
+\MutRecheckSurvived{} survivors, \MutRecheckSurvivorModules, have not been read and have no verdict. From their source
+lines some of them may be soundness-relevant: \code{fp.py:436} and \code{fp.py:437} make the additive underflow term of
+the residual bound smaller, the shape of a soundness-relevant survivor of the 3.3.0 run
+(\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}; open item in \code{docs/project/failures/05\_open\_items.md}). The
+score of the 3.3.0 run (45 of 64) was measured on other mutation sites of other code, before the pin-table check
+existed, and is comparable with neither score. Survivors of earlier runs were turned into the test files
+\code{test\_gaps\_from\_mutation} and its continuations.
+
+\begin{table}[ht]
+\centering\small
+\caption{E6: mutation analysis of the verification core (\code{E6\_mutation.md} and the E6 record of the cited run). The
+mutation sites grow with the code, so the scores of different versions describe different test suites against different
+code and are not a trend. The run of version 3.4.0 (\code{run\_full\_20261215}) has no E6 score: E6 aborted before its
+first mutant (Section~\ref{sec:software}). The recorded score of the cited run includes \MutKilledPinTable{} kills by a
+check of the source text; the last row counts the kills of the behavioural tests alone, from the re-run without that
+check (Section~\ref{sec:e6}).}
+\label{tab:e6}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Run & Version & mutation sites & killed of \MutN & score \\
+\midrule
+\code{run\_full\_final} (18 October 2026) & 3.0.0 & 2805 & 35 & 0.546875 \\
+\code{run\_full\_20261021} & 3.0.0 & 2834 & 30 & 0.46875 \\
+\code{run\_full\_20261022} & 3.1.0 & 3051 & 38 & 0.59375 \\
+\code{run\_full\_20261105} & 3.2.1 & 3639 & 36 & 0.5625 \\
+\ifx\RunVersion\PaperVersionThreeThreeZero\else
+\code{run\_full\_20261128} & 3.3.0 & 4051 & 45 & 0.703125 \\
+\fi
+\begin{tabular}[t]{@{}l@{}}\code{\RunName}, as recorded\\
+  (\MutKilledPinTable{} kills by a source-text check)\end{tabular}
+  & \RunVersion & \MutSites & \MutKilled & \MutScoreExact \\
+\code{\RunName}, behavioural tests & \RunVersion & \MutSites & \MutBehaviourKilled & \MutBehaviourScore \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mutation analysis has a limit that the project records: a mutant that shrinks a worst-case rounding term cannot be
+detected by tests of values on ordinary inputs, because real rounding errors are far below the worst case, though a test
+that builds the worst case can detect it; such terms are protected by the exact checker and, where a test pins the
+formula, by that test (\code{E6\_mutation.md}). Two of the \MutRecheckSurvived{} unread survivors of the cited run,
+\code{fp.py:436} and \code{fp.py:437}, change the additive underflow term of the residual bound, and no behavioural test
+kills them; nothing is stated about their effect until they are read. The converse lesson is recorded as well: two
+soundness gaps were found by writing proofs against the code, and mutation analysis could not have found them.
+
+%======================================================================================================================
+\section{Cost and reach}
+\label{sec:cost}
+
+\subsection{E2: what S1 to S3 cost and where they stop}
+
+A certificate that costs more than a user will pay is not used, and the points where the statements stop are part of
+the claim. E2 measures the certifier's time and memory on blocks of growing dimension under a \CmemCap~GiB cap and a
+\EtwoLimit~s limit per point (\code{E2\_cost.md}). S2 is cheap: its largest time was \CStwoMax~s. S1 took at most
+\CSoneUoneMax~s for an $S^z$ block, at dimension \CSoneUoneMaxDim, and \CkTwentyTwoSoneTable~s for the momentum block of
+the chain with 22 sites (dimension \CkTwentyTwoDim), which it audits in its parent block. S3 is the expensive
+statement, because it factorizes: it was certified up to dimension \CmaxFeasibleDim, and for the $4\times4$ Heisenberg
+block of that dimension S3 took \EtwoSquareSthree~s of a certifier time of \EtwoSquareTotal~s, with a peak of
+\EtwoSquareMiB~MiB. The fill of the sparse factorization grew with exponent \CfillExponent{} in the dimension over
+\CfillNpoints{} points. \EtwoStops; when S3 does not run, S1 and S2 are certified in a run without it, and a statement
+that is not attempted is \NC{} with its reason, never a count. S3 therefore reaches dimensions of about
+\CmaxFeasibleDimRounded{} on a workstation, while S2 has been certified matrix-free at dimension $2^{24}$ on a
+workstation with 16~GiB of memory (\code{docs/results/RESULT\_scale.md}).
+
+\subsection{E4: four research workflows}
+
+E0 to E3 test the statements one at a time; a user meets them inside a workflow (\code{E4\_workflows.md},
+\WcapGiB~GiB cap). W1 certifies the lowest states of each of the \WoneBlocks{} $(S^z,k)$ blocks of the $J_1$--$J_2$
+ring with $N=\WoneN$ and $J_2=\WoneJtwo$ and assembles them by Theorem~8: the \WoneK{} lowest eigenvalues of the whole
+Hamiltonian are certified with a common radius of \WoneRadius, and the next eigenvalue is bounded below by
+\WoneNext, in \WoneCert~s of certification. W2 takes the triplet of lowest excitations of the spin-1 ring with $N=8$
+\cite{Haldane1983,Haldane1983b}: the bounds on its $S^z$ labels before snapping are \WtwoQNBound, which snaps them to
+$-1$, $0$ and $1$, and $\tr(PS^z_0S^z_1)=\WtwoObs$ within \WtwoObsBound, while the expectation value in one vector of
+the triplet ranges from \WtwoSpreadMin{} to \WtwoSpreadMax{} depending on the basis chosen. W3 is a matrix-free
+producer at dimension \WthreeDimThin, a transverse-field Ising chain: S2 is certified through the reference operator
+with radius \WthreeRadius, S1 by random probes with a difference of \WthreeProbe{} and marked probabilistic, and S3 and
+S8 are \NC{} with the summary ``no stored matrix to factorize''. W4 certifies the lowest eigenvalue of one symmetry
+block for each of four commonly quoted benchmark systems (Table~\ref{tab:w4}); E7 repeats this in exact arithmetic.
+
+\begin{table}[ht]
+\centering\small
+\caption{W4: claimed lowest eigenvalues $E_0$ of one symmetry block (with its dimension) of four benchmark systems,
+with the certified S2 radius (for the chains, the radius for the whole Hamiltonian lifted from the block) and the
+certified lower bound on the gap to the next eigenvalue of the block, in floating point (E4 record of the
+\RunVersion{} run). Gap bounds are rounded down and radii rounded up at the printed digit. The
+exact re-check of separately produced claims for the same blocks is Table~\ref{tab:e7}.}
+\label{tab:w4}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lp{2.3cm}lll@{}}
+\toprule
+System & block, dimension & $E_0$ (claimed) & gap bound & radius \\
+\midrule
+\EfourTableRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Parallel certification and GPU products}
+
+The two results of this subsection were released in version 3.3.0 and have their own records; neither changes a
+bound.
+
+\paragraph{Worker processes.}
+Independent certifications, such as the sectors of a symmetry decomposition, can run in worker processes, each with a
+share of the process memory cap (\code{certify\_ed/parallel.py}). On 16 cores pinned on a shared Linux host, the
+eleven $U(1)$ sectors $n_\uparrow=3$ to $13$ of the periodic Heisenberg chain of 16 sites (dimensions 560 to 12,870),
+each claiming its three lowest eigenpairs, took 324.8~s with one worker, 183.0~s with two, 125.9~s with four and
+118.0~s with eight, speed-ups of 1.77, 2.58 and 2.75, bounded by the longest single task of about 111 to 119~s
+(\code{docs/results/RESULT\_d04\_speedup.md}). Each configuration ran once, and other work on the host may have run
+on the pinned cores; a second run of 27 November 2026 gave speed-ups within 0.09 of these. At every worker count the
+statement records and the arrays of every certificate equal those of the one-worker run bit for bit, apart from the
+fields that record time.
+
+\paragraph{GPU products for S2.}
+For a stored sparse operator, the two products from which every S2 radius is built, $HX$ and $\abs{H}\abs{X}$, can be
+formed on a GPU (\code{certify\_ed/gpu.py}; \code{docs/results/RESULT\_D-05.md}). The kernels perform the operations of
+SciPy's CSR product in SciPy's order, each product and each sum rounded once to nearest, compiled with contraction to
+fused multiply--add disabled; under binary64 rounding to nearest with gradual underflow these are the same operations
+as on the CPU, so the products, and every bound built from them, equal the CPU's bit for bit, and no rounding analysis
+is added. A probe of the device's arithmetic found no mismatch against the CPU for $+$, $-$, $\times$, $/$, square root and
+the separately rounded $a\cdot b+c$ in four input families of 200,000 cases each, and showed that with the compiler's
+default flags $a\cdot b+c$ is contracted to a fused operation and then differs from the separately rounded value in
+1,115 to 25,716 cases per family; the kernels are therefore compiled without contraction. A spot check of 64 rows
+of every product against SciPy runs on each call, and any failure falls back to the CPU with the reason recorded. On an H100,
+for Heisenberg chains in the full space with eight random vectors, the products at $N=24$ (dimension 16,777,216) took
+3.031~s on one CPU thread and 0.675~s on the GPU, and the whole residual computation 17.797~s and 9.688~s; the rest of
+the residual computation stays on the CPU. On a banded matrix of dimension 20,000 and on the chain of 18 sites the
+certificates of \code{device="gpu"} and \code{device="cpu"} were identical apart from timings and the device field.
+
+%======================================================================================================================
+\section{Exact benchmarks and applications to published proofs}
+\label{sec:apps}
+
+\subsection{E7: benchmark energies without a floating-point hypothesis}
+
+E7 repeats the four benchmark computations of W4 with the exact layer, which needs no floating-point hypothesis
+(\code{E7\_exact\_benchmarks.md}). Its claims are produced separately, by SciPy's sparse eigensolver, for the same
+symmetry blocks, so the claimed values differ from those of Table~\ref{tab:w4} in the last digits. All four are \CERT{}
+by S6 (Table~\ref{tab:e7}); like W4, E7 certifies the lowest eigenvalue of the stated block, not of the whole
+Hamiltonian. The exact radii, from \EsevenRadiusMin{} to \EsevenRadiusMax, are about \EsevenRatioMin{} to
+\EsevenRatioMax{} times smaller than the floating-point S2 radii of Table~\ref{tab:w4}. The difference has three
+sources: the exact layer computes the residual of the stored vector exactly instead of bounding it with worst-case
+rounding terms, it works with the declared model itself and so carries no model shift, and for the two chains the
+radii of Table~\ref{tab:w4} are radii for the whole Hamiltonian, lifted from the momentum block through its isometry,
+while the exact radii are radii for the block. Each exact check took \EsevenMinSeconds{} to \EsevenMaxSeconds~s. The exact radii, like the whole exact layer, rest on the lemmas of the
+exact layer and its Proposition~13, which await the check of rule D-12.
+
+\begin{table}[ht]
+\centering\small
+\caption{E7: the benchmark blocks of Table~\ref{tab:w4} re-checked by the exact layer (E7 record of the \RunVersion{}
+run). The energies are the claimed values; the radius is the exact one, rounded up at the printed digit.}
+\label{tab:e7}
+\begin{tabular}{@{}llll@{}}
+\toprule
+System & block, dimension & $E_0$ (claimed) & exact radius \\
+\midrule
+\EsevenTableRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Majumdar--Ghosh point has the analytic ground-state energy $-3N/8=-7.5$ for $N=20$ \cite{MajumdarGhosh1969};
+the stored claimed value is $\EsevenMGEzero=-7.5+\EsevenMGk\cdot2^{-50}$, which lies at most \EsevenMGDist{} from
+$-7.5$ and so inside its exact radius of at least \EsevenMGRadius. The analytic value thus lies in the certified
+interval, a check of the instrument against an exact result. The Lean recomputation of Section~\ref{sec:lean}
+encloses this eigenvalue more tightly.
+
+\subsection{E8: the whole-spectrum enclosure against symveig}
+\label{sec:e8}
+
+The predecessor package symveig \cite{Symveig} enclosed whole spectra sector by sector. An audit found eight problems,
+each reproduced (\code{docs/symveig\_audit.md}); among them, it reported the number of eigenvalues in a merged interval
+without a theorem that justifies the count, and it did not check that the stored matrix conserves the quantum number
+by which it split the matrix into sectors. In an audited case with a staggered field, \SymveigPtwoOutside{} of 64
+eigenvalues lay outside its enclosures (\code{E8\_symveig\_comparison.md}). Its engine was replaced by the
+whole-spectrum enclosure of Section~\ref{sec:math}. On \EeightConfigs{} configurations up to dimension
+$d=\EeightDmax$, the enclosure of CERTIFY-ED was complete in every case, its median half-widths at $d=\EeightDmax$
+were \EeightMedianRatioMin{} to \EeightMedianRatioMax{} times smaller than symveig's, and the fitted growth of the
+half-widths with $d$ was $d^{\EeightSlopeOursMedian}$ against $d^{\EeightSlopeSymMedian}$ for the median and
+$d^{\EeightSlopeOursMax}$ against $d^{\EeightSlopeSymMax}$ for the largest, at \EeightSlowdownMin{} to
+\EeightSlowdownMax{} times symveig's time at $d=\EeightDmax$. The smaller growth comes from the $\abs{A}\abs{x}$
+rounding bound, whose rounding factor depends on the number of stored entries in a row and not on the dimension.
+
+\subsection{The pyrochlore crown cluster}
+\label{sec:crown}
+
+Kr\'anitz and Penc bound the ground-state energy per site of the pyrochlore Heisenberg antiferromagnet from below by
+the lowest eigenvalue of an 18-site ``crown'' cluster Hamiltonian whose couplings are optimised under the constraint
+that the cluster Hamiltonians sum to the lattice Hamiltonian \cite{KranitzPenc2026}. The argument, $e_{\mathrm{GS}}\ge
+\lambda_{\min}(H_{\mathrm{crown}})$, is taken from the paper; what CERTIFY-ED supplies is a certified value of
+$\lambda_{\min}$ at the published couplings (\code{docs/theory.md}~\S8; experiment E9).
+
+\paragraph{Spin 1/2, reduced model.}
+In the reduced model of the paper the two outer sites of each tetrahedron are equivalent ($c_3=c_{12}$) and the
+second-neighbour coupling $c_5$ is zero. Read with the digit in parentheses of each printed coupling appended, the
+couplings are $c_1=381414/10^7$ and $c_3=c_{12}=817957/10^7$, with $c_{17}$ fixed by the embedding constraint. The
+certifier works with $KH$ for $K=8\times10^7$, whose couplings are integers that satisfy the constraint exactly. By
+SU(2) symmetry every multiplet has a member with $S^z=0$, so the $S^z=0$ block suffices; it is split into
+\CrownHalfSectors{} sectors by the characters of a group $\mathbb Z_2^7$ of symmetries, the largest of dimension
+\CrownHalfLargest, and exact counts in every sector (Section~\ref{sec:exact}) give
+\begin{equation}
+\lambda_{\min}(H_{\mathrm{crown}})\ge\CrownHalfExact.
+\end{equation}
+Rounded down to nine decimals the bound is \CrownHalfBound, and the floating-point estimate is
+\CrownHalfEstimate. The bound agrees with the reduced-model value $\CrownHalfReducedPaper$ of the paper in the six
+decimals printed before the digit in parentheses \cite{KranitzPencArXiv}. It says nothing about the paper's headline
+bound $\CrownHalfHeadlinePaper$, which is computed with more couplings.
+
+\paragraph{Spin 1/2, the nine-coupling model.}
+The headline bound is computed with nine free couplings, printed in the paper next to $e_{\mathrm{LB}}=-0.549832(8)$
+(\code{docs/lean/APPS\_NEXT.md}). The orbit table of the 153 site pairs of the cluster, parsed from the arXiv source,
+equals the table typed into the code and partitions the pairs into 19 orbits; the explicit Hamiltonian of the paper
+agrees with it orbit by orbit; and the permutations that map every orbit onto itself form a group of order 12, the
+point group $D_{3d}$ of the cluster. These comparisons are equalities of integer pairs, so one misplaced site would
+fail them. The paper does not say what the digit in parentheses of a printed coupling means; read as one more
+decimal, the printed numbers determine the Hamiltonian, with exact rational couplings. At those couplings the 48,620
+states with $S^z=0$ split into 8 blocks of dimensions 5961 to 6194 under a symmetry group of order 8, the largest whose
+characters take only the values $\pm1$ and $\pm i$ that the exact layer handles. The floating-point layer, run on the
+Windows workstation under a 5~GiB cap with the code of the branch that introduced the model, counts no eigenvalue
+below a dyadic shift in any block, and the Rayleigh quotient of the Lanczos vector rounded to integers, evaluated in
+integer arithmetic, bounds $\lambda_{\min}$ from above:
+\begin{equation}
+\lambda_{\min}\in[-0.5498329145683885,\,-0.5498329144473251].
+\end{equation}
+The lower end holds under the binary64 model; the upper end needs no floating-point hypothesis. The exact re-check of
+all 8 blocks, pre-registered with a fixed shift and run on 22 November 2026 on a Linux host as eight processes with a
+16~GiB cap each (code at commit 71f155df), counted no eigenvalue below the shift in any block and raises the lower end
+to $-0.5498329145062226$ without any floating-point hypothesis; it rests on the lemmas of the exact layer and its
+Proposition~13, which await the check of rule D-12. By the argument of the paper, the ground-state energy per site of
+the spin-1/2 pyrochlore Heisenberg antiferromagnet is then at least $-0.549832915$, which is $0.0003254$ above the
+reduced-model bound. Under another reading of the printed digits this result does not apply.
+
+\ifshowCrownComparison
+The printed headline lies above this enclosure: read with its digit, $-0.5498328$ exceeds the certified lower end by
+$1.145\times10^{-7}$, and the six decimals $-0.549832$ of the abstract of \cite{KranitzPencArXiv} exceed it by
+$9.145\times10^{-7}$. Cut after six decimals, the enclosure gives $-0.549832$, so the six printed decimals overstate the
+lower bound by less than $10^{-6}$; the seventh printed digit, 8, does not follow from cutting, since the first seven
+decimals of the enclosure are $-0.5498329$. For the reduced model the printed $-0.550158(2)$ equals the bound
+$-0.5501582988212038$ cut after seven decimals. A six-decimal statement that holds at the printed couplings is
+$e_{\mathrm{GS}}\ge-0.549833$.
+\fi
+
+\ifshowSone
+\paragraph{Spin 1.}
+For $S=1$ the paper restricts the couplings so that the total spin $\tilde S_{ij}$ of each of the six outer pairs is
+conserved, keeps $c_1$ and $c_3=c_{12}$ and neglects $c_5$, and searches across the outer-pair configurations; it
+reports $e_{\mathrm{LB}}=-1.632985(8)$ at $c_1=0.053466(8)$ and $c_3=0.082726(1)$, attained in the configurations
+$[0,0,0,2,0,2]$ and $[0,2,2,0,2,2]$ \cite{KranitzPencArXiv}. In the configuration in which every outer pair is a
+singlet, the pairs decouple from the inner hexagon, and the block equals $-12c_1+c_{17}H_{\mathrm{ring}}$, with
+$H_{\mathrm{ring}}$ the Heisenberg ring of six spins~1 and $c_{17}$ fixed by the embedding condition. The ground-state
+energy of the ring, \CrownOneRingEzero, is enclosed by S2 and S3 with a floating-point radius of
+\CrownOneRingRadiusFP{} and by the exact layer with a radius of \CrownOneRingRadiusExact. The printed couplings and the
+printed bound can be read without or with the digit in parentheses; experiment E9 uses the first reading, and the
+second is computed from the same record (\code{paper/make\_paper\_numbers.py}). At the printed couplings the crown
+Hamiltonian has an eigenvalue certified to lie at or below $\CrownOneEigUpperDropped$ in the first reading and
+$\CrownOneEigUpperAppended$ in the second, at least \CrownOneMarginMin{} below the published lower bound in either
+reading (Figure~\ref{fig:crown}). The two configurations that the paper names have the floating-point lowest
+eigenvalues \CrownOneNamedSectorA{} and \CrownOneNamedSectorB, within $2\times10^{-6}$ of the published value, which
+shows that the couplings and the model were read correctly; the all-singlet configuration, which lies lower, is not
+among the configurations the paper names. The lowest eigenvalue of the cluster at the printed couplings is therefore
+at most \CrownOneEigUpper, and the published $S=1$ value is not a lower bound obtained from these couplings. An
+unprinted coupling cannot explain the difference: a cutting-plane bound shows that no value of $c_5$ raises the
+max-min above about $-1.6342$ (\code{docs/applications.md}). With every configuration included, a floating-point scan
+of all \CrownOneClasses{} pair-spin classes at re-optimised couplings $c_1=\CrownOneLandCone$ and
+$c_3=\CrownOneLandCthree$ gives the max-min \CrownOneLandscapeMin, in the class with pair spins $[0,2,2,0,2,2]$; this
+value is an estimate, because certifying it would need an exact count in the class of \CrownOneBigClassDim{} states in
+which every pair spin is 2 (a direct count of the $S^z=0$ states of six spins~2 and six spins~1; the paper gives
+1,116,220, \code{docs/project/applications/crown\_kranitz\_penc.md}). The values of the paper used here were read
+from its arXiv e-print \cite{KranitzPencArXiv}; the abstract of the journal version \cite{KranitzPenc2026} states the
+same spin-1 bound, $-1.632985$, and its couplings were not compared with the e-print.
+\begin{figure}[t]
+\centering
+\repofig{fig_crown_sectors.png}{0.95}
+\caption{The pyrochlore-crown $S=1$ model (drawn from the E9 record of the 3.1.0 run). (a) The lowest eigenvalue of
+each of the 92 pair-spin classes of the $S^z=0$ block at re-optimised couplings, sorted; marker area grows with the
+class dimension. (b) At the printed couplings, read without the digits in parentheses, the all-singlet-sector
+eigenvalue certified at or below $-1.6380246$ by the exact re-check, against the published lower bound $-1.632985$ and
+the floating-point lowest eigenvalues $-1.6329867$ and $-1.6329849$ of the two sectors the paper names.}
+\label{fig:crown}
+\end{figure}
+\fi
+
+\subsection{The AKLT gap criteria of Pomata and Wei}
+
+Pomata and Wei show that the AKLT models \cite{AKLT1987,AKLT1988} on several two-dimensional lattices are gapped by
+a finite-size criterion: a quantity $\eta$, defined from the ground-space projectors of overlapping finite subgraphs,
+must satisfy $\eta<1/\tilde z$, and for the square-octagon lattice $4\eta_\perp+2\eta_\parallel<1$
+\cite{PomataWei2019}. The criterion is taken from the paper; the value of $\eta$ is a computed number. CERTIFY-ED
+certifies upper bounds on $\eta$ in exact arithmetic (experiment E10; \code{docs/theory.md}~\S8). The ground space of
+each subgraph is the range of its valence-bond-solid states, by a Schwinger-boson divisibility argument that is derived
+and marked \code{UNVERIFIED} (\code{docs/applications.md}) and confirmed by exact nullities modulo a prime for the star
+(kernel dimension \EtenKerStar), square-octagon (\EtenKerSO) and decorated-honeycomb (\EtenKerDecHoney) subgraphs; the
+subgraphs of the cross and of the decorated square are too large for this exact check, and their values rest on the
+argument alone. Here $\eta$ denotes the quantity of the criterion, not the Gram defect of Section~\ref{sec:math}. $\eta$ is bounded through the inertia
+of a bordered pencil matrix by Haynsworth's formula \cite{Haynsworth1968}, the number of unit cosines is bounded below
+by a rank modulo a prime of the union of the valence-bond states, and symmetry blocking is an exact congruence.
+
+\begin{table}[ht]
+\centering\small
+\caption{E10: certified upper bounds on $\eta$ (E10 record of the \RunVersion{} run) and the values published in
+\cite{PomataWei2019}, with the digits read from the paper's source into the E10 record. The criterion values are
+$\tilde z\eta$ (4 for the star, decorated honeycomb and decorated square, 3 for the cross) and
+$4\eta_\perp+2\eta_\parallel$ for the square-octagon lattice, rounded up at the printed digit; every one is below 1.}
+\label{tab:e10}
+\begin{tabular}{@{}lllr@{}}
+\toprule
+Lattice & certified $\eta\le$ & published & criterion \\
+\midrule
+\EtenTableRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every criterion holds with the certified bounds (Table~\ref{tab:e10}); the certified bounds exceed the published values
+by at most \AKLTMaxExcessObserved, and the joint square-octagon criterion is at most \EtenSOSum. The largest
+symmetry-adapted block has dimension \DecSquareLargestBlock, for the decorated square lattice, and its computation took
+\DecSquareMinutes~minutes. Figure~\ref{fig:aklt} shows the bounds against the thresholds.
+
+\begin{figure}[t]
+\centering
+\repofig{fig_aklt_eta.png}{0.95}
+\caption{The Pomata--Wei AKLT lattices (drawn from the E10 record of the 3.1.0 run, whose bounds agree with those of
+Table~\ref{tab:e10} to the digits shown in the figure). (a) The certified upper bound on $\eta$ against the published
+value and the threshold $1/\tilde z$. (b) The certified criterion values against the threshold 1.}
+\label{fig:aklt}
+\end{figure}
+
+\paragraph{The honeycomb lattice.}
+The criterion of Pomata and Wei for the honeycomb lattice itself does not fit one machine with the present $\eta$
+machinery: its largest bordered block has 1,293,292 rows, which needs 12,462~GiB for one binary64 copy alone
+(\code{docs/lean/APPS\_NEXT.md}). A spectral gap of the honeycomb AKLT model has been established by other
+means \cite{LemmSandvikWang2020}.
+
+%======================================================================================================================
+\section{Certified spectral weights from certified moments}
+\label{sec:spectral}
+
+The moments of Section~\ref{sec:extensions} determine more than sum rules. For a certified cluster of the stored
+Hermitian $H$ (projector $P$, $g$ vectors, sine bound $s$, Gram defect $\eta$) and a stored Hermitian $O$, the
+measure $\mu_O(S)=\tr(POE(S)O)/g$, with $E(S)$ the spectral projector of $H$ on a Borel set $S$, is the spectral weight
+of $O$ on the level; it is a positive measure, because $OE(S)O$ is positive semidefinite. For a ground state and
+$O=O_q$ it is the dynamical structure factor, and $\Phi(E)=\mu_O((-\infty,E])$ is its integrated weight. Moment
+methods estimate such functions from Chebyshev moments \cite{KPM2006} or through the Lanczos recurrence and Gauss
+quadrature \cite{GolubMeurant2010}; turning interval moments into bounds through the recurrence is numerically
+unstable, and the continued fraction (statement M4 of the moments family) is not implemented. Version 3.3.0 added two
+statements that bound $\Phi$ by a route that avoids the recurrence (M5 and M6, \code{certify\_ed/spectral\_bounds.py}).
+Their derivation, \code{docs/proofs/C-07b\_spectral\_bounds.md}, is Verified under rule D-62 (review round 17c). The
+status does not cover the statements on which it rests: Lemmas 1 and 3 of \code{C-07\_moments.md}, Lemmas V, W, M1 and
+M5 of \code{moments\_underflow.md}, Assumption~C of \code{labels\_underflow.md}, Corollary~5 of \code{cor5\_pairing.md}
+and Theorem~2$'$ of \code{thm2prime\_eps-star.md}, which are \code{UNVERIFIED}, and the growth of the S4 cluster bounds
+with the model shift, which has no derivation document. The strings of the code still mark M5 and M6 \code{UNVERIFIED}
+(\code{CHANGELOG.md}, known issues of 3.4.0). The results of this section have their own record
+(\code{docs/results/RESULT\_m6\_spectral\_bounds.md}) and are not part of the experiments of the evidence run.
+
+\paragraph{M5: Chebyshev moments.}
+The spectrum of $H$ lies in an interval $[\mathrm{lo},\mathrm{hi}]$ from Gershgorin's discs, whose lower end is
+narrowed by the lowest eigenvalue of a certificate whose S2 and S3 are \CERT. Binary64 numbers $c$ and $\zeta$ with
+$(\mathrm{lo}-c)\zeta\ge-1$ and $(\mathrm{hi}-c)\zeta\le1$, checked in exact rationals, give $\mathcal A=(H-cI)\zeta$
+with $\norm{\mathcal A}_2\le1$. M5 encloses the Chebyshev moments $\tau_j=\tr(POT_j(\mathcal A)O)/g$, $j=0,\dots,K$, by the
+three-term recurrence on the vectors $Ox_i$, with the rounding of every step propagated through the Chebyshev
+polynomials of the second kind ($\norm{U_m(\mathcal A)}\le m+1$) and the projector term $(2gs+g\eta)\norm{O}^2$, since
+$\norm{T_j(\mathcal A)}\le1$. The rounding terms of each cluster member are added with upward steps and summed over the
+members, and the last addition of each bound is rounded upward.
+
+\paragraph{M6: integrated weight.}
+With $\xi=(E-c)\zeta$, any polynomial $p$ with $p\ge\mathbf 1_{(-\infty,\xi]}$ on $[-1,1]$ gives
+$\Phi(E)\le\int p\,d\mu_O=\sum_jd_j\tau_j$, where $d_j$ are the Chebyshev coefficients of $p$, and any $q\le\mathbf
+1_{(-\infty,\xi]}$ gives a lower bound in the same way, because $\mu_O$ is positive and supported in $[-1,1]$ after
+scaling. The sign conditions of every polynomial are decided in exact integer arithmetic (Bernstein coefficients, with
+de Casteljau subdivision rounded downward \cite{Farouki2012}); the sum over the moment intervals is exact and rounded
+outward; and a monotone envelope combines the energies. The weight of an interval $(a,b]$ then lies in
+$[\Phi^-(b)-\Phi^+(a),\Phi^+(b)-\Phi^-(a)]$ for the lower and upper bounds $\Phi^-$ and $\Phi^+$. Before it uses the
+moment intervals, M6 compares the hash stored in the M5 record with the hash of its body and refuses a record changed
+after it was written (since version 3.4.0); this is an integrity check, not a signature. Which polynomial is used is a heuristic on which
+the bound does not rest: Hermite interpolants of the step at the Gauss--Radau nodes of the moments, which are the
+Chebyshev--Markov--Stieltjes polynomials \cite{Akhiezer1965}, or at Chebyshev points of the first kind, ranked by an
+estimate, with a linear program as the fallback.
+
+\paragraph{Machine check.}
+The verification script \code{docs/proofs/verify\_C-07b.py} (seed 20261124) tested the M5 enclosures, the M6 bounds and
+the Bernstein proofs on 1288 random and 1009 adversarial cases in exact arithmetic with no violation. Its negative
+controls show that the checks can fail: claiming $s=\eta=0$ for tilted vectors breaks the M5 enclosure in 33 of 962
+moments, a spectral lower bound 20\% of the span too high breaks it in 442 of 962, and shifting one moment interval by
+more than its width moves the M6 bound in 221 of 260 queries and puts the exact $\Phi$ outside it in 17. The first run
+found an edge case, a spectrum about $10^5$ away from zero for which the scale search gave up; the scale is now
+$1/\max(c-\mathrm{lo},\mathrm{hi}-c)$ rounded downward in exact rationals, and a test holds the case.
+
+\paragraph{The Heisenberg ring.}
+For $H=\sum_j\mathbf S_j\cdot\mathbf S_{j+1}$ on rings of $N$ sites and $O=\sqrt{2/N}\sum_j\cos(\pi j)S^z_j$, both
+restricted to the $S^z=0$ block, the ground state was certified with a \code{lowest} claim, and $\Phi(E_0+\omega)$ was
+bounded at 81 energies $\omega\in[-0.25,5]$ plus the two edges of the window around the lowest excitation that carries
+weight (\code{experiments/m6\_spectral\_bounds.py}; data \code{results/m6\_spectral\_20261125/}, code at commit
+521c9384). The reference $\Phi$ is
+exact for $N\le14$ and, for $N=16$, a floating-point Lanczos run with full reorthogonalization, which measures the
+widths but on which the bounds do not rest. Table~\ref{tab:m6} gives the results. Over all sizes, moment orders
+$K=32$ to $256$ and energies, 1660 certified bounds were compared with the reference and none was violated. The total
+weight $\tau_0=S(\pi)$ is certified to an interval of width at most $4.7\times10^{-12}$ at every size. The fraction
+of the sum rule carried by the lowest level with weight, the lowest triplet at $q=\pi$, decreases with $N$ as the
+weight spreads over the two-spinon continuum. For $N\le10$ the moments determine the measure and $K=32$ already gives
+mean widths of $10^{-6}$ to $10^{-3}$; for $N=14$ and $16$ the mean width falls by a factor of about five to ten from
+$K=32$ to $256$. The record predates the changes to the rounding accounting of M5 made before the release of 3.3.0.
+A rerun of $N=8$ and $10$ at $K=32$ after the last of them (one thread, as the record) reproduced 723 of the 728
+recorded values bit for bit: two moment half-widths moved outward by 9 and 7 units in the last place, the upper end of
+one fraction by one, and the spectrum-source text of both runs changed. The larger sizes and the square lattice below
+were not rerun. Figure~\ref{fig:m6} shows the bounds.
+
+\begin{table}[ht]
+\centering\small
+\caption{Certified bounds on the integrated $S^{zz}(\pi,\omega)$ of the Heisenberg ring
+(\code{docs/results/RESULT\_m6\_spectral\_bounds.md}; code at commit 521c9384, Windows workstation, one thread).
+``Certify'' is the time to certify the ground state, S3 included. Widths are the recorded mean widths of the 83 bounds
+at $K=32$ and $K=256$. The last column is the certified fraction $W_1/S(\pi)$ of the lowest window at $K=256$. S2, S3
+and S4 are \CERT{} at every size; every bound holds. Certified interval ends are rounded outward at the printed digit,
+so a printed interval can be wider than the recorded width.}
+\label{tab:m6}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrlllll@{}}
+\toprule
+$N$ & dim & certify (s) & $S(\pi)$ certified & $S(\pi)$ reference & width $K{=}32$ & width $K{=}256$ & $W_1/S(\pi)$ \\
+\midrule
+8 & 70 & 0.88 & $[1.720905326284, 1.720905326286]$ & 1.720905326285 & 1.64e-06 & 1.64e-06 & $[0.9042, 0.9043]$ \\
+10 & 252 & 0.99 & $[1.854266634882, 1.854266634884]$ & 1.854266634883 & 7.23e-04 & 5.13e-04 & $[0.8699, 0.8700]$ \\
+12 & 924 & 2.03 & $[1.965817273499, 1.965817273501]$ & 1.965817273500 & 1.02e-02 & 5.96e-03 & $[0.8425, 0.8426]$ \\
+14 & 3432 & 11.54 & $[2.061814974296, 2.061814974300]$ & 2.061814974298 & 5.42e-02 & 5.09e-03 & $[0.8194, 0.8202]$ \\
+16 & 12870 & 225.44 & $[2.146151754137, 2.146151754143]$ & 2.146151754140 & 1.09e-01 & 2.33e-02 & $[0.7999, 0.8015]$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\repofig{m6_spectral_bounds.png}{0.95}
+\caption{Certified upper and lower bounds on the integrated weight $\int_0^\omega S^{zz}(\pi,\omega')\,d\omega'$,
+normalised by $S(\pi)$, for the Heisenberg ring of $N=12$ sites ($S^z=0$ block, dimension 924; exact reference) and
+$N=16$ sites (dimension 12,870; Lanczos reference), at moment orders $K=32$, 64, 128 and 256
+(\code{results/m6\_spectral\_20261125/}; code at commit 521c9384).}
+\label{fig:m6}
+\end{figure}
+
+\paragraph{The $J_1$--$J_2$ model on the $4\times4$ torus.}
+The same construction was applied to $H=\sum_{\langle ij\rangle}\mathbf S_i\cdot\mathbf S_j
++J_2\sum_{\langle\langle ij\rangle\rangle}\mathbf S_i\cdot\mathbf S_j$ on the periodic $4\times4$ lattice, with
+$O_q=\sqrt{2/N}\sum_j\cos(q\cdot r_j)S^z_j$ for $q=(\pi,\pi)$ and $(\pi,0)$, in the $S^z=0$ block (dimension 12,870),
+at $J_2=0$ and at the frustrated point $J_2=0.5$ (\code{experiments/m6\_square\_lattice.py}; data
+\code{results/m6\_square\_20261126/}). At $J_2=0.5$ the sparse factorization of S3 does not fit in the 4.5~GiB of the
+workstation, so both points were run on a Linux host with eight BLAS threads. S2, S3, S4 and S8 are \CERT{} for both
+ground states, which took 286~s and 965~s to certify, and none of the 1,328 bounds compared with a
+Lanczos reference was violated (Table~\ref{tab:m6sq}, Figure~\ref{fig:m6sq}). At $(\pi,\pi)$ the lowest excitation
+that carries weight holds $[0.9867, 0.9870]$ of the sum rule at $J_2=0$ and $[0.9617, 0.9647]$
+at $J_2=0.5$. At $(\pi,0)$ it holds $[0.9612, 0.9616]$ of $S(\pi,0)$ at $J_2=0$ but only
+$[0.6971, 0.7182]$ at $J_2=0.5$: at the frustrated point between 28.1 and
+30.3\,\% of the weight is certified to lie above the lowest excitation. These are statements about the
+$4\times4$ cluster only.
+
+\begin{table}[ht]
+\centering\small
+\caption{Certified bounds on the integrated $S^{zz}(q,\omega)$ of the $J_1$--$J_2$ model on the $4\times4$ torus
+($S^z=0$ block, dimension 12,870; \code{docs/results/RESULT\_m6\_spectral\_bounds.md}; code at commit 0fc1408, Linux
+host, eight BLAS threads). ``Certify'' is the time to certify the ground state, S3 included.
+Widths are the mean widths of the 83 bounds at $K=32$ and $K=256$. The last column is the certified fraction $W_1/S(q)$
+of the lowest window at $K=256$. Every bound holds against the Lanczos reference. Certified interval ends are
+rounded outward at the printed digit.}
+\label{tab:m6sq}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rlrlllll@{}}
+\toprule
+$J_2$ & $q$ & certify (s) & $S(q)$ certified & $S(q)$ reference & width $K{=}32$ & width $K{=}256$ & $W_1/S(q)$ \\
+\midrule
+0 & $(\pi,\pi)$ & 286.1 & $[2.949622785204, 2.949622785212]$ & 2.949622785208 & 6.70e-03 & 2.63e-03 & $[0.9867, 0.9870]$ \\
+0 & $(\pi,0)$ & 286.1 & $[0.334729870470, 0.334729870478]$ & 0.334729870474 & 9.20e-03 & 2.86e-03 & $[0.9612, 0.9616]$ \\
+0.5 & $(\pi,\pi)$ & 965.43 & $[1.708292201631, 1.708292201646]$ & 1.708292201638 & 8.63e-02 & 2.69e-02 & $[0.9617, 0.9647]$ \\
+0.5 & $(\pi,0)$ & 965.43 & $[0.445089775615, 0.445089775630]$ & 0.445089775622 & 5.27e-02 & 1.01e-02 & $[0.6971, 0.7182]$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\repofig{m6_square_lattice.png}{0.95}
+\caption{Certified upper and lower bounds on the integrated weight $\int_0^\omega S^{zz}(q,\omega')\,d\omega'$,
+normalised by $S(q)$, for the $J_1$--$J_2$ model at $J_2=0.5$ on the $4\times4$ torus, at $q=(\pi,\pi)$ (left) and
+$(\pi,0)$ (right), moment orders $K=32$, 64, 128 and 256, with the Lanczos reference
+(\code{results/m6\_square\_20261126/j2\_05/}; code at commit 0fc1408).}
+\label{fig:m6sq}
+\end{figure}
+
+\paragraph{Limits.}
+The polynomials are not the optimal Chebyshev--Markov--Stieltjes polynomials for the given moment intervals, and
+nothing is claimed about the distance to them. From moments known to about $10^{-11}$ the modified Chebyshev algorithm
+\cite{Gautschi2004} recovers about 20 recurrence coefficients whatever $K$ is, which is where the Radau polynomials stop improving and the
+Chebyshev--Hermite polynomials take over. The window edges for the lowest excitation are taken from the reference
+spectrum, but they are query points only. The spectral density itself, a line shape, is not bounded; only integrated
+weights are. M6 takes 0.35 to 9.4~s per energy, dominated by the exact proofs on Python integers. The square-lattice
+references are floating point, as for $N=16$ of the ring, and the peak memory of the Linux runs was not
+recorded.
+
+%======================================================================================================================
+\section{Restatement in Lean}
+\label{sec:lean}
+
+Writing a statement in an interactive theorem prover forces every hypothesis and every range to be stated. The formal parts of
+CERTIFY-ED were restated in Lean~4 \cite{Lean4} with Mathlib \cite{Mathlib2020} (Lean 4.35.0, Mathlib v4.35.0) in three
+libraries (\code{docs/lean/VERIFICATION\_REPORT.md}): \code{CertifyCore}, kernel-reducible definitions of the checks
+together with a compiled certificate checker \code{cecheck}; \code{CertifyMathlib}, the theorems on Mathlib, in parts
+for the enclosures, the counts, the applications, non-Hermitian eigenpairs and the refinement of the kernel checks;
+and \code{CertifyApps}, with a compiled program \code{ceapps} that recomputes the application numbers. The build
+completed 2888 jobs without error.
+
+\paragraph{What the kernels accept.}
+An audit asked Lean for the axioms of every theorem of the three libraries, auxiliary theorems included: 164 named
+and 265 auxiliary theorems in \code{CertifyCore}, 916 named and 558 auxiliary in \code{CertifyMathlib} and 87 named in
+\code{CertifyApps} use only the standard axioms \code{Classical.choice}, \code{Quot.sound} and \code{propext}; no
+\code{sorry} and no \code{native\_decide} appears. A replay by Lean's own second checker, \code{leanchecker}, of all 78
+modules of the three libraries as they were on 11 November 2026 ended with exit code 0 after 5961.9~s; the modules
+added later were replayed separately, and a replay of all 83 modules after the build of 12 November 2026 did not run.
+The independent kernel nanoda was given a selection of theorems: it accepted 76 of 76 theorems of \code{CertifyCore},
+63 of 63 main theorems of the enclosure part, 71 of 71 of the counting part, 15 of 15 of the applications and 6 of 6
+of the non-Hermitian part; of the 17 theorems of the refinement part 5 were tried, nanoda accepted 3, and the other 2
+stopped at its memory limit of 4096~MiB. The enclosure part formalizes 22 statements, 18 of them completely; the counting
+part 27, of which 18 completely, 7 in part and 2 not at all.
+
+\paragraph{What the compiled checker confirms.}
+\code{cecheck} reads a certificate, its array file and the exported operator, decodes every binary64 value exactly,
+recomputes the hashes, and re-checks the S2 radii and the S3 counts in exact rational arithmetic. On the validation
+set of the C verifier, 63 bundles of which 8 were refused by CERTIFY-ED and have no certificate, it passed 55 of 55
+certificates, confirmed 31 \CERT{} S2 statements and 24 \CERT{} S3 statements exactly, recomputed 70 recorded inertia
+counts, all equal, and confirmed 42 S8 brackets. It reproduced all 18 \FAIL{} statuses; for 15 of them an exact inertia
+count contradicts the claim outright. It rejected all 80 forged certificates of four kinds. CERTIFY-ED's own integrity
+check rejects only 40 of them, because a lowered radius or a promoted status with resealed hashes is consistent as a
+record and is caught only by recomputation. Its verdicts agree with those of the C verifier on 135 of 135 rows. For
+the applications, \code{ceapps} rebuilds each model from its specification in exact integer arithmetic, checks it
+entry by entry against the Python builder, and recomputes the certified number from the recorded vectors and shifts;
+all 14 targets, among them the four energies of E7, the reduced crown bound and the $\eta$ bounds of E10, agree with
+the records of the 3.2.1 evidence run, the Lean value being at least as strong as the recorded one; the comparison was
+made with those records and has not been repeated for the cited run. For the Majumdar--Ghosh
+chain, for example, \code{ceapps} reports the Rayleigh quotient $-7.5000000000000000$ (as printed in binary64) with radius
+$6.3\times10^{-23}$. Theorems of the refinement part prove, for decoded rational data, that acceptance by the
+kernel-reducible checks implies the conclusion of the residual enclosure theorem.
+
+\paragraph{What the formalization found.}
+Eleven places were found where a document and the Lean statement differ. None changes a stored certificate, a status
+or a published number. Examples: a guard of the Theorem~1 accounting holds for all row widths up to $2^{26}$ but fails
+at $w+2=\lfloor2^{53}/3\rfloor$, which the stated condition $(w+2)u\le1/3$ admits, and the code did not check the
+range; version 3.2.2 refuses to form a bound outside $n,w\le2^{26}$, and S2 and the statements that rest on it become
+\INC{} with the reason \code{FP\_GUARD\_RANGE}. Proposition~14 needs the hypothesis that the inner interval is not
+empty, as Section~\ref{sec:math} records. An inequality stated in the underflow document was false as written, while
+the weaker inequality its proof needs holds. Seven of the eleven were corrected in the documents, one by the range
+check, and three confirm a remark of the documents or record a difference of form.
+
+\paragraph{What is not formalized.}
+The following gaps remain. The link between the Lean model of floating point and the machine, namely that binary64
+arithmetic, NumPy and SciPy round as the standard model assumes and that a sum in the code has the summation tree the
+theorem assumes, is a hypothesis of the Lean theorems, supported by the run-time probe and not by Lean. The compiled
+programs \code{cecheck} and \code{ceapps} are not themselves the subject of a theorem. Some statements need
+mathematics that this Mathlib version does not have, such as trace-norm H\"older inequalities, for which the Lean
+proofs use a rank bound with the documents' constants. Further parts were not attempted for lack of time; the report
+lists them. The lemmas of the exact layer and its Proposition~13 have no Lean theorem; \code{cecheck} recomputes the
+counts they justify. S1, that the operator is the declared physical model, is outside every check beyond the
+entrywise comparison of rebuilt models, and the nine-coupling crown, the honeycomb estimate, the statements M5 and
+M6 and the outward evaluation of the label bounds of version 3.4.0 have no Lean counterpart yet. The Lean work refers
+to the code of version 3.2.
+
+\paragraph{Relation to the verification rule.}
+A theorem accepted by two kernels removes the proof as a source of error but not the statement, and the findings above
+show that statements and documents can differ.
+\ifshowDsixtytwo
+Under rule D-62 a Lean theorem is reported next to the evidence of a derivation document and does not replace any part
+of it.
+\else
+The derivation documents therefore keep their status, ``derived, machine-checked, independently re-derived (not a
+check by a person), check by one of us pending'', with the Lean level reported next to it.
+\fi
+
+%======================================================================================================================
+\section{Limitations}
+\label{sec:limits}
+
+\paragraph{What a certificate cannot say.}
+S1 compares the producer's matrix with the declared specification; whether the specification is the Hamiltonian that
+the user meant is outside every check, and every certificate says so. A certificate says nothing about the producer's
+code in general, only about the result it was given.
+
+\paragraph{Hypotheses.}
+The floating-point statements rest on the standard model of binary64 arithmetic and, for the bounds that do not use
+the underflow-tolerant model, on the absence of underflow; the probe tests the properties on which they rest in the
+certifying process, but a probe cannot establish them for every operation, and the scans for subnormal quantities do
+not reach every intermediate quantity of the moment bounds. The exact layer removes the floating-point hypothesis for
+S2 and S3 of \code{lowest} claims, at a cost of minutes per benchmark.
+\ifshowDsixtytwo
+Of the thirty derivation documents of version 3.4.1, twelve are Verified under rule D-62 and eighteen are
+\code{UNVERIFIED} (Appendix~\ref{app:records}). The status of a document does not extend to the statements on which it
+rests, and the derived results stated in \code{docs/theory.md} without a derivation document, among them Theorem~6,
+Proposition~7 and the exact layer, stay \code{UNVERIFIED} under rule D-12. None of the independent re-derivations and
+reviews is a check by a person.
+\else
+Every derived result of Sections~\ref{sec:math} and~\ref{sec:spectral} awaits the check of rule D-12; the independent
+re-derivations made so far are not checks by a person, and the code marks the statements that rest on them.
+\fi
+
+\paragraph{Reach.}
+S2 reaches dimension $2^{24}$ matrix-free, but S3 reaches dimensions of about $10^4$, in floating point on a
+workstation and per block in exact arithmetic (12,870 in E7), because both need a factorization. For a production run
+this
+means that S1 and S2, which need only products with the operator, apply matrix-free up to that dimension, while S3
+applies per symmetry block up to about $10^4$ states; beyond that the certificate states
+\INC{} with the reason, never \CERT. A certificate never repeats the producer's computation, and its cost is set by
+the statements requested (Section~\ref{sec:cost}). The exact sector decomposition
+needs one-dimensional characters with values in $\{\pm1,\pm i\}$, which excludes the elements of order 3 of the crown's
+point group, and the honeycomb criterion of Pomata and Wei needs 12,462~GiB for one copy of its largest block. The
+assembly of sectors is about three orders of magnitude loose, and the floating-point radii of sector blocks lifted to
+the full operator are far larger than the exact radii of the same blocks (Section~\ref{sec:apps}). The interval for
+the heat capacity can be wide at low temperature.
+
+\paragraph{The certifier as code.}
+In the cited run, \MutBehaviourSurvived{} of the \MutN{} mutants survive the behavioural tests (the recorded score also
+counts \MutKilledPinTable{} kills by a check of the source text; Section~\ref{sec:e6}), and the count by itself says
+nothing about their effect. One of them, a change of the factor by which the isometry defect stretches the sector
+residual in the radius lifted from a symmetry sector, is soundness-relevant and no test of version 3.4.1 pins it (a test
+added after the tag does; Section~\ref{sec:e6}). The other \MutRecheckSurvived{} have not been read, and nothing is
+stated about their effect until they are; two of them, \code{fp.py:436} and \code{fp.py:437}, change the additive
+underflow term of the residual bound, no behavioural test kills them, and from their source lines they may be
+soundness-relevant (\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}; open item in
+\code{docs/project/failures/05\_open\_items.md}). A worst-case rounding term is protected by the exact checker and,
+where a test pins its formula, by that test; tests of values on ordinary inputs cannot detect a mutant that shrinks it,
+because real rounding is far below the worst case; a test that builds the worst case detects such a mutant, as the test
+added after the tag does for the stretch factor of \code{lift\_radius}.
+
+\paragraph{Applications.}
+The Anderson-type argument of Kr\'anitz and Penc, the matching conditions of the crown embedding and the gap criterion
+of Pomata and Wei are taken from the papers and were not re-derived; whether the embedding conditions hold on the real
+pyrochlore lattice was not checked. The bounds of the crown depend on a reading of the printed digits that the paper
+does not state, and the ground spaces of the AKLT subgraphs rest on an argument that is confirmed exactly for three of
+the five lattices.
+
+\paragraph{Records outside the evidence run.}
+The results of Section~\ref{sec:spectral}, of the worker pool, of the GPU products and of the nine-coupling crown have
+their own records, made with the code named there, and are not exercised by the experiments of the evidence run; M5
+and M6 bound integrated weights only, and the continued fraction (M4) is not implemented.
+
+%======================================================================================================================
+\section{Reproducibility and availability}
+\label{sec:repro}
+
+The source code is at \url{https://github.com/sarang-kernel/CERTIFY-ED} under the MIT licence and is archived on Zenodo
+under the concept DOI \href{https://doi.org/10.5281/zenodo.20066565}{10.5281/zenodo.20066565}; the source of version
+3.4.1 has the DOI \href{https://doi.org/10.5281/zenodo.25282937}{10.5281/zenodo.25282937} \cite{CertifyEDZenodo341}
+(\code{CITATION.cff}). Version \RunVersion{} is not on the Python package index; it is installed from its tag with
+\code{pip install "git+https://github.com/\allowbreak{}sarang-kernel/\allowbreak{}CERTIFY-ED@v\RunVersion"}. The
+evidence run cited here is \code{results/\RunName} (version \RunVersion). A full evidence run is one command,
+\code{certify-ed reproduce} (equivalently \code{python run.py}), which runs the test suite, the experiments E0 to E10
+and the two number scripts into one directory with a manifest recording the source hash, the versions and the
+environment; in the cited run E6 alone took \RunESixSeconds~s. The numbers of this paper are then written by
+\code{python paper/make\_paper\_numbers.py results/\RunName}. A comparison script classifies every leaf of two runs'
+records as identical, within a stated tolerance, a recorded statistic, a random draw, a timing or a mismatch, and
+explains each mismatch. The planted-error corpus is generated deterministically by \code{corpus/make\_corpus.py}, and
+any checker can be scored on it with \code{corpus/run\_corpus.py}. The Lean libraries are rebuilt and re-checked with
+the commands of \code{docs/lean/VERIFICATION\_REPORT.md}. The records of the results outside the evidence run are named
+where they are used.
+
+%======================================================================================================================
+\section{Conclusions}
+\label{sec:conclusions}
+
+A certificate of an ED result states what has been established about the result, against an independently declared
+model, statement by statement, and what has not. The statements that matter in practice, that the matrix is the
+intended one, that the values are distinct eigenvalues, that none is missing below them and that a quoted observable
+of a degenerate level belongs to the level, are not established by the residual check that is the usual practice: of
+\FnErr{} realistic errors it flags \FnPone, and it flags none of the incomplete multiplets returned by ARPACK. A
+recomputation with an independent code flags \FnPtwo{} of the \FnErr.\ifshowSone{} Agreement with a published value is
+what the spin-1 crown bound had.\fi{} These checks remain necessary, and a certificate does not replace the tests of
+the code
+that produced a result; it answers the questions that they leave open, for the result at hand. With the
+floating-point accounting written out as the code implements it, an inertia count with a measured backward error, and
+an exact layer that removes the floating-point hypothesis where the size allows, the certified statements held against
+every independent reference in our evidence runs. The Kato--Temple intervals and the single-pair residual bounds are
+within a factor of ten of the truth on the problems of E3, while the assembly of sectors and the radii of sector blocks
+lifted to the full operator are loose by orders of magnitude. Numerical lemmas of two published proofs are now
+certified bounds: the reduced crown bound of Kr\'anitz and Penc and the $\eta$ bounds of Pomata and Wei for five
+lattices.\ifshowSone{} The same instrument found that the published spin-1 crown value is not a lower bound at its
+printed couplings, because a configuration that the paper does not name lies lower, an omission that no check of the
+reported configurations alone can reveal.\fi{} Certified moments extend the reach from eigenvalues to integrated
+spectral weights. The formal restatement in Lean found eleven places where a document and its precise statement differ,
+none of which changed a certificate, which is an argument for writing the statements of a numerical tool as precisely
+as its code. The main open items are the reach of the completeness statement beyond $10^4$, a tighter assembly of
+sectors, the continued fraction from certified moments, the evidence of rule D-62 that eighteen derivation documents
+still lack, and the check by one of us that rule D-12 still requires for the new mathematics stated in
+\code{docs/theory.md} without a derivation document.
+
+\section*{Data and code availability}
+The source code of CERTIFY-ED, the records of every experiment cited, the planted-error corpus, the derivation documents
+with their verification scripts and the Lean libraries with their results are in the repository
+\url{https://github.com/sarang-kernel/CERTIFY-ED}, archived under the concept DOI
+\href{https://doi.org/10.5281/zenodo.20066565}{10.5281/zenodo.20066565}; Zenodo's record of version 3.4.1
+(\href{https://doi.org/10.5281/zenodo.25282937}{10.5281/zenodo.25282937}) holds the source of its tag
+\cite{CertifyEDZenodo341}. The run directory of the cited evidence run, with the user-specific path components of its
+logs replaced (\code{\RunName\_public.tgz}), is to be attached to the GitHub release of version 3.4.1; its SHA-256 is in
+\code{docs/results/RESULT\_evidence\_run\_3.4.1.md}. Every number in this paper is copied from a record of that
+repository or of that run, named where the number is used.
+
+\appendix
+\section{Where each result is derived and tested}
+\label{app:records}
+
+Table~\ref{tab:records} names, for every derived result of this paper and for the three further derivation documents of
+version 3.4.1, the derivation document in \code{docs/proofs/}, the verification script that tests it in exact or
+high-precision arithmetic (its run records are in \code{docs/proofs/runs/}), and the status of the document. Every
+document has an independent re-derivation with an adversarial script in \code{docs/proofs/independent/}; the verdicts of
+these re-derivations and the corrections they led to are listed in \code{docs/proofs/VERDICTS.md}. The lemmas of the
+exact layer and its Proposition~13 are derived in \code{docs/theory.md}~\S7, and their tests are in the test suite; like
+the other new mathematics stated in \code{docs/theory.md} without a derivation document, among them Theorem~6 and
+Proposition~7, they stay \code{UNVERIFIED} under rule D-12.
+\ifshowDsixtytwo
+The status of each document is that of its Status line in version 3.4.1, unchanged since 3.4.0. Table~\ref{tab:d62}
+gives, for the twelve documents Verified under rule D-62, the commit of their evidence, the review round
+(\code{docs/proofs/REVIEW\_ROUNDS.md}) and the statements of other documents on which they rest, which their status does
+not cover; each Status line also names the exceptions of its machine check and its open conditions. Each of the other
+eighteen documents is \code{UNVERIFIED (D-12)}, and its Status line names the evidence it lacks: for all of them a run
+record of the machine check made from a clean checkout, the commit of the content that each independent re-derivation
+covered and a review round, and for \code{moments\_underflow.md} also a further re-derivation that agrees with the
+resolution of the gap found in its Lemma M5. None of the reviews is a check by a person.
+\else
+Every document awaits the check of rule D-12.
+\fi
+
+\begin{table}[ht]
+\centering\footnotesize
+\renewcommand{\_}{\textunderscore\allowbreak}
+\caption{Derivation documents, verification scripts and statuses of the derived results (Status lines of the documents
+in version 3.4.1). D-62: Verified under rule D-62 (Table~\ref{tab:d62}); \code{UNVERIFIED}: the Status line names the
+evidence that rule D-62 requires and the document lacks.}
+\label{tab:records}
+\begin{tabular}{@{}p{4.0cm}p{4.6cm}p{4.2cm}l@{}}
+\toprule
+Result & derivation document & verification script & status \\
+\midrule
+Theorem 1, floating-point accounting & \code{thm1\_fp-accounting.md} & \code{verify\_thm1\_fp-accounting.py} & D-62 \\
+Underflow-tolerant model & \code{int05\_underflow.md} & \code{verify\_int05\_underflow.py} & D-62 \\
+Model shift of S1 & \code{appA\_model-shift.md} & \code{verify\_appA\_model-shift.py} & \code{UNVERIFIED} \\
+Upper bounds on complex moduli & \code{fp\_modulus-up.md} & \code{verify\_modulus-up.py} & D-62 \\
+Theorem 2 & \code{thm2\_polar-factor.md} & \code{verify\_thm2\_polar-factor.py} & \code{UNVERIFIED} \\
+Theorem 2$'$ & \code{thm2prime\_eps-star.md} & \code{verify\_thm2prime\_eps-star.py} & \code{UNVERIFIED} \\
+Corollary 5 & \code{cor5\_pairing.md} & \code{verify\_cor5\_pairing.py} & \code{UNVERIFIED} \\
+Measured backward error of S3 & \code{D-01\_sparse-residual.md} & \code{verify\_D-01.py} & \code{UNVERIFIED} \\
+Matrix-free residual radius & \code{D-02\_matrix-free.md} & \code{verify\_D-02.py} & D-62 \\
+Residual products by integer splitting (draft; not used here) & \code{D-03\_ozaki\_draft.md} & \code{verify\_D-03.py} &
+D-62 \\
+Sine-theta bound of S4 & \code{E-07\_davis\_kahan.md} & \code{verify\_E-07.py} & D-62 \\
+Proposition 7, evaluation in binary64 & \code{s4\_quantum-numbers.md} & \code{verify\_s4\_quantum-numbers.py} & D-62 \\
+Labels of approximately conserved operators & \code{c12\_labels.md} & \code{verify\_c12\_labels.py} & D-62 \\
+Exact label decisions, commutator bound and $X^HSX$ in any range & \code{labels\_underflow.md} &
+\code{verify\_labels\_underflow.py} & \code{UNVERIFIED} \\
+Theorem 8, radius & \code{thm8\_rho.md} & \code{verify\_thm8\_rho.py} & \code{UNVERIFIED} \\
+Proposition 14 & \code{P14\_degeneracy\_bracketing.md} & \code{verify\_P14.py} & \code{UNVERIFIED} \\
+Proposition 15 & \code{P15\_summed\_bounds.md} & \code{verify\_P15.py} & \code{UNVERIFIED} \\
+Proposition 16 & \code{P16\_thermo\_intervals.md} & \code{verify\_P16.py} & \code{UNVERIFIED} \\
+Lemma 17 & \code{L17\_dyadic\_exp\_ln.md} & \code{verify\_L17.py} & \code{UNVERIFIED} \\
+Truncated thermodynamics & \code{C06\_truncated\_thermodynamics.md} & \code{verify\_C06.py} & \code{UNVERIFIED} \\
+Exact degeneracy brackets & \code{C16\_exact\_bracket.md} & \code{verify\_C16.py} & \code{UNVERIFIED} \\
+Entanglement & \code{C-03\_entanglement.md} & \code{verify\_C-03.py} & \code{UNVERIFIED} \\
+Correlations through a sector isometry & \code{C-04\_correlation\_lift.md} & \code{verify\_C-04.py} & D-62 \\
+Parameter intervals & \code{E-04\_parameter\_intervals.md} & \code{verify\_E-04.py} & D-62 \\
+Variational certificates & \code{E-05\_variational.md} & \code{verify\_E-05.py} & D-62 \\
+Generalized problems & \code{E-03\_generalized.md} & \code{verify\_E-03.py} & \code{UNVERIFIED} \\
+Non-Hermitian eigenpairs & \code{E-02\_non\_hermitian.md} & \code{verify\_E-02.py} & \code{UNVERIFIED} \\
+Moments and sum rules & \code{C-07\_moments.md} & \code{verify\_C-07.py} & \code{UNVERIFIED} \\
+M1 and M5 in any range & \code{moments\_underflow.md} & \code{verify\_moments\_underflow.py} & \code{UNVERIFIED} \\
+M5 and M6 & \code{C-07b\_spectral\_bounds.md} & \code{verify\_C-07b.py} & D-62 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering\footnotesize
+\renewcommand{\_}{\textunderscore\allowbreak}
+\caption{The twelve derivation documents Verified under rule D-62 in version 3.4.1, each since 12 December 2026 (their
+Status lines; \code{docs/proofs/REVIEW\_ROUNDS.md}), named by the stem of their file in \code{docs/proofs/}. Commit: the
+evidence commit, at which the content and the mapped functions are identical to those of 3.4.1; round: the review round
+with three approvals. The last column names, as the Status line does, the statements of other documents on which the
+document rests, each at its evidence commit; the status does not cover them. Of the documents named there,
+appA\_model-shift, cor5\_pairing, C-07\_moments, labels\_underflow, moments\_underflow, P15\_summed\_bounds,
+thm2\_polar-factor, thm2prime\_eps-star and thm8\_rho are \code{UNVERIFIED}, and the statements of \code{docs/theory.md}
+and the growth of the S4 cluster bounds with the model shift have no derivation document. The Status lines of C-04,
+C-07b, E-07, c12\_labels and s4\_quantum-numbers cite a Theorem~4 of \code{docs/theory.md}, which has no statement of
+that number; the containment it stands for follows from the cluster radius of Theorems~2 and~2$'$ with the count of S3,
+and no status has ended (\code{CHANGELOG.md}, known issue of 3.4.1).}
+\label{tab:d62}
+\begin{tabular}{@{}p{3.0cm}p{1.5cm}p{10.4cm}@{}}
+\toprule
+Document & commit, round & rests on \\
+\midrule
+\code{C-04\_correlation\_lift} & 24b72fa, 17d & Assumption C of labels\_underflow; Hypothesis H and Lemmas A1$'$ to
+A3$'$ of appA\_model-shift; Theorem 2$'$ of thm2prime\_eps-star; Proposition 15 of P15\_summed\_bounds; the audit
+quantities $\iota$ and $\nu$ of \code{sectors.audit\_sector} (Theorem 8 of thm8\_rho); Theorem 6 of
+\code{docs/theory.md}; the growth of the S4 cluster bounds with the model shift \\
+\code{C-07b\_spectral\_bounds} & 24b72fa, 17c & Lemmas 1 and 3 of C-07\_moments; Lemmas V, W, M1 and M5 of
+moments\_underflow; Assumption C of labels\_underflow; Corollary 5 of cor5\_pairing; Theorem 2$'$ of
+thm2prime\_eps-star; the growth of the S4 cluster bounds with the model shift \\
+\code{D-02\_matrix-free} & 24b72fa, 17c & Assumption C of labels\_underflow; the builder shift (Lemmas A1$'$ to A3$'$,
+Hypothesis H) of appA\_model-shift \\
+\code{D-03\_ozaki\_draft} & 24b72fa, 17c & Theorem 2 of thm2\_polar-factor and Theorem 2$'$ of thm2prime\_eps-star, for
+the cluster bounds that use the report \\
+\code{E-04\_parameter\_intervals} & bba2abe, 17d & the builder shift (Lemmas A1$'$ to A3$'$) of appA\_model-shift;
+Corollary 5 of cor5\_pairing; Lemma A of labels\_underflow; Lemmas C and N of s4\_quantum-numbers \\
+\code{E-05\_variational} & 3f7d41b, 17d & Assumption C of labels\_underflow; Hypothesis H and the model shift (Theorem
+A4) of appA\_model-shift; Corollary 5 of cor5\_pairing; Lemmas C, N and V of s4\_quantum-numbers \\
+\code{E-07\_davis\_kahan} & 24b72fa, 17c & Lemma D of c12\_labels; Lemmas K and F, Corollary C12$'$ and Assumption C of
+labels\_underflow; the model shift (Theorem A4) of appA\_model-shift; Theorem 2 of thm2\_polar-factor; Theorem 2$'$ of
+thm2prime\_eps-star; Theorem 6 and Proposition 7 of \code{docs/theory.md}; the growth of the S4 cluster bounds with the
+model shift \\
+\code{c12\_labels} & 24b72fa, 17c & Lemmas F, K and X, Corollary C12$'$ and Assumption C of labels\_underflow; the model
+shift (Theorem A4) of appA\_model-shift; Theorem 2$'$ of thm2prime\_eps-star; Theorem 4 of \code{docs/theory.md}; the
+growth of the S4 cluster bounds with the model shift \\
+\code{fp\_modulus-up} & 05b3795, 17d & none \\
+\code{int05\_underflow} & 24b72fa, 17c & the rounding counts of Theorem 2 of thm2\_polar-factor, Theorem 2$'$ of
+thm2prime\_eps-star and Theorem 8 of thm8\_rho, which Corollary U7 uses \\
+\code{s4\_quantum-numbers} & 05b3795, 17d & Lemmas F, X and A, Corollary S4$'$ and Assumption C of labels\_underflow;
+the model shift (Theorem A4) of appA\_model-shift, for the declared model; Theorem 2$'$ of thm2prime\_eps-star;
+Proposition 7 of \code{docs/theory.md}; the growth of the S4 cluster bounds with the model shift \\
+\code{thm1\_fp-accounting} & 24b72fa, 17c & the width $W$ of the builder shift (Lemmas A1$'$ to A3$'$) of
+appA\_model-shift; Assumption C of labels\_underflow \\
+\bottomrule
+\end{tabular}
+\end{table}
+\clearpage
+
+\bibliographystyle{unsrtnat}
+\bibliography{certify_ed_refs}
+
+\end{document}
