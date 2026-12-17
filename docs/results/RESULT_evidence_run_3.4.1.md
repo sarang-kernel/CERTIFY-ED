@@ -118,7 +118,7 @@ re-run'): `fp.py:579` (the row chunk of the scan for underflow in `tiny_nonzero`
 underflow term of `residual_additive_term`) are soundness-relevant, `fp.py:436`, `spectrum.py:70` and `checker.py:398`
 are test gaps, and the other seven are equivalent or change only resources or record wording. A test in
 `tests/test_e6_verdicts.py` kills each of the five mutants that are not equivalent (after the tag; `certify_ed/`
-unchanged). Of the 13 survivors of 51 of 64, three are soundness-relevant, three are test
+unchanged). Of the 13 mutants that survive the behavioural tests, three are soundness-relevant, three are test
 gaps and seven are equivalent or change only resources or record wording; none changes a statement of this run.
 
 `compare_runs.py <3.3.0 run> results/run_full_20261216`, 3877 leaves: outside E6 the counts per class are those of the
@@ -150,7 +150,7 @@ release assets is a copy of the run directory in which the user-specific path co
 0461e67be363b050250007256961475f29ca9c17882c189ee8ecc4cb315845bd. The Zenodo record of 3.4.1 (10.5281/zenodo.25282937,
 concept DOI 10.5281/zenodo.20066565, version 3.4.1) holds the source archive of the tag: Zenodo made it from the GitHub
 release of the tag, published before the run began, so it cannot hold the run archive. The run archive is attached to
-the GitHub release of 3.4.1 (since 17 December 2026), with the distributions and their signatures. It has no signature
-of its own; its SHA-256 is given above. Section 6 of the release
+the GitHub release of 3.4.1 (since 17 December 2026), with the distributions and their signatures; the run archive itself is not
+signed, and its SHA-256 is given above. Section 6 of the release
 checklist lists the distributions and the run directory for Zenodo as well; the integration with GitHub archives the
 source of the tag only, so the Zenodo record holds neither (reviewer C, F25b-C-4).

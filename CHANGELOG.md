@@ -20,8 +20,8 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
   (`residual_additive_term` below the Lemma U4 bound) are soundness-relevant, `fp.py:436`, `spectrum.py:70` and
   `checker.py:398` are test gaps, and seven are equivalent or change only resources or record wording. Five tests in
   `tests/test_e6_verdicts.py` kill the five mutants that are not equivalent; `experiments/e6_pin_check.py` pins four
-  of them (the line of `fp.py:437` occurs twice in `fp.py`, so its test is named in the verdict file). `certify_ed/` is
-  unchanged.
+  of them (the line of `fp.py:437` occurs twice in `fp.py`, so its test is named in the verdict file), and
+  `docs/results/e6_pin_check.json` was made again: 58 of 58 pinned mutants killed. `certify_ed/` is unchanged.
 - `experiments/e6_mutation.py` leaves `tests/test_e6_pin_table.py` out of every test run (`TEXT_TESTS`). E6 writes a
   mutant back with `ast.unparse`, which reformats the whole module, and the pin table's check of the source text then
   failed for every mutant of a module with a pinned site: 26 of the 63 kills of the 3.4.1 run. Re-run without it
