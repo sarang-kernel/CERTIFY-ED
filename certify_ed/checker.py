@@ -452,10 +452,12 @@ def _weighted_shift_matrix(ex: ExactMatrix, g: Fraction, n: int):
 
 
 def _components(lam, radii):
-    order = np.argsort(lam)
+    """The connected components [lower end, upper end, number of claimed values] of the residual intervals, from below.
+    The intervals are taken in the order of their lower ends (correction of 22 December 2026: in the order of the
+    claimed values, an interval of large radius could reach below the component into which it was merged)."""
+    ends = sorted((Fraction(float(x)) - r, Fraction(float(x)) + r) for x, r in zip(lam, radii))
     comps = []
-    for i in order:
-        lo, hi = Fraction(float(lam[i])) - radii[i], Fraction(float(lam[i])) + radii[i]
+    for lo, hi in ends:
         if comps and lo <= comps[-1][1]:
             comps[-1][1] = max(comps[-1][1], hi); comps[-1][2] += 1
         else:
@@ -542,8 +544,8 @@ def _decide(comps, counts):
 
     With #(eig < g - delta) <= nu <= #(eig < g + delta) at every point, nu equal to the number of claimed
     values below the point (counted here again from the point itself, so that the decision does not rest on the plan),
-    no component meeting any window [g - delta, g + delta], a point above the last component, and a point on each side
-    of every component with m >= 2 claimed values:
+    no component meeting any window [g - delta, g + delta], a point above the last component, and a point in the gap on
+    each side of every component with m >= 2 claimed values:
       * a component with one claimed value holds lambda_K (K = claimed values up to it) inside the claimed
         interval: at least K-1 eigenvalues lie below the window under it, at most K below the window
         above it, and the residual interval holds one;
@@ -558,10 +560,13 @@ def _decide(comps, counts):
         g, d = c["point_exact"], c["delta_exact"]
         c["separated"] = bool(all(hi < g - d or lo > g + d for lo, hi, _ in comps))
         ok &= c["count"] == c["claimed_below"] == _claimed_below(comps, g) and c["separated"]
-    # the conclusion needs a point above the last component and a point on each side of every multiplet
+    # the conclusion needs a point above the last component and a point in both gaps next to every multiplet
     pts = [c["point_exact"] for c in counts if c.get("count") is not None]
     ok = ok and any(g > comps[-1][1] for g in pts)
-    ok = ok and all(m == 1 or (any(g < lo for g in pts) and any(g > hi for g in pts)) for lo, hi, m in comps)
+    for j, (lo, hi, m) in enumerate(comps):
+        if m >= 2:
+            ok = ok and any(g < lo and (j == 0 or g > comps[j - 1][1]) for g in pts)
+            ok = ok and any(g > hi and (j + 1 == len(comps) or g < comps[j + 1][0]) for g in pts)
     if not ok:
         return _status(counts, False, comps), None, None
     enclosures, below = [], 0

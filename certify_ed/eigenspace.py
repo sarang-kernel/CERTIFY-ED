@@ -41,7 +41,7 @@ from typing import Dict, List, Optional
 import numpy as np
 import scipy.sparse as sp
 
-from .fp import (U, abs_up, add_up, div_up, gamma_dot, gamma_dot_up, inf_norm_upper, modulus_up, mul_up, sub_down,
+from .fp import (U, ULP_MIN, abs_up, add_up, div_up, gamma, gamma_dot, gamma_dot_up, inf_norm_upper, modulus_up, mul_up, sub_down,
                  guard_range_findings, underflow_scan, up, upper_float)
 from .precision import binary64, is_narrow_float, needs_summing, summed
 
@@ -123,6 +123,25 @@ def certify_eigenspace(X: np.ndarray, members: List[int], claimed: np.ndarray,
                                  float(up(s + eta)), sin_theta_bounds=rec)
 
 
+def trace_rounding(O, Xg: np.ndarray, width: int, cplx: bool) -> float:
+    """An upper bound on |val - tr(X^H O X)| for val = fl(Re tr(X^H fl(O X))) (docs/proofs/thm6_projector.md, Lemma R).
+
+    With S = sum_ij |X|_ij (|O||X|)_ij, w = `width` the largest number of stored entries in a row of O, n rows and g
+    columns: the relative part is gamma_dot(w + n + g + 2) S, S bounded from its computed value of non-negative terms,
+    S <= fl(S) / (1 - gamma_{w + 1 + n g}) for every order of summation; the additive part covers products that
+    underflow and is far below one ulp of any result of ordinary size."""
+    n, g = Xg.shape
+    aXg = modulus_up(Xg)                                     # upper moduli of complex data (fp.modulus_up)
+    total = float(np.sum(aXg * (abs_up(O) @ aXg)))
+    total = float(up(total / (1.0 - gamma(width + 1 + n * g))))
+    return float(up(gamma_dot(width + n + g + 2, cplx) * total + 16.0 * (width + 1) * n * g * ULP_MIN))
+
+
+def trace_bound(projector_error: float, O_norm: float, rounding: float, g: int) -> float:
+    """2 g ||O|| (s + eta) + rounding, rounded up (Theorem 6)."""
+    return float(up(2 * g * O_norm * projector_error + rounding))
+
+
 def certify_observable(ec: EigenspaceCertificate, X: np.ndarray, O, name: str,
                        O_norm: Optional[float] = None) -> dict:
     """Certified tr(P O) for Hermitian O (dense or sparse). Data in a narrower format than binary64 are converted
@@ -138,10 +157,7 @@ def certify_observable(ec: EigenspaceCertificate, X: np.ndarray, O, name: str,
     cplx = np.iscomplexobj(Xg) or np.iscomplexobj(O.data if sp.issparse(O) else O)
     n = Xg.shape[0]
     width = n if not sp.issparse(O) else int(np.diff(sp.csr_matrix(O).indptr).max())
-    aXg = modulus_up(Xg)                                     # upper moduli of complex data (fp.modulus_up)
-    absOX = abs_up(O) @ aXg
-    rnd = gamma_dot(width + n + 2, cplx) * float(np.sum(aXg * absOX)) * (1 + 8 * U)
-    bound = float(up(2 * g * O_norm * ec.projector_error + rnd))
+    bound = trace_bound(ec.projector_error, O_norm, trace_rounding(O, Xg, width, cplx), g)
     if not math.isfinite(bound):
         bound = math.inf       # a product or a sum overflowed (inf, or inf * 0 = nan): no finite interval
     rec = {"value": float(val), "bound": float(bound), "O_norm_bound": float(O_norm),

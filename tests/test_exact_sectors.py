@@ -1,5 +1,6 @@
 """Exact sector re-check (certify_ed.exact_sectors)."""
 import numpy as np
+import pytest
 import scipy.linalg as la
 
 import certify_ed as ce
@@ -96,3 +97,20 @@ def test_spin1_chain_k0_sector_with_flip_and_reflection():
                                     (V0 @ Y[:, :2]).real, next_hint=w[2])
     assert r["status"] == "CERTIFIED", r
     assert sum(s["dim"] for s in r["sectors"]) == r["dim_fixed"] == V0.shape[1]
+
+
+def test_a_non_hermitian_model_is_refused_before_any_count():
+    """The counts need a Hermitian model; the sector path did not check it (correction of 22 December 2026)."""
+    from fractions import Fraction
+    from certify_ed.exact_sectors import exact_count_below
+    from certify_ed.localops import LocalSpace
+    from certify_ed.spec import ModelSpec, Term
+    N = 4
+    spec = ModelSpec(N, LocalSpace.spin_space(Fraction(1, 2)), [Term("+-", [(1.0, (i, (i + 1) % N)) for i in range(N)])])
+    st = ce.u1_state_set(spec, N // 2)
+    T = translation(spec)
+    x = np.ones((st.size, 1))
+    r = exact_recheck_sector_lowest(spec, st, [T], {0: 0}, [0.0], x)
+    assert r["status"] == "FAILED" and "Hermitian" in r["reason"]
+    with pytest.raises(ValueError, match="not Hermitian"):
+        exact_count_below(spec, st, [T], {0: 0}, [Fraction(0)])

@@ -24,7 +24,7 @@ import pytest
 import scipy.sparse as sp
 
 from certify_ed.checker import certify_by_counts
-from certify_ed.eigenspace import EigenspaceCertificate, certify_observable, certify_quantum_numbers
+from certify_ed.eigenspace import EigenspaceCertificate, certify_observable, certify_quantum_numbers, trace_rounding
 from certify_ed.exact_sectors import _count_sector_below
 from certify_ed.fp import U, fro_upper, gamma_dot, inf_norm_upper, up
 from certify_ed.localops import LocalSpace
@@ -145,8 +145,7 @@ def test_observable_bound_main_term():
     ec = _cert(2, projector_error=0.25)
     rec = certify_observable(ec, X, O, "O", O_norm=3.0)
     Xg = X[:, [0, 1]]
-    absOX = abs(O) @ np.abs(Xg)
-    rnd = gamma_dot(1 + 5 + 2, False) * float(np.sum(np.abs(Xg) * absOX)) * (1 + 8 * U)
+    rnd = trace_rounding(O, Xg, 1, False)
     assert rec["bound"] == float(up(2 * 2 * 3.0 * 0.25 + rnd))
     assert rec["bound"] >= 3.0
     assert rec["value"] == 3.0

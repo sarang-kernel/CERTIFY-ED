@@ -259,3 +259,26 @@ def test_decision_counts_the_claimed_values_below_a_point_itself():
     assert checker._decide(comps, wrong)[0] != "CERTIFIED"
     assert checker._decide(comps, right[1:])[0] != "CERTIFIED"                 # no point below the multiplet
     assert checker._decide(comps, right[:2])[0] != "CERTIFIED"                 # no point above the last component
+
+
+def test_components_are_merged_in_the_order_of_their_lower_ends():
+    """0 +- 0.1, 1 +- 0.1 and 2 +- 5 are one component from -3 to 7. In the order of the claimed values the third
+    interval was merged into the second alone, and the spectrum 0, 0.3, 1, 9, with which the claim is consistent
+    (0.3 lies in 2 +- 5), was reported as FAILED."""
+    radii = [Fraction(1, 10), Fraction(1, 10), Fraction(5)]
+    comps = checker._components([0.0, 1.0, 2.0], radii)
+    assert comps == [[Fraction(-3), Fraction(7), 3]]
+    levels = [0.0, 0.3, 1.0, 9.0]
+    status = checker.certify_by_counts(comps, 8.5, lambda g: (sum(x < g for x in levels), Fraction(1, 10 ** 9)))[0]
+    assert status == "CERTIFIED"
+
+
+def test_decision_needs_a_point_in_the_gap_next_to_a_multiplet():
+    """One claimed value, then two in one component, and no point between them: three eigenvalues between the outer
+    points may all but one lie in the first component's neighbourhood, so the first value has no certified index."""
+    comps = [[Fraction(0), Fraction(1, 10), 1], [Fraction(1, 2), Fraction(3, 5), 2]]
+    def c(g, count):
+        return {"point_exact": Fraction(g), "delta_exact": Fraction(0), "count": count, "claimed_below": count}
+    outer = [c(-1, 0), c(1, 3)]
+    assert checker._decide(comps, outer)[0] != "CERTIFIED"
+    assert checker._decide(comps, outer + [c(Fraction(1, 4), 1)])[0] == "CERTIFIED"

@@ -741,6 +741,8 @@ EXEMPT = {
                                                          "as given, converted by certified_fidelity)",
     # eigenspace
     "certify_ed.eigenspace.EigenspaceCertificate": "record container",
+    "certify_ed.eigenspace.trace_rounding": "receives the binary64 arrays of certify_observable",
+    "certify_ed.eigenspace.trace_bound": "scalars (certify_observable converts its data to binary64)",
     "certify_ed.eigenspace.quantum_number_bound": "scalars and integers (certify_quantum_numbers converts its data to "
                                                   "binary64 before)",
     # enclosure

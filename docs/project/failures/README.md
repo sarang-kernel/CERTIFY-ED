@@ -14,6 +14,7 @@ repository and the run records.
 | `04_failed_runs_and_attempts.md` | every failed run, build and attempt: seeding, the first E5 run, an empty figure, memory failures, the provenance check, the candidate run, attempt 1 of the 3.1.0 run, the 3.2.0 release sample, the E4 crash of the 3.2.0 run, the number-script check of 3.2.1, the figure index, the toolchains |
 | `05_open_items.md` | what is still open: Sarang's check of the derivations, the check of the E6 verdicts (given on branch `fix/e6-verdicts`, not yet checked by a person) and the seven soundness-relevant test gaps, the memory gate, the cited version, the known issues of 3.1.0, and the acts outside the code |
 | `06_found_while_documenting.md` | inaccuracies of the result files and limits of the comparison script found while these documents were written, a figure caption, the scope wording of the C verifier |
+| `08_found_while_completing_proofs.md` | six faults found while the proofs of Theorem 6, Proposition 7 and the exact layer were written: two wrong-verdict paths of the exact layer, one of window claims, two missing checks and one missing rounding term |
 | `07_found_while_formalizing.md` | eleven places where a derivation document and its Lean statement differ: guard ranges, a missing hypothesis, arguments that hold for another reason; none changes a certificate |
 
 ## How the defects were found

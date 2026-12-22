@@ -1,7 +1,7 @@
 # Theory
 
-What each statement of CERTIFY-ED rests on. Proofs are in the appendices of the manuscript scaffold
-(`ms_v3`: Appendix A for §1–§6, Appendix B for §7, Appendix C for §8). Results that are not
+What each statement of CERTIFY-ED rests on. Proofs are in the derivation documents of
+`docs/proofs/`. Results that are not
 textbook material are marked **UNVERIFIED** until a second person has re-derived them (project rule
 D-12).
 
@@ -219,12 +219,16 @@ inequality of Proposition 14, nothing else:
 
 ## 4. Degenerate levels (S4)
 
-**Theorem 6 (projector).** If an interval contains the enclosures of a cluster and exactly g
-eigenvalues (spectral projector P), at distance ≥ sep from the rest, and s = ρ/sep < 1, then
-‖Q̂Q̂^H − P‖ ≤ s, ‖XX^H − P‖ ≤ s + η, and |tr(X^H O X) − tr(PO)| ≤ 2g‖O‖(s + η).
+**Theorem 6 (projector).** Let exactly g eigenvalues, with multiplicity, lie in an interval I (spectral projector P),
+let the Ritz values of the cluster lie in I, and let the other eigenvalues have distance at least sep from the interval
+that the Ritz values span. If s = ρ/sep < 1, then ‖Q̂Q̂^H − P‖ ≤ s, ‖XX^H − P‖ ≤ s + η, and
+|tr(X^H O X) − tr(PO)| ≤ 2g‖O‖(s + η).
 
 **Proposition 7 (quantum numbers).** For [A, S] = 0 with eigenvalues q_j of S on range P, the
 eigenvalues m_j of X^H S X satisfy |m_j − q_j| ≤ 2s²‖S‖ + (2κ + κ²)(1 + η)‖S‖, κ = (1 − η)^(−1/2) − 1.
+
+Both are proved in `docs/proofs/thm6_projector.md`, with the separation used by the code (Lemma D) and the rounding of the
+computed trace (Lemma R).
 On a lattice of spacing h, a bound below h/2 snaps to the exact label. Total spin S(S+1) is certified
 through the Casimir (`su2.py`). Momentum labels are audited through ‖GV − λV‖ with a leakage bound
 (`sectors.audit_label`).
@@ -268,6 +272,8 @@ widths still grow with d, but more slowly: the fitted median growth is about d^1
 
 ## 7. Exact layer (S6, `checker.py`, `exact_sectors.py`) — **UNVERIFIED**
 
+The statements below are Lemmas 10 to 12 and Proposition 13; their proofs are in `docs/proofs/exact_layer.md`.
+
 **Scaled basis.** For each local space there are integer weights w_k such that D = diag(√w_k) makes
 every operator letter rational in D⁻¹·D:
 - spin S: w_k = binom(2S, k), so S⁺ → k+1 and S⁻ → 2S−k+1;
@@ -292,7 +298,8 @@ Because D ≥ I, Lemma 4 gives #{λ < g − δ} ≤ ν ≤ #{λ < g + δ} with �
 components C_1 < … < C_m, with m_j claimed values in C_j and K_j = m_1 + … + m_j. Count at one point
 in every gap and one above C_m. Each component with m_j ≥ 2 is also bracketed by a point just below and
 a point just above it, including below C_1. If every count equals the number of claimed values below
-its point, and no component meets any window [g − δ, g + δ], then:
+its point, no component meets any window [g − δ, g + δ], and the points next to a multi-value component lie in the gaps
+beside it, then:
 - for m_j = 1, λ_{K_j} ∈ C_j. The counts on the two sides pin the index, so no distinctness is needed;
 - for m_j ≥ 2, λ_{K_{j−1}+1..K_j} lie in the bracket [a_j − δ, b_j + δ] (a "level enclosure");
 - λ_{k+1} ≥ g_top − δ.
@@ -331,7 +338,7 @@ Pyrochlore crown, S = 1 (`spin_one.py`):
 
 AKLT (`apps/aklt`):
 - The criterion η < 1/z̃ (square-octagon: 4η⊥ + 2η∥ < 1) is taken from Pomata & Wei.
-- The kernel lemma, ker H_Γ = VBS range, is a Schwinger-boson divisibility argument (`docs/applications.md`,
+- The kernel lemma, ker H_Γ = VBS range, is a Schwinger-boson divisibility argument (`docs/proofs/aklt_kernel.md`,
   **UNVERIFIED** here). It is confirmed by exact mod-p nullities for the star, square-octagon and
   decorated-honeycomb subgraphs.
 - η is bounded through the bordered pencil matrix [[−pG_A, qC], [qCᵀ, −qG_B]] (Haynsworth inertia):

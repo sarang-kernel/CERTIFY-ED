@@ -4,11 +4,21 @@
 
 Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date of 3.4.1 until the next release.
 
-- The combined paper answers the objection that ED results are already checked in practice: a paragraph and a table
-  in the introduction say which question each check in use settles (residual, comparison with another code or a
-  published value, unit and regression tests, certificate) and cite the practice survey (67 articles); the
-  spin-1 crown case moves into the introduction; E1 states that its errors were chosen by us on one model; the
-  limitations state what reaches production size; the crown section compares the journal abstract.
+- A FAILED verdict of S3 for a `window` claim now rests on counts at two shifts strictly inside the window. The counts
+  at the edges include the collars of width beta, so an eigenvalue outside an edge could make a correct claim FAILED (3 of
+  211 correct random claims); those are now INCONCLUSIVE with the reason "window edge".
+- S6, the exact layer, had four faults, found while its proof was written against the code (`docs/proofs/exact_layer.md`):
+  count points were rounded to a denominator of 2^40 and could cross a component when two components are closer than
+  about 1e-12, which could make a wrong claim CERTIFIED; residual intervals were merged in the order of the claimed
+  values, which could make a consistent claim FAILED; the decision relied on the plan for a count point on each side of a
+  multiplet and now checks it; the sector path did not test that the declared model is Hermitian. The
+  published results of E7, E9 and the crown applications claim one eigenvalue or count at one point and are not affected.
+- S4: the rounding term of a certified trace counts the g - 1 additions of the trace and the underflow of single
+  products (`eigenspace.trace_rounding`; Lemma R of `docs/proofs/thm6_projector.md`). The bound of a one-vector claim grows
+  by a relative amount of order 1/(w + n).
+- New derivation documents with verification scripts: `thm6_projector.md` (Theorem 6, Proposition 7), `exact_layer.md`
+  (Lemmas 10 to 12, Proposition 13) and `aklt_kernel.md` (the kernel lemma). Three steps of `E-03_generalized.md` are corrected
+  (a factor order, the rounding of the denominator, a strict inequality); no constant changes.
 - `CITATION.cff` names the Zenodo DOI of release 3.4.1 (10.5281/zenodo.25282937) and describes
   10.5281/zenodo.20066565 as the concept DOI of every version (it was described as the DOI of the v1.0.0 archive).
 - `packaging/RELEASE_CHECKLIST.md`: the run archive that goes with the release assets is made from a copy of the run
@@ -45,19 +55,6 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
   (`results/run_full_20261216`, every step ok) against the 3.4.0 run and, for E6, the 3.3.0 run.
 - `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history
   of `fix/3.4.1` no longer contains after the rewrite that removed host paths (its entries are those of the tag).
-- The combined paper (`paper/`) is revised after a review in three passes and three further readings: the numbers of
-  the cited evidence run are macros of `paper/numbers_run.tex`, written by the new `paper/make_paper_numbers.py` from a
-  run directory (it copies the macros of the run's number files, computes the rest from the records and checks 38
-  statements of the text; `paper/NUMBERS.md` lists every macro with its record, and the committed file holds the values
-  of the 3.3.0 run). The text describes what main gained since the draft (release 3.3.0, the outward evaluation of the
-  S4 and C-12 label bounds, the underflow scans of the label functions, squares of norm bounds as products, the record
-  check of M6) and corrects the E2 stopping points, the outward rounding of the E10 criteria, the reading of the printed
-  digits of the spin 1 crown couplings, the Kato-Temple hypothesis, the premises of the vectorless window count, the
-  second-checker coverage of the Lean libraries and the count of problems of the symveig audit. A related-work
-  paragraph, an appendix of derivation documents, DOIs for every reference that has one and the switch
-  `\showDsixtytwo` are added; the table of contents and the internal decision codes other than D-12 are removed.
-- `docs/project/CODE_INDEX.md` has a group for the scripts under `paper/` (`regenerate_numbers.py`, which makes the
-  number files of the paper from a run directory, and `make_paper_numbers.py`), merged with `docs/paper-int`.
 - `docs/results/BENCHMARKS.md` is regenerated for 3.4.1 on the Linux host with the stack of the evidence run
   (`docs/results/g10_benchmarks_20261216.json`; release checklist step 3).
 

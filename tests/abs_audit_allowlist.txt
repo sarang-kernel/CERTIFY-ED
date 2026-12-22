@@ -31,7 +31,9 @@ certify_ed/certify.py	_spec_not_hermitian	np.abs(D.data.real)	real data only
 certify_ed/certify.py	_spec_not_hermitian	np.abs(D.data.imag)	real data only
 certify_ed/certify.py	_certify_lowest	np.abs(mu_sorted)	real data only
 certify_ed/certify.py	_certify_window_vectorless	abs(float(a))	real data only
+certify_ed/certify.py	_refute_window	abs(float(a))	real data only
 certify_ed/certify.py	_certify_window_vectorless	abs(float(b))	real data only
+certify_ed/certify.py	_refute_window	abs(float(b))	real data only
 certify_ed/certify.py	_certify	abs(asym)	not part of a bound
 certify_ed/certify.py	_certify	np.abs(asym)	not part of a bound
 certify_ed/checker.py	residual_inf_norm_upper	abs(M[i, j])	real data only

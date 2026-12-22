@@ -21,7 +21,7 @@ from typing import Dict, Sequence
 import numpy as np
 
 from .basis import CyclicSymmetry
-from .checker import exact_matrix, inertia_exact
+from .checker import exact_matrix, inertia_exact, is_hermitian_exact
 from .precision import check_values, claimed_reals, dropped_imaginary_parts
 
 
@@ -256,6 +256,8 @@ def exact_count_below(spec, states, gens, fixed, points, log=None):
     Returns a list of {point, count, delta}: #(eig < g - delta) <= count <= #(eig < g + delta).
     A count of 0 proves lambda_min >= g - delta. No floating-point assumption."""
     ex = exact_matrix(spec, states)
+    if not is_hermitian_exact(ex):
+        raise ValueError("the declared model is not Hermitian")
     group = FiniteGroup(gens, states)
     okc, bad = check_commutes(ex, group)
     if not okc:
@@ -317,6 +319,8 @@ def _exact_recheck_sector_lowest(spec, states, gens, fixed: Dict[int, int], lam,
     from .checker import (_float_vector_to_int, scaled_test_vector, radius_exact, _components, certify_by_counts,
                           _float_out, _round_up_float)
     ex = exact_matrix(spec, states)
+    if not is_hermitian_exact(ex):
+        return {"status": "FAILED", "reason": "declared model is not Hermitian"}
     den = ex.den
     group = FiniteGroup(gens, states)
     okc, bad = check_commutes(ex, group)

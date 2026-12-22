@@ -197,7 +197,7 @@ PINNED = [
      (V + "::test_exact_matrix_of_a_spec_without_terms_is_empty",
       V + "::test_exact_recheck_of_a_spec_without_terms_ends_with_a_status"),
      "3.1.0:217"),
-    ("eigenspace.py", "bound = float(up(2 * g * O_norm * ec.projector_error + rnd))", "Mult->Div", 1,
+    ("eigenspace.py", "return float(up(2 * g * O_norm * projector_error + rounding))", "Mult->Div", 1,
      (P + "::test_observable_bound_main_term",),
      "3.2.1:129"),
     ("eigenspace.py", "rnd = add_up(rnd, mul_up(mul_up(10.0 * g * g * U, S_round), one_eta))", "Mult->Div", 1,

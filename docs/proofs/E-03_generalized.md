@@ -60,7 +60,7 @@ any declaration.
 **Lemma 1.** L exists and is nonsingular because B ≻ 0 (Horn & Johnson 2013, Cor. 7.2.9). C = L⁻¹AL⁻ᴴ is Hermitian
 since A is. det(A − λB) = det(L(C − λI)Lᴴ) = |det L|² det(C − λI), so the pencil and C have the same characteristic
 polynomial, hence the same eigenvalues with multiplicity. Ax = λBx ⟺ L⁻¹Ax = λLᴴx ⟺ C(Lᴴx) = λ(Lᴴx) (write x = L⁻ᴴy).
-‖L⁻¹v‖² = vᴴL⁻ᴴL⁻¹v = vᴴ(LLᴴ)⁻¹v = vᴴB⁻¹v; ‖Lᴴx‖² = xᴴLLᴴx = xᴴBx; ‖L⁻¹‖₂² = ‖L⁻¹L⁻ᴴ‖₂ = ‖B⁻¹‖₂ = 1/λ_min(B). ∎
+‖L⁻¹v‖² = vᴴL⁻ᴴL⁻¹v = vᴴ(LLᴴ)⁻¹v = vᴴB⁻¹v; ‖Lᴴx‖² = xᴴLLᴴx = xᴴBx; ‖L⁻¹‖₂² = ‖L⁻ᴴL⁻¹‖₂ = ‖B⁻¹‖₂ = 1/λ_min(B). ∎
 
 **Lemma 2.** Put y = Lᴴx ≠ 0. Then Cy − μy = L⁻¹AL⁻ᴴLᴴx − μLᴴx = L⁻¹(Ax − μBx) = L⁻¹s (using L⁻¹Bx = L⁻¹LLᴴx = Lᴴx).
 Theorem 1 (`docs/theory.md` §2) for the Hermitian C and the vector y gives an eigenvalue λ of C — by Lemma 1 of the
@@ -91,18 +91,19 @@ non-negative products with relative error ≤ γ_n, so |A||x| ≤ â/(1 − γ_n
 `docs/proofs/E-05_variational.md` (in the code the division by 1 − γ_n is applied to b̂ once, `absBX`, and the
 non-negative dot |x|ᵀ(b̂/(1 − γ_n)) is inflated by 1 + γ_{n+2}); Re D̂ is within e_D of xᴴb′ (`exact_dot`); `up` guards
 the sum. *Quotient.*
-β_c D_lo ≤ β_c xᴴBx; the computed p = fl(β_c D_lo) ≥ β_c D_lo(1 − u) and fl(√p) ≥ √p(1 − u) ≥ √(β_c D_lo)(1 − u)^{3/2}, so
-fl(√p)(1 − 4u) ≤ √(β_c D_lo) ≤ √β_c ‖x‖_B (the product by (1 − 4u) rounds once more; (1 − u)^{3/2}(1 − 4u)(1 + u) ≤ 1 −
-4u + 1.5u + u + O(u²) < 1). Hence S/(fl(√p)(1 − 4u)) ≥ ‖s‖₂/(√β_c‖x‖_B), and `up` covers the division. ∎
+The subtraction that forms D_lo rounds once and the product with β_c once more, so the computed p satisfies
+p ≤ β_c D_lo(1 + u)² with the exact D_lo; fl(√p) ≤ √p(1 + u), and the product with 1 − 4u rounds again. The computed
+denominator is at most √(β_c D_lo)(1 + u)³(1 − 4u) < √(β_c D_lo) ≤ √β_c ‖x‖_B. Hence S/(fl(√p)(1 − 4u)) ≥ ‖s‖₂/(√β_c‖x‖_B), and `up` covers the division. ∎
 
 **Proposition 3.** *Forming M̂.* fl(σB_ij) = σB_ij(1 + δ), error ≤ u|σ||B_ij|; the subtraction adds ≤ u|M̂_ij|. So
-|M̂ − M| ≤ u|σ||B| + u|M̂| entrywise; this bound matrix is symmetric with non-negative entries, hence ‖M̂ − M‖₂ ≤
+|M̂ − M| ≤ u|σ||B| + u(1 + 2u)|M̂| entrywise, and the guard of `up` covers the second-order part; this bound matrix is symmetric with non-negative entries, hence ‖M̂ − M‖₂ ≤
 ‖|M̂ − M|‖₂ ≤ ‖u|σ||B| + u|M̂|‖_∞ (for a symmetric non-negative matrix ‖X‖₂ ≤ √(‖X‖₁‖X‖_∞) = ‖X‖_∞), bounded by
 `inf_norm_upper`. M̂ is exactly Hermitian (σ real, B Hermitian: rounding commutes with conjugation). *Count.* The
 factorization gives M′ (congruent to D) with ‖M′ − M̂‖₂ ≤ b_f, so ‖M′ − M‖₂ ≤ b_f + ‖M̂ − M‖₂ ≤ b and Lemma 3 applies with
 collar c = b/β_c (rounded up): N(σ − c) ≤ ν ≤ #{λ_j ≤ σ + c}. *Conclusion for ν = k.* Each of the k pairwise disjoint
 enclosures contains at least one pencil eigenvalue (Lemma 2), and these k eigenvalues are distinct (disjoint intervals)
-and all < T ≤ σ − c, so N(σ − c) ≥ k; with N(σ − c) ≤ ν = k, N(σ − c) = k: the k eigenvalues below σ − c are exactly the
+and all below σ − c: T is the largest rounded-up end, `add_up`(μ_i, r_i) > μ_i + r_i, so an eigenvalue in the
+i-th enclosure is < T ≤ σ − c. So N(σ − c) ≥ k; with N(σ − c) ≤ ν = k, N(σ − c) = k: the k eigenvalues below σ − c are exactly the
 ones in the enclosures, hence λ₁, …, λ_k, one per enclosure (an enclosure with two of them would leave another enclosure
 empty, contradicting Lemma 2), and λ_{k+1} ≥ σ − c. *ν > k:* N(σ + c) ≥ ν > k, so at least ν − k eigenvalues ≤ σ + c lie
 outside the k enclosures' certified eigenvalues — the claim is incomplete or the collar hides them; no statement.

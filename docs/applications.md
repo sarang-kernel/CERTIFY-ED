@@ -130,44 +130,16 @@ states) evaluated by DMRG.
 ### Remaining caveats
 * The subgraph geometry for each lattice is inferred from the paper's text. It is confirmed by
   reproducing the paper's η to 7–10 digits in floating point before certifying.
-* The kernel lemma is a standard argument re-derived here. It is marked for Sarang's check (D-12).
 * Pomata–Wei's criterion itself (the operator inequality H̃² ≥ (1 − z̃η)H and its finite-size
   reduction) is taken from the paper and not re-proved here.
 
 
 ## 3. The kernel lemma
 
-Status: standard argument re-derived here (Schwinger-boson / polynomial form of VBS states, as in
-Affleck–Kennedy–Lieb–Tasaki 1988 and Kirillov–Korepin 1989). Per D-12 it is marked
-**RE-DERIVED, NEEDS HUMAN CHECK** until Sarang has read it. It is also checked by exact computation
-for three subgraphs (below), which do not depend on the argument.
-
-### Statement
-Let Γ be a finite simple graph. Give vertex v spin S_v with 2S_v ≥ deg_Γ(v), and let
-H_Γ = Σ_{(u,v) ∈ E(Γ)} P^{(uv)}_{S_u+S_v}, where P_J is the projector onto total spin J of the pair.
-Then ker H_Γ is exactly the span of the VBS states of Γ with arbitrary boundary spins, i.e. the range
-of the reduced VBS map U_Γ used in `apps/aklt/graph.py` (one column per pattern of down-spin counts on each
-site's free virtual spins). Its dimension is ∏_v (2S_v − deg_Γ(v) + 1).
-
-### Proof
-1. *Polynomial picture.* The spin-S_v space is the space of homogeneous polynomials of degree 2S_v in
-   two variables (a_v, b_v), with SU(2) acting linearly on (a_v, b_v). The many-site space is the
-   space of polynomials in all variables that are homogeneous of degree 2S_v in each pair.
-2. *One edge.* ω_uv = a_u b_v − b_u a_v is SU(2)-invariant. The polynomials divisible by ω_uv form an
-   invariant subspace, ω_uv · (bidegree (2S_u−1, 2S_v−1)), isomorphic to V_{S_u−1/2} ⊗ V_{S_v−1/2}, of
-   dimension 2S_u · 2S_v. Its complement has dimension (2S_u+1)(2S_v+1) − 4S_uS_v = 2(S_u+S_v)+1,
-   which is the dimension of the J = S_u+S_v irrep. V_{S_u−1/2} ⊗ V_{S_v−1/2} contains only J ≤ S_u+S_v−1,
-   and the decomposition of V_{S_u} ⊗ V_{S_v} has no repeated J. So the divisible subspace is
-   exactly the sum of the J < S_u+S_v components: ker P_{S_u+S_v} = ω_uv · (…).
-3. *All edges.* H_Γ is a sum of positive semidefinite terms, so ker H_Γ = ∩_e ker P_e: the
-   polynomials divisible by every ω_e. Each ω_e is an irreducible quadratic (a rank-4 quadratic form),
-   and distinct edges give non-associate factors. The polynomial ring is a UFD, so divisibility by
-   all of them is divisibility by Ψ = ∏_e ω_e. Hence ψ = Ψ · φ, with φ homogeneous of degree
-   2S_v − deg_Γ(v) in each site's variables.
-4. *Identification.* Ψ is the VBS state of Γ: one singlet per edge, symmetrised at each site. A
-   monomial φ = ∏_v a_v^{α_v} b_v^{β_v} is a boundary configuration with α_v up and β_v down free virtual
-   spins at v, and depends only on these counts. Multiplication by Ψ is injective, since the ring
-   has no zero divisors. So ker H_Γ = range(U_Γ), with the stated dimension. ∎
+Let Γ be a graph without loops and multiple edges, with 2S_v ≥ deg_Γ(v) at every vertex. Then the kernel of the sum of
+the projectors P_{S_u+S_v} over the edges is the span of the valence-bond states of Γ with free boundary spins, and its
+dimension is ∏_v (2S_v − deg_Γ(v) + 1). Statement, proof, code mapping and an exact check on random graphs are in
+`docs/proofs/aklt_kernel.md`.
 
 ### Exact computational confirmation (independent of the proof)
 `apps/aklt/kernel.py`. The '≥' direction uses exact integer VBS states with H U = 0 and their exact rank.
@@ -182,4 +154,4 @@ point is used.
 | decorated honeycomb Γ_j | 9 | 62 208 | 36 | 36 | yes |
 
 The cross (12 sites, 16.7M states) and decorated-square (12 sites, 4.1M states) subgraphs rely on the
-lemma alone.
+lemma.
