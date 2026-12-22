@@ -1003,9 +1003,49 @@ def _certify_window(A, enc, a, b, opts, eps_shift=0.0):
         ev["certified_window"] = [lo_w, hi_w]
         return "CERTIFIED", ev, (lo_w, hi_w)
     if n > c_all:
-        ev["missing_at_least"] = int(n - c_all)
-        return "FAILED", ev, None
+        # The counts at a and b may include an eigenvalue that lies in a collar, on the outer side of an edge, so
+        # their difference does not refute the claim. Counts at two shifts strictly inside the window do.
+        return _refute_window(A, a, b, max(ba, bb), c_all, opts, eps_shift, ev)
     return "INCONCLUSIVE", ev, None
+
+
+def _refute_window(A, a, b, beta, c_all, opts, eps_shift, ev):
+    """FAILED for a window claim with eigenvectors only on a count made strictly inside the window (since 3.4.2).
+
+    With sigma_1 > a and sigma_2 < b such that sigma_1 - beta_1 > a and sigma_2 + beta_2 < b, part (a) of
+    Proposition 14 gives nu_2 - nu_1 <= #{lambda in [sigma_1 - beta_1, sigma_2 + beta_2]} <= #{lambda in (a, b)}.
+    If the claimed values were all the eigenvalues in (a, b) within their radii, each of these eigenvalues would lie
+    in the enclosure of its claimed value, which then meets the window, so there would be at most `c_all` of them.
+    nu_2 - nu_1 > c_all therefore refutes the claim. An excess that is seen only at the edges themselves comes from an
+    eigenvalue in a collar, whose side of the edge the counts do not decide: INCONCLUSIVE."""
+    scale = max(1.0, abs(float(a)), abs(float(b)))
+    delta = max(4.0 * float(beta), 32.0 * U * scale)
+    for _ in range(4):
+        s1, s2 = float(a + delta), float(b - delta)
+        if not s1 < s2:
+            break
+        r1 = inertia_count(A, s1, method=opts.inertia_method, budget_mb=opts.budget_mb)
+        r2 = r1 if r1.resource_failure else inertia_count(A, s2, method=opts.inertia_method, budget_mb=opts.budget_mb)
+        ev["counts"] = ev["counts"] + ([r1.to_dict()] if r2 is r1 else [r1.to_dict(), r2.to_dict()])
+        if r1.resource_failure or r2.resource_failure:
+            note = r1.note if r1.resource_failure else r2.note
+            return "NOT_CHECKED", dict(ev, reason=f"inertia count not attempted to completion: {note}"), None
+        if not (r1.conclusive and r2.conclusive):
+            if any(r.nonfinite_bound for r in (r1, r2) if not r.conclusive):
+                ev["nonfinite_backward_error"] = True
+            break
+        b1, b2 = float(add_up(r1.beta, eps_shift)), float(add_up(r2.beta, eps_shift))
+        if sub_down(s1, b1) > a and add_up(s2, b2) < b:
+            n_in = int(r2.negative - r1.negative)
+            ev["inner_shifts"], ev["count_inside_at_least"] = [s1, s2], max(n_in, 0)
+            if n_in > c_all:
+                ev["missing_at_least"] = int(n_in - c_all)
+                return "FAILED", ev, None
+            break
+        delta = max(2.0 * delta, 4.0 * max(b1, b2))
+    return "INCONCLUSIVE", dict(ev, reason=(
+        f"an eigenvalue lies so close to a window edge that the counts do not decide on which side it is; "
+        f"move the edges {a:.10g}, {b:.10g} away from the spectrum")), None
 
 
 def _edge_count_exact(A, e, opts, eps_shift, counts, scale):

@@ -468,6 +468,25 @@ def _float_out(x: Fraction, up: bool) -> float:
     return float(np.nextafter(float(x), np.inf if up else -np.inf))
 
 
+def _simplify_point(g: Fraction, lo, hi) -> Fraction:
+    """A fraction with a small denominator near g that lies strictly between lo and hi (None: no bound on that
+    side), or g itself. Small denominators keep the integers of the count small; the side of the claimed components
+    on which a point lies must not change (correction of 22 December 2026: `limit_denominator` alone could move a point
+    across a component when two components are closer than about 1e-12)."""
+    for bits in (40, 80, 160):
+        if g.denominator <= (1 << bits):
+            return g
+        q = g.limit_denominator(1 << bits)
+        if (lo is None or q > lo) and (hi is None or q < hi):
+            return q
+    return g
+
+
+def _claimed_below(comps, g) -> int:
+    """The number of claimed values in the components that lie entirely below the point g."""
+    return sum(m for _, hi, m in comps if hi < g)
+
+
 def _plan_points(comps, next_hint):
     """Points at which eigenvalues are counted, each with the number of claimed values below it.
 
@@ -503,14 +522,28 @@ def _plan_points(comps, next_hint):
             if m >= 2:
                 pts.append((hi + tight(lo, hi, hint - hi), below))
             pts.append(((hi + hint) / 2, below))
-    return [(g.limit_denominator(1 << 40) if g.denominator > (1 << 40) else g, k) for g, k in pts]
+    out = []
+    for g, k in pts:
+        lo_, hi_ = _neighbours(comps, g)
+        out.append((_simplify_point(g, lo_, hi_), k))
+    return out
+
+
+def _neighbours(comps, g):
+    """The end of the component below g and the start of the component above it (None where there is none), for a
+    point g in a gap of the components."""
+    below = [hi for _, hi, _ in comps if hi < g]
+    above = [lo for lo, _, _ in comps if lo > g]
+    return (max(below) if below else None), (min(above) if above else None)
 
 
 def _decide(comps, counts):
     """Status and certified enclosures from the counts (each {'point', 'count', 'delta', 'claimed_below'}).
 
     With #(eig < g - delta) <= nu <= #(eig < g + delta) at every point, nu equal to the number of claimed
-    values below the point, and no component meeting any window [g - delta, g + delta]:
+    values below the point (counted here again from the point itself, so that the decision does not rest on the plan),
+    no component meeting any window [g - delta, g + delta], a point above the last component, and a point on each side
+    of every component with m >= 2 claimed values:
       * a component with one claimed value holds lambda_K (K = claimed values up to it) inside the claimed
         interval: at least K-1 eigenvalues lie below the window under it, at most K below the window
         above it, and the residual interval holds one;
@@ -524,7 +557,11 @@ def _decide(comps, counts):
             continue
         g, d = c["point_exact"], c["delta_exact"]
         c["separated"] = bool(all(hi < g - d or lo > g + d for lo, hi, _ in comps))
-        ok &= c["count"] == c["claimed_below"] and c["separated"]
+        ok &= c["count"] == c["claimed_below"] == _claimed_below(comps, g) and c["separated"]
+    # the conclusion needs a point above the last component and a point on each side of every multiplet
+    pts = [c["point_exact"] for c in counts if c.get("count") is not None]
+    ok = ok and any(g > comps[-1][1] for g in pts)
+    ok = ok and all(m == 1 or (any(g < lo for g in pts) and any(g > hi for g in pts)) for lo, hi, m in comps)
     if not ok:
         return _status(counts, False, comps), None, None
     enclosures, below = [], 0
@@ -568,14 +605,13 @@ def certify_by_counts(comps, next_hint, count_at):
         margin = max(64 * (comps[-1][1] - lo_top), scale / 10 ** 11)
         if prev_hi is not None:
             margin = min(margin, (lo_top - prev_hi) / 4)
-        g = lo_top - margin
-        g = g.limit_denominator(1 << 40) if g.denominator > (1 << 40) else g
+        g = _simplify_point(lo_top - margin, prev_hi, lo_top)
         w = record(g, sum(m for _, _, m in comps[:-1]))
         w["witness_below_top"] = True
         if w.get("count") is not None:
             gd, dd = w["point_exact"], w["delta_exact"]
             w["separated"] = bool(all(hi < gd - dd or lo > gd + dd for lo, hi, _ in comps))
-            if w["separated"] and w["count"] > w["claimed_below"]:
+            if w["separated"] and gd < lo_top and w["count"] > w["claimed_below"] == _claimed_below(comps, gd):
                 status = "FAILED"
         counts.append(w)
     return status, enclosures, next_lower, counts
@@ -590,7 +626,7 @@ def _status(counts, ok, comps=None):
     top = max(c[0] for c in comps) if comps else None
     for c in counts:
         if c.get("count") is not None and c["count"] > c["claimed_below"] and c.get("separated"):
-            if top is None or c["point_exact"] < top:
+            if top is None or (c["point_exact"] < top and c["claimed_below"] == _claimed_below(comps, c["point_exact"])):
                 return "FAILED"
     return "INCONCLUSIVE"
 

@@ -159,3 +159,56 @@ def test_cli_import_bundle_window_from_meta_and_override(tmp_path, block):
         json.dump(meta, f)
     with pytest.raises(ValueError, match="a < b"):
         claim_from_bundle(d)
+
+
+# ---- a window claim with an eigenvalue at an edge (correction of 22 December 2026)
+
+def _edge_case(seed, spectrum=(1.0, 2.0, 3.0)):
+    """A stored symmetric 3 x 3 matrix with eigenvalues within a few ulps of `spectrum`, its exact lowest eigenvalue
+    side of 1 decided at 60 digits, and its floating-point eigenpairs."""
+    mpmath = pytest.importorskip("mpmath")
+    Q, _ = np.linalg.qr(np.random.default_rng(seed).standard_normal((3, 3)))
+    A = Q @ np.diag(spectrum) @ Q.T
+    A = (A + A.T) / 2
+    with mpmath.workdps(60):
+        low = min(mpmath.eigsy(mpmath.matrix(A.tolist()), eigvals_only=True))
+        side = -1 if low < 1 else 1
+    w, V = np.linalg.eigh(A)
+    return A, w, V, side
+
+
+def _s3_window(A, w, V, idx, window):
+    c = ce.certify(ce.Claim(eigenvalues=w[idx], eigenvectors=V[:, idx], operator=A, kind="window", window=window),
+                   None, ce.Options())
+    return next(s for s in c.body["statements"] if s["id"] == "S3.completeness")
+
+
+def test_correct_window_claim_with_an_eigenvalue_at_an_edge_is_never_failed():
+    """Before the correction, 3 of these correct claims (seeds 66, 229, 340) were FAILED: the count at the edge took
+    in an eigenvalue that lies just outside the window, inside the collar of the backward error."""
+    seen = {"CERTIFIED": 0, "INCONCLUSIVE": 0}
+    for seed in list(range(40)) + [66, 229, 340]:
+        A, w, V, side = _edge_case(seed)
+        if side > 0:                      # the eigenvalue near 1 lies inside (1, 2.5): the claim below would be wrong
+            continue
+        s3 = _s3_window(A, w, V, [1], (1.0, 2.5))
+        assert s3["status"] in seen, (seed, s3["summary"])
+        seen[s3["status"]] += 1
+    assert seen["CERTIFIED"] > 0 and seen["INCONCLUSIVE"] >= 3
+    A, w, V, _ = _edge_case(66)
+    s3 = _s3_window(A, w, V, [1], (1.0, 2.5))
+    assert s3["status"] == "INCONCLUSIVE" and "window edge" in s3["summary"]
+    assert _s3_window(A, w, V, [1], (1.25, 2.5))["status"] == "CERTIFIED"      # the edge moved off the spectrum
+
+
+def test_wrong_window_claim_is_still_refuted_and_never_certified():
+    """Negative control: an eigenvalue omitted from the claim is found when it lies inside the window by more than
+    the backward error, and the claim is never CERTIFIED when it lies at an edge."""
+    for seed in range(20):
+        A, w, V, side = _edge_case(seed)
+        s3 = _s3_window(A, w, V, [0], (0.5, 2.5))                              # omits 2, well inside
+        assert s3["status"] == "FAILED" and s3["evidence"]["missing_at_least"] == 1
+        lo, hi = s3["evidence"]["inner_shifts"]
+        assert 0.5 < lo < hi < 2.5
+        if side > 0:
+            assert _s3_window(A, w, V, [1], (1.0, 2.5))["status"] != "CERTIFIED"  # omits 1 + O(u), inside the window

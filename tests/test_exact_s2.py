@@ -1,10 +1,13 @@
 """Exact (floating-point-free) re-check of S2: the declared model as an exact rational matrix and
 residual radii computed in integer arithmetic (certify_ed.checker.exact_matrix / exact_eigenpair_radii)."""
+from fractions import Fraction
+
 import numpy as np
 import pytest
 import scipy.linalg as la
 
 import certify_ed as ce
+from certify_ed import checker
 from certify_ed.checker import exact_matrix, exact_eigenpair_radii
 from certify_ed.spec import ModelSpec
 from conftest import needs_flint, eigh_dense
@@ -210,3 +213,49 @@ def test_exact_recheck_multiplet_gets_a_level_enclosure():
         assert all(e["lower"] <= w[i - 1] <= e["upper"] for i in range(i0, i1 + 1))
     assert "level enclosure from counts" in kinds and "residual interval" in kinds
     assert r["next_lower_bound"] <= w[k]
+
+
+# ---- count points between components that are closer than 1e-12 (correction of 22 December 2026)
+
+def _one_particle_levels(levels):
+    """A diagonal model with exactly the given binary64 levels: free fermions with on-site energies, one particle."""
+    from certify_ed.basis import u1_state_set
+    from certify_ed.localops import LocalSpace
+    from certify_ed.spec import ModelSpec, Term
+    spec = ModelSpec(len(levels), LocalSpace.fermion_space(),
+                     [Term("n", [(float(x), (i,)) for i, x in enumerate(levels)])])
+    states = u1_state_set(spec, 1)
+    diag = np.real(np.diag(checker.exact_dense(checker.exact_matrix(spec, states))))
+    return spec, states, diag
+
+
+def test_count_points_stay_on_their_side_of_close_components():
+    """Before the correction the two points between the components at 1.5e-15 and 5e-13 were rounded to 0, below both,
+    and the claim that (1.5e-15, 1.5e-15, 5e-13, 5e-13) are the four lowest levels was CERTIFIED with the enclosure
+    [-4e-22, 1.1e-11] for the two lowest, which are -5e-12 and -4e-12."""
+    pytest.importorskip("flint")
+    spec, states, d = _one_particle_levels([-5e-12, -4e-12, 1.5e-15, 5e-13, 3e-6])
+    i, j = int(np.argmin(abs(d - 1.5e-15))), int(np.argmin(abs(d - 5e-13)))
+    X = np.zeros((5, 4))
+    X[i, :2] = 1.0
+    X[j, 2:] = 1.0
+    rec = checker.exact_recheck_lowest(spec, [d[i], d[i], d[j], d[j]], X, states=states, next_hint=3e-6)
+    assert rec["status"] == "FAILED" and rec["enclosures"] is None
+    order = np.argsort(d)[:4]                                                  # the true four lowest
+    good = checker.exact_recheck_lowest(spec, d[order], np.eye(5)[:, order], states=states, next_hint=3e-6)
+    assert good["status"] == "CERTIFIED"
+    for e, lam in zip(good["enclosures"], np.sort(d)[:4]):
+        assert e["lower"] <= lam <= e["upper"]
+
+
+def test_decision_counts_the_claimed_values_below_a_point_itself():
+    """Negative control of the decision: a point recorded with the claimed count of the other side is not accepted."""
+    comps = [[Fraction(0), Fraction(1, 10), 2], [Fraction(1, 2), Fraction(3, 5), 1]]
+    def c(g, count, below):
+        return {"point_exact": Fraction(g), "delta_exact": Fraction(0), "count": count, "claimed_below": below}
+    right = [c(Fraction(-1, 10), 0, 0), c(Fraction(1, 4), 2, 2), c(1, 3, 3)]
+    assert checker._decide(comps, right)[0] == "CERTIFIED"
+    wrong = [c(Fraction(-1, 5), 0, 0), c(Fraction(-1, 10), 2, 2), c(Fraction(1, 4), 2, 2), c(1, 3, 3)]
+    assert checker._decide(comps, wrong)[0] != "CERTIFIED"
+    assert checker._decide(comps, right[1:])[0] != "CERTIFIED"                 # no point below the multiplet
+    assert checker._decide(comps, right[:2])[0] != "CERTIFIED"                 # no point above the last component
