@@ -137,7 +137,7 @@ and γ_{w+ng} ≤ γ_{w+1+ng}. ∎
 The three spare counts of `gamma_dot(width + n + g + 2)` against the w + n + g − 1 of Lemma R are a relative margin of at
 least 3/(w + n + g + 2), which exceeds the few roundings that form the constant, the product and the sum. |X_ij| ≤ 2 holds
 because ‖X‖² ≤ 1 + η < 2. S commuting with A is decided exactly before Proposition 7 is used (`commutes_diagonal`,
-`commutes_signed_permutation`, `su2.su2_structural`).
+`commutes_signed_permutation`; `su2.su2_structural` for the declared model, used only when S1 is CERTIFIED, so that the cluster is one of that model).
 
 ## 4 Computational verification
 

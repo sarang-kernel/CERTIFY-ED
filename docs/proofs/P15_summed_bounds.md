@@ -183,6 +183,11 @@ Until 23 December 2026 the code took C_ji = conj(C_ij) for every two letters, wh
 * Part C, Lemma B: 100 numpy complex dot products with m ∈ {1, 2, 7, 100, 1000, 20000}, 30 % with exact
   cancellation (second half the negative of the first), the error measured exactly against
   γ_{m+2} Σ |a_k|^↑ |v_k|^↑; the largest observed error was 0.41 of the bound.
+* Part D, Lemma D: the coefficients and phases against mpmath at 120 digits.
+* Part E, Lemma C and S(q) end to end: `certify` on small chains with random fields, letters that are and are not adjoint, against the exact
+  projector.
+* Negative controls: the bound reduced by a tenth, the largest component in place of a modulus, 24 terms of the series, and
+  C_ji = conj(C_ij) for letters that are not adjoint.
 
 Result (seed 0): 1111 random + 32 adversarial cases, 0 violations.
 

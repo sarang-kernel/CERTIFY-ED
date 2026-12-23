@@ -566,3 +566,41 @@ def test_total_spin_bound_contains_the_error_of_the_built_casimir_operator():
     b0 = quantum_number_bound(1e-9, 1e-12, 2.0, 1, 9, 3, False)
     assert quantum_number_bound(1e-9, 1e-12, 2.0, 1, 9, 3, False, S_error=1e-10) >= b0 + 1e-10
     assert quantum_number_bound(1e-9, 1e-12, 2.0, 1, 9, 3, False, S_error=float("nan")) == math.inf
+
+
+# ---------------------------------------------------------------- fourth reading (8ba080c)
+def test_default_positions_do_not_depend_on_the_order_of_the_sites():
+    spec = heisenberg_chain(4, periodic=False) if "periodic" in heisenberg_chain.__code__.co_varnames else heisenberg_chain(4)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    got = []
+    for sites in ([0, 1, 2, 3], [1, 0, 2, 3], [2, 0, 3, 1]):
+        cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
+                       Options(eigenspaces="all", correlations={"C": {"op": "z", "sites": sites, "q": [[1.3]]}}))
+        rec = cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["correlations"]["C"]
+        got.append((rec["structure_factor"][0]["value"], rec["structure_factor"][0]["bound"]))
+        assert rec["positions"] == [[0.0], [1.0], [2.0], [3.0]]
+    assert all(abs(v - got[0][0]) <= b + got[0][1] for v, b in got)
+
+
+@pytest.mark.parametrize("skip", [(), ("S1",)])
+def test_total_spin_needs_the_declared_model(skip):
+    """The producer's operator I - x x^T does not commute with S^2; x mixes S = 0 and S = 2 with <S^2> = 2."""
+    from certify_ed.su2 import casimir_spec
+    spec = heisenberg_chain(4)
+    s, U = np.linalg.eigh(build_bitwise(casimir_spec(spec)).toarray())
+    x = math.sqrt(2 / 3) * U[:, 0] + math.sqrt(1 / 3) * U[:, -1]
+    A = np.eye(16) - np.outer(x, x)
+    cert = certify(Claim(eigenvalues=np.array([0.0]), eigenvectors=x[:, None], kind="lowest", operator=(A + A.T) / 2), spec,
+                   Options(eigenspaces="all", symmetries={"S2": ("su2", None)}, skip=skip))
+    for c in cert.statement("S4.eigenspaces")["evidence"].get("clusters", []):
+        assert c["quantum_numbers"]["S2"]["status"] != "CERTIFIED"
+
+
+@pytest.mark.parametrize("fmt", ["lil", "dok"])
+def test_object_formats_are_converted_before_the_bounds(fmt):
+    from certify_ed.eigenspace import certify_quantum_numbers
+    x = np.eye(3)[:, :1]
+    ec = certify_eigenspace(x, [0], np.array([0.0]), 1e-12, 1e-15, 1.0)
+    S = sp.identity(3, format="csr").asformat(fmt)
+    assert certify_quantum_numbers(ec, x, S, "S", 1.0, commutation_certified=True)["status"] == "CERTIFIED"
+    assert abs(certify_observable(ec, x, S, "O")["value"] - 1.0) < 1e-9

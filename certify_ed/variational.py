@@ -146,7 +146,7 @@ def state_from_mps(tensors: Sequence[Any], max_dim: int = MPS_MAX_DIM, widened: 
         T = np.tensordot(T, A, axes=([1], [0])).reshape(-1, A.shape[2])
         A_up = modulus_up(A).astype(float)
         P = np.tensordot(P, A_up, axes=([1], [0])).reshape(-1, A.shape[2])
-        Z = np.tensordot(Z, A_up, axes=([1], [0])).reshape(-1, A.shape[2]) * (1 + 4 * gamma_dot(D, cplx)) + 8 * D * ULP_MIN
+        Z = np.tensordot(Z, A_up, axes=([1], [0])).reshape(-1, A.shape[2]) * (1 + 5 * gamma_dot(D, cplx)) + 8 * D * ULP_MIN
         m_total += (2 * (D + 4)) if cplx else D                  # 1 + 2 gamma_{D+4} <= 1 + gamma_{2(D+4)}
     psi = T[:, 0]
     # |psi_hat - psi| <= c_L |A^(1)|...|A^(L)| <= gamma_M |A^(1)|...|A^(L)| entrywise (Higham Lemma 3.3); the computed

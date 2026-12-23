@@ -264,7 +264,7 @@ have η = 0, so the sum is Σ_k t̂_k (1 + θ_k) with |θ_k| ≤ γ_{p−1} (Lem
 
 `abs_matvec(ones)` sums upper moduli (`fp.modulus_up`) of the computed amplitudes, non-negative numbers added with η =
 0, so its entry i, a sum of at most m terms, is at least (1 − γ_{m−1}) Σ_k |t̂_k| ≥ (1 − γ_{m−1})((1 − γ_{2L}) Σ_k |t_k| − m ê) ≥ (1 − γ_a) r_i −
-p ê, where r_i is the exact row sum of |H|_abs. Taking the largest row, r ≤ (r̂ + mê)/(1 − γ_a); columns
+m ê, where r_i is the exact row sum of |H|_abs. Taking the largest row, r ≤ (r̂ + mê)/(1 − γ_a); columns
 (`abs_rmatvec`) likewise. ∎
 
 *Lemma A2′.* Under Hypothesis H, Ĥ − H_spec = (E + Eᴴ)/2 with E = H_ref − H_spec. `hermitian_part` forms

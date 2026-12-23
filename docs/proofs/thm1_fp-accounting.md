@@ -59,7 +59,7 @@ checked exactly over n, w ∈ {1, …, 2·10⁴} ∪ {2^j : 15 ≤ j ≤ 26} by 
 - (Λ5′, the same guard with a larger division index) for 1 ≤ w ≤ 2²⁶ and every k ≥ w + 1 with ku ≤ 1/2:
   (1 − γ_w)(1 − u)³(1 + 4u)/(1 − γ_k(1 − u)²) ≥ 1 + u. The left side increases with k, because γ_k does and the
   denominator stays positive, so (Λ5′) follows from (Λ5); it is used with k = w + 3 for complex data.
-  (A sparse zero matrix has w = 0; then |A||x| = 0 is exact and Rc = −fl(μx), and the steps hold with the constants of w = 1.)
+  (A sparse zero matrix has w = 0; then |A||x| = 0 is exact, Rc = −fl(μx) errs by at most u|μx_i|, and E_i ≥ γ₂|μx_i|(1 − u)⁵(1 + 4u) exceeds that.)
 - (Λ6, E guard) for 1 ≤ w ≤ 2²⁶: (1 − u)⁶(1 + 4u)·(1 + u/γ_{w+2}) ≥ 1, since (1 − u)⁶(1 + 4u) ≥ 1 − 2u − 16u² and
   u/γ_{w+2} = (1 − (w+2)u)/(w + 2) ≥ 2u·(1 + 16u)/(1 − 2u − 16u²) whenever (w + 2)·2u(1 + …) ≤ 1 − (w + 2)u, i.e. for
   (w + 2)u ≤ 1/3.
@@ -108,7 +108,7 @@ reaches 2.47u on the reference host, `fp_modulus-up.md`). Until 2026-12-03 this 
 complex data are rounded once each and that the loss is absorbed in the complex g; that step was the GAP of the
 independent re-derivation (the hypot roundings give only 1 − γ_{w+2}, and the factor 2 of g carried the bound).
 
-**Step 3: the entrywise bound E** (lines 297–301: `aX = |X| |mu|`, `E += aX`, `E *= g`, `E *= (1 + 4U)`). Four
+**Step 3: the entrywise bound E** (`aX = |X| |mu|`, `E += aX`, `E *= g`, `E *= (1 + 4U)`). Four
 roundings (the product |x_i||μ|, the addition, the product with g, the product with (1 + 4u)) and the two inside
 `gamma_dot` (g ≥ γ-value·(1 − u)²), all on non-negative quantities, so
 

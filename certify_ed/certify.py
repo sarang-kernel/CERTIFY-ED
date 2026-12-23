@@ -1992,7 +1992,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     # a mapping {0: S, 1: lattice} (the private copy keeps its keys) is read as the pair it holds
                     sdiag, lattice = _symmetry_pair(name, ent)
                     if isinstance(sdiag, str) and sdiag == "su2":
-                        _total_spin(ec, X, name, spec, claim, rec, underflow_check=opts.underflow_check)
+                        _total_spin(ec, X, name, spec, claim, rec, declared, underflow_check=opts.underflow_check)
                         continue
                     # [A, S] = 0 is needed for the matrix the statement refers to (s4_ref above). For the declared
                     # model it is decided without the build as well, which rounding or underflow can change: on the
@@ -2380,9 +2380,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
     return Certificate(body, arrays)
 
 
-def _total_spin(ec, X, name, spec, claim, rec, underflow_check=True):
+def _total_spin(ec, X, name, spec, claim, rec, declared, underflow_check=True):
     """Certified total-spin content of a cluster: eigenvalues of X^+ S^2 X snapped to S(S+1).
-    [H, S^2] = 0 for the declared model is established structurally (certify_ed.su2)."""
+    [H, S^2] = 0 for the declared model is established structurally (certify_ed.su2); the cluster belongs to that model only
+    when S1 is CERTIFIED (`declared`), else to the stored operator, for which nothing is known about the commutator."""
     from .su2 import allowed_casimir_values, casimir_spec, su2_structural
     if spec is None or claim.sector_isometry is not None:
         ec.quantum_numbers[name] = {"status": "NOT-CHECKED",
@@ -2395,9 +2396,11 @@ def _total_spin(ec, X, name, spec, claim, rec, underflow_check=True):
     states = claim.states if claim.states is not None else full_state_set(spec)
     S2 = build_bitwise(casimir_spec(spec), states)
     av = allowed_casimir_values(spec)
-    r = certify_quantum_numbers(ec, X, S2, name, commutation_certified=True, allowed_values=av,
+    r = certify_quantum_numbers(ec, X, S2, name, commutation_certified=bool(declared), allowed_values=av,
                                 underflow_check=underflow_check, S_error=_builder_shift(casimir_spec(spec), states))
-    r["commutation_checked_on"] = "structural SU(2) invariance of the specification: " + why
+    r["commutation_checked_on"] = ("structural SU(2) invariance of the specification: " + why if declared else
+                                   "not decided: S1 is not CERTIFIED, so the cluster is one of the stored operator and not of "
+                                   "the declared model")
     if "certified_values" in r:
         r["total_spin"] = [float((-1 + np.sqrt(1 + 4 * v)) / 2) for v in r["certified_values"]]
 
@@ -2448,7 +2451,8 @@ def _correlations(ec, X, spec, claim, requests, rec, audit=None):
                 cr["reason"] = (f"{len(open_)} pair(s) are not certified (e.g. {open_[0]}): " +
                                 next(p["reason"] for p in cr["pairs"] if p.get("status") == "INCONCLUSIVE"))
             if req.get("q") is not None:
-                pos = req.get("positions") or [[float(i)] for i in sites]
+                pos = req.get("positions") or [[float(i)] for i in range(max(int(s) for s in sites) + 1)]
+                cr["positions"] = [[float(x) for x in np.atleast_1d(r)] for r in pos]
                 cr["structure_factor"] = structure_factor(cr, pos, req["q"], n_sites=req.get("n_sites"))
             out[name] = cr
         except ValueError as e:

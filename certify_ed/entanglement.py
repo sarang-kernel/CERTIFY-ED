@@ -417,8 +417,9 @@ def entanglement_records(ec: EigenspaceCertificate, X, spec, claim, requests: Di
                                            name=name, log_base=req.get("log_base", "e"),
                                            max_dim_a=int(req.get("max_dim_a", DEFAULT_MAX_DIM_A)))
                 if spec.local.is_fermionic:
-                    rec["subsystem"] = ("occupation numbers of the listed sites in the Jordan-Wigner order (qubits); for sites "
-                                        "that do not form one end of the order this is not the reduced state of the modes")
+                    rec["subsystem"] = ("occupation numbers of the listed sites in the Jordan-Wigner order (qubits); equal to the "
+                                        "reduced state of the modes when the sites form one end of the order and the cluster "
+                                        "has a definite particle parity, and in general different from it otherwise")
             except (ValueError, TypeError) as e:
                 rec = {"name": name, "status": "NOT_CHECKED", "reason_code": "NOT_APPLICABLE", "reason": str(e)}
         if rec.get("status") != "CERTIFIED":

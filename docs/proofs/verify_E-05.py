@@ -250,7 +250,7 @@ def main():
 
     # ---- D, underflow: the contraction against the exact one when products of tensor entries underflow
     miss = 0
-    for case in range(max(30, a.cases)):
+    for case in range(400):
         L, D = int(rng.integers(2, 6)), int(rng.integers(1, 4))
         tens = [np.ldexp(rng.standard_normal((1 if j == 0 else D, 2, 1 if j == L - 1 else D)),
                          rng.integers(-620, 300, (1 if j == 0 else D, 2, 1 if j == L - 1 else D))) for j in range(L)]
