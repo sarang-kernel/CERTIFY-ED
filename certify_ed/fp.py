@@ -148,7 +148,7 @@ def add_down(a, b):
 
 
 # The same one step for a product and a quotient, which are correctly rounded as well (3.3.1.dev0,
-# docs/proofs/s4_quantum-numbers.md, Lemma N; UNVERIFIED until Sarang's check, D-12). A result that overflows to inf
+# docs/proofs/s4_quantum-numbers.md, Lemma N). A result that overflows to inf
 # or underflows to 0 is still bounded: the exact value lies beyond the largest finite number, or below half the
 # smallest subnormal, and the step reaches past it.
 def mul_up(a, b):
@@ -234,7 +234,7 @@ def up(x: float) -> float:
     return float(x) * _GUARD + 0.0
 
 
-# Upper moduli (3.3.0.dev0, docs/proofs/fp_modulus-up.md; UNVERIFIED until Sarang's check, D-12). NumPy's complex
+# Upper moduli (3.3.0.dev0, docs/proofs/fp_modulus-up.md). NumPy's complex
 # absolute value is not correctly rounded and no bound on its error is established: on the Windows reference host
 # (numpy 2.4.4, AVX512F) its relative error reaches 2.47u (z = 0.02019294356747192 - 0.5012539518584045j). Every
 # modulus of complex data that enters a rigorous bound is therefore formed by modulus_up, from correctly rounded
@@ -450,7 +450,7 @@ def gram_additive_term(g: int, n: int, complex_arith: bool) -> float:
 
 def umin_term(count) -> float:
     """An upper bound on count u_min (u_min = 2^-1075) for a non-negative real count given as a binary64 number or an
-    integer (docs/proofs/labels_underflow.md, Lemma A; UNVERIFIED until Sarang's check, D-12): the count is converted
+    integer (docs/proofs/labels_underflow.md, Lemma A): the count is converted
     upward (upper_float), scaled by ldexp(., -1075), which is exact for a normal result and, rounding faithfully, lies
     within one spacing 2 u_min of the exact value otherwise (u_min with rounding to nearest), and ULP_MIN = 2 u_min is
     added (exact in the subnormal range). inf for a count that is not a non-negative real number or is above the

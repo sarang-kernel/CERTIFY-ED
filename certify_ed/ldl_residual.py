@@ -37,7 +37,7 @@ from typing import Optional
 import numpy as np
 import scipy.sparse as sp
 
-from .fp import U, gamma, gamma_dot, up, _GUARD, check_guard_range, abs_up, modulus_up
+from .fp import U, ULP_MIN, gamma, gamma_dot, up, _GUARD, check_guard_range, abs_up, modulus_up
 from .precision import require_binary64, summed
 
 DEFAULT_BLOCK_MB = 64.0      # memory for the sparse temporaries of one row block (F block, |E| block, S block)
@@ -164,6 +164,9 @@ def sparse_ldl_residual_bound(L: sp.spmatrix, D: np.ndarray, S: sp.spmatrix, per
     round_inf = float(rounding_rows.max()) if n else 0.0
     round_inf = round_inf * (1.0 + gamma(2 * n + 8)) * _GUARD * _GUARD
     shift_term = 2.0 * U * float(np.max(modulus_up(S.diagonal()))) if n else 0.0
-    beta = up(resid_inf + round_inf + shift_term)
+    # products that underflow: in L (D L^H), and in the evaluation of the three terms above (Lemma U of the document)
+    row_L = float(np.asarray(absL.sum(axis=1)).max()) if n else 0.0
+    under = 8.0 * n * (row_L + 2.0 * (int(c.max()) if n else 0)) * ULP_MIN
+    beta = up(resid_inf + round_inf + shift_term + under)
     return ResidualBound(float(beta), float(resid_inf), float(round_inf), float(shift_term), int(L.nnz),
                          int(c.max()) if n else 0, int(nnz_prod), len(blocks), nth, time.time() - t0)

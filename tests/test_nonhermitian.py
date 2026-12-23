@@ -1,4 +1,4 @@
-"""E-02 non-Hermitian eigenproblems (certify_ed.nonhermitian; every statement UNVERIFIED): backward errors (N1), the
+"""E-02 non-Hermitian eigenproblems (certify_ed.nonhermitian): backward errors (N1), the
 certified bound on ||V^-1|| (N2), Bauer-Fike discs (N3) and their counts (N4), checked against exact spectra; reason
 codes for singular or ill-conditioned eigenvector matrices, partial claims, underflow and size; the CLI; the record schema;
 the derivation document and its verification script; the planted-error cases of corpus/nonhermitian."""
@@ -50,7 +50,7 @@ def test_random_real_matrix_with_conjugate_pairs_is_certified_and_the_discs_hold
     lam = la.eigvals(A)
     assert all(np.min(np.abs(l_ - w)) <= rho for l_ in lam)        # floating-point sanity; the exact checks follow
     assert len(rec["discs"]) == 8 and all(d["isolated"] for d in rec["discs"])
-    assert "UNVERIFIED" in rec["statements"][0]["summary"] and "UNVERIFIED" in format_nonhermitian(rec)
+    assert rec["derivation"] in format_nonhermitian(rec)
     assert validate_record(rec) in (True, None)
 
 

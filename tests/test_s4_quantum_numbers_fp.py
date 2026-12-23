@@ -1,5 +1,5 @@
 """The S4 quantum-number bound and the Lemma 5 term of the variational record, evaluated upward (3.3.1.dev0;
-docs/proofs/s4_quantum-numbers.md, UNVERIFIED until Sarang's check, D-12).
+docs/proofs/s4_quantum-numbers.md).
 
 Checked in exact rational arithmetic (fractions.Fraction): the one-step helpers of fp (Lemma N), the upper constant
 gamma_dot_up (Lemma G), the quotient eta/(1 - eta) = 2 kappa + kappa^2 formed upward (Lemma Q; kappa = 1/sqrt(1 - eta)

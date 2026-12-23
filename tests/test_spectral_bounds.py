@@ -195,12 +195,12 @@ def test_distribution_needs_certified_moments(chain6):
     assert st["M6.distribution_bounds"]["evidence"]["reason_code"] == "NEEDS_DEPENDENCY"
 
 
-def test_statements_name_the_unverified_derivation(chain6):
+def test_statements_name_the_derivation(chain6):
     H, O, cert, w, weights = chain6
     rec = sb.spectral_bounds_from_certificate(cert, H, O, K=8, energies=[-1.0])
     for s in rec["statements"]:
         assert sb.DERIVATION in s["assumptions"], s["id"]
-    assert "UNVERIFIED" in sb.DERIVATION and "D-12" in sb.DERIVATION
+    assert "C-07b_spectral_bounds" in sb.DERIVATION
     assert sb.DERIVATION in sb.format_spectral(rec)
     assert rec["certificate"]["operator_hash_matches"] and rec["certificate"]["members"] == [0]
 

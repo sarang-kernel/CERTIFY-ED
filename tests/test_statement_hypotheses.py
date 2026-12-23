@@ -1,0 +1,394 @@
+"""Inputs outside the hypotheses of a statement, and texts of statements (23 December 2026). Each case gave a CERTIFIED
+or FAILED statement that was not true, or a printed interval that was narrower than the proved one, before the change it
+names."""
+import math
+from fractions import Fraction
+
+import numpy as np
+import pytest
+import scipy.sparse as sp
+
+import certify_ed as ce
+from certify_ed.certify import Claim, Options, certify
+from certify_ed.construct import StateSet, build_bitwise
+from certify_ed.declared import contributions_leave, non_hermitian_part, spec_hermitian
+from certify_ed.eigenspace import certify_eigenspace, certify_observable
+from certify_ed.localops import LocalSpace
+from certify_ed.spec import ModelSpec, heisenberg_chain
+
+HALF = LocalSpace.spin_space("1/2")
+
+
+def _st(cert, key):
+    return cert.statement(key)["status"]
+
+
+def _ends(text):
+    i, j = text.index("["), text.index("]")
+    lo, hi = text[i + 1:j].split(",")
+    return Fraction(lo.strip()), Fraction(hi.strip())
+
+
+# ------------------------------------------------------------------ the declared model
+def test_exact_hermiticity_and_closure_tests_agree_with_the_matrix():
+    from certify_ed.checker import exact_matrix, is_hermitian_exact
+    rng = np.random.default_rng(3)
+    spaces = [HALF, LocalSpace.spin_space("1/2", "pauli"), LocalSpace.spin_space(1), LocalSpace.spin_space("3/2"),
+              LocalSpace.fermion_space(), LocalSpace.fermion_space("lower"), LocalSpace.boson_space(2)]
+    adj = {"+": "-", "-": "+"}
+    seen = set()
+    for k in range(240):
+        L = spaces[k % len(spaces)]
+        N = int(rng.integers(1, 4))
+        static = []
+        for _ in range(int(rng.integers(1, 4))):
+            m = int(rng.integers(1, 4))
+            op = "".join(rng.choice(list(L.letters), m))
+            s = [int(x) for x in rng.integers(0, N, m)]
+            c = complex(rng.choice([1.0, 0.5, -2.0, 0.3, 1j, 0.3 + 0.1j]))
+            static.append([op, [[c] + s]])
+            if rng.random() < 0.8:
+                static.append(["".join(adj.get(ch, ch) for ch in op[::-1]), [[c.conjugate()] + s[::-1]]])
+        spec = ModelSpec.from_static(N, L, static)
+        herm = is_hermitian_exact(exact_matrix(spec))
+        seen.add(herm)
+        assert spec_hermitian(spec) == herm
+        st = StateSet(np.sort(rng.choice(spec.dim, int(rng.integers(1, spec.dim + 1)), replace=False)), "descending", "set")
+        assert contributions_leave(spec, st, chunk=3) == (build_bitwise(spec, st, return_leak=True)[1] > 0)
+    assert seen == {True, False}
+    part = non_hermitian_part(ModelSpec.from_static(2, HALF, [["+-", [[1.0, 0, 1]]]]))
+    assert part["adjoint_coefficient"] == [0.0, 0.0] and part["operator"] == [[0, [1, 0]], [1, [0, 1]]]
+
+
+@pytest.mark.parametrize("opts", [Options(), Options(reference_max_dim=1), Options(matrix_free=True)])
+def test_a_model_that_is_not_hermitian_is_refused_on_every_path(opts):
+    spec = ModelSpec.from_static(1, HALF, [["+", [[1e10, 0]]], ["-", [[1e-12, 0]]]])
+    H = build_bitwise(spec).toarray()
+    x = np.eye(2)[:, [int(np.argmin(np.linalg.norm(H, axis=0)))]]
+    cert = certify(Claim([0.0], x, kind="subset"), spec, opts)
+    assert _st(cert, "S1.model_fidelity") == "FAILED"
+
+
+@pytest.mark.parametrize("opts", [Options(), Options(reference_max_dim=1), Options(matrix_free=True)])
+def test_a_state_set_that_a_term_leaves_is_refused_on_every_path(opts):
+    spec = ModelSpec.from_static(2, HALF, [["x", [[1.0, 0]]], ["z", [[0.1, 1]]]])
+    st = StateSet(np.array([0, 1, 2]), "ascending", "three states")
+    w, V = np.linalg.eigh(build_bitwise(spec, st).toarray())
+    cert = certify(Claim(w, V, states=st, kind="subset"), spec, opts)
+    assert _st(cert, "S1.model_fidelity") == "FAILED"
+
+
+def test_assembly_is_about_the_declared_model():
+    from certify_ed.compose import SectorResult, certify_low_energy
+    spec = heisenberg_chain(4)
+    H = sp.csr_matrix(build_bitwise(spec))
+
+    def one(M):
+        w, V = np.linalg.eigh(M.toarray())
+        return [SectorResult("all", sp.identity(16, format="csr"), M, w[:1], V[:, :1])], float((w[0] + w[1]) / 2)
+    secs, cut = one(H)
+    good = certify_low_energy(spec, secs, cut)
+    same = certify_low_energy(spec, secs, cut, H_full=H)
+    assert good["status"] == same["status"] == "CERTIFIED" and same["radius"] == good["radius"]
+    # a caller's matrix that differs from the declared model: its distance enters the radius
+    M = (H + sp.identity(16) * 0.25).tocsr()
+    secs, cut = one(M)
+    r = certify_low_energy(spec, secs, cut, H_full=M)
+    assert r["status"] != "CERTIFIED" or r["radius"] >= 0.25
+    # a declared model that is not Hermitian
+    bad = ModelSpec.from_static(4, spec.local, [[t.op, [[c, *s] for c, s in t.couplings]] for t in spec.terms]
+                                + [["+-", [[1.0, 0, 1]]]])
+    assert certify_low_energy(bad, one(H)[0], cut)["status"] == "FAILED"
+
+
+def test_a_scan_and_a_trial_state_need_a_hermitian_model():
+    from certify_ed.sweep import certified_sweep
+    from certify_ed.variational import certify_variational
+
+    def family(c):
+        return ModelSpec.from_static(1, HALF, [["z", [[1.0, 0]]], ["+", [[c, 0]]], ["-", [[c, 0]]]])
+    h1 = ModelSpec.from_static(1, HALF, [["z", [[0.0, 0]]], ["+", [[1.0, 0]]], ["-", [[0.0, 0]]]])
+    with pytest.raises(ValueError, match="not Hermitian"):
+        certified_sweep(family, [0.0, 0.1], h1_spec=h1)
+    with pytest.raises(ValueError, match="not Hermitian"):
+        certify_variational(None, np.array([1.0, 0.0]), spec=h1)
+    leaving = ModelSpec.from_static(2, HALF, [["x", [[1.0, 0]]]])
+    with pytest.raises(ValueError, match="leaves the state set"):
+        certify_variational(None, np.array([1.0, 0.0, 0.0]), spec=leaving, states=StateSet(np.array([0, 1, 2]), "ascending", "3"))
+
+
+# ------------------------------------------------------------------ claims of the wrong shape
+def test_the_exact_recheck_needs_one_vector_per_value_and_one_row_per_state():
+    pytest.importorskip("flint")
+    from certify_ed.basis import translation
+    from certify_ed.checker import exact_recheck_lowest
+    from certify_ed.construct import full_state_set
+    from certify_ed.exact_sectors import exact_recheck_sector_lowest
+    spec = heisenberg_chain(4)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    with pytest.raises(ValueError, match="one row per"):
+        exact_recheck_sector_lowest(spec, full_state_set(spec), [translation(spec)], {}, [w[0], 777.0], V[:, :1])
+    fer = ModelSpec.from_static(2, LocalSpace.fermion_space(), [["nn", [[5.0, 0, 1]]]])
+    with pytest.raises(ValueError, match="one row per"):
+        exact_recheck_lowest(fer, [5.0], np.array([[1.0]]))
+    with pytest.raises(ValueError):
+        exact_recheck_lowest(spec, [], np.zeros((16, 0)))
+
+
+def test_entanglement_needs_vectors_on_the_state_set():
+    from certify_ed.entanglement import certify_entanglement
+    ec = certify_eigenspace(np.eye(4)[:, :1], [0], np.array([0.0]), 1e-15, 1e-15, 1.0)
+    r = certify_entanglement(ec, np.eye(4)[:, :1], np.arange(8), 3, 2, [0])
+    assert r["status"] == "NOT_CHECKED" and "rows" in r["reason"]
+
+
+def test_entropy_of_a_product_state_with_a_tiny_second_amplitude():
+    from certify_ed.entanglement import certify_entanglement
+    for v in (1e-40, 5e-324):
+        x = np.array([1.0, 0.0, 0.0, v])[:, None]
+        ec = certify_eigenspace(x, [0], np.array([0.0]), 1e-16, 1e-15, 1.0)
+        r = certify_entanglement(ec, x, np.arange(4), 2, 2, [0])
+        assert r["status"] == "CERTIFIED" and r["certified_interval"][0] == 0.0
+
+
+def test_an_observable_needs_a_hermitian_operator_and_a_norm_bound():
+    n = 64
+    ec = certify_eigenspace(np.eye(n)[:, :1], [0], np.array([0.0]), 1e-3, 1e-15, 1.0)
+    O = np.zeros((n, n))
+    O[1:, 0] = 1.0
+    with pytest.raises(ValueError, match="not Hermitian"):
+        certify_observable(ec, np.eye(n)[:, :1], O, "O")
+    for bad in (1e-9, -1.0, float("nan")):
+        with pytest.raises(ValueError, match="not a bound"):
+            certify_observable(ec, np.eye(n)[:, :1], 5.0 * np.eye(n), "O", O_norm=bad)
+
+
+# ------------------------------------------------------------------ counts
+class _Count:
+    def __init__(self, sigma, negative, beta):
+        self.sigma, self.negative, self.beta = sigma, negative, beta
+        self.conclusive, self.resource_failure, self.nonfinite_bound, self.note = True, False, False, ""
+
+    def to_dict(self):
+        return {"sigma": self.sigma, "negative": self.negative, "beta": self.beta}
+
+
+def _loose_counts(spectrum, tries):
+    """Exact counts with a valid backward error that is as large as the distance to 0 for the first `tries` shifts."""
+    seen = []
+
+    def count(A, sigma, **_):
+        seen.append(sigma)
+        return _Count(sigma, int(np.sum(np.asarray(spectrum) < sigma)), 1.0000001 * abs(sigma) if len(seen) <= tries else 0.0)
+    return count
+
+
+def test_a_bracket_uses_the_shift_that_was_counted(monkeypatch):
+    from certify_ed import degeneracy
+    from certify_ed.enclosure import OperatorAdapter, enclose
+    d = np.array([-1.0, 0.0, 1e-6, 3.0])
+    A = sp.diags(d).tocsr()
+    enc = enclose(OperatorAdapter(A), np.array([0.0]), np.eye(4)[:, 1:2])
+    monkeypatch.setattr(degeneracy, "inertia_count", _loose_counts(d, 8))
+    for r in degeneracy.degeneracy_counts(A, enc, [[0]]):
+        assert r["shifts"] == [c["sigma"] for c in r["counts"]]
+        if r["status"] == "CERTIFIED":
+            lo, hi = r["bracket_inner"]
+            assert np.sum((d > lo) & (d < hi)) == 1
+
+
+def test_a_true_lowest_claim_is_not_refuted_by_a_shift_that_was_not_counted(monkeypatch):
+    import sys
+    from certify_ed.enclosure import OperatorAdapter, enclose
+    cm = sys.modules["certify_ed.certify"]
+    d = np.array([-1e-6, 0.0, 0.0, 1.0])
+    A = sp.diags(d).tocsr()
+    enc = enclose(OperatorAdapter(A), d[:2], np.eye(4)[:, :2])
+    monkeypatch.setattr(cm, "inertia_count", _loose_counts(d, 50))
+    st, ev, _ = cm._certify_lowest(A, d[:2], enc, Options())
+    assert st != "FAILED", ev
+
+
+def test_a_window_inside_the_backward_errors_certifies_nothing():
+    import sys
+    from certify_ed.enclosure import OperatorAdapter, enclose
+    cm = sys.modules["certify_ed.certify"]
+    A = np.diag([0.0, 1.0, 3.0])
+    enc = enclose(OperatorAdapter(A), np.array([3.0]), np.eye(3)[:, 2:])
+    st, ev, win = cm._certify_window(A, enc, 1e-20, 2e-20, Options())
+    assert st == "INCONCLUSIVE" and win is None
+
+
+def test_a_cut_multiplet_is_not_a_contradiction():
+    pytest.importorskip("flint")
+    spec = heisenberg_chain(4)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())             # levels -2, -1, -1, -1, ...
+    cert = certify(Claim(w[:3], V[:, :3], kind="lowest"), spec, Options(eigenspaces="all", exact_recheck=True))
+    s8 = cert.statement("S8.degeneracy")
+    assert s8["status"] == "INCONCLUSIVE"
+    xb = [c["exact_bracket"] for c in s8["evidence"]["clusters"] if "exact_bracket" in c]
+    assert {x["status"] for x in xb} == {"CERTIFIED", "INCONCLUSIVE"}
+
+
+# ------------------------------------------------------------------ ranges
+def test_norm_bound_of_a_tiny_matrix_and_of_a_scaled_eigenvector_matrix():
+    from certify_ed.nonhermitian import certify_nonhermitian, matrix_norm2_upper
+    for e in (1e-160, 1e-163, 1e-200, 1e-300, 5e-324, 1e160, 1e300):
+        assert matrix_norm2_upper(e * np.eye(2)) >= e
+    A, mu = np.array([[1.0, 2.0], [0.0, 3.0]]), np.array([1.0 + 1e-10, 3.0])
+    for s in (1.0, 1e150, 1e161, 2.0 ** 541, 1e165):
+        rec = certify_nonhermitian(A, mu, s * np.array([[1.0, 1.0], [0.0, 1.0]]))
+        if {x["id"]: x["status"] for x in rec["statements"]}["N3.inclusion"] == "CERTIFIED":
+            assert rec["radius"]["rho"] >= 0.99999e-10
+
+
+def test_pencil_radius_when_the_product_under_the_root_leaves_the_range():
+    from certify_ed.generalized import certify_generalized, pencil_residual_radii
+    for b, t in ((1e100, 1e60), (1e80, 1e78), (1e150, 1e10)):
+        r = certify_generalized(np.diag([b, 3 * b]), b * np.eye(2), [1 + 1e-8], np.array([[t], [0.0]]))
+        e = r["enclosures"][0]
+        assert e["lower"] is None or e["lower"] <= 1.0 <= e["upper"]
+    b, x, mu = 5.629446397914029e-34, 3.94896562422495e-129, 2.0 ** 60
+    B = np.array([[b]])
+    r = pencil_residual_radii(B, B, np.array([mu]), np.array([[x]]), b / 2)["radius"][0]
+    s2 = (Fraction(b) * Fraction(x) * (Fraction(mu) - 1)) ** 2
+    assert Fraction(r) ** 2 >= s2 / (Fraction(b) / 2 * Fraction(b) * Fraction(x) ** 2)
+
+
+def test_sparse_backward_error_covers_products_that_underflow():
+    from certify_ed.ldl_residual import sparse_ldl_residual_bound
+    rng = np.random.default_rng(0)
+    F = Fraction
+    cases = [(np.array([[1, 0, 0], [2.0 ** -600, 1, 0], [2.0 ** -600, 0, 1]]), np.zeros(3) + 2.0 ** -1000)]
+    for _ in range(60):
+        m = int(rng.integers(2, 6))
+        sc = 2.0 ** rng.integers(-1074, -300, size=(m, m)) * (rng.random((m, m)) < 0.7)
+        cases.append((np.tril(rng.standard_normal((m, m)) * sc, -1) + np.eye(m),
+                      rng.standard_normal(m) * 2.0 ** rng.integers(-1074, -900)))
+    for L, D in cases:
+        m = len(D)
+        S = (L * D) @ L.T
+        S = (S + S.T) / 2
+        beta = sparse_ldl_residual_bound(sp.csr_matrix(L), D, sp.csr_matrix(S), np.arange(m)).beta
+        E = max(sum(abs(sum(F(float(L[i, k])) * F(float(D[k])) * F(float(L[j, k])) for k in range(m)) - F(float(S[i, j])))
+                    for j in range(m)) for i in range(m))
+        assert F(beta) >= E
+
+
+# ------------------------------------------------------------------ two-letter correlators
+def _site(spec, letter, i):
+    return build_bitwise(ModelSpec.from_static(spec.n_sites, spec.local, [[letter, [[1.0, i]]]])).toarray()
+
+
+@pytest.mark.parametrize("letter", ["+-", "zx", "+z", "++", "z"])
+@pytest.mark.parametrize("lifted", [False, True])
+def test_structure_factor_of_two_different_letters(letter, lifted):
+    N = 3
+    spec = ModelSpec.from_static(N, HALF, [["z", [[0.7, 0], [1.9, 1], [0.3, 2]]], ["x", [[0.4, 0], [0.2, 1], [0.9, 2]]],
+                                           ["zz", [[0.5, 0, 1], [0.25, 1, 2]]]])
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    claim = (Claim(w[:2], V[:, :2], operator=build_bitwise(spec), sector_isometry=sp.identity(8, format="csr"), kind="lowest")
+             if lifted else Claim(w[:2], V[:, :2], kind="lowest"))
+    q = 2.0
+    cert = certify(claim, spec, Options(eigenspaces="all", correlations={"C": {"letter": letter, "sites": [0, 1, 2], "q": [[q]]}}))
+    cl = [c for c in cert.statement("S4.eigenspaces")["evidence"]["clusters"] if c.get("correlations")]
+    assert cl
+    for c in cl:
+        rec = c["correlations"]["C"]
+        assert rec["status"] == "CERTIFIED"
+        P = V[:, c["members"]] @ V[:, c["members"]].conj().T
+        C = {(i, j): np.trace(P @ _site(spec, letter[0], i) @ _site(spec, letter[-1], j)) for i in range(N) for j in range(N)}
+        exact = sum(np.exp(1j * q * (i - j)) / N * C[i, j] for i in range(N) for j in range(N))
+        s = rec["structure_factor"][0]
+        assert abs(complex(s["value"], s["imag_part"]) - exact) <= s["bound"] + 1e-14
+        assert rec["conjugate_symmetry"].startswith({"+-": "C_ji = conj", "z": "C_ji = C_ij"}.get(letter, "none"))
+
+
+def test_structure_factor_needs_every_pair_and_encloses_the_phases():
+    from certify_ed.correlations import _phase_coefficient, structure_factor
+    corr = {"sites": [0, 1], "cluster_size": 1, "conjugate_symmetry": "C_ji = C_ij",
+            "pairs": [{"i": 0, "j": 0, "value": 1.0, "bound": 0.0}]}
+    with pytest.raises(ValueError, match="every pair"):
+        structure_factor(corr, [[0.0], [1.0]], [[1.0]])
+    mp = pytest.importorskip("mpmath")
+    rng = np.random.default_rng(1)
+    with mp.workdps(120):
+        for _ in range(300):
+            q = [float(x) for x in rng.uniform(-1, 1, 2) * 10.0 ** rng.integers(-12, 4)]
+            d = [Fraction(float(x)) for x in rng.integers(-20, 20, 2) / 4]
+            N = int(rng.integers(1, 40))
+            a, e = _phase_coefficient(q, d, N, {})
+            th = sum(mp.mpf(x) * mp.mpf(y.numerator) / y.denominator for x, y in zip(q, d))
+            assert abs(mp.mpc(a) - mp.expj(th) / N) <= e <= 1e-15 / N * 2
+
+
+def test_label_audit_uses_the_exact_roots_of_unity():
+    from certify_ed.sectors import _root_bounds
+    mp = pytest.importorskip("mpmath")
+    with mp.workdps(60):
+        for n in (2, 3, 6, 7, 24, 100):
+            roots = np.exp(2j * np.pi * np.arange(n) / n)
+            for k in range(n):
+                e, sep = _root_bounds(roots, k, n)
+                assert abs(mp.mpc(complex(roots[k])) - mp.expjpi(mp.mpf(2) * k / n)) <= e < 1e-14
+                exact = 2 * mp.sinpi(mp.mpf(1) / n)
+                assert exact * (1 - mp.mpf(2) ** -50) <= sep <= exact
+
+
+# ------------------------------------------------------------------ printed intervals
+def test_printed_ends_are_rounded_outward():
+    from certify_ed.outward import text_down, text_interval, text_toward, text_up
+    rng = np.random.default_rng(7)
+    for _ in range(4000):
+        x = float(rng.choice([-1, 1]) * rng.random() * 10.0 ** rng.uniform(-320, 308))
+        for d in (1, 2, 3, 10, 15, 17):
+            for st in "ge":
+                lo, hi = Fraction(text_down(x, d, st)), Fraction(text_up(x, d, st))
+                assert lo <= Fraction(x) <= hi
+                assert hi - lo <= abs(Fraction(x)) * Fraction(12, 10 ** d) + Fraction(1, 10 ** 320)
+    assert text_interval(0.5, 0.75) == "[0.5, 0.75]" and text_up(float("inf")) == "inf"
+    assert text_toward(1.0, 1.0 + 2 ** -52) == "1" and Fraction(text_toward(0.1, 1.0)) >= Fraction(0.1)
+    x = math.nextafter(2 / 3, 1)
+    assert Fraction(2 / 3) < Fraction(text_toward(x, 2 / 3)) <= Fraction(x)
+
+
+@pytest.mark.parametrize("v", [1.0000000000000024, 1000.0000000000025, -3.0000000000000027, 1.0000000000000073])
+def test_the_observable_text_contains_the_value(v):
+    from certify_ed.correlations import certify_observable_lifted
+    ec = certify_eigenspace(np.eye(2)[:, :1], [0], np.array([0.0]), 1e-30, 0.0, 1.0)
+    lo, hi = _ends(certify_observable(ec, np.eye(2)[:, :1], np.diag([v, 0.0]), "O")["statement"])
+    assert lo <= Fraction(v) <= hi
+    rec = certify_observable_lifted(ec, np.eye(2)[:, :1], np.eye(3)[:, :2], np.diag([v, 0.0, 0.0]), "O", 0.0)
+    for part in rec["statement"].split(";"):
+        lo, hi = _ends(part)
+        assert lo <= Fraction(v) <= hi
+
+
+def test_the_fidelity_and_label_texts_hold():
+    from certify_ed.davis_kahan import approximate_symmetry_label, certified_fidelity
+    r = certified_fidelity(np.eye(2)[:, :1], 0.0, 0.0, np.array([[math.sqrt(0.5)], [math.sqrt(0.5)]]), 0.0, 0.0)
+    lo, hi = _ends(r["statement"])
+    assert lo <= Fraction(r["interval"][0]) and hi >= Fraction(r["interval"][1])
+    ec = certify_eigenspace(np.eye(2)[:, :1], [0], np.array([0.0]), 1e-30, 0.0, 1.0)
+    c = 1.2344999e-3
+    rec = approximate_symmetry_label(ec, np.eye(2)[:, :1], np.array([[0.0, c], [c, 0.0]]), "S", c, (0.0, 0.0))
+    assert rec["status"].startswith("CERTIFIED")               # A = diag(0, 1): ||[A, S]|| = c
+    assert Fraction(rec["statement"].split("within ")[1].rstrip(".")) >= Fraction(rec["bound"])
+
+
+def test_a_failed_arithmetic_probe_withdraws_the_numbers(monkeypatch):
+    import sys
+    bad = {"standard_model_hypotheses_hold": False, "checks": {"gradual_underflow": False}, "failed": ["gradual_underflow"]}
+    for m in ("certify", "compose", "variational", "sweep"):
+        __import__("certify_ed." + m)
+        monkeypatch.setattr(sys.modules["certify_ed." + m], "probe_float_environment", lambda: bad)
+    spec = heisenberg_chain(4)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    cert = certify(Claim(w[:1], V[:, :1], kind="lowest"), spec)
+    assert cert.body["enclosures"] == [] and set(cert.arrays) == {"eigenvalues"}
+    assert all("withdrawn" in s["evidence"] for s in cert.statements if s["status"] == "INCONCLUSIVE")
+    from certify_ed.compose import certify_low_energy
+    from certify_ed.variational import certify_variational
+    assert certify_low_energy(spec, [], 0.0)["status"] == "INCONCLUSIVE"
+    with pytest.raises(RuntimeError):
+        certify_variational(None, V[:, 0], spec=spec)

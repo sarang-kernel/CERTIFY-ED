@@ -4,11 +4,12 @@ Everything here is Theorem 6 (one certified tr(P O) per Hermitian operator O) pl
 linear combination of certified traces carries the sum of |coefficient| x bound). Site operators are built
 from the declared model's local space with the same bitwise builder that S1 uses, so the operator the
 statement refers to is defined by the spec, not by the producer. Derivation and machine check:
-docs/proofs/P15_summed_bounds.md (docs/theory.md 9.2); independent re-derivation pending (D-12).
+docs/proofs/P15_summed_bounds.md (docs/theory.md 9.2).
 """
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -16,7 +17,8 @@ import scipy.sparse as sp
 
 from .construct import StateSet, build_bitwise, full_state_set
 from .eigenspace import EigenspaceCertificate, certify_observable
-from .fp import U, abs_up, add_up, fro_upper, gamma, gamma_dot, inf_norm_upper, up
+from .fp import U, ULP_MIN, abs_up, add_up, div_up, fro_upper, gamma, gamma_dot, inf_norm_upper, mul_up, sub_down, up
+from .outward import text_interval
 from .precision import binary64, summed
 from .spec import ModelSpec, Term
 
@@ -110,9 +112,7 @@ def certify_observable_general(ec: EigenspaceCertificate, X: np.ndarray, O, name
            "parts_formed_exactly": bool(exact),
            "recombine": "tr(P O) = tr(P H) + i tr(P K); |tr(P O) - (v_H + i v_K)| <= b_H + b_K (Proposition 15, a = 1, i)",
            "value": [float(rh["value"]), float(rk["value"])], "bound": bound,
-           "statement": (f"tr(P {name}) = tr(P H) + i tr(P K) with tr(P H) in [{rh['value'] - rh['bound']:.15g}, "
-                         f"{rh['value'] + rh['bound']:.15g}] and tr(P K) in [{rk['value'] - rk['bound']:.15g}, "
-                         f"{rk['value'] + rk['bound']:.15g}]")}
+           "statement": (f"tr(P {name}) = tr(P H) + i tr(P K) with tr(P H) in {_iv(rh['value'], rh['bound'])} and tr(P K) in {_iv(rk['value'], rk['bound'])}")}
     if not exact:
         rec["status"] = "INCONCLUSIVE"
         rec["reason"] = ("the Hermitian and anti-Hermitian parts could not be formed exactly in floating point; the "
@@ -128,6 +128,11 @@ def certify_observables_batch(ec: EigenspaceCertificate, X: np.ndarray, operator
     for name, O in operators.items():
         out[name] = certify_observable_general(ec, X, O, name)
     return out
+
+
+def _iv(value: float, bound: float) -> str:
+    """'[value - bound, value + bound]' as text, both ends rounded outward."""
+    return text_interval(sub_down(value, bound), add_up(value, bound))
 
 
 def modulus_upper(z: complex) -> float:
@@ -167,6 +172,38 @@ def combine_certified(coefficients: Sequence[complex], values: Sequence[float], 
     return val, float(add_up(bound, rnd))
 
 
+_ADJOINT = {"+": "-", "-": "+"}          # every other single-site letter is Hermitian
+
+
+def _pair_rule(letter: str, sites: Sequence[int], pairs):
+    """(pairs, rule): the pairs to compute and how C_ji follows from C_ij.
+
+    One Hermitian letter: O_i O_j = O_j O_i. Two letters a, b: (a_i b_j)^H = b_j^H a_i^H, which is a_j b_i exactly when
+    b is the adjoint of a, and then C_ji = conj(C_ij); for any other b nothing relates C_ji to C_ij, and every ordered
+    pair is computed (docs/proofs/P15_summed_bounds.md, Lemma C)."""
+    if len(letter) not in (1, 2):
+        raise ValueError(f"a correlation request names one or two single-site letters, got {letter!r}")
+    if len(letter) == 1:
+        rule = "C_ji = C_ij"
+    elif letter[1] == _ADJOINT.get(letter[0], letter[0]):
+        rule = "C_ji = conj(C_ij)"
+    else:
+        rule = "none: C_ij and C_ji are computed separately"
+    if pairs is None:
+        if rule.startswith("none"):
+            pairs = [(i, j) for i in sites for j in sites]
+        else:
+            pairs = [(i, j) for a, i in enumerate(sites) for j in sites[a:]]
+    return pairs, rule
+
+
+def _per_state(value: float, bound: float, g: int):
+    """(value / g rounded, a bound that covers the rounding of the quotient)."""
+    v = value / g
+    b = float(up(bound / g)) if g == 1 else float(add_up(add_up(div_up(bound, g), mul_up(U, abs(v))), ULP_MIN))
+    return v, b
+
+
 def certify_correlations(ec: EigenspaceCertificate, X: np.ndarray, spec: ModelSpec, letter: str,
                          sites: Sequence[int], states: Optional[StateSet] = None, name: str = "C",
                          pairs: Optional[Sequence[Tuple[int, int]]] = None) -> dict:
@@ -177,8 +214,9 @@ def certify_correlations(ec: EigenspaceCertificate, X: np.ndarray, spec: ModelSp
     Since 3.2 (C-05) `letter` may be two letters, e.g. '+-' for S+_i S-_j: the product is built as one
     two-site term from the spec; where it is not Hermitian (i != j) it is certified through the Hermitian
     decomposition O = H + iK (certify_observable_general), the pair record carries `value` = Re tr(P O),
-    `imag_value` = Im tr(P O), the summed bound and the `hermitian_decomposition` record, and
-    C_ji = conj(C_ij) (tr(P O^H) = conj tr(P O)). Per-state values are tr(P O)/g with bound b/g (g = cluster
+    `imag_value` = Im tr(P O), the summed bound and the `hermitian_decomposition` record. When the second letter is the
+    adjoint of the first, C_ji = conj(C_ij) (tr(P O^H) = conj tr(P O)) and i <= j is computed; otherwise every ordered
+    pair is computed (_pair_rule). Per-state values are tr(P O)/g with bound b/g (g = cluster
     size)."""
     sites = [int(s) for s in sites]
     g = len(ec.members)
@@ -187,10 +225,9 @@ def certify_correlations(ec: EigenspaceCertificate, X: np.ndarray, spec: ModelSp
         ops = {i: site_operator(spec, letter, (i,), 1.0, states) for i in sites}
         for i, O in ops.items():
             _hermitian_part_or_fail(O, f"{letter}_{i}")
-    if pairs is None:
-        pairs = [(i, j) for a, i in enumerate(sites) for j in sites[a:]]
+    pairs, rule = _pair_rule(letter, sites, pairs)
     rec = {"letter": letter, "sites": sites, "cluster_size": g, "pairs": [],
-           "conjugate_symmetry": "C_ji = conj(C_ij)" if two else "C_ji = C_ij",
+           "conjugate_symmetry": rule,
            "operator_hypothesis": ("the statement refers to the stored floating-point operator matrix of each pair "
                                    "(exact for dyadic local entries such as spin-1/2 letters; rounded for entries like "
                                    "1/sqrt(2)); docs/proofs/P15_summed_bounds.md (D2)")}
@@ -212,59 +249,110 @@ def certify_correlations(ec: EigenspaceCertificate, X: np.ndarray, spec: ModelSp
             O = ((O + O.conj().T) / 2).tocsr() if i != j else O            # exact for commuting Hermitian factors
             r = certify_observable(ec, X, O, f"{name}_{i}{j}")
             pr = {"i": i, "j": j, "value": r["value"], "bound": r["bound"]}
-        pr["per_state_value"] = pr["value"] / g
-        pr["per_state_bound"] = float(up(pr["bound"] / g))
+        pr["per_state_value"], pr["per_state_bound"] = _per_state(pr["value"], pr["bound"], g)
         rec["pairs"].append(pr)
     if two:
         rec["statement"] = (f"tr(P {letter[0]}_i {letter[1]}_j) certified for {len(rec['pairs'])} pairs; Theorem 6 per "
                             f"Hermitian part, Hermitian decomposition O = H + iK for i != j (Proposition 15 for the "
-                            f"recombination) [derived: docs/proofs/P15_summed_bounds.md; UNVERIFIED by "
-                            f"independent re-derivation, D-12]")
+                            f"recombination) (docs/proofs/P15_summed_bounds.md)")
     else:
         rec["statement"] = (f"tr(P {letter}_i {letter}_j) certified for {len(rec['pairs'])} pairs; "
-                            f"Theorem 6 per pair, Proposition 15 for combinations [derived: "
-                            f"docs/proofs/P15_summed_bounds.md; UNVERIFIED by independent re-derivation, D-12]")
+                            f"Theorem 6 per pair, Proposition 15 for combinations "
+                            f"(docs/proofs/P15_summed_bounds.md)")
     return rec
+
+
+_PHASE_BITS = 256
+
+
+def _unit_phase(theta: Fraction) -> Tuple[int, int]:
+    """(c, s) integers with |c 2^-256 - cos(theta)| and |s 2^-256 - sin(theta)| <= 2^-200, for rational |theta| <= 2^20.
+
+    x = theta / 2^k with |x| <= 1/2 is rounded to a multiple of 2^-256, exp(i x) is summed as 48 terms of the Taylor
+    series in integers, and the result is squared k times (docs/proofs/P15_summed_bounds.md, Lemma D)."""
+    if abs(theta) > 1 << 20:
+        raise ValueError("a phase q.(r_i - r_j) above 2^20 is outside the range of the phase enclosure")
+    one = 1 << _PHASE_BITS
+    k = 0
+    while abs(theta) * 2 > 1 << k:
+        k += 1
+    x = (theta.numerator << _PHASE_BITS) // (theta.denominator << k)
+    term, parts = one, [0, 0, 0, 0]                          # |x|^m / m! by the power of i
+    ax = abs(x)
+    for m in range(48):
+        parts[m % 4] += term
+        term = (term * ax >> _PHASE_BITS) // (m + 1)
+    c, s = parts[0] - parts[2], parts[1] - parts[3]
+    if x < 0:
+        s = -s
+    for _ in range(k):
+        c, s = (c * c - s * s) >> _PHASE_BITS, (2 * c * s) >> _PHASE_BITS
+    return c, s
+
+
+def _phase_coefficient(q, d, N: int, cache: dict) -> Tuple[complex, float]:
+    """(a, e): a binary64 complex number a and e >= |a - exp(i q.d) / N| for the exact inner product of the binary64
+    vector q with the exact difference d (Fractions)."""
+    theta = sum((Fraction(float(x)) * y for x, y in zip(q, d)), Fraction(0))
+    if theta not in cache:
+        c, s = _unit_phase(theta)
+        den = N << _PHASE_BITS
+        a = complex(c / den, s / den)                          # int / int: correctly rounded
+        dev = abs(Fraction(a.real) - Fraction(c, den)) + abs(Fraction(a.imag) - Fraction(s, den)) + Fraction(2, N << 200)
+        cache[theta] = (a, float(math.nextafter(float(dev), math.inf)))
+    return cache[theta]
 
 
 def structure_factor(corr: dict, positions: Sequence[Sequence[float]], q_list: Sequence[Sequence[float]],
                      n_sites: Optional[int] = None) -> List[dict]:
     """S(q) = (1/N) sum_{i,j} e^{i q.(r_i - r_j)} C_ij with the summed bound of Proposition 15.
 
-    `corr` is the record of certify_correlations (pairs i <= j; C_ji = C_ij). positions[i] is r_i for
-    site i (any dimension); N = len(sites) unless n_sites is given. Reports the real part of S(q) per
-    state (tr(P .)/g) with the bound (1/N) sum |a| b / g."""
+    `corr` is the record of certify_correlations: its pairs, and the rule in `conjugate_symmetry` that gives C_ji from
+    C_ij (when there is none, both orders must be among the pairs). ValueError when a pair of sites is missing, since
+    the partial sum is not S(q). positions[i] is r_i for site i (any dimension); N = len(sites) unless n_sites is
+    given. q and r are taken exactly; the phases are enclosed (_phase_coefficient), so the bound covers them. Reports
+    the real part of S(q) per state (tr(P .)/g) with the bound (1/N) sum |a| b / g; INCONCLUSIVE pairs make the entry
+    INCONCLUSIVE."""
     sites = corr["sites"]
     N = int(n_sites or len(sites))
     g = corr["cluster_size"]
-    pos = {int(i): np.asarray(positions[k], dtype=float) for k, i in enumerate(sites)} if len(positions) == len(sites) \
-        else {int(i): np.asarray(positions[int(i)], dtype=float) for i in sites}
+    at = {int(i): positions[k] for k, i in enumerate(sites)} if len(positions) == len(sites) \
+        else {int(i): positions[int(i)] for i in sites}
+    pos = {i: [Fraction(float(x)) for x in r] for i, r in at.items()}
+    rule = corr.get("conjugate_symmetry", "C_ji = C_ij")
     table = {}
     for p in corr["pairs"]:
         v = complex(p["value"], p.get("imag_value", 0.0))
         table[(p["i"], p["j"])] = (v, p["bound"])
-        table[(p["j"], p["i"])] = (v.conjugate() if corr.get("conjugate_symmetry", "").startswith("C_ji = conj") else v,
-                                   p["bound"])
+        if not rule.startswith("none"):
+            table.setdefault((p["j"], p["i"]), (v.conjugate() if rule.startswith("C_ji = conj") else v, p["bound"]))
+    missing = [(i, j) for i in sites for j in sites if (i, j) not in table]
+    if missing:
+        raise ValueError(f"the structure factor needs every pair of the sites; {len(missing)} missing, e.g. {missing[0]}")
+    undecided = any(p.get("status") == "INCONCLUSIVE" for p in corr["pairs"])
     out = []
+    cache: dict = {}
     for q in q_list:
         q = np.asarray(q, dtype=float)
         coeffs, vals, bnds = [], [], []
+        phase_err = 0.0
         for i in sites:
             for j in sites:
-                if (i, j) not in table:
-                    continue
-                phase = np.exp(1j * float(np.dot(q, pos[i] - pos[j]))) / N
+                a, e = _phase_coefficient(q, [x - y for x, y in zip(pos[i], pos[j])], N, cache)
                 v, b = table[(i, j)]
-                coeffs.append(phase)
+                coeffs.append(a)
                 vals.append(v)
                 bnds.append(b)
+                phase_err = float(add_up(phase_err, mul_up(e, add_up(modulus_upper(v), b))))      # |a - a_exact| |C_ij|
         val, bound = combine_certified(coeffs, vals, bnds)
-        out.append({"q": q.tolist(), "value": val.real, "imag_part": val.imag, "bound": float(bound),
-                    "per_state_value": val.real / g, "per_state_bound": float(up(bound / g)),
-                    "n_terms": len(coeffs),
-                    "phase_hypothesis": ("the coefficients are the floating-point phases exp(i q.(r_i - r_j))/N as "
-                                         "computed; their distance to the exact phases rests on the accuracy of the "
-                                         "platform's cos/sin (docs/proofs/P15_summed_bounds.md, D1)")})
+        bound = float(add_up(bound, phase_err))
+        ps_value, ps_bound = _per_state(val.real, bound, g)
+        row = {"q": q.tolist(), "value": val.real, "imag_part": val.imag, "bound": bound,
+               "per_state_value": ps_value, "per_state_bound": ps_bound, "n_terms": len(coeffs),
+               "phases": "exp(i q.(r_i - r_j))/N enclosed for the stored q and r (docs/proofs/P15_summed_bounds.md, Lemma D)"}
+        if undecided:
+            row["status"] = "INCONCLUSIVE"
+        out.append(row)
     return out
 
 
@@ -347,8 +435,8 @@ def certify_observable_lifted(ec: EigenspaceCertificate, X: np.ndarray, V, O, na
                "isometry_term": iso_term, "compression_rounding": float(rnd), "O_norm_bound": O_norm,
                "compressed_norm_bound": float(Oh_norm), "theorem6_bound_in_block": float(r6["bound"]),
                "isometry_defect": iota, "invariance_defect": None if invariance_defect is None else float(invariance_defect),
-               "statement": (f"tr(Pi_Q {name}) in [{r6['value'] - bound:.15g}, {r6['value'] + bound:.15g}]; "
-                             f"tr(Pi_V {name}) in [{r6['value'] - bound_V:.15g}, {r6['value'] + bound_V:.15g}]")}
+               "statement": (f"tr(Pi_Q {name}) in {_iv(r6['value'], bound)}; "
+                             f"tr(Pi_V {name}) in {_iv(r6['value'], bound_V)}")}
     else:
         Hp, Kp, exact = hermitian_parts(Oc, name)
         rh = certify_observable_lifted(ec, X, V, Hp, f"{name}.hermitian_part", iota, invariance_defect)
@@ -362,9 +450,7 @@ def certify_observable_lifted(ec: EigenspaceCertificate, X: np.ndarray, V, O, na
                "value": [float(rh["value"]), float(rk["value"])],
                "bound": float(add_up(rh["bound"], rk["bound"])), "bound_V": float(add_up(rh["bound_V"], rk["bound_V"])),
                "isometry_defect": iota, "invariance_defect": None if invariance_defect is None else float(invariance_defect),
-               "statement": (f"tr(Pi_Q {name}) = tr(Pi_Q H) + i tr(Pi_Q K) with tr(Pi_Q H) in [{rh['value'] - rh['bound']:.15g}, "
-                             f"{rh['value'] + rh['bound']:.15g}] and tr(Pi_Q K) in [{rk['value'] - rk['bound']:.15g}, "
-                             f"{rk['value'] + rk['bound']:.15g}]")}
+               "statement": (f"tr(Pi_Q {name}) = tr(Pi_Q H) + i tr(Pi_Q K) with tr(Pi_Q H) in {_iv(rh['value'], rh['bound'])} and tr(Pi_Q K) in {_iv(rk['value'], rk['bound'])}")}
         if not exact:
             rec["status"] = "INCONCLUSIVE"
             rec["reason"] = ("the Hermitian and anti-Hermitian parts could not be formed exactly in floating point; the "
@@ -391,12 +477,11 @@ def certify_correlations_lifted(ec: EigenspaceCertificate, X: np.ndarray, spec: 
         ops = {i: site_operator(spec, letter, (i,), 1.0, None) for i in sites}
         for i, O in ops.items():
             _hermitian_part_or_fail(O, f"{letter}_{i}")
-    if pairs is None:
-        pairs = [(i, j) for a, i in enumerate(sites) for j in sites[a:]]
+    pairs, rule = _pair_rule(letter, sites, pairs)
     rec = {"letter": letter, "sites": sites, "cluster_size": g, "pairs": [], "lifted": True,
            "isometry_defect": float(isometry_defect),
            "invariance_defect": None if invariance_defect is None else float(invariance_defect),
-           "conjugate_symmetry": "C_ji = conj(C_ij)" if two else "C_ji = C_ij"}
+           "conjugate_symmetry": rule}
     for i, j in pairs:
         if two:
             O = site_operator(spec, letter, (i, j), 1.0, None)
@@ -413,8 +498,7 @@ def certify_correlations_lifted(ec: EigenspaceCertificate, X: np.ndarray, spec: 
                 pr["reason"] = r["reason"]
         else:
             pr = {"i": i, "j": j, "value": r["value"], "imag_value": 0.0, "bound": r["bound"], "bound_V": r["bound_V"]}
-        pr["per_state_value"] = pr["value"] / g
-        pr["per_state_bound"] = float(up(pr["bound"] / g))
+        pr["per_state_value"], pr["per_state_bound"] = _per_state(pr["value"], pr["bound"], g)
         rec["pairs"].append(pr)
     rec["statement"] = (f"tr(Pi_Q {letter[0]}_i {letter[-1]}_j) certified for {len(rec['pairs'])} pairs through the sector "
                         f"isometry (Theorem 6 in the block on V^H O V, compression rounding, isometry term "

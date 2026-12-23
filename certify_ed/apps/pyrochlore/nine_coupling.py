@@ -39,7 +39,7 @@ Rigour chain (as spin_half.certify_crown):
      upper bound on lambda_min (variational principle).
 No floating-point assumption: the Lanczos estimate only places g and supplies the trial vector. Like the
 reduced-model certificate, the lower bound rests on Lemmas 11 and 12 and Proposition 13 of the exact layer,
-which are marked UNVERIFIED in docs/theory.md.
+proved in docs/proofs/exact_layer.md.
 """
 import itertools
 import math

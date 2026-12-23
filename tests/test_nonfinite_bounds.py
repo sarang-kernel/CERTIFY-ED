@@ -1,4 +1,4 @@
-"""Non-finite bounds of the floating-point accounting (3.3.0.dev0; UNVERIFIED, D-12).
+"""Non-finite bounds of the floating-point accounting (3.3.0.dev0).
 
 A product, a sum or a modulus of the accounting can overflow for operator entries near the largest float: the bound is
 inf, or nan where an inf meets a zero (inf * 0) or another inf (inf - inf). Each entry point below must then state

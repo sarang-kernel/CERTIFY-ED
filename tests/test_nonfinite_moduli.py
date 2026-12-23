@@ -1,4 +1,4 @@
-"""Non-finite upper moduli (docs/proofs/fp_modulus-up.md, section 1, Risks and limits; UNVERIFIED, D-12).
+"""Non-finite upper moduli (docs/proofs/fp_modulus-up.md, section 1, Risks and limits).
 
 fp.modulus_up returns inf for a finite z when |z|(1 + 12u) exceeds the largest float (Lemma M (iii)); for z = x + i
 with x one step below the largest float it is inf where np.abs is finite. In a dense product the inf meets zero

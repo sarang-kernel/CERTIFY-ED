@@ -25,6 +25,7 @@ from typing import Dict, List, Optional
 import numpy as np
 
 from .checker import ExactMatrix
+from .outward import text_interval
 
 __all__ = ["MAX_DIM", "exact_charpoly", "sector_charpoly", "sturm_count", "roots_in_bracket", "exact_bracket",
            "have_flint"]
@@ -146,7 +147,8 @@ def sturm_count(s, a: Fraction, b: Fraction) -> int:
 
 
 def roots_in_bracket(p, a: Fraction, b: Fraction, factor: int = 1) -> Dict[str, object]:
-    """Exact root statistics of p in the closed bracket [a, b]: the ends are moved outward by NUDGE while they are
+    """Exact root statistics of p in `bracket_used`, a bracket that contains [a, b] and equals it unless an end is a
+    root: the ends are moved outward by NUDGE while they are
     roots of a squarefree factor (so the final open bracket contains [a, b] and no root sits on an end), then for
     each squarefree part s_j (multiplicity j) the number of distinct roots is counted by Sturm. Returns
     {count (with multiplicity, divided by factor), distinct, multiplicities {j: distinct roots of multiplicity j},
@@ -185,8 +187,11 @@ _SRC_MATRIX = "exact scaled matrix den*K (checker.exact_matrix), similar to H"
 _SRC_SECTOR = "symmetry-sector block (exact_sectors.sector_integer_matrix), generalized problem N v = mu den D v"
 
 
-def _record(p, den_: int, factor: int, a_: Fraction, b_: Fraction, g: int, dim: int, src: str) -> dict:
-    """The C-16 record for the bracket [a_, b_] (eigenvalue units) from the characteristic polynomial."""
+def _record(p, den_: int, factor: int, a_: Fraction, b_: Fraction, g: int, dim: int, src: str,
+            count_claimed: bool = True) -> dict:
+    """The C-16 record for the bracket [a_, b_] (eigenvalue units) from the characteristic polynomial. `count_claimed`:
+    exactly g eigenvalues in the bracket is a claim, which another count refutes (FAILED). Otherwise the bracket only
+    holds g certified distinct pairs: a larger count refutes nothing (INCONCLUSIVE), a smaller one refutes them."""
     if not a_ < b_:
         return {"status": "NOT_CHECKED", "reason": "empty bracket", "g_claimed": int(g)}
     r = roots_in_bracket(p, a_ * den_, b_ * den_, factor)
@@ -202,7 +207,7 @@ def _record(p, den_: int, factor: int, a_: Fraction, b_: Fraction, g: int, dim: 
     # display and may contain an eigenvalue within one ulp of an end that the count excludes (independent
     # re-derivation 2026-10-30, docs/proofs/VERDICTS.md, C16)
     where = (f"in the exact bracket [{rec['bracket_exact'][0]}, {rec['bracket_exact'][1]}] "
-             f"(about [{rec['bracket'][0]:.15g}, {rec['bracket'][1]:.15g}], width {w:.2e})")
+             f"(about {text_interval(*rec['bracket'])}, width {w:.2e})")
     if rec["count"] == g:
         rec["status"] = "CERTIFIED"
         rec["equal"] = rec["distinct_values"] == 1
@@ -214,6 +219,11 @@ def _record(p, den_: int, factor: int, a_: Fraction, b_: Fraction, g: int, dim: 
             rec["statement"] = (f"exactly {g} eigenvalues of the declared model {where}, "
                                 f"NOT all equal: {rec['distinct_values']} distinct eigenvalues with multiplicities "
                                 f"{rec['multiplicities']} (exact arithmetic, no floating-point assumption)")
+    elif rec["count"] > g and not count_claimed:
+        rec["status"] = "INCONCLUSIVE"
+        rec["equal"] = None
+        rec["reason"] = (f"exact count {rec['count']} {where}: the bracket holds further eigenvalues beside the {g} "
+                         f"claimed, which the floating-point count does not exclude either")
     else:
         rec["status"] = "FAILED"
         rec["equal"] = None
@@ -246,8 +256,10 @@ def exact_bracket(source, a, b, g_claimed: int, den: Optional[int] = None) -> Di
 
 
 def exact_brackets_for_clusters(ex: ExactMatrix, recs: List[dict]) -> List[Optional[dict]]:
-    """One exact_bracket record per S8 cluster record (None where S8 has no inner bracket), sharing one
-    characteristic polynomial; the bracket is the S8 inner bracket (Proposition 14's I_in)."""
+    """One exact_bracket record per S8 cluster record (None where S8 has no inner bracket, or one that does not contain
+    the level enclosure), sharing one characteristic polynomial; the bracket is the S8 inner bracket (Proposition 14's
+    I_in). Only a CERTIFIED S8 record claims exactly g eigenvalues in I_in; for the others the g pairs certified
+    distinct lie in I_in and nothing is claimed about further eigenvalues."""
     try:
         p, den_, factor = exact_charpoly(ex)
     except ValueError as e:
@@ -258,6 +270,10 @@ def exact_brackets_for_clusters(ex: ExactMatrix, recs: List[dict]) -> List[Optio
             out.append(None)
             continue
         a, b = r["bracket_inner"]
+        JL, JU = r["level_enclosure"]
+        if r.get("status") != "CERTIFIED" and not (r.get("distinct") and a < JL and JU < b):
+            out.append(None)
+            continue
         out.append(_record(p, den_, factor, Fraction(float(a)), Fraction(float(b)), int(r["g_claimed"]),
-                           int(ex.weights.size), _SRC_MATRIX))
+                           int(ex.weights.size), _SRC_MATRIX, count_claimed=r.get("status") == "CERTIFIED"))
     return out

@@ -36,6 +36,8 @@ EXEMPT_MODULES = {
     "certify_ed.api": "quick() wraps certify() (registered), which converts its inputs",
     "certify_ed.cli": "command-line front end: reads files with io.formats and importers and calls certify() and the "
                       "record functions (registered); one PrecisionError handler (tests/test_single_precision.py)",
+    "certify_ed.outward": "texts of single binary64 numbers and one directed quotient",
+    "certify_ed.declared": "exact tests of a model specification (rational arithmetic); no stored matrix or vector",
     "certify_ed._linalg": "scipy.linalg.eigh with the 1 x 1 case taken from its entry (scipy 1.8 to 1.10 refuse it); "
                           "called on matrices its callers have converted to binary64",
     "certify_ed.compat": "package namespace (compat.symveig is listed)",
@@ -742,6 +744,7 @@ EXEMPT = {
     # eigenspace
     "certify_ed.eigenspace.EigenspaceCertificate": "record container",
     "certify_ed.eigenspace.trace_rounding": "receives the binary64 arrays of certify_observable",
+    "certify_ed.eigenspace.shifted_cluster_bounds": "scalars (the bounds of Theorems 2 and 2' and a shift)",
     "certify_ed.eigenspace.trace_bound": "scalars (certify_observable converts its data to binary64)",
     "certify_ed.eigenspace.quantum_number_bound": "scalars and integers (certify_quantum_numbers converts its data to "
                                                   "binary64 before)",

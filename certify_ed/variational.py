@@ -40,7 +40,8 @@ import scipy.sparse as sp
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
 from .enclosure import OperatorAdapter, rayleigh_interval
 from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, add_up, div_up, gamma, modulus_up, mul_down, mul_up, norm2_upper,
-                 sub_down, underflow_scan, up, upper_float)
+                 probe_float_environment, sub_down, underflow_scan, up, upper_float)
+from .outward import text_interval, text_up
 from .precision import _stored_values, binary64, summed, widening_record
 from .spec import ModelSpec, canonical_json
 
@@ -316,11 +317,22 @@ def certify_variational(operator=None, psi=None, spec: Optional[ModelSpec] = Non
     assume = [STANDARD_MODEL]
     widened: List[dict] = []         # inputs converted exactly to binary64 (precision.py), recorded under input_widening
 
+    probe = probe_float_environment()
+    if not probe["standard_model_hypotheses_hold"]:
+        raise RuntimeError("the floating-point environment of this process violates the standard model (failed probes: "
+                           + ", ".join(probe["failed"]) + "): no statement is formed")
+
     # operator
     sigma = 0.0
     if operator is None:
         if spec is None:
             raise ValueError("give an operator (matrix) or a spec")
+        from .declared import contributions_leave, spec_hermitian
+        if not spec_hermitian(spec):
+            raise ValueError("the declared model is not Hermitian (exact test of its terms): the statements need a "
+                             "Hermitian operator")
+        if contributions_leave(spec, states):
+            raise ValueError("a term of the declared model leaves the state set: the block is not invariant")
         op = SpecOperator(spec, states)
         adapter = OperatorAdapter(op)
         sigma = float(_builder_shift(spec, states))
@@ -445,7 +457,7 @@ def certify_variational(operator=None, psi=None, spec: Optional[ModelSpec] = Non
                     xl = float(norm2_lower(x))
                     Hn = adapter.norm_upper() or float("inf")
                     # evaluated upward, one step per operation (fp.mul_up, add_up, div_up), the denominator below
-                    # (sub_down, mul_down) (docs/proofs/s4_quantum-numbers.md, Lemma V; UNVERIFIED, D-12)
+                    # (sub_down, mul_down) (docs/proofs/s4_quantum-numbers.md, Lemma V)
                     d = float(sub_down(xl, e))
                     den = float(mul_down(d, d)) if d > 0 else 0.0
                     if den > 0:
@@ -473,13 +485,13 @@ def certify_variational(operator=None, psi=None, spec: Optional[ModelSpec] = Non
                                                  reason_code="NONFINITE_BOUND"))
                 else:
                     statements.append(_vstmt("V1.rayleigh_upper", "CERTIFIED",
-                                             f"lambda_1 <= {upper:.17g} (Rayleigh quotient of the trial state, upper endpoint"
-                                             + (f" + model shift {sigma:.3e})" if sigma > 0 else ")"),
+                                             f"lambda_1 <= {float(upper)!r} (Rayleigh quotient of the trial state, upper endpoint"
+                                             + (f" + model shift {text_up(sigma, 3, 'e')})" if sigma > 0 else ")"),
                                              {"upper_bound": upper, "theta": theta_rec, "refers_to": refers_to},
                                              assumptions=assume))
                     lo_ex, hi_ex = float(sub_down(th_lo, r)), float(add_up(th_hi, r))
                     statements.append(_vstmt("V2.existence", "CERTIFIED",
-                                             f"some eigenvalue lies in [{lo_ex:.17g}, {hi_ex:.17g}] (Theorem 1 at theta, radius {r:.3e})",
+                                             f"some eigenvalue lies in {text_interval(lo_ex, hi_ex, 17)} (Theorem 1 at theta, radius {text_up(r, 3, 'e')})",
                                              {"interval": [lo_ex, hi_ex], "radius": r, "refers_to": refers_to},
                                              assumptions=assume))
                     statements.append(_temple(th_lo, th_hi, r, sigma, gap_hypothesis, gap_source, gap_certificate, spec, n,
@@ -541,8 +553,8 @@ def _temple(th_lo: float, th_hi: float, r: float, sigma: float, gap_hypothesis, 
     ev["rho_effective"] = rho_eff
     if not th_hi < rho_eff:
         return _vstmt("V3.temple_lower", "INCONCLUSIVE",
-                      f"Temple's inequality needs theta < rho: theta <= {th_hi:.17g} is not below rho" +
-                      (f" - sigma = {rho_eff:.17g}" if sigma > 0 else f" = {rho_eff:.17g}") +
+                      f"Temple's inequality needs theta < rho: theta <= {float(th_hi)!r} is not below rho" +
+                      (f" - sigma = {float(rho_eff)!r}" if sigma > 0 else f" = {float(rho_eff)!r}") +
                       " (the trial state is not close enough to the ground state for this gap)",
                       ev, hypotheses=hyps, reason_code="NOT_APPLICABLE", assumptions=assume)
     r2 = np.nextafter(r * r, np.inf) + ULP_MIN
@@ -554,7 +566,7 @@ def _temple(th_lo: float, th_hi: float, r: float, sigma: float, gap_hypothesis, 
     ev.update(lower_bound=lower, correction=float(corr), r=r, theta_lower=th_lo, theta_upper=th_hi,
               source="certificate" if certified else "declared hypothesis")
     status = "CERTIFIED" if certified else "CERTIFIED_UNDER_HYPOTHESIS"
-    text = f"lambda_1 >= {lower:.17g} (Temple: theta - r^2/(rho - theta) with rho = {rho!r}"
+    text = f"lambda_1 >= {float(lower)!r} (Temple: theta - r^2/(rho - theta) with rho = {rho!r}"
     if certified:
         text += ", a certified lower bound on lambda_2 from the supplied certificate's S2/S3)"
     else:

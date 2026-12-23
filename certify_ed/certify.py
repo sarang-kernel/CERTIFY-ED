@@ -20,9 +20,9 @@ Statements (ids are stable and appear in certificates):
                       'lowest' claim re-derived in integer arithmetic, with no
                       floating-point assumption (checker.exact_recheck_lowest)
   S7.thermodynamics   whole-spectrum claims with Options.temperatures: interval bounds on
-                      Z, F, U, C from the complete enclosure (thermo.py, Prop 16; UNVERIFIED)
+                      Z, F, U, C from the complete enclosure (thermo.py, Prop 16)
   S8.degeneracy       number of eigenvalues in each cluster by bracketing inertia counts
-                      (degeneracy.py, Prop 14; UNVERIFIED)
+                      (degeneracy.py, Prop 14)
 
 Every statement records its evidence, its assumptions and its cost in seconds. Which statements run is
 decided by `presets.resolve_selection` (Options.preset / only / skip) and by the budget (Options.
@@ -49,12 +49,12 @@ from .diagnostics import annotate_next_actions
 from .construct import (StateSet, build_bitwise, contributions_cross, cross_construct, full_state_set, hermitian_part,
                         matrix_difference, product_tolerance, SpecOperator)
 from .eigenspace import (certify_eigenspace, certify_quantum_numbers,
-                         commutes_diagonal, rotation_spread)
+                         commutes_diagonal, rotation_spread, shifted_cluster_bounds)
 from .enclosure import (OperatorAdapter, StreamedColumns, enclose, kato_temple, _cluster_bound, cluster_groups,
                         is_streamed, nonfinite_columns, read_columns)
-from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, GuardRangeError, add_up, float_env_record,
-                 guard_range_findings, inf_norm_upper, lower_float, probe_float_environment, sub_down,
-                 underflow_scan, up, upper_float)
+from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, GuardRangeError, add_up, float_env_record, guard_range_findings,
+                 inf_norm_upper, lower_float, probe_float_environment, sub_down, underflow_scan, up, upper_float)
+from .outward import text_down, text_toward, text_up
 from .inertia import inertia as inertia_count
 from .invariants import compare_invariants, matrix_invariants, spec_invariants
 from .precision import binary64, check_values, claimed_reals, dropped_imaginary_parts, summed, widening_record
@@ -185,7 +185,7 @@ class Options:
     budget_seconds: Any = None               # statements not started within this wall time are NOT_CHECKED;
     #   a number, None, or "auto" (default budget from the E2 cost model, certify_ed.cost; advisory)
     budget_mb: Optional[float] = None        # statements whose estimated memory exceeds this are NOT_CHECKED
-    # ---- new statements (3.1, UNVERIFIED)
+    # ---- new statements (3.1)
     temperatures: Sequence[float] = ()       # S7 for whole-spectrum claims
     whole_spectrum: bool = False             # record the Prop 9 interval list in the certificate (kind 'all')
     correlations: Dict[str, Any] = field(default_factory=dict)
@@ -526,50 +526,63 @@ def _builder_shift(spec: ModelSpec, states: Optional[StateSet] = None) -> float:
     return math.inf if math.isnan(val) else val
 
 
-def _spec_not_hermitian(spec: ModelSpec, states: Optional[StateSet], Hb, shift: float, opts: Options):
-    """None when the declared model on `states` is Hermitian as far as S1 can tell, else the evidence that it is not
-    (docs/proofs/appA_model-shift.md, Hypothesis H of the correction of 2026-12-08). Up to Options.exact_max_dim states
-    the test is exact (checker.exact_matrix, is_hermitian_exact: the declared model in exact rational arithmetic);
-    above it a necessary condition is tested: for a Hermitian declared model ||H_ref - H_ref^H||_2 <= 2 Delta_builder
-    (Lemma A3'), and the largest real or imaginary part of an entry of the computed H_ref - H_ref^H, taken one step
-    down twice (the subtraction rounds once), is a lower bound on that norm."""
-    from .fp import mul_down
-    n = Hb.shape[0]
-    order = (states if states is not None else full_state_set(spec)).states_in_order()
+def _spec_not_hermitian(spec: ModelSpec, states: Optional[StateSet], opts: Options):
+    """None when the declared model on `states` is Hermitian, else the evidence that it is not, or that it is not shown
+    to be (docs/proofs/appA_model-shift.md, Hypothesis H and Lemma H1). The declared operator on the full space is
+    tested exactly from its terms, at any dimension (declared.non_hermitian_part); when it is Hermitian, so is its
+    restriction to `states`. When it is not and `states` is a proper subset, the restriction can still be Hermitian: up
+    to Options.exact_max_dim states that is decided on the exact matrix (checker.exact_matrix); above, 'decided' is
+    False and nothing is certified."""
+    from .declared import non_hermitian_part
+    part = non_hermitian_part(spec)
+    if part is None:
+        return None
+    st = states if states is not None else full_state_set(spec) if spec.dim <= opts.exact_max_dim else None
+    n = spec.dim if states is None else states.size
     if n <= opts.exact_max_dim:
         from .checker import exact_matrix, first_non_hermitian_pair, is_hermitian_exact
         ex = exact_matrix(spec, states)
         if is_hermitian_exact(ex):
             return None
-        out = {"test": "exact (checker.is_hermitian_exact)", "dimension": int(n)}
+        out = {"test": "exact (checker.is_hermitian_exact)", "dimension": int(n), "decided": True, "term": part}
         pair = first_non_hermitian_pair(ex)
         if pair is not None:
-            out["first_pair"] = _pair_record(order, *pair,
+            out["first_pair"] = _pair_record(st.states_in_order(), *pair,
                                              "entries of the declared model (exact, rounded to binary64)")
         return out
-    A = sp.csr_matrix(Hb)
-    D = (A - A.conj().T).tocsr()
-    if D.nnz == 0:
+    return {"test": "exact, from the terms (declared.spec_hermitian)", "dimension": int(n),
+            "decided": bool(states is None or states.size == spec.dim), "term": part}
+
+
+def _hypothesis_failure(spec: ModelSpec, states: Optional[StateSet], opts: Options, ev: dict, t0: float,
+                        leak_tested: bool):
+    """The S1 statement when a hypothesis on the declared model fails (it is Hermitian; no contribution leaves
+    `states`), else None. `leak_tested`: the caller has the leak of build_bitwise already."""
+    if not leak_tested:
+        from .declared import contributions_leave
+        if contributions_leave(spec, states):
+            ev["leak_out_of_state_set"] = "a nonzero contribution of a term leaves the state set"
+            return _stmt("S1.model_fidelity", "FAILED",
+                         "the spec does not conserve the quantity defining the producer's basis (a nonzero contribution "
+                         "leaves the state set)", ev, [], time.time() - t0)
+    nh = _spec_not_hermitian(spec, states, opts)
+    if nh is None:
         return None
-    parts = np.maximum(np.abs(D.data.real), np.abs(D.data.imag))      # the largest real or imaginary part per entry
-    comp = float(np.max(parts))
-    low = float(mul_down(mul_down(comp, 1.0 - U), 1.0 - U))         # <= the exact |H_ref - H_ref^H| entry part
-    two = float(add_up(shift, shift))
-    if not (math.isfinite(two) and low > two):
-        return None
-    Dc = D.tocoo()
-    k = int(np.argmax(parts))
-    i, j = int(Dc.row[k]), int(Dc.col[k])
-    return {"test": "necessary condition ||H_ref - H_ref^H||_2 <= 2 Delta_builder", "dimension": int(n),
-            "entry_lower_bound": low, "two_builder_shift": two,
-            "first_pair": _pair_record(order, i, j, complex(A[i, j]), complex(A[j, i]),
-                                       "entries of the reference built from the spec, where they differ most")}
+    ev["spec_not_hermitian"] = nh
+    ev["next_action"] = _NOT_HERMITIAN_ACTION
+    if nh["decided"]:
+        return _stmt("S1.model_fidelity", "FAILED", "the spec operator is not Hermitian (" + nh["test"] + ")", ev, [],
+                     time.time() - t0)
+    return _stmt("S1.model_fidelity", "INCONCLUSIVE",
+                 "the spec operator on the full space is not Hermitian, and its restriction to the producer's basis is "
+                 "too large for the exact test (Options.exact_max_dim)", ev, [], time.time() - t0)
 
 
 _NOT_HERMITIAN_ACTION = ("write every term that is not Hermitian on its own together with its conjugate term with the "
                          "complex-conjugate coupling (for example '+-' with '-+' on the same sites); "
-                         "evidence.spec_not_hermitian.first_pair names two basis states whose entries are not "
-                         "conjugate")
+                         "evidence.spec_not_hermitian names a product of local operators whose adjoint "
+                         "has another coefficient ('term') and two basis states whose entries are not conjugate "
+                         "('first_pair')")
 
 
 def _pair_record(order, i, j, hij, hji, values):
@@ -610,12 +623,12 @@ def _declared_model_crosses(spec: ModelSpec, states: Optional[StateSet], sdiag, 
     return False, None
 
 
-def check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_ref=None):
+def check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options):
     """S1. A model shift that is not finite bounds nothing (docs/proofs/appA_model-shift.md, section 3): where S1 would
     be CERTIFIED it is then INCONCLUSIVE with reason code NONFINITE_BOUND, a summary that says so and the stored shift
     +inf (a nan as well); a FAILED S1 keeps its status, and the statements then refer to the operator used. `certify`
     takes the shift as +inf, so that no statement that rests on S1 is CERTIFIED and the exported radii are +inf."""
-    stmt, H_ref, audit = _check_model_fidelity(claim, spec, opts, H_full_ref)
+    stmt, H_ref, audit = _check_model_fidelity(claim, spec, opts)
     shift = stmt["evidence"].get("model_shift_bound")
     if stmt["status"] == "CERTIFIED" and shift is not None and not math.isfinite(float(shift)):
         stmt["status"] = "INCONCLUSIVE"
@@ -627,30 +640,25 @@ def check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_re
     return stmt, H_ref, audit
 
 
-def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_ref=None):
+def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options):
     t0 = time.time()
     ev = {"spec_sha256": spec.sha256(), "spec_name": spec.name}
     op = claim.operator
     if claim.sector_isometry is not None:
         V_audit = claim.sector_isometry
-        red = restrict_to_u1(spec, claim.sector_isometry) if H_full_ref is None else None
+        red = restrict_to_u1(spec, claim.sector_isometry)
+        st_u1 = None
         if red is not None:
             H_full_ref, V_audit, st_u1 = red
             ev["audit_space"] = {"kind": "U(1) block (exactly invariant; leak 0)", "label": st_u1.label,
                                  "dimension": int(st_u1.size)}
-        elif H_full_ref is None:
+        else:
             H_full_ref = build_bitwise(spec)
             ev["audit_space"] = {"kind": "full Hilbert space", "dimension": int(spec.dim)}
-        bshift = None
-        if "audit_space" in ev:
-            # Hypothesis H of Appendix A: the declared model is Hermitian (tested on the space built here)
-            bshift = _builder_shift(spec, st_u1 if red is not None else None)
-            nh = _spec_not_hermitian(spec, st_u1 if red is not None else None, H_full_ref, bshift, opts)
-            if nh is not None:
-                ev["spec_not_hermitian"] = nh
-                ev["next_action"] = _NOT_HERMITIAN_ACTION
-                return _stmt("S1.model_fidelity", "FAILED", "the spec operator is not Hermitian (" + nh["test"] + ")",
-                             ev, [], time.time() - t0), None, None
+        bshift = _builder_shift(spec, st_u1)
+        bad = _hypothesis_failure(spec, st_u1, opts, ev, t0, leak_tested=True)      # restrict_to_u1 tested the leak
+        if bad is not None:
+            return bad, None, None
         # Theorem 2 with X = V needs a Hermitian full operator; the builder shift covers the symmetrisation
         H_full_ref = hermitian_part(H_full_ref)
         Hs = sp.csr_matrix(op)
@@ -660,8 +668,7 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_r
         Hs = ((Hs + Hs.conj().T) / 2).tocsr() if herm > 0 else Hs
         audit = audit_sector(H_full_ref, V_audit, Hs, label="producer sector")
         ev["sector_audit"] = audit.to_dict()
-        ev["model_shift_bound"] = bshift if bshift is not None else _builder_shift(spec, st_u1 if red is not None
-                                                                                   else None)
+        ev["model_shift_bound"] = bshift
         finite = all(math.isfinite(v) for v in (audit.isometry_defect, audit.invariance_defect,
                                                 audit.compression_defect))
         status = "CERTIFIED" if audit.passed else ("FAILED" if finite else "INCONCLUSIVE")
@@ -685,6 +692,9 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_r
     if opts.matrix_free and op is None:
         # D-02: no reference matrix at any dimension; the S2 radius concerns the exact spec operator directly
         from .matrixfree import MatrixFreeOperator
+        bad = _hypothesis_failure(spec, claim.states, opts, ev, t0, leak_tested=False)
+        if bad is not None:
+            return bad, None, None
         mf = MatrixFreeOperator(spec, claim.states)
         hyp = mf.amplitude_hypothesis
         ev["reference"] = {"path": "matrix-free from the spec (D-02)", "dimension": int(n_ref),
@@ -700,6 +710,9 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_r
                      time.time() - t0), None, None
     if n_ref > opts.reference_max_dim:
         # too large to store a reference matrix: work with the matrix-free reference operator
+        bad = _hypothesis_failure(spec, claim.states, opts, ev, t0, leak_tested=False)
+        if bad is not None:
+            return bad, None, None
         ref = SpecOperator(spec, claim.states)
         ev["reference"] = {"path": "bitwise, matrix-free", "dimension": int(n_ref),
                            "note": f"dimension > reference_max_dim {opts.reference_max_dim}: no stored reference"}
@@ -731,12 +744,9 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options, H_full_r
                      f"(amplitude leaving the state set: {leak:.3e})", ev, [], time.time() - t0), Href, None
     ev["model_shift_bound"] = _builder_shift(spec, states)   # replaced below when a producer matrix is compared
     # Hypothesis H of Appendix A: the declared model is Hermitian (S2 to S4 and Lemma A2 rest on it)
-    nh = _spec_not_hermitian(spec, states, Href, ev["model_shift_bound"], opts)
-    if nh is not None:
-        ev["spec_not_hermitian"] = nh
-        ev["next_action"] = _NOT_HERMITIAN_ACTION
-        return _stmt("S1.model_fidelity", "FAILED", "the spec operator is not Hermitian (" + nh["test"] + ")", ev, [],
-                     time.time() - t0), Href, None
+    bad = _hypothesis_failure(spec, states, opts, ev, t0, leak_tested=True)
+    if bad is not None:
+        return bad, Href, None
     if op is None:
         ev["operator_source"] = "built by CERTIFY-ED from the spec"
         return _stmt("S1.model_fidelity", "CERTIFIED",
@@ -841,10 +851,11 @@ def _certify_lowest(A, mu_sorted, enc, opts, eps_shift=0.0):
             for _ in range(4):
                 r_low = inertia_count(A, s_low, method=opts.inertia_method, budget_mb=opts.budget_mb)
                 counts.append(r_low.to_dict())
+                counted = s_low                          # the count belongs to this shift, not to the next one
                 if not r_low.conclusive or r_low.beta + eps_shift < lo_top - s_low:
                     break
                 s_low = lo_top - 4 * (r_low.beta + eps_shift)
-            low_probe.update(s_low=s_low, r=r_low)
+            low_probe.update(s_low=counted, r=r_low)
         return low_probe["s_low"], low_probe["r"]
 
     def _missing_below(s_low, r_low):
@@ -1000,6 +1011,9 @@ def _certify_window(A, enc, a, b, opts, eps_shift=0.0):
         # inward rounding of the certified window (IMP-08): the exact a + beta_a and b - beta_b may be rounded
         # the unsafe way by round-to-nearest; the same window feeds Kato-Temple and the S4 separations
         lo_w, hi_w = float(add_up(a, ba)), float(sub_down(b, bb))
+        if not lo_w < hi_w:
+            return "INCONCLUSIVE", dict(ev, reason=("the backward errors of the counts at the window edges are not smaller "
+                                                    "than the window: no part of it is decided")), None
         ev["certified_window"] = [lo_w, hi_w]
         return "CERTIFIED", ev, (lo_w, hi_w)
     if n > c_all:
@@ -1125,7 +1139,7 @@ def _certify_window_vectorless(A, mu, a, b, opts, eps_shift=0.0):
             return st, dict(ev, reason=rec.get("reason", "")), None
     n = int(edges["b"]["nu"] - edges["a"]["nu"])
     ev["count_in_window"] = n
-    ev["count_statement"] = (f"exactly {n} eigenvalues in ({a:.17g}, {b:.17g}); neither edge is an eigenvalue "
+    ev["count_statement"] = (f"exactly {n} eigenvalues in ({float(a)!r}, {float(b)!r}); neither edge is an eigenvalue "
                              f"(eigenvalue-free collars {edges['a']['eigenvalue_free']} and {edges['b']['eigenvalue_free']})")
     ev["pairing"] = "none: no eigenvectors, so no claimed value is matched to an eigenvalue"
     if n == n_claimed:
@@ -1191,11 +1205,11 @@ def _exact_statement(claim, spec, mu, X, opts, statements, t0):
         lv = [e for e in r["enclosures"] if e["kind"] != "residual interval"]
         ok_txt = (f"{mu.size} lowest eigenvalues re-derived in exact arithmetic: "
                   f"{mu.size - sum(e['eigenvalue_indices'][1] - e['eigenvalue_indices'][0] + 1 for e in lv)} "
-                  f"within their residual radii (max {max(r['radii']):.2e})")
+                  f"within their residual radii (max {text_up(max(r['radii']), 2, 'e')})")
         if lv:
             ok_txt += (f", {len(lv)} multiplet(s) located by exact counts (widest level enclosure "
                        f"{max(e['upper'] - e['lower'] for e in lv):.2e})")
-        ok_txt += f"; next eigenvalue >= {r['next_lower_bound']:.10g}; no floating-point assumption"
+        ok_txt += f"; next eigenvalue >= {text_down(r['next_lower_bound'], 10)}; no floating-point assumption"
     summ = {"CERTIFIED": ok_txt if st == "CERTIFIED" else "",
             "FAILED": "exact inertia counts contradict the claim",
             "INCONCLUSIVE": r.get("reason", "exact re-check could not separate the claimed values from the rest"),
@@ -1579,9 +1593,9 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         else:
             st = "CERTIFIED"
             summ = (f"{mu.size} claimed values matched to distinct eigenvalues; max radius "
-                    f"{enc.radius.max():.2e}" + (f" (sector block); {enc.radius.max() + eps_shift:.2e} "
+                    f"{text_up(enc.radius.max(), 2, 'e')}" + (f" (sector block); {text_up(add_up(enc.radius.max(), eps_shift), 2, 'e')} "
                                                  f"for the full operator" if audit is not None else
-                                                 (f" (+{model_shift:.1e} model shift)" if model_shift > 0 else "")))
+                                                 (f" (+{text_up(model_shift, 1, 'e')} model shift)" if model_shift > 0 else "")))
         # accuracy presumption: unless the producer states otherwise, a claimed eigenpair is
         # presumed accurate to DEFAULT_REL_ACCURACY * ||H|| (a true but loose enclosure is FAILED)
         Hn_ = adapter.norm_upper() or 1.0
@@ -1607,7 +1621,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 # are too far from orthonormal to certify distinct eigenvalues at that accuracy
                 st = "INCONCLUSIVE"
                 summ = (f"each claimed value has an eigenvalue within its Theorem-1 radius (max "
-                        f"{enc.existence_radius.max() + eps_shift:.2e}, within the accuracy target {target:.1e} "
+                        f"{text_up(add_up(enc.existence_radius.max(), eps_shift), 2, 'e')}, within the accuracy target {target:.1e} "
                         f"[{tsrc}]), but the cluster radius {enc.radius.max() + eps_shift:.2e} (pair {worst}, "
                         f"orthonormality defect eta = {g.eta:.2e}) exceeds it: the pairs are matched to "
                         f"distinct eigenvalues only within the cluster radius")
@@ -1724,10 +1738,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
             a, b = claim.window
             st, ev, _ = _certify_window_vectorless(inertia_op, mu, a, b, opts, eps_s3)
             if st == "CERTIFIED":
-                summ = (f"exactly {ev['count_in_window']} eigenvalues in ({a:.10g}, {b:.10g}) by inertia counts, as "
+                summ = (f"exactly {ev['count_in_window']} eigenvalues in ({float(a)!r}, {float(b)!r}) by inertia counts, as "
                         f"many as claimed; no eigenvectors, so no claimed value is paired with an eigenvalue")
             elif st == "FAILED":
-                summ = (f"inertia counts exactly {ev['count_in_window']} eigenvalues in ({a:.10g}, {b:.10g}) but the "
+                summ = (f"inertia counts exactly {ev['count_in_window']} eigenvalues in ({float(a)!r}, {float(b)!r}) but the "
                         f"claim lists {mu.size}: " +
                         (f"at least {ev['missing_at_least']} eigenvalue(s) in the window are not claimed"
                          if "missing_at_least" in ev else
@@ -1756,8 +1770,9 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
             if claim.kind == "lowest":
                 st, ev, window = _certify_lowest(inertia_op, np.sort(mu), enc, opts, eps_s3)
                 if st == "CERTIFIED":
-                    summ = (f"exactly {mu.size} eigenvalues below {ev['next_eigenvalue_lower_bound']:.10g}; "
-                            f"certified gap to the next >= {ev['gap_lower_bound']:.3e}")
+                    top = float(np.max(add_up(enc.mu, add_up(enc.radius, eps_s3))))
+                    summ = (f"exactly {mu.size} eigenvalues below {text_toward(ev['next_eigenvalue_lower_bound'], top, 10)}; "
+                            f"certified gap to the next >= {text_down(ev['gap_lower_bound'], 3, 'e')}")
                 elif st == "FAILED":
                     summ = (f"at least {ev['missing_at_least'] if 'missing_at_least' in ev else ev['missing_below_top_claim_at_least']}"
                             f" eigenvalue(s) below the highest claimed value are missing from the claim")
@@ -1766,8 +1781,8 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
             else:
                 a, b = claim.window
                 st, ev, window = _certify_window(inertia_op, enc, a, b, opts, eps_s3)
-                summ = {"CERTIFIED": f"claim contains every eigenvalue in ({window[0] if window else a:.10g}, "
-                                     f"{window[1] if window else b:.10g})" if st == "CERTIFIED" else "",
+                summ = {"CERTIFIED": f"claim contains every eigenvalue in ({text_up(window[0] if window else a, 10)}, "
+                                     f"{text_down(window[1] if window else b, 10)})" if st == "CERTIFIED" else "",
                         "FAILED": f"at least {ev.get('missing_at_least')} eigenvalue(s) in the window are not claimed",
                         "INCONCLUSIVE": ev.get("reason", "counts could not be matched to the claimed set"),
                         "NOT_CHECKED": ev.get("reason", "")}[st]
@@ -1909,15 +1924,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     continue
                 eps, eta, rho, _bound = cb
                 if eps_s3 > 0:
-                    # statements refer to the declared model: replacing the operator used for the bounds by
-                    # H_spec changes the residual by at most shift*||X|| <= shift*sqrt(1+eta), ||A|| by at most
-                    # shift, hence rho by at most (sqrt(1+eta) + delta) * shift < 2.5 * shift, and w by at most
-                    # shift; epsilon is 1-Lipschitz in w and in rho, so it grows by at most 3.5 * shift.
-                    # eps* (Theorem 2') grows by at most (sqrt((1+eta)/(1-eta)) + (1+eta)/(1-eta)) * shift
-                    # (||R|| by sqrt(1+eta) shift, ||X^H R|| by (1+eta) shift); min(eps, eps*) by the larger factor
-                    lip = max(3.5, math.sqrt((1 + eta) / (1 - eta)) + (1 + eta) / (1 - eta))
-                    rho = up(rho + 2.5 * eps_s3)
-                    eps = up(eps + lip * eps_s3)
+                    rho, eps = shifted_cluster_bounds(rho, eps, eta, eps_s3)       # for the declared model (Lemma S)
                 rad_m = add_up(rad, eps_s3)
                 # Theorem 4: the cluster's eigenvalues lie in J_c = [a - eps, b + eps], with exact ends (Fractions), the
                 # interval sep is measured from below; recorded rounded outward (fp.lower_float, upper_float)
@@ -2059,7 +2066,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
             t0 = time.time()
             statements.append(_exact_statement(claim, spec, mu, X, opts, statements, t0))
 
-    # ---------------- S7 thermodynamics from a complete whole-spectrum enclosure (Prop 16, UNVERIFIED)
+    # ---------------- S7 thermodynamics from a complete whole-spectrum enclosure (Prop 16)
     spectrum_record = None
     if (sel.wants("S7") or opts.whole_spectrum) and claim.kind == "all" and enc is not None and window is not None:
         from .spectrum import intervals_from_enclosure, merge_intervals
@@ -2121,9 +2128,8 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
             statements.append(_stmt("S7.thermodynamics", st7, summ7, th,
                                     ["S2 enclosures and the S3 lower bound on lambda_{k+1} for the operator the "
                                      "statements refer to; the dimension n of the operator; k_B = 1; dyadic interval "
-                                     "arithmetic with outward rounding (Lemma 17); Proposition 16' [derived: "
-                                     "docs/proofs/C06_truncated_thermodynamics.md; UNVERIFIED by independent "
-                                     "re-derivation, D-12]"],
+                                     "arithmetic with outward rounding (Lemma 17); Proposition 16' ["
+                                     "docs/proofs/C06_truncated_thermodynamics.md]"],
                                     time.time() - t0))
         elif claim.kind != "all" or spectrum_record is None or not spectrum_record["complete"]:
             statements.append(_stmt("S7.thermodynamics", "NOT_CHECKED",
@@ -2146,11 +2152,10 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
             statements.append(_stmt("S7.thermodynamics", st7, summ7, th,
                                     ["complete whole-spectrum enclosure (Prop 9) for the operator the S2/S3 "
                                      "statements refer to; k_B = 1; dyadic interval arithmetic with outward rounding "
-                                     "(Lemma 17); Proposition 16 [derived: docs/proofs/P16_thermo_intervals.md; UNVERIFIED by "
-                                     "independent re-derivation, D-12]"],
+                                     "(Lemma 17); Proposition 16 (docs/proofs/P16_thermo_intervals.md)"],
                                     time.time() - t0))
 
-    # ---------------- S8 degeneracy counts by bracketing inertia (Prop 14, UNVERIFIED)
+    # ---------------- S8 degeneracy counts by bracketing inertia (Prop 14)
     if sel.wants("S8"):
         s8_gate = _gate(sel, budget, "S8", estimate_mb=s3_est,
                         what="dense LDL^T factorizations (estimate: 2 n^2 entries)" if s3_est is not None and _meth == "dense"
@@ -2198,8 +2203,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 n_fail = sum(1 for r in recs if r["status"] == "FAILED")
                 st8 = "CERTIFIED" if n_cert == len(recs) else ("FAILED" if n_fail else "INCONCLUSIVE")
                 assumptions8 = ["Lemma 4 at two shifts; Theorem 2 distinctness; Proposition 14 "
-                                "[derived: docs/proofs/P14_degeneracy_bracketing.md; UNVERIFIED by "
-                                "independent re-derivation, D-12]"]
+                                "(docs/proofs/P14_degeneracy_bracketing.md)"]
                 summ8 = (f"{n_cert}/{len(recs)} clusters: eigenvalue count in the level enclosure certified "
                          f"by bracketing inertia counts" + (f"; degeneracies {[r.get('degeneracy') for r in recs]}"
                                                             if st8 == "CERTIFIED" else ""))
@@ -2234,8 +2238,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                                           f"degenerate, {n_xf} contradicted")
                                 assumptions8.append("exact bracket (C-16): characteristic polynomial of the exact declared "
                                                     "model, Sturm counts; no floating-point assumption "
-                                                    "[derived: docs/proofs/C16_exact_bracket.md; UNVERIFIED by "
-                                                    "independent re-derivation, D-12]")
+                                                    "(docs/proofs/C16_exact_bracket.md)")
                 ev8 = {"clusters": recs}
                 if exact_note is not None:
                     ev8["exact_bracket"] = exact_note
@@ -2306,7 +2309,9 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         for s in statements:
             if s["status"] == "CERTIFIED" and s["id"] != "S6.exact_recheck":   # S6 uses no floating point
                 s["status"] = "INCONCLUSIVE"
-                s["summary"] = why + "; would otherwise be: " + s["summary"]
+                s["summary"] = why
+                s["evidence"] = {"withdrawn": why}      # the numbers formed under it support nothing
+        enc, kt, spectrum_record, gaps_record = None, [], None, None
         not_verified.append("bounds: " + why)
     arithmetic = float_env_record()
     arithmetic["runtime_probe"] = fp_probe
@@ -2427,7 +2432,11 @@ def _correlations(ec, X, spec, claim, requests, rec, audit=None):
                                                  audit.isometry_defect, audit.invariance_defect, name=name)
             else:
                 cr = certify_correlations(ec, X, spec, letter, sites, states=claim.states, name=name)
-            cr["status"] = "CERTIFIED"
+            open_ = [[p["i"], p["j"]] for p in cr["pairs"] if p.get("status") == "INCONCLUSIVE"]
+            cr["status"] = "INCONCLUSIVE" if open_ else "CERTIFIED"
+            if open_:
+                cr["reason"] = (f"{len(open_)} pair(s) are not certified (e.g. {open_[0]}): " +
+                                next(p["reason"] for p in cr["pairs"] if p.get("status") == "INCONCLUSIVE"))
             if req.get("q") is not None:
                 pos = req.get("positions") or [[float(i)] for i in sites]
                 cr["structure_factor"] = structure_factor(cr, pos, req["q"], n_sites=req.get("n_sites"))

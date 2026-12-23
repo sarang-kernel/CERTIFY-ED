@@ -1,5 +1,5 @@
 """Exact label decisions, the commutator bound in any range and the formation of X^H S X (3.4.0.dev0;
-docs/proofs/labels_underflow.md, Lemmas X, A, I, K and F; UNVERIFIED until Sarang's check, D-12)."""
+docs/proofs/labels_underflow.md, Lemmas X, A, I, K and F)."""
 import decimal
 import math
 from fractions import Fraction as F

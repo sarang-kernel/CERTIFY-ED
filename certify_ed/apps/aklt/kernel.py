@@ -25,7 +25,7 @@ import scipy.sparse as sp
 
 import flint
 
-from .graph import Graph, region_map, slot_reduction, PRIME
+from .graph import Graph, region_map, slot_reduction, PRIME, require
 
 
 def _scaled_ops(z):
@@ -115,12 +115,12 @@ def kernel_check(g: Graph, region, log=print, p=PRIME):
     U, slots = region_map(g, region)
     red, reps, _ = slot_reduction(slots)
     Ur = U[:, reps]
-    assert max(abs(int(x)) for x in Ur.ravel()) < 2 ** 40
+    require(max(abs(int(x)) for x in Ur.ravel()) < 2 ** 40)
     Ui = Ur.astype(np.int64)
     H, den, digits = hamiltonian_region(g, region)
-    assert np.abs(H.data).max() * H.getnnz(axis=1).max() * np.abs(Ui).max() < 2 ** 62   # no int64 overflow
+    require(np.abs(H.data).max() * H.getnnz(axis=1).max() * np.abs(Ui).max() < 2 ** 62)   # no int64 overflow
     HU_zero = bool(np.all((H @ Ui) == 0))
-    assert HU_zero, "VBS states are not annihilated by H_Gamma"
+    require(HU_zero, "VBS states are not annihilated by H_Gamma")
     G = flint.fmpz_mat(Ui.T.tolist()) * flint.fmpz_mat(Ui.tolist())
     r = int(G.rank())
     downs = sum(digits)
@@ -129,7 +129,7 @@ def kernel_check(g: Graph, region, log=print, p=PRIME):
     for k in np.unique(downs):
         sel = np.nonzero(downs == k)[0]
         Hb = H[sel][:, sel]
-        assert (H[sel][:, np.nonzero(downs != k)[0]]).nnz == 0       # block diagonal in S^z
+        require((H[sel][:, np.nonzero(downs != k)[0]]).nnz == 0)       # block diagonal in S^z
         nl = nullity_mod_p(Hb, p)
         blocks[int(k)] = (len(sel), nl)
         total += nl

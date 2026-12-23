@@ -33,6 +33,7 @@ import numpy as np
 
 from .certificate_v2 import Certificate
 from .crossings import _radii, certificate_hash
+from .outward import text_interval
 from .gaps import merge_enclosures
 from .ivl import Interval, from_float, sum_intervals
 
@@ -221,7 +222,7 @@ def format_level_statistics(rec: Dict[str, Any]) -> str:
            + f" ({rec['unfolding']['status']})"]
     if rec["mean_r"] is not None:
         lo, hi = rec["mean_r"]
-        out.append(f"mean r in [{lo:.12g}, {hi:.12g}] over {rec['n_ratios_defined']} defined ratios "
+        out.append(f"mean r in {text_interval(lo, hi, 12)} over {rec['n_ratios_defined']} defined ratios "
                    f"({rec['n_ratios_undefined']} undefined: the larger spacing may be zero); float value {rec['mean_r_float']:.12g}")
     else:
         out.append("mean r: no defined ratio")

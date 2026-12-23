@@ -20,7 +20,7 @@ R = A X - X Lambda. Put delta = 1 - sqrt(1 - eta),
 where Qhat is the orthonormal polar factor of X. Then there is an injective
 map i -> j(i) with |lambda_{j(i)} - mu_i| <= eps for i = 1..g.
 
-Theorem 2' (sharper cluster radius; docs/theory.md section 2, UNVERIFIED, D-12).
+Theorem 2' (sharper cluster radius; docs/theory.md section 2).
 Under the same hypotheses, with spread(Lambda) = max(mu) - min(mu),
     eps* = ||R||_2 / sqrt(1 - eta) + ||X^* R||_2 / (1 - eta) + delta spread(Lambda) / sqrt(1 - eta)
 also admits such an injection (Kahan's theorem for Qhat^* A Qhat, then Weyl for

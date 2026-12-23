@@ -49,7 +49,7 @@ REASON_CODES: Dict[str, str] = {
     "ILL_CONDITIONED_EIGENVECTORS": ("the claimed eigenvector matrix V of a non-Hermitian claim could not be certified "
                                      "invertible (no bound ||I - W V||_2 < 1 for its computed inverse W): the matrix is "
                                      "defective or close to a defective matrix, or V is too ill-conditioned for binary64 "
-                                     "(E-02, certify_ed.nonhermitian; UNVERIFIED)"),
+                                     "(E-02, certify_ed.nonhermitian)"),
     "NONFINITE_BOUND": ("a bound of the floating-point accounting is not finite: a product, a sum or a modulus "
                         "overflowed (inf, or inf * 0 = nan in a product); no statement rests on it (3.3.0.dev0)"),
     "UNRESOLVED_VECTOR_NORM": ("the 2-norm of a nonzero claimed vector is not resolvable in binary64: its squared "

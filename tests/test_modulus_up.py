@@ -1,5 +1,5 @@
 """fp.modulus_up and fp.abs_up: upper moduli from IEEE *, +, sqrt and exact power-of-two scaling
-(docs/proofs/fp_modulus-up.md, Lemma M; UNVERIFIED until Sarang's check, D-12). Exact rational checks:
+(docs/proofs/fp_modulus-up.md, Lemma M). Exact rational checks:
 m^2 >= re^2 + im^2 for every finite z, and the tightness m <= |z| (1 + 12u) + 2^-1073."""
 from fractions import Fraction
 

@@ -31,8 +31,11 @@ import numpy as np
 import scipy.sparse as sp
 
 from .construct import build_bitwise, hermitian_part
+from .declared import spec_hermitian
 from .enclosure import OperatorAdapter, enclose
-from .fp import U, ULP_MIN, add_up, fro_upper, gamma_dot, inf_norm_upper, norm2_upper, sub_down, up
+from .fp import (U, ULP_MIN, add_up, fro_upper, gamma_dot, inf_norm_upper, norm2_upper, probe_float_environment,
+                 sub_down, up)
+from .outward import text_down, text_up
 from .inertia import inertia as inertia_count
 from .precision import binary64, check_values, claimed_reals, dropped_imaginary_parts, summed, widening_record
 from .sectors import audit_sector, restrict_to_u1
@@ -184,7 +187,26 @@ def certify_low_energy(spec: ModelSpec, sectors: Sequence[SectorResult], E_cut: 
     sectors = [_binary64_sector(s, widened) for s in sectors]   # exact, before any conversion or product (precision.py)
     H = None if H_full is None else hermitian_part(sp.csr_matrix(summed(binary64(H_full, "H_full", widened), "H_full")))
     n = spec.dim
+    if not spec_hermitian(spec):       # Theorem 8 is about a Hermitian declared model (Hypothesis H of Appendix A)
+        from .declared import non_hermitian_part
+        return {"n": n, "n_sectors": len(sectors), "E_cut": E_cut, "sectors": [], "status": "FAILED",
+                "spec_not_hermitian": non_hermitian_part(spec),
+                "summary": "the declared model is not Hermitian (exact test of its terms)", "seconds": time.time() - t0}
+    probe = probe_float_environment()
+    if not probe["standard_model_hypotheses_hold"]:
+        return {"n": n, "n_sectors": len(sectors), "E_cut": E_cut, "sectors": [], "status": "INCONCLUSIVE",
+                "summary": ("the floating-point environment of this process violates the standard model (failed probes: "
+                            + ", ".join(probe["failed"]) + ")"), "seconds": time.time() - t0}
     cache = {}
+    given_shift = 0.0
+    if H is not None:
+        # the statement is about the declared model: the caller's matrix counts with its distance from the build
+        if H.shape != (n, n):
+            raise ValueError(f"H_full has shape {H.shape}, the declared model has dimension {n}")
+        D_g = (H - hermitian_part(build_bitwise(spec))).tocsr()
+        given_shift = float(up(inf_norm_upper(D_g)))           # Hermitian: ||D||_2 <= ||D||_inf; one rounding per entry
+    elif any(restrict_to_u1(spec, s.V, cache) is None for s in sectors):
+        H = hermitian_part(build_bitwise(spec))                # one matrix for every sector (Theorem 8, step 2)
     Hn = inf_norm_upper(H) if H is not None else 0.0
     per = []
     ok_all = True
@@ -195,8 +217,7 @@ def certify_low_energy(spec: ModelSpec, sectors: Sequence[SectorResult], E_cut: 
     sched = None
     if int(workers) > 1 and len(sectors) > 1:
         from .parallel import run_tasks
-        # decide, in sector order, what the 3.2 loop uses for each sector: its U(1) restriction while no sector has
-        # needed the full matrix, the full matrix from the first sector without a restriction on
+        # each sector's U(1) restriction when every sector has one, the full matrix H otherwise
         jobs, H_cur = [], H
         for s in sectors:
             red = restrict_to_u1(spec, s.V, cache) if H_cur is None else None
@@ -279,14 +300,16 @@ def certify_low_energy(spec: ModelSpec, sectors: Sequence[SectorResult], E_cut: 
         # rho (docs/theory.md, Theorem 8 note; was (1 + sqrt 5)/2 rho before 3.1.0, review IMP-12/IMP-20)
         delta = up(1 - math.sqrt(1 - eta)) + 4 * U
         rho = up(D + (Hn + Bn) * delta) + ULP_MIN
-        eps = up(rho + m_build)
+        eps = up(rho + m_build + given_shift)
         pooled = np.sort(np.asarray(pooled))
         K = int(pooled.size)
+        if given_shift > 0:
+            out["given_matrix_shift"] = given_shift
         out.update(eps_decomposition=eps, builder_shift=m_build, max_sector_radius=rmax, K=K,
                    lowest=pooled.tolist(), radius=float(add_up(rmax, eps)),
                    next_lower_bound=float(sub_down(sub_down(E_cut, beta_max), eps)))
         summary = (f"the {K} lowest eigenvalues of H equal the pooled sector values within "
-                   f"{rmax + eps:.2e}; the next eigenvalue is >= {E_cut - beta_max - eps:.10g}")
+                   f"{text_up(out['radius'], 2, 'e')}; the next eigenvalue is >= {text_down(out['next_lower_bound'], 10)}")
     dropped = [(p["label"], p["dropped_imaginary_parts"]) for p in per if "dropped_imaginary_parts" in p]
     if dropped:
         # the sector records concern the real parts of the claimed values (as certify's claim record says): said once

@@ -1,5 +1,5 @@
 """The model shift of S1 in any range (docs/proofs/appA_model-shift.md, correction of 2026-12-08: Lemmas A1' to A3',
-Hypothesis H and the leak; UNVERIFIED (D-12)). The normal range keeps the value of 3.3.1 bit for bit; below it the
+Hypothesis H and the leak). The normal range keeps the value of 3.3.1 bit for bit; below it the
 shift covers the build error, which the 3.3.1 expression did not (0 where the product of the row and column sums
 underflows); a spec that is not Hermitian, or whose leaving contribution underflows, makes S1 FAILED."""
 import math
@@ -141,8 +141,8 @@ def _claim_for(spec, **kw):
 
 
 def test_a_spec_that_is_not_hermitian_fails_s1():
-    """Hypothesis H: a hopping written in one order only. The exact test (n <= exact_max_dim) and, above it, the
-    necessary condition ||H_ref - H_ref^H|| <= 2 Delta_builder both find it."""
+    """Hypothesis H: a hopping written in one order only, found from the terms at any dimension; up to exact_max_dim the
+    record also names a pair of basis states."""
     spec = ce.ModelSpec.from_static(3, LS.boson_space(3), [["+-", [[-0.8, 0, 1], [-0.8, 1, 2]]],
                                                           ["nn", [[0.7, i, i] for i in range(3)]]], name="one_order")
     for opts in (Options(), Options(exact_max_dim=1)):
@@ -150,7 +150,12 @@ def test_a_spec_that_is_not_hermitian_fails_s1():
         assert stmt["status"] == "FAILED" and "not Hermitian" in stmt["summary"]
         # the record names a pair of basis states whose entries are not conjugate, and what to write (reviewer C,
         # F31c-C-4): here the hopping -0.8 b_i^+ b_j has no conjugate term, so the transposed entry is 0
-        pair = stmt["evidence"]["spec_not_hermitian"]["first_pair"]
+        nh = stmt["evidence"]["spec_not_hermitian"]
+        assert nh["decided"] and nh["term"]["adjoint_coefficient"] == [0.0, 0.0] and nh["term"]["coefficient"][0] < 0.0
+        if opts.exact_max_dim == 1:
+            assert "conjugate term" in stmt["evidence"]["next_action"] and "first_pair" not in nh
+            continue
+        pair = nh["first_pair"]
         assert pair["entry"][1] == pair["transposed_entry"][1] == 0.0
         assert pair["entry"][0] < 0.0 == pair["transposed_entry"][0] and pair["row_state"] != pair["column_state"]
         assert "conjugate term" in stmt["evidence"]["next_action"]
@@ -167,8 +172,7 @@ def test_a_spec_that_is_not_hermitian_fails_s1():
 
 
 def test_a_spec_that_departs_from_hermiticity_by_one_ulp():
-    """The coupling of the conjugate string one float above: the exact test finds it; the necessary condition above
-    exact_max_dim cannot (the departure lies below 2 Delta_builder), which the document names as an open condition."""
+    """The coupling of the conjugate string one float above: the test from the terms finds it at any dimension."""
     c = 0.3
     spec = ce.ModelSpec.from_static(2, LS.spin_space("1", "spin"),
                                     [["+-", [[c, 0, 1]]], ["-+", [[float(np.nextafter(c, 1.0)), 0, 1]]]], name="ulp")
@@ -177,7 +181,7 @@ def test_a_spec_that_departs_from_hermiticity_by_one_ulp():
     pair = stmt["evidence"]["spec_not_hermitian"]["first_pair"]          # 2c and 2c' (S^+ S^- has amplitude 2)
     assert sorted([pair["entry"][0], pair["transposed_entry"][0]]) == [2 * c, 2 * float(np.nextafter(c, 1.0))]
     stmt, _, _ = check_model_fidelity(_claim_for(spec), spec, Options(exact_max_dim=1))
-    assert stmt["status"] == "CERTIFIED"
+    assert stmt["status"] == "FAILED"
 
 
 def test_hermitian_specs_pass_both_tests():

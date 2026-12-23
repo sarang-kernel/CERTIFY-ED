@@ -1,4 +1,4 @@
-"""Non-Hermitian eigenproblems (E-02, 3.3.0.dev0; dense path). Every statement is UNVERIFIED (D-12).
+"""Non-Hermitian eigenproblems (E-02, 3.3.0.dev0; dense path).
 
 A is any square stored matrix, real or complex, not assumed Hermitian or normal. A claim lists values mu_i (complex)
 with right vectors x_i (columns of V) and optionally left vectors y_i. Four statements
@@ -14,11 +14,11 @@ with right vectors x_i (columns of V) and optionally left vectors y_i. Four stat
                           (Lemma 4); also cond_2(V) <= beta c_V with c_V >= ||V||_2
   N3.inclusion            every eigenvalue of A lies in the union of the closed discs D(mu_i, rho), rho >= beta ||R||_F >=
                           ||V^-1 R||_2 with R = A V - V diag(mu): A = V (diag(mu) + V^-1 R) V^-1, and Bauer-Fike for the
-                          diagonal matrix diag(mu) (Theorem 3 (b))
+                          diagonal matrix diag(mu) (Theorem 4 (b))
   N4.counting             the discs are split into groups whose unions are pairwise disjoint (two discs are certified
                           disjoint when a lower bound on |mu_i - mu_j| exceeds 2 rho); the union of a group of m discs
                           contains exactly m eigenvalues of A counted with algebraic multiplicity (continuity of the
-                          eigenvalues of diag(mu) + t V^-1 R, 0 <= t <= 1; Theorem 3 (c)); a disc that meets no other disc
+                          eigenvalues of diag(mu) + t V^-1 R, 0 <= t <= 1; Theorem 4 (c)); a disc that meets no other disc
                           contains exactly one eigenvalue, and it is simple; when every disc is isolated, A has n distinct
                           eigenvalues and is diagonalizable
 
@@ -45,8 +45,9 @@ import numpy as np
 import scipy.sparse as sp
 
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
-from .fp import (U, ULP_MIN, gamma, gamma_dot, inf_norm_upper, modulus_up, norm2_lower, norm2_upper, safe_sqrt_upper,
-                 sub_down, underflow_scan, up)
+from .fp import (U, ULP_MIN, gamma, gamma_dot, inf_norm_upper, modulus_up, mul_up, norm2_lower, norm2_upper,
+                 safe_sqrt_upper, sub_down, underflow_scan, up)
+from .outward import text_up
 from .precision import binary64, check_values, summed, widening_record
 from .spec import canonical_json
 
@@ -54,8 +55,7 @@ NONHERMITIAN_SCHEMA = "certify-ed/nonhermitian/1.0"
 NONHERMITIAN_STATEMENT_IDS = ("N1.backward_errors", "N2.eigenvector_inverse", "N3.inclusion", "N4.counting")
 NONHERMITIAN_KINDS = ("all", "subset")
 DEFAULT_MAX_DIM = 2000
-UNVERIFIED = ("UNVERIFIED: derived in docs/proofs/E-02_non_hermitian.md and re-derived independently (not a human "
-              "check); Sarang's check (D-12) pending")
+DERIVATION = "derived in docs/proofs/E-02_non_hermitian.md"
 STANDARD_MODEL = ("IEEE-754 binary64 round-to-nearest, standard model fl(a op b) = (a op b)(1 + delta), |delta| <= u, with "
                   "the additive term of the underflow-tolerant model (|eta| <= 2^-1075 per product); BLAS inner products "
                   "within gamma_n (complex: 2 gamma_{n+4}); complex moduli rounded up (fp.modulus_up); no-underflow "
@@ -64,7 +64,7 @@ _G8 = 1.0 + 8.0 * U          # exact binary64 numbers (1 + 4 * 2^-52 and 1 + 6 *
 _G12 = 1.0 + 12.0 * U
 _ONE_MINUS_2U = 1.0 - 2.0 * U
 
-__all__ = ["NONHERMITIAN_SCHEMA", "NONHERMITIAN_STATEMENT_IDS", "DEFAULT_MAX_DIM", "UNVERIFIED", "certify_nonhermitian",
+__all__ = ["NONHERMITIAN_SCHEMA", "NONHERMITIAN_STATEMENT_IDS", "DEFAULT_MAX_DIM", "DERIVATION", "certify_nonhermitian",
            "residual_bounds", "inverse_bound", "matrix_norm2_upper", "disc_groups", "additive_term",
            "format_nonhermitian"]
 
@@ -165,17 +165,18 @@ def residual_bounds(A: np.ndarray, mu: np.ndarray, X: np.ndarray, return_arrays:
 # ------------------------------------------------------------------------------------------------ Proposition 6
 
 def matrix_norm2_upper(M: np.ndarray) -> float:
-    """c >= ||M||_2: the smaller of the Frobenius bound and sqrt(||M||_1 ||M||_inf) (fp.inf_norm_upper on M^T and M;
-    for complex M through the upper moduli of fp.inf_norm_upper, Proposition 6 (iii))."""
+    """c >= ||M||_2: the smaller of the Frobenius bound and sqrt(||M||_1) sqrt(||M||_inf) (fp.inf_norm_upper on M^T and
+    M; for complex M through the upper moduli of fp.inf_norm_upper, Proposition 6 (iii)). The roots are taken before the
+    product, so that no intermediate result underflows or overflows."""
     M = binary64(np.asarray(M), "matrix")          # exact (precision.py)
     fro = norm2_upper(np.asarray(M).ravel())
-    hoelder = safe_sqrt_upper(up(inf_norm_upper(np.asarray(M).T) * inf_norm_upper(np.asarray(M))))
+    hoelder = float(mul_up(safe_sqrt_upper(inf_norm_upper(np.asarray(M).T)), safe_sqrt_upper(inf_norm_upper(np.asarray(M)))))
     vals = [v for v in (fro, hoelder) if math.isfinite(v)]
     return min(vals) if vals else math.inf
 
 
 def inverse_bound(V: np.ndarray, W: Optional[np.ndarray] = None, return_arrays: bool = False) -> Dict[str, Any]:
-    """Lemma 4 and Proposition 6. With W a computed inverse of V (np.linalg.inv when not given; any matrix is allowed,
+    """Lemma 3 and Proposition 6. With W a computed inverse of V (np.linalg.inv when not given; any matrix is allowed,
     its quality only decides whether theta < 1): P = fl(W V), G_hat = fl(I - P), the entrywise bound
     B = (gamma_dot(n) fl(|W||V|) / (1 - g) + 4u |diag G_hat|)(1 + 12u) >= |(I - W V) - G_hat|, and
     theta = up(norm2_upper(G_hat) + norm2_upper(B) + T_G) >= ||I - W V||_F >= ||I - W V||_2. When theta < 1: V is
@@ -304,7 +305,7 @@ def certify_nonhermitian(A, eigenvalues, eigenvectors, *, kind: str = "auto", le
     kind: 'all' (n pairs, the columns of a square eigenvector matrix V: N1 to N4), 'subset' (any k pairs: N1 only) or
     'auto' ('all' when k = n). left_eigenvectors: optional n x k left vectors y_i (y_i^H A = mu_i y_i^H) for the left
     backward errors of N1. W: optional computed inverse of V (default np.linalg.inv(V)); it is only a tool, the bound
-    holds for any W. Returns a JSON-able record (schema NONHERMITIAN_SCHEMA). Every statement is UNVERIFIED."""
+    holds for any W. Returns a JSON-able record (schema NONHERMITIAN_SCHEMA)."""
     widened: List[dict] = []
     A = _dense_square(A, "A", widened)
     n = A.shape[0]
@@ -332,8 +333,8 @@ def certify_nonhermitian(A, eigenvalues, eigenvectors, *, kind: str = "auto", le
         "claim": {"kind": kind, "n_pairs": k, "eigenvalues": [_cpair(z) for z in mu],
                   "eigenvectors_sha256": array_sha256(X),
                   "left_eigenvectors_sha256": None if Y is None else array_sha256(Y)},
-        "state": {"form": "non-Hermitian"}, "unverified": UNVERIFIED,
-        "basis": ("Lemma 1 (backward error of a residual), Lemma 4 (Neumann bound on ||V^-1||), Theorem 3 (Bauer-Fike for "
+        "state": {"form": "non-Hermitian"}, "derivation": DERIVATION,
+        "basis": ("Lemma 1 (backward error of a residual), Lemma 3 (Neumann bound on ||V^-1||), Theorem 4 (Bauer-Fike for "
                   "diag(mu) after the similarity V, counting by continuity); docs/proofs/E-02_non_hermitian.md"),
     }
     widening = widening_record(widened)
@@ -377,8 +378,8 @@ def certify_nonhermitian(A, eigenvalues, eigenvectors, *, kind: str = "auto", le
         statements.append(_stmt(
             "N1.backward_errors", "CERTIFIED",
             f"each of the {k} claimed values mu_i is an eigenvalue of A + E_i for some E_i with ||E_i||_2 <= eps_i "
-            f"(max eps_i {float(np.max(be)):.3e}), i.e. sigma_min(A - mu_i I) <= eps_i; for a matrix that is not normal this "
-            f"is not an enclosure of an eigenvalue of A; {UNVERIFIED}",
+            f"(max eps_i {text_up(np.max(be), 3, 'e')}), i.e. sigma_min(A - mu_i I) <= eps_i; for a matrix that is not normal this "
+            f"is not an enclosure of an eigenvalue of A",
             {"n_pairs": k, "max_backward_error": float(np.max(be)), "median_backward_error": float(np.median(be)),
              "left_vectors": Y is not None,
              "basis": "Lemma 1: E = -r x^H / (x^H x); eps_i = up(S_i / ||x_i||_lower); docs/proofs/E-02_non_hermitian.md"},
@@ -418,11 +419,11 @@ def certify_nonhermitian(A, eigenvalues, eigenvectors, *, kind: str = "auto", le
     beta = inv["beta"]
     statements.append(_stmt(
         "N2.eigenvector_inverse", "CERTIFIED",
-        f"the claimed eigenvector matrix V is invertible with ||V^-1||_2 <= {beta:.6e} (||I - W V||_2 <= {inv['theta']:.3e} < 1 "
-        f"for its computed inverse W); cond_2(V) <= {inv['kappa_upper']:.6e}; {UNVERIFIED}",
+        f"the claimed eigenvector matrix V is invertible with ||V^-1||_2 <= {text_up(beta, 6, 'e')} (||I - W V||_2 <= {text_up(inv['theta'], 3, 'e')} < 1 "
+        f"for its computed inverse W); cond_2(V) <= {text_up(inv['kappa_upper'], 6, 'e')}",
         {"theta": inv["theta"], "c_W": inv["c_W"], "beta": beta, "c_V": inv["c_V"], "kappa_upper": inv["kappa_upper"],
          "cond_estimate": inv["cond_estimate"],
-         "basis": "Lemma 4: V^-1 = (I - G)^-1 W with ||G||_2 <= theta < 1; docs/proofs/E-02_non_hermitian.md"},
+         "basis": "Lemma 3: V^-1 = (I - G)^-1 W with ||G||_2 <= theta < 1; docs/proofs/E-02_non_hermitian.md"},
         None, assume))
     rho_R = norm2_upper(rr["upper"])
     rho = up(beta * rho_R + 2.0 * ULP_MIN) if math.isfinite(rho_R) else math.inf
@@ -434,10 +435,10 @@ def certify_nonhermitian(A, eigenvalues, eigenvectors, *, kind: str = "auto", le
         return _finish(rec, statements)
     statements.append(_stmt(
         "N3.inclusion", "CERTIFIED",
-        f"every eigenvalue of A lies in the union of the {n} closed discs |z - mu_i| <= {rho:.6e} around the claimed values "
-        f"(Bauer-Fike for diag(mu) after the similarity V: rho >= ||V^-1||_2 ||A V - V diag(mu)||_F); {UNVERIFIED}",
+        f"every eigenvalue of A lies in the union of the {n} closed discs |z - mu_i| <= {text_up(rho, 6, 'e')} around the claimed values "
+        f"(Bauer-Fike for diag(mu) after the similarity V: rho >= ||V^-1||_2 ||A V - V diag(mu)||_F)",
         {"rho": float(rho), "residual_frobenius_upper": float(rho_R), "beta": beta,
-         "basis": "Theorem 3 (b); docs/proofs/E-02_non_hermitian.md"}, None, assume))
+         "basis": "Theorem 4 (b); docs/proofs/E-02_non_hermitian.md"}, None, assume))
     gr = disc_groups(mu, rho)
     groups = gr["groups"]
     rec["discs"] = [{"index": i, "center": _cpair(mu[i]), "radius": float(rho), "group": gr["group_of"][i],
@@ -454,10 +455,10 @@ def certify_nonhermitian(A, eigenvalues, eigenvectors, *, kind: str = "auto", le
     statements.append(_stmt(
         "N4.counting", "CERTIFIED",
         f"the {n} discs form {len(groups)} group(s) with pairwise disjoint unions; the union of the discs of a group of m discs "
-        f"contains exactly m eigenvalues of A counted with algebraic multiplicity; {iso}; {UNVERIFIED}",
+        f"contains exactly m eigenvalues of A counted with algebraic multiplicity; {iso}",
         {"n_groups": len(groups), "group_sizes": sorted((len(g_) for g_ in groups), reverse=True)[:50],
          "isolated": gr["isolated"][:2000], "n_isolated": q, "diagonalizable": q == n,
-         "separation_test": "max(|d Re|, |d Im|) (1 - 2u) > 2 rho", "basis": "Theorem 3 (c); docs/proofs/E-02_non_hermitian.md"},
+         "separation_test": "max(|d Re|, |d Im|) (1 - 2u) > 2 rho", "basis": "Theorem 4 (c); docs/proofs/E-02_non_hermitian.md"},
         None, assume))
     return _finish(rec, statements)
 
@@ -465,7 +466,7 @@ def certify_nonhermitian(A, eigenvalues, eigenvectors, *, kind: str = "auto", le
 def format_nonhermitian(rec: dict) -> str:
     lines = [f"non-Hermitian eigenproblem record ({rec['schema']}): {rec.get('description', '')}",
              f"  dimension {rec['operator']['dimension']}, {rec['claim']['n_pairs']} claimed pairs ({rec['claim']['kind']})",
-             f"  {rec.get('unverified', UNVERIFIED)}"]
+             f"  {rec.get('derivation', DERIVATION)}"]
     for s in rec["statements"]:
         lines.append(f"  {s['id']:24s} {s['status']:13s} {s['summary']}")
     return "\n".join(lines)

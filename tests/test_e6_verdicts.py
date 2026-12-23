@@ -669,8 +669,9 @@ def test_observable_statement_text_names_the_certified_interval():
     """eigenspace.py:145 (Sub->Add): the lower end of the interval in the record's statement text."""
     from certify_ed.eigenspace import certify_observable
     rec = certify_observable(_cert(1, projector_error=0.25), np.eye(3)[:, :1], sp.diags([2.0, 0.0, 1.0]).tocsr(), "O")
-    lo, hi = rec["value"] - rec["bound"], rec["value"] + rec["bound"]
-    assert rec["statement"] == f"tr(P O) in [{lo:.15g}, {hi:.15g}]"
+    lo, hi = rec["value"] - rec["bound"], rec["value"] + rec["bound"]          # 2 -+ 1 up to rounding
+    a, b = (float(x) for x in rec["statement"].split("[")[1].rstrip("]").split(","))
+    assert rec["statement"].startswith("tr(P O) in [") and lo - 1e-14 <= a <= lo and hi <= b <= hi + 1e-14
 
 
 def test_apriori_backward_error_of_the_sparse_inertia():

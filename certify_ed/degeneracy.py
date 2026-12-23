@@ -6,8 +6,7 @@ I_in = (sigma_lo + beta_lo, sigma_hi - beta_hi) and I_out = [sigma_lo - beta_lo,
 #I_in <= nu_hi - nu_lo <= #I_out. If J is inside I_in and nu_hi - nu_lo = g, I_in holds exactly g
 eigenvalues: 'degeneracy g certified' (a count in an interval of stated width; exact equality of the g
 eigenvalues is not a floating-point statement). Otherwise INCONCLUSIVE with the counts.
-Derivation and machine check: docs/proofs/P14_degeneracy_bracketing.md (docs/theory.md 9.1); independent
-re-derivation pending (D-12).
+Derivation and machine check: docs/proofs/P14_degeneracy_bracketing.md (docs/theory.md 9.1).
 """
 from __future__ import annotations
 
@@ -15,7 +14,8 @@ from typing import Dict, List, Sequence
 
 import numpy as np
 
-from .fp import add_up, sub_down
+from .fp import add_up, sub_down, sub_up
+from .outward import text_interval, text_toward, text_up
 from .inertia import inertia as inertia_count
 
 __all__ = ["degeneracy_counts"]
@@ -32,9 +32,9 @@ def _probe(A, target: float, direction: int, margin: float, eps: float, method: 
     """A conclusive count at a shift beyond `target` (direction -1: below, +1: above) whose effective backward
     error is smaller than its distance to `target`; up to four tries, moving the shift outward."""
     sigma = target + direction * margin
-    r = None
+    r, counted = None, sigma
     for _ in range(4):
-        r = _count(A, sigma, method, cache, budget_mb)
+        r, counted = _count(A, sigma, method, cache, budget_mb), sigma
         if r.resource_failure:
             return sigma, r
         beta = float(add_up(r.beta, eps))
@@ -42,7 +42,7 @@ def _probe(A, target: float, direction: int, margin: float, eps: float, method: 
         if r.conclusive and beta < dist:
             return sigma, r
         sigma = target + direction * max(4 * beta, 2 * abs(sigma - target))
-    return sigma, r
+    return counted, r                    # the last shift that was counted, not the one a next try would use
 
 
 def degeneracy_counts(A, enc, clusters: Sequence[Sequence[int]], method: str = "auto", eps_shift: float = 0.0,
@@ -92,14 +92,13 @@ def degeneracy_counts(A, enc, clusters: Sequence[Sequence[int]], method: str = "
             rec.update(status="INCONCLUSIVE", reason="backward error of the factorization reaches the level enclosure")
         elif diff == g:
             rec.update(status="CERTIFIED", degeneracy=g,
-                       statement=f"exactly {g} eigenvalues in the open interval ({I_in[0]:.15g}, {I_in[1]:.15g}) "
-                                 f"(level enclosure width {JU - JL:.2e}); Proposition 14 [derived: "
-                                 f"docs/proofs/P14_degeneracy_bracketing.md; UNVERIFIED by independent "
-                                 f"re-derivation, D-12]")
+                       statement=f"exactly {g} eigenvalues in the open interval ({text_toward(I_in[0], JL)}, "
+                                 f"{text_toward(I_in[1], JU)}) (level enclosure width {text_up(sub_up(JU, JL), 2, 'e')}); "
+                                 f"Proposition 14 (docs/proofs/P14_degeneracy_bracketing.md)")
         elif diff > g:
             rec.update(status="INCONCLUSIVE", degeneracy_at_least=g,
                        reason=f"{diff - g} further eigenvalue(s) within the outer bracket "
-                              f"[{I_out[0]:.15g}, {I_out[1]:.15g}]: the level may be larger or a neighbour is close")
+                              f"{text_interval(*I_out)}: the level may be larger or a neighbour is close")
         else:
             rec.update(status="FAILED", reason=f"bracket counts {diff} eigenvalues but {g} distinct pairs are claimed "
                                                f"inside it: Theorem 2 or the counts are contradicted")

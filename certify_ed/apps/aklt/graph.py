@@ -41,6 +41,13 @@ def site_weight(z):
     return np.array([math.comb(z, k) for k in range(z + 1)], dtype=object)
 
 
+def require(condition, message="an internal condition of the exact AKLT computation failed") -> None:
+    """RuntimeError unless the condition holds. Not an assert: the conditions are part of the proofs and must also be
+    tested under python -O."""
+    if not condition:
+        raise RuntimeError(str(message))
+
+
 class Graph:
     """Sites with lattice degrees z[v]; 'edges' are the union's edges; every site has z[v] slots, each
     either an edge of the union or a 'free' slot (an edge leaving the union)."""
@@ -48,10 +55,12 @@ class Graph:
     def __init__(self, z, edges):
         self.z = list(z)
         self.edges = [tuple(e) for e in edges]
+        if any(u == v for u, v in self.edges) or len({frozenset(e) for e in self.edges}) != len(self.edges):
+            raise ValueError("the graph must have no loops and no multiple edges (Lemma K of docs/proofs/aklt_kernel.md)")
         deg = [0] * len(z)
         for u, v in self.edges:
             deg[u] += 1; deg[v] += 1
-        assert all(d <= zz for d, zz in zip(deg, z)), (deg, z)
+        require(all(d <= zz for d, zz in zip(deg, z)), (deg, z))
         self.free = [zz - d for d, zz in zip(deg, z)]       # free slots per site
 
     def boundary_slots(self, region):
@@ -187,7 +196,7 @@ def reduced_region(g: Graph, X):
             s = sum(weight(r) * v * b[r] for r, v in a.items() if r in b)
             G[i][j] = G[j][i] = s
     Gf = flint.fmpz_mat(G)
-    assert Gf.rank() == n, "reduced VBS map not injective"
+    require(Gf.rank() == n, "reduced VBS map not injective")
     return dict(sites=sites, slots=slots, red=red, reps=reps, downs=np.array(downs), n=n, G=Gf,
                 Gn=np.array(G, dtype=object), inner=len(inner))
 
@@ -284,10 +293,10 @@ def lambda_min_lower(G):
     n = G.nrows()
     Gn = np.array([[float(int(x)) for x in row] for row in G.tolist()])
     lo = Fraction(float(np.min(eigh(Gn, eigvals_only=True))) * 0.5).limit_denominator(10 ** 9)   # a hint; 1 x 1 too
-    assert lo > 0
+    require(lo > 0)
     A = G * lo.denominator - flint.fmpz_mat(n, n, [lo.numerator if i == j else 0 for i in range(n) for j in range(n)])
     neg, pos, bE = inertia_exact(A)
-    assert neg == 0
+    require(neg == 0)
     out = (lo.numerator - bE) / lo.denominator
-    assert out > 0
+    require(out > 0)
     return out

@@ -34,8 +34,9 @@ import scipy.sparse as sp
 
 from .certificate_v2 import Certificate, _jsonable, canonical_json
 from .construct import build_bitwise
-from .fp import (U, abs_up, add_up, inf_norm_upper, max_nnz_per_row, modulus_up, mul_up, sub_down, umin_term, up,
-                 upper_float)
+from .fp import (U, abs_up, add_up, inf_norm_upper, max_nnz_per_row, modulus_up, mul_up, probe_float_environment,
+                 sub_down, umin_term, up, upper_float)
+from .outward import text_interval
 from .precision import binary64, carries_imaginary_parts, check_values, claimed_reals, summed
 from .spec import ModelSpec, Term
 
@@ -232,6 +233,10 @@ def certified_sweep(spec_fn: Callable[[float], ModelSpec], couplings: Sequence[f
     from .certify import Claim, Options, certify, _builder_shift
     from .basis import sector_matrix
     from .construct import full_state_set, hermitian_part
+    probe = probe_float_environment()
+    if not probe["standard_model_hypotheses_hold"]:
+        raise RuntimeError("the floating-point environment of this process violates the standard model (failed probes: "
+                           + ", ".join(probe["failed"]) + "): no tube is formed")
     cs = [float(c) for c in couplings]
     if len(cs) < 2 or any(b <= a for a, b in zip(cs, cs[1:])):
         raise ValueError("couplings must be an increasing sequence of at least two values")
@@ -242,6 +247,10 @@ def certified_sweep(spec_fn: Callable[[float], ModelSpec], couplings: Sequence[f
         _check_same_structure(specs[0], s_)
     h1 = h1_spec if h1_spec is not None else derivative_spec(spec_fn, cs[0], cs[1])
     _check_same_structure(specs[0], h1)
+    from .declared import spec_hermitian
+    if not spec_hermitian(h1):
+        raise ValueError("the derivative operator H1 is not Hermitian (exact test of its terms): H(c) would not be a "
+                         "family of Hermitian operators")
     states = states_fn(specs[0]) if states_fn is not None else None
     H1, leak1 = build_bitwise(h1, states, return_leak=True)
     if leak1 > 0:
@@ -593,14 +602,14 @@ def format_sweep(rec: dict, n_eval: int = 5) -> str:
         if pt["lower"] is None:
             lines.append(f"  {p} = {pt[p]!r}: S2 {pt['S2']} (no certified intervals); hash {pt['hash'][:16]}")
             continue
-        ivs = ", ".join(f"[{lo:.12g}, {hi:.12g}]" for lo, hi in zip(pt["lower"], pt["upper"]))
+        ivs = ", ".join(f"{text_interval(lo, hi, 12)}" for lo, hi in zip(pt["lower"], pt["upper"]))
         lines.append(f"  {p} = {pt[p]!r}: {ivs}; S3 {pt['S3']}" + (" (ranks certified)" if pt["rank_certified"] else "")
                      + f"; hash {pt['hash'][:16]}")
     cs = rec["couplings"]
     for c in np.linspace(cs[0], cs[-1], n_eval):
         try:
             tubes = [tube_at(rec, j, float(c))["interval"] for j in range(rec["k"])]
-            lines.append(f"  tube at {p} = {float(c):.6g}: " + ", ".join(f"[{a:.10g}, {b:.10g}]" for a, b in tubes))
+            lines.append(f"  tube at {p} = {float(c):.6g}: " + ", ".join(f"{text_interval(a, b, 10)}" for a, b in tubes))
         except ValueError as e:
             lines.append(f"  tube at {p} = {float(c):.6g}: {e}")
     return "\n".join(lines)

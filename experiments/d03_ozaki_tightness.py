@@ -6,7 +6,7 @@ seed 12345 + index, as in the 3.2.1 run results/run_full_20261105), the claimed 
 certifier's rule (k = 4 widened over degeneracies), and the following are compared:
 
 * the Theorem-1 radius of every claimed pair from `enclosure.residuals` (default: ||fl(R)|| + ||E||, E the
-  gamma_{w+2} rounding bound) and from `ozaki.ozaki_residual` (UNVERIFIED, docs/proofs/D-03_ozaki_draft.md);
+  gamma_{w+2} rounding bound) and from `ozaki.ozaki_residual` (docs/proofs/D-03_ozaki_draft.md);
 * the S2 radius the certificate reports, i.e. the Theorem-1 radius plus the model shift of S1 (U(1) blocks with a
   spec; the k = 0 blocks carry none on the sector block), for both;
 * the orthonormality defect eta of the claimed columns from the accurately rounded Gram (`fp.exact_gram`, the
@@ -185,7 +185,7 @@ def main(argv=None):
               f" -> {r['s2_radius_ozaki']:.3e} | residual s {r['default']['seconds']:.4f} -> {r['ozaki']['seconds']:.4f} | "
               f"eta exact {r['gram']['eta_exact_gram']:.2e} ({r['gram']['seconds_exact_gram']:.4f} s) blas "
               f"{r['gram']['eta_blas']:.2e} ozaki {r['gram']['eta_ozaki']:.2e} ({r['gram']['seconds_ozaki']:.4f} s)", flush=True)
-    out = {"experiment": "d03_ozaki_tightness", "status": "UNVERIFIED prototype (D-12); not the default path",
+    out = {"experiment": "d03_ozaki_tightness", "status": "prototype; not the default path",
            "repeat": a.repeat, "threads": {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                                                             "MKL_NUM_THREADS", "NUMBA_NUM_THREADS")},
            "rows": rows}

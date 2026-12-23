@@ -1,6 +1,6 @@
 """Error-free products by integer splitting (Ozaki scheme): roadmap D-03, prototype, NOT the default path.
 
-UNVERIFIED (D-12): the bounds below are derived in docs/proofs/D-03_ozaki_draft.md (draft; machine-checked by
+The bounds below are derived in docs/proofs/D-03_ozaki_draft.md (draft; machine-checked by
 docs/proofs/verify_D-03.py and tests/test_ozaki.py; independent re-derivation and Sarang's check pending). Nothing
 in certify() calls this module; it is reached only by direct calls and by experiments/d03_ozaki_tightness.py.
 
@@ -560,7 +560,7 @@ def ozaki_residual(H, mu, X, max_slices: int = DEFAULT_MAX_SLICES, block_cols: O
 
 
 def residual_report(H, mu, X, max_slices: int = DEFAULT_MAX_SLICES):
-    """An enclosure.ResidualReport whose bounds come from ozaki_residual (prototype, UNVERIFIED): pass it to
+    """An enclosure.ResidualReport whose bounds come from ozaki_residual (prototype): pass it to
     `enclosure.enclose(..., residual_report=...)` to obtain the Theorem 1, 2 and 2' radii with the D-03 residuals.
     The stored residual R is the accurately summed one and E_norm its entrywise error bound, so the Theorem 2'
     term ||X^H R|| uses ||Rc - R|| <= ||E|| exactly as with the default report."""

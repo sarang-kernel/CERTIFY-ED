@@ -1,4 +1,4 @@
-"""S8 degeneracy counts by bracketing inertia (Proposition 14, UNVERIFIED): the implementation against the statement."""
+"""S8 degeneracy counts by bracketing inertia (Proposition 14): the implementation against the statement."""
 import numpy as np
 import pytest
 import scipy.linalg as la
@@ -52,8 +52,8 @@ def test_heisenberg_triplet_and_singlet_through_certify():
     assert degs == [1, 3]
     for r in recs:
         assert r["width"] < 1e-12
-        assert "UNVERIFIED" in r["statement"]
-    assert any("UNVERIFIED" in a for a in s8["assumptions"])
+        assert "Proposition 14" in r["statement"]
+    assert any("P14_degeneracy_bracketing" in a for a in s8["assumptions"])
     # default (clusters only): just the triplet
     cert2 = ce.certify(ce.Claim(w[:4], V[:, :4], operator=H, kind="lowest"), spec)
     assert [r["degeneracy"] for r in _s8(cert2)["evidence"]["clusters"]] == [3]

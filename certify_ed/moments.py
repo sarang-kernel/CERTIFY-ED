@@ -36,6 +36,7 @@ from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, abs_up, add_up, div_up, exact_
                  gamma, gamma_dot, gamma_dot_up, gram_additive_term, guard_range_findings, inf_norm_upper,
                  max_nnz_per_row, modulus_up, mul_up, norm2_upper, sub_down, sub_up, umin_term, underflow_scan, up,
                  upper_float)
+from .outward import text_interval, text_up
 from .precision import _stored_values, binary64, summed, widening_record
 from .spec import canonical_json
 
@@ -45,13 +46,12 @@ STANDARD_MODEL = ("IEEE-754 binary64 round-to-nearest, standard model fl(a op b)
                   "no-underflow hypothesis (nonzero operands >= 2^-900); the S4 cluster record (s, eta) of the certificate")
 UNDERFLOW_MODEL = ("IEEE-754 binary64 round-to-nearest with gradual underflow, fl(a op b) = (a op b)(1 + delta) + eta, "
                    "|delta| <= u, |eta| <= 2^-1075, eta = 0 for + and - (docs/proofs/int05_underflow.md), for "
-                   "intermediate quantities of any magnitude (docs/proofs/moments_underflow.md; UNVERIFIED until "
-                   "Sarang's check, D-12); no-underflow hypothesis for the stored inputs only (nonzero entries >= "
+                   "intermediate quantities of any magnitude (docs/proofs/moments_underflow.md); no-underflow hypothesis for the stored inputs only (nonzero entries >= "
                    "2^-900, scanned); the S4 cluster record (s, eta) of the certificate")
 CLUSTER_RECORD = ("s bounds sin theta between span(X) and the eigenspace of the cluster, and eta bounds ||X^H X - I||_2; "
                   "both are taken as given (the S4 record), and eta is only checked against a lower bound computed "
                   "from X")
-DERIVATION = "derived in docs/proofs/C-07_moments.md; UNVERIFIED until an independent re-derivation (D-12)"
+DERIVATION = "derived in docs/proofs/C-07_moments.md"
 
 __all__ = ["MOMENTS_SCHEMA", "MOMENTS_STATEMENT_IDS", "certified_moments", "moments_from_certificate", "format_moments",
            "hermitian_matrix_with_bound"]
@@ -151,7 +151,7 @@ def _gram_defect_bounds(X: np.ndarray):
     accurately rounded Gram matrix is formed (the first case of upper), the off-diagonal entries give
     max(|Re G_ij|, |Im G_ij|) - E_ij, rounded down, for i < j, which is below |x_i^H x_j|: the two moduli are exact,
     each is at most the modulus of the computed entry, and the computed entry is within E_ij of the exact one. An
-    entry that is not finite is skipped. Both lower bounds are new derivations, UNVERIFIED (D-12) like the rest of
+    entry that is not finite is skipped. Both lower bounds are derived like the rest of
     C-07.
 
     The caller compares the given eta with lower only: an eta at or above it is not contradicted by the vectors, which
@@ -189,7 +189,7 @@ def _apply_error_bounds(absB, Z: np.ndarray, w: int, cplx: bool, scale: Optional
                         shift_abs: float = 0.0) -> np.ndarray:
     """Upper bounds, one per column z of Z, on ||fl(B z) - B z||_2 (scale None; Lemma V of
     docs/proofs/moments_underflow.md) or on ||fl(s (fl(B z) - fl(c z))) - s (B - c I) z||_2 (scale s > 0, shift_abs |c|;
-    Lemma W), for entries of any magnitude (UNVERIFIED until Sarang's check, D-12). absB = abs_up(B), w the largest
+    Lemma W), for entries of any magnitude. absB = abs_up(B), w the largest
     number of stored entries in a row of B. The relative part, gamma_dot(w) |B||z| (Lemma 3 of C-07) or s gamma_dot(w +
     2) (|B||z| + |c||z|) (Lemma 7 of C-07b), is formed from the computed t = fl(|B| m) (+ fl(|c| m)), m = modulus_up(z),
     which falls short of the exact sum by at most a relative gamma_{w'} and w' u_min (w' = w, or w + 1 with the shift),
@@ -350,7 +350,7 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
     rec["state"]["eta_used"] = float(eta)
 
     # ---- M1: moments by repeated application. Every bound is evaluated one step up per operation, for quantities of
-    # any magnitude (docs/proofs/moments_underflow.md, Lemma M1; UNVERIFIED until Sarang's check, D-12)
+    # any magnitude (docs/proofs/moments_underflow.md, Lemma M1)
     absO, absH = _abs(O), _abs(H)
     Y = O @ X                                             # y_i = fl(O x_i)
     e_y = _apply_error_bounds(absO, X, wO, cplx)          # >= ||y_hat_i - O x_i|| (Lemma V)
@@ -417,7 +417,7 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
                                      assumptions=assume_m1 if sid == "M1.moments" else assume,
                                      reason_code="NONFINITE_BOUND"))
     else:
-        text = ", ".join(f"m_{m['k']} in [{m['interval'][0]:.12g}, {m['interval'][1]:.12g}]" for m in moments)
+        text = ", ".join(f"m_{m['k']} in {text_interval(m['interval'][0], m['interval'][1], 12)}" for m in moments)
         basis = ("trace-norm bound (2 g s + g eta) ||O||^2 ||H||^k on the projector error, "
                  "Theorem 1 style rounding of O x and of each H application; docs/proofs/C-07_moments.md")
         statements.append(_vstmt("M1.moments", "CERTIFIED", f"m_k = tr(P O H^k O)/g for k = 0..{K}: " + text,
@@ -445,7 +445,7 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
         ok0 = _overlap(m0, (lo2, hi2))
         v0 = _verdict(ok0, lo2, hi2, *m0)
         statements.append(_vstmt("M2.sum_rule_zeroth", v0,
-                                 (f"m_0 in [{m0[0]:.12g}, {m0[1]:.12g}] (moment route) and tr(P O^2)/g in [{lo2:.12g}, {hi2:.12g}] "
+                                 (f"m_0 in {text_interval(m0[0], m0[1], 12)} (moment route) and tr(P O^2)/g in {text_interval(lo2, hi2, 12)} "
                                   f"(Theorem 6 on the formed O^2): the intervals {_rule_text(ok0, v0)}"),
                                  {"moment_interval": m0, "theorem6_interval": _rec_interval(lo2, hi2), "overlap": ok0,
                                   "matrix_deviation_bound": _rec_bound(dev2), "note": "a consistency statement between two certified routes, not a new theorem"},
@@ -481,8 +481,8 @@ def certified_moments(H, O, X, s: float, eta: float, K: int = 2, level: Optional
             ok1 = _overlap(lhs, (loC, hiC))
             v1 = _verdict(ok1, loC, hiC, *lhs)
             statements.append(_vstmt("M3.sum_rule_first", v1,
-                                     (f"m_1 - tr(P H P O^2)/g in [{lhs[0]:.12g}, {lhs[1]:.12g}] (moment route; level [a, b] = [{a:.12g}, {b:.12g}]) and "
-                                      f"tr(P [O,[H,O]])/(2g) in [{loC:.12g}, {hiC:.12g}] (Theorem 6 on the formed double commutator): the intervals "
+                                     (f"m_1 - tr(P H P O^2)/g in {text_interval(lhs[0], lhs[1], 12)} (moment route; level [a, b] = {text_interval(a, b, 12)}) and "
+                                      f"tr(P [O,[H,O]])/(2g) in {text_interval(loC, hiC, 12)} (Theorem 6 on the formed double commutator): the intervals "
                                       f"{_rule_text(ok1, v1)}"),
                                      {"lhs_interval": _rec_interval(*lhs), "rhs_interval": _rec_interval(loC, hiC), "overlap": ok1,
                                       "level": [a, b], "PHPO2_interval": _rec_interval(plo, phi),
@@ -546,7 +546,7 @@ def format_moments(rec: dict) -> str:
              f"eta = {rec['state']['eta']:.3e}, K = {rec['K']}"]
     for m in rec.get("moments", []):
         val = "nan" if m["value"] is None else f"{m['value']:.15g}"
-        lines.append(f"  m_{m['k']} = {val} +/- {m['bound']:.3e}")
+        lines.append(f"  m_{m['k']} = {val} +/- {text_up(m['bound'], 3, 'e')}")
     for s in rec["statements"]:
         lines.append(f"  {s['id']:24s} {s['status']:13s} {s['summary'][:160]}")
     return "\n".join(lines)

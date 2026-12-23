@@ -1,4 +1,4 @@
-"""S4 extensions (Proposition 15, UNVERIFIED): batches of observables, two-point functions and structure factors,
+"""S4 extensions (Proposition 15): batches of observables, two-point functions and structure factors,
 checked on small exactly solvable models."""
 import math
 

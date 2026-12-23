@@ -31,7 +31,9 @@ import numpy as np
 import scipy.sparse as sp
 
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
-from .fp import U, abs_up, add_up, exact_dot, gamma, gamma_dot, inf_norm_upper, modulus_up, norm2_upper, sub_down, up
+from .fp import (U, ULP_MIN, abs_up, add_up, exact_dot, gamma, gamma_dot, inf_norm_upper, modulus_up, norm2_upper,
+                 sub_down, up)
+from .outward import text_up
 from .inertia import inertia_dense
 from .precision import binary64, check_values, claimed_reals, dropped_imaginary_parts, summed, widening_record
 from .spec import canonical_json
@@ -153,9 +155,11 @@ def pencil_residual_radii(A: np.ndarray, B: np.ndarray, mu: np.ndarray, X: np.nd
         xb_val[i] = val
         xb_lo[i] = val - err
     with np.errstate(divide="ignore", invalid="ignore"):
-        # denominator sqrt(beta_c x^H B x) rounded down: product and sqrt, (1 - 4u) covers both
-        den = np.sqrt(beta_c * np.maximum(xb_lo, 0.0)) * (1 - 4 * U)
-        rad = np.where(den > 0, s_up / den, np.inf)
+        # denominator sqrt(beta_c) sqrt(x^H B x) rounded down: the root of a positive binary64 number is a normal
+        # number, so each root and the product have a relative error only ((1 - 8u) covers them), and the product
+        # of two roots neither underflows nor overflows
+        den = np.sqrt(beta_c) * np.sqrt(np.maximum(xb_lo, 0.0)) * (1 - 8 * U)
+        rad = np.where(den > 0, s_up / den + ULP_MIN, np.inf)        # + ULP_MIN: a quotient that underflows
     # a bound that is not finite (an overflow, or inf * 0 = nan) is stored as inf: no nan reaches the record
     rad = np.array([up(v) if math.isfinite(v) else math.inf for v in rad])
     xb_nonfinite = ~np.isfinite(xb_lo)            # x^H B x or its error overflowed: an overflow, not a small vector
@@ -258,7 +262,7 @@ def certify_generalized(A, B, eigenvalues, eigenvectors, kind: str = "lowest", *
     if pd["ok"]:
         beta_c = float(pd["beta_c"])
         g1 = _vstmt("G1.B_positive_definite", "CERTIFIED",
-                    f"lambda_min(B) >= {beta_c:.17g} > 0 (inertia of B - {pd['beta']:.17g} I: no negative eigenvalue, backward error "
+                    f"lambda_min(B) >= {float(beta_c)!r} > 0 (inertia of B - {float(pd['beta'])!r} I: no negative eigenvalue, backward error "
                     f"{pd['inertia']['beta']:.3e})", {"beta_c": beta_c, "shift": pd["beta"], "inertia": pd["inertia"],
                                                       "inertia_at_zero": pd["inertia_at_zero"],
                                                       "B_inverse_norm_upper": float(up(1.0 / beta_c))}, assumptions=assume)
@@ -302,7 +306,7 @@ def certify_generalized(A, B, eigenvalues, eigenvectors, kind: str = "lowest", *
     if finite:
         statements.append(_vstmt("G2.eigenpairs", under,
                                  f"each of the {k} claimed values lies within its radius of an eigenvalue of the pencil (Theorem 1 "
-                                 f"for L^-1 A L^-H; max radius {float(np.max(rad)):.3e})" +
+                                 f"for L^-1 A L^-H; max radius {text_up(np.max(rad), 3, 'e')})" +
                                  (" UNDER THE DECLARED HYPOTHESIS on lambda_min(B)" if hyps else ""),
                                  {"n_pairs": k, "max_radius": float(np.max(rad)), "median_radius": float(np.median(rad)),
                                   "beta_c": beta_c, "basis": "r_i = ||A x - mu B x||_2 / (sqrt(beta_c) ||x||_B); docs/proofs/E-03_generalized.md"},
@@ -359,22 +363,22 @@ def certify_generalized(A, B, eigenvalues, eigenvectors, kind: str = "lowest", *
             nu = int(c["nu"])
             if nu == k and disjoint:
                 g3 = _vstmt("G3.completeness", under,
-                            f"exactly {k} eigenvalues of the pencil lie below {c['lower_shift']:.17g}: the claimed enclosures are the "
-                            f"{k} lowest (inertia of A - sigma B at sigma = {sig:.17g}: nu = {nu}, collar {c['collar']:.3e}); "
-                            f"lambda_{k + 1} >= {c['lower_shift']:.17g}" + (" UNDER THE DECLARED HYPOTHESIS on lambda_min(B)" if hyps else ""),
+                            f"exactly {k} eigenvalues of the pencil lie below {float(c['lower_shift'])!r}: the claimed enclosures are the "
+                            f"{k} lowest (inertia of A - sigma B at sigma = {float(sig)!r}: nu = {nu}, collar {text_up(c['collar'], 3, 'e')}); "
+                            f"lambda_{k + 1} >= {float(c['lower_shift'])!r}" + (" UNDER THE DECLARED HYPOTHESIS on lambda_min(B)" if hyps else ""),
                             {"count_from_inertia": nu, "n_claimed": k, "complete_below": c["lower_shift"],
                              "next_eigenvalue_lower_bound": c["lower_shift"], "counts": counts, "pairing": "pairwise disjoint enclosures"},
                             hypotheses=hyps, assumptions=assume)
                 break
             if nu < k:
                 g3 = _vstmt("G3.completeness", "INCONCLUSIVE",
-                            f"the inertia counts {nu} < {k} eigenvalues below {c['upper_shift']:.17g}: some claimed enclosures share an "
+                            f"the inertia counts {nu} < {k} eigenvalues below {float(c['upper_shift'])!r}: some claimed enclosures share an "
                             "eigenvalue (duplicate or non-orthogonal claimed vectors); the cluster bound for pencils is not implemented",
                             {"count_from_inertia": nu, "n_claimed": k, "counts": counts}, reason_code="NOT_IMPLEMENTED", assumptions=assume)
                 break
             if nu > k:
                 g3 = _vstmt("G3.completeness", "INCONCLUSIVE",
-                            f"the inertia counts {nu} > {k} eigenvalues below {c['upper_shift']:.17g}: at least {nu - k} eigenvalue(s) of "
+                            f"the inertia counts {nu} > {k} eigenvalues below {float(c['upper_shift'])!r}: at least {nu - k} eigenvalue(s) of "
                             "the pencil below the shift are missing from the claim (or lie in the collar)",
                             {"count_from_inertia": nu, "n_claimed": k, "missing_at_least": nu - k, "counts": counts},
                             reason_code="NOT_APPLICABLE", assumptions=assume)
@@ -382,7 +386,7 @@ def certify_generalized(A, B, eigenvalues, eigenvectors, kind: str = "lowest", *
                 break
             if nu == k and not disjoint:
                 g3 = _vstmt("G3.completeness", "INCONCLUSIVE",
-                            f"the inertia counts {k} eigenvalues below {c['lower_shift']:.17g} but the claimed enclosures overlap: the "
+                            f"the inertia counts {k} eigenvalues below {float(c['lower_shift'])!r} but the claimed enclosures overlap: the "
                             "cluster bound (distinct eigenvalues per enclosure) for pencils is not implemented",
                             {"count_from_inertia": nu, "n_claimed": k, "counts": counts}, reason_code="NOT_IMPLEMENTED", assumptions=assume)
                 break

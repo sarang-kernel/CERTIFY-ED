@@ -305,5 +305,5 @@ def count_bounds(res: InertiaResult):
     """Human-readable consequence of an inertia result."""
     if not res.conclusive:
         return None
-    return {"at_least_below": f"#(lambda < {res.sigma - res.beta:.17g}) <= {res.negative}",
-            "at_most_below": f"{res.negative} <= #(lambda <= {res.sigma + res.beta:.17g})"}
+    return {"at_least_below": f"#(lambda < {float(res.sigma - res.beta)!r}) <= {res.negative}",
+            "at_most_below": f"{res.negative} <= #(lambda <= {float(res.sigma + res.beta)!r})"}

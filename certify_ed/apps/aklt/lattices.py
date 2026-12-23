@@ -1,6 +1,6 @@
 """Unions L - C - R of two overlapping subgraphs for the Pomata-Wei lattices (geometry inferred from
 the paper's text and confirmed by reproducing its eta to 7-10 digits)."""
-from .graph import Graph
+from .graph import Graph, require
 
 
 def square(k):              # N, E, S, W of square k
@@ -161,7 +161,7 @@ def honeycomb_method3():
     Sq, Eq, Bq = term(q)
     (shared,) = Bp & Bq
     Csites = set(hexagon(shared))
-    assert Sp & Sq == Csites and len(Sp) == len(Sq) == 18 and len(Ep) == len(Eq) == 21
+    require(Sp & Sq == Csites and len(Sp) == len(Sq) == 18 and len(Ep) == len(Eq) == 21)
     names = sorted(Sp | Sq)
     ix = {s: k for k, s in enumerate(names)}
     g = Graph([3] * len(names), sorted((ix[x], ix[y]) for x, y in Ep | Eq))

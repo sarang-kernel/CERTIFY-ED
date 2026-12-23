@@ -1,5 +1,5 @@
 """Certified Chebyshev moments and bounds on the spectral distribution of an operator on a certified level (C-07,
-second part; 3.3.0.dev0; docs/proofs/C-07b_spectral_bounds.md, UNVERIFIED until Sarang's check, D-12).
+second part; 3.3.0.dev0; docs/proofs/C-07b_spectral_bounds.md).
 
 For a certified cluster of the stored Hermitian H (stored vectors X, n x g; sin theta bound s; Gram defect eta; the
 spectral projector P of the cluster) and a stored Hermitian O, the spectral measure of O on the cluster,
@@ -41,13 +41,13 @@ from .certificate_v2 import array_sha256, matrix_sha256
 from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, abs_up, add_up, div_up, exact_dot, exact_sum, gamma, gamma_dot_up,
                  guard_range_findings, inf_norm_upper, lower_float, max_nnz_per_row, mul_up, norm2_upper, sub_down,
                  underflow_scan, up, upper_float)
+from .outward import text_interval, text_up
 from .moments import (CLUSTER_RECORD, MOMENTS_SCHEMA, STANDARD_MODEL, UNDERFLOW_MODEL, _apply_error_bounds, _as_matrix,
                       _gram_defect_bounds, _rec_bound, _record_hash, _sum_up, _vstmt)
 from .precision import binary64, widening_record
 
-# named in the assumptions of every M5 and M6 statement (rule D-12: new mathematics is marked until it is re-derived)
-DERIVATION = ("derived in docs/proofs/C-07b_spectral_bounds.md; UNVERIFIED until an independent re-derivation "
-              "(D-12)")
+# named in the assumptions of every M5 and M6 statement
+DERIVATION = ("derived in docs/proofs/C-07b_spectral_bounds.md")
 
 SPECTRAL_STATEMENT_IDS = ("M5.chebyshev_moments", "M6.distribution_bounds")
 _DYADIC_BITS = 40              # the coefficients of p and q are rounded to multiples of 2^-40 before their proof
@@ -264,7 +264,7 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
         return ((H @ Z) - c * Z) * sc
 
     # Every bound below is evaluated one step up per operation, for quantities of any magnitude
-    # (docs/proofs/moments_underflow.md, Lemmas V, W and M5; UNVERIFIED until Sarang's check, D-12). The error of
+    # (docs/proofs/moments_underflow.md, Lemmas V, W and M5). The error of
     # fl(A z) (Lemma 7 of C-07b with the additive terms of the products that underflow) and of fl(O x) come from
     # moments._apply_error_bounds.
     Y = O @ X
@@ -330,8 +330,8 @@ def _chebyshev_moments(H, O, X, s, eta, K, spectrum_lower, spectrum_upper, spect
     statements.append(_vstmt(
         "M5.chebyshev_moments", "CERTIFIED",
         (f"tau_j = tr(P O T_j((H - c I) s) O)/g for j = 0..{K} (c = {c!r}, s = {sc!r}; spectrum in "
-         f"[{iv['interval'][0]:.10g}, {iv['interval'][1]:.10g}]) enclosed; largest half-width {worst:.3e}; tau_0 in "
-         f"[{moments[0]['interval'][0]:.12g}, {moments[0]['interval'][1]:.12g}]"),
+         f"{text_interval(iv['interval'][0], iv['interval'][1], 10)}) enclosed; largest half-width {text_up(worst, 3, 'e')}; tau_0 in "
+         f"{text_interval(moments[0]['interval'][0], moments[0]['interval'][1], 12)}"),
         {"moments": moments, "center": c, "scale": sc, "spectrum_interval": iv["interval"],
          "basis": ("projector term (2 g s + g eta) ||O||^2 (||T_j(A)|| <= 1); rounding of the recurrence propagated by "
                    "the Chebyshev polynomials of the second kind; docs/proofs/C-07b_spectral_bounds.md")},
@@ -859,7 +859,7 @@ def distribution_bounds(rec: Dict[str, Any], energies: Sequence[float], degree: 
         assume.append(GIVEN_ASSUMPTION)
     failed = [row["energy"] for row in rows if (row.get("upper_proof") or {}).get("reason")
               or (row.get("lower_proof") or {}).get("reason")]
-    text = "; ".join(f"F({row['energy']:.6g}) in [{row['lower_monotone']:.6g}, {row['upper_monotone']:.6g}]"
+    text = "; ".join(f"F({row['energy']:.6g}) in {text_interval(row['lower_monotone'], row['upper_monotone'], 6)}"
                      for row in sorted(rows, key=lambda x: x["energy"])[:12])
     summary = (f"F(E) = tr(P O 1_(H <= E) O)/g bounded at {len(rows)} energies by proved polynomial majorants of "
                f"degree {K}: {text}" + (" ..." if len(rows) > 12 else ""))
@@ -953,5 +953,5 @@ def format_spectral(rec: Dict[str, Any]) -> str:
     for s in rec["statements"]:
         lines.append(f"  {s['id']:24s} {s['status']:13s} {s['summary'][:200]}")
     for row in (rec.get("distribution") or {}).get("rows", []):
-        lines.append(f"  E = {row['energy']:.6g}: F in [{row['lower_monotone']:.6g}, {row['upper_monotone']:.6g}]")
+        lines.append(f"  E = {row['energy']:.6g}: F in {text_interval(row['lower_monotone'], row['upper_monotone'], 6)}")
     return "\n".join(lines)

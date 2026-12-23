@@ -686,7 +686,7 @@ def enclose(adapter: OperatorAdapter, mu: Sequence[float], X, block_mb: Optional
 
     X: ndarray (n x k), or a numpy memmap / HDF5 dataset that is read in column blocks (`block_mb`, see
     `residuals`); with a dense operator the vectors are read whole. `residual_report`: a ResidualReport for
-    (adapter, mu, X) computed elsewhere (3.3.0.dev0, roadmap D-03: `ozaki.residual_report`, UNVERIFIED and not the
+    (adapter, mu, X) computed elsewhere (3.3.0.dev0, roadmap D-03: `ozaki.residual_report`, not the
     default); when None (every caller in the package) the report is `residuals(adapter, mu, X, block_mb)`."""
     mu = claimed_reals(mu)              # a non-finite imaginary part: nan, refused below
     k = mu.size

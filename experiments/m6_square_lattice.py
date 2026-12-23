@@ -1,6 +1,6 @@
 """Experiment M6 on the square lattice: certified bounds on the dynamical structure factor of the J1-J2 Heisenberg
 model on a periodic Lx x Ly lattice from a certified ground state (statements M5 and M6;
-docs/proofs/C-07b_spectral_bounds.md, UNVERIFIED until Sarang's check, D-12).
+docs/proofs/C-07b_spectral_bounds.md).
 
 H = sum_<ij> S_i.S_j + J2 sum_<<ij>> S_i.S_j (ce.heisenberg_square, sites y*Lx + x) and, for a wavevector q whose
 entries are 0 or pi, O_q = sqrt(2/N) sum_j cos(q.r_j) S^z_j; then cos(q.r_j) = exp(i q.r_j) = +-1, so O_q is the Fourier

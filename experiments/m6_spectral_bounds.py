@@ -1,5 +1,5 @@
 """Experiment M6: certified bounds on the dynamical structure factor of the Heisenberg ring from a certified ground
-state (statements M5 and M6; docs/proofs/C-07b_spectral_bounds.md, UNVERIFIED until Sarang's check, D-12).
+state (statements M5 and M6; docs/proofs/C-07b_spectral_bounds.md).
 
 For the antiferromagnetic Heisenberg ring of N sites (J = 1) and O = sqrt(2/N) sum_j cos(pi j) S^z_j, the spectral
 measure of O on the ground state |0> is the structure factor at q = pi: F(E) = sum_{E_n <= E} |<n|O|0>|^2, with total

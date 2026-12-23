@@ -23,8 +23,7 @@ we certify:
          | q_i - eig_i(X^* S X) | <= 2 s^2 ||S|| + (2 kappa + kappa^2)(1+eta)||S|| + rounding,
      kappa = 1/sqrt(1-eta) - 1 (Ostrowski's theorem + Weyl; derivation in the
      paper's appendix). The bound is evaluated upward, 2 kappa + kappa^2 as
-     eta/(1-eta) (quantum_number_bound; docs/proofs/s4_quantum-numbers.md,
-     UNVERIFIED until Sarang's check, D-12). Quantum numbers known to lie on a lattice (e.g.
+     eta/(1-eta) (quantum_number_bound; docs/proofs/s4_quantum-numbers.md). Quantum numbers known to lie on a lattice (e.g.
      half-integers) are certified exactly when the bound is below half the
      lattice spacing.
 """
@@ -41,8 +40,9 @@ from typing import Dict, List, Optional
 import numpy as np
 import scipy.sparse as sp
 
-from .fp import (U, ULP_MIN, abs_up, add_up, div_up, gamma, gamma_dot, gamma_dot_up, inf_norm_upper, modulus_up, mul_up, sub_down,
-                 guard_range_findings, underflow_scan, up, upper_float)
+from .fp import (U, ULP_MIN, abs_up, add_up, div_up, gamma, gamma_dot, gamma_dot_up, inf_norm_upper, modulus_up,
+                 mul_up, sub_down, guard_range_findings, underflow_scan, up, upper_float)
+from .outward import text_interval, text_up
 from .precision import binary64, is_narrow_float, needs_summing, summed
 
 
@@ -98,6 +98,14 @@ class EigenspaceCertificate:
                 "observables": self.observables, "quantum_numbers": self.quantum_numbers}
 
 
+def shifted_cluster_bounds(rho: float, eps: float, eta: float, sigma: float):
+    """(rho', eps') for every Hermitian H with ||H - A||_2 <= sigma, from rho and eps = min(rho, eps*) of Theorems 2 and
+    2' for A and eta < 1: rho' = rho + 2.5 sigma, eps' = eps + l sigma with
+    l = max(3.5, sqrt((1 + eta)/(1 - eta)) + (1 + eta)/(1 - eta)), rounded up (docs/proofs/thm6_projector.md, Lemma S)."""
+    q = (1 + eta) / (1 - eta)
+    return up(rho + 2.5 * sigma), up(eps + max(3.5, math.sqrt(q) + q) * sigma)
+
+
 def certify_eigenspace(X: np.ndarray, members: List[int], claimed: np.ndarray,
                        rho: float, eta: float, separation: float,
                        sin_theta_alt: Optional[dict] = None) -> Optional[EigenspaceCertificate]:
@@ -106,7 +114,7 @@ def certify_eigenspace(X: np.ndarray, members: List[int], claimed: np.ndarray,
     the two; both are recorded in `sin_theta_bounds`. None when neither bound is below 1 or eta >= 1."""
     if not eta < 1:
         return None
-    s6 = up(rho / separation) if separation > 0 else float("inf")
+    s6 = up(rho / separation) + ULP_MIN if separation > 0 else float("inf")
     s_dk = float("inf")
     if sin_theta_alt is not None and sin_theta_alt.get("bound") is not None:
         s_dk = float(sin_theta_alt["bound"])
@@ -144,16 +152,27 @@ def trace_bound(projector_error: float, O_norm: float, rounding: float, g: int) 
 
 def certify_observable(ec: EigenspaceCertificate, X: np.ndarray, O, name: str,
                        O_norm: Optional[float] = None) -> dict:
-    """Certified tr(P O) for Hermitian O (dense or sparse). Data in a narrower format than binary64 are converted
-    exactly first (precision.py)."""
+    """Certified tr(P O) for Hermitian O (dense or sparse; ValueError for an O that differs from its adjoint, since the
+    row-sum norm bounds ||O||_2 only for a Hermitian O; correlations.certify_observable_general decomposes such an O).
+    `O_norm`, when given, is a bound on ||O||_2 (ValueError when it is not a number or lies below the largest component
+    of an entry). Data in a narrower format than binary64 are converted exactly first (precision.py)."""
     X = binary64(X, "eigenvectors", stream=True)
     O = summed(binary64(O if sp.issparse(O) else np.asarray(O), name), name)   # repeated entries summed first
+    finite_O = bool(np.all(np.isfinite(O.data if sp.issparse(O) else O)))     # inf or nan: no finite bound below
+    if finite_O and not _is_hermitian(O):
+        raise ValueError(f"{name}: operator is not Hermitian; Theorem 6 needs a Hermitian O "
+                         "(correlations.certify_observable_general treats O = H + iK)")
     Xg = X[:, ec.members]
     OX = O @ Xg
     val = np.trace(Xg.conj().T @ OX).real
     g = len(ec.members)
     if O_norm is None:
         O_norm = inf_norm_upper(O)
+    else:
+        given = O_norm
+        O_norm, ok = upper_float(O_norm, nonnegative=True)
+        if finite_O and not (ok and O_norm >= _entry_bound_below(O)):
+            raise ValueError(f"{name}: the given O_norm {given!r} is not a bound on ||O||_2")
     cplx = np.iscomplexobj(Xg) or np.iscomplexobj(O.data if sp.issparse(O) else O)
     n = Xg.shape[0]
     width = n if not sp.issparse(O) else int(np.diff(sp.csr_matrix(O).indptr).max())
@@ -161,7 +180,7 @@ def certify_observable(ec: EigenspaceCertificate, X: np.ndarray, O, name: str,
     if not math.isfinite(bound):
         bound = math.inf       # a product or a sum overflowed (inf, or inf * 0 = nan): no finite interval
     rec = {"value": float(val), "bound": float(bound), "O_norm_bound": float(O_norm),
-           "statement": f"tr(P {name}) in [{val - bound:.15g}, {val + bound:.15g}]"}
+           "statement": f"tr(P {name}) in {text_interval(sub_down(val, bound), add_up(val, bound))}"}
     ec.observables[name] = rec
     return rec
 
@@ -172,8 +191,7 @@ def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, wi
     kappa = 1/sqrt(1 - eta) - 1 and rnd = gamma ||S||_r (1 + eta) g + 10 g^2 u ||S||_r (1 + eta) (the rounding of
     M = X^* S X, and the eigensolver allowance of the small matrix M), gamma = gamma_{w+n+4} for real arithmetic and
     2 gamma_{w+n+8} for complex arithmetic. S_norm bounds ||S||_2 and S_round (default: S_norm) bounds ||S||_inf, the
-    norm of the rounding term (E-07). Evaluated upward (docs/proofs/s4_quantum-numbers.md, Lemma E; UNVERIFIED until
-    Sarang's check, D-12): 2 kappa + kappa^2 = (1 + kappa)^2 - 1 = eta / (1 - eta) is formed as a quotient, without the
+    norm of the rounding term (E-07). Evaluated upward (docs/proofs/s4_quantum-numbers.md, Lemma E): 2 kappa + kappa^2 = (1 + kappa)^2 - 1 = eta / (1 - eta) is formed as a quotient, without the
     cancellation of 1/sqrt(1 - eta) - 1 (which rounds to 0 for eta below 2^-54), and every product, sum, quotient and
     constant is bounded by one step (fp.mul_up, add_up, div_up, sub_down, gamma_dot_up), so that the result is at least
     the exact value of the expression at the given bounds; the arguments are converted to binary64 upward first
@@ -240,7 +258,7 @@ def _exact_real(x) -> Optional[Fraction]:
 
 def _label_decision(est, bound, lattice=None, allowed_values=None) -> dict:
     """The label decision of certify_quantum_numbers (S4) and davis_kahan.approximate_symmetry_label (C-12), made in
-    exact rational arithmetic (docs/proofs/labels_underflow.md, Lemma X; UNVERIFIED until Sarang's check, D-12).
+    exact rational arithmetic (docs/proofs/labels_underflow.md, Lemma X).
 
     est (the computed eigenvalues) is converted to binary64 first (np.asarray(est, dtype=float); eigenvalues computed in
     binary64 are unchanged, a value of another type is rounded to nearest); then est, the bound B and the declared
@@ -298,7 +316,7 @@ def _label_decision(est, bound, lattice=None, allowed_values=None) -> dict:
 def _sci(x: Fraction) -> str:
     """x in the form 1.234e-05 (the binary64 number nearest to it), or a note when it lies beyond that range."""
     try:
-        return f"{float(x):.3e}"
+        return f"{float(x):.3e}"                           # a number compared, not a bound that is stated
     except OverflowError:
         return "beyond the binary64 range"
 

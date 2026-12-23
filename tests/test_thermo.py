@@ -1,4 +1,4 @@
-"""S7 thermodynamic intervals (Proposition 16) and the dyadic enclosures of exp/ln (Lemma 17). UNVERIFIED math:
+"""S7 thermodynamic intervals (Proposition 16) and the dyadic enclosures of exp/ln (Lemma 17):
 the tests check the implementation against the statements of docs/theory.md Section 9.3."""
 import math
 from fractions import Fraction
@@ -156,7 +156,7 @@ def test_free_fermions_full_spectrum_through_certify():
         assert r["U"][0] <= U <= r["U"][1]
         assert r["C"][0] <= C <= r["C"][1]
         assert r["C"][1] - r["C"][0] < 1e-8
-    assert any("UNVERIFIED" in a for a in s7["assumptions"])
+    assert any("P16_thermo_intervals" in a for a in s7["assumptions"])
 
 
 def test_s7_not_checked_reasons():

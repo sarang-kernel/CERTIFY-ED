@@ -664,6 +664,14 @@ def exact_recheck_lowest(spec, lam, X, states=None, next_hint=None, max_dim=4000
     return out
 
 
+def _check_claim_shape(lam, X, n: int) -> None:
+    """One column of X per claimed value and one row per state: the hypothesis of Proposition 13 that every claimed
+    value has an interval, and the counted matrix the declared model (ValueError otherwise)."""
+    if lam.size == 0 or X.shape != (n, lam.size):
+        raise ValueError(f"the claim needs at least one eigenvalue and vectors of shape ({n}, {lam.size}): one row per "
+                         f"state and one column per eigenvalue; got shape {X.shape}")
+
+
 def _exact_recheck_lowest(spec, lam, X, states=None, next_hint=None, max_dim=4000):
     """The body of exact_recheck_lowest."""
     check_values(lam, "lam")          # as in certify() (precision.py)
@@ -676,7 +684,8 @@ def _exact_recheck_lowest(spec, lam, X, states=None, next_hint=None, max_dim=400
     ex = exact_matrix(spec, states)
     if np.any(ex.im != 0):
         return {"status": "NOT_CHECKED", "reason": "complex model: exact inertia implemented for real matrices"}
-    n = X.shape[0]
+    n = int(ex.weights.size)
+    _check_claim_shape(lam, X, n)
     if n > max_dim:
         return {"status": "NOT_CHECKED", "reason": f"dimension {n} above max_dim {max_dim}"}
     rad = exact_eigenpair_radii(spec, lam, X, states, ex)

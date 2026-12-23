@@ -1,4 +1,4 @@
-"""D-03 prototype (certify_ed/ozaki.py, UNVERIFIED): error-free splits, Gram products and residuals against exact
+"""D-03 prototype (certify_ed/ozaki.py): error-free splits, Gram products and residuals against exact
 rational arithmetic (python-flint fmpq_mat), negative controls, and the refusal paths. docs/proofs/D-03_ozaki_draft.md."""
 import numpy as np
 import pytest

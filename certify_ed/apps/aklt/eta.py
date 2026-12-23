@@ -41,7 +41,7 @@ def _sqrt_up(x: Fraction) -> float:
     step up after each bounds the exact value)."""
     import math
     return float(np.nextafter(math.sqrt(float(np.nextafter(float(x), np.inf))), np.inf))
-from .graph import (Graph, slot_reduction, reduced_region, union_coords, gram_of_coords, rank_mod_p_lower,
+from .graph import (Graph, require, slot_reduction, reduced_region, union_coords, gram_of_coords, rank_mod_p_lower,
                     lambda_min_lower)
 
 
@@ -51,7 +51,7 @@ def _slot_image(g, sl, sigma):
         return ("free", (sigma[a[0]], a[1]), sigma[site])
     u, v = a
     e = (sigma[u], sigma[v]) if (sigma[u], sigma[v]) in g.edges else (sigma[v], sigma[u])
-    assert e in g.edges
+    require(e in g.edges)
     return ("edge", e, sigma[site])
 
 
@@ -75,7 +75,7 @@ def reduced_perm(g, slots, sigma=None, flip=False):
             else:
                 im_k = pos[im]
             img_pos.append(im_k)
-        assert sorted(img_pos) == list(range(nb))
+        require(sorted(img_pos) == list(range(nb)))
     perm = []
     for f in reps:
         bits = [(f >> (nb - 1 - i)) & 1 for i in range(nb)]
@@ -86,7 +86,7 @@ def reduced_perm(g, slots, sigma=None, flip=False):
             if bt:
                 out |= 1 << (nb - 1 - img_pos[k])
         perm.append(int(red[out]))
-    assert sorted(perm) == list(range(len(reps)))
+    require(sorted(perm) == list(range(len(reps))))
     return np.array(perm)
 
 
@@ -99,7 +99,7 @@ def certify_eta(g: Graph, L, C, R, thresholds, sigmas=(), use_flip=True, log=pri
     fi, fj = len(Ti), len(Tj)
     Gi = flint.fmpz_mat(gram_of_coords(Ti, [rL["Gn"], rC["Gn"]]))
     Gj = flint.fmpz_mat(gram_of_coords(Tj, [rC["Gn"], rR["Gn"]]))
-    assert Gi.rank() == fi and Gj.rank() == fj
+    require(Gi.rank() == fi and Gj.rank() == fj)
     Gin = np.array([[int(x) for x in row] for row in Gi.tolist()], dtype=object)
     Gjn = np.array([[int(x) for x in row] for row in Gj.tolist()], dtype=object)
     TU, _, _, _ = union_coords(g, [L, C, R], [rL, rC, rR])
@@ -139,12 +139,12 @@ def certify_eta(g: Graph, L, C, R, thresholds, sigmas=(), use_flip=True, log=pri
     for mask, sig, fl in elements:
         P = perms_for(sig, fl)
         for G, p in ((GL, P["L"]), (GC, P["C"]), (GR, P["R"]), (Gin, P["i"]), (Gjn, P["j"])):
-            assert np.array_equal(G[np.ix_(p, p)], G), "Gram matrix not invariant"
+            require(np.array_equal(G[np.ix_(p, p)], G), "Gram matrix not invariant")
         Zp = Z[np.ix_(P["L"], P["C"], P["i"])]
         Yp = Y[np.ix_(P["C"], P["R"], P["j"])]
         sZ = 1 if np.array_equal(Zp, Z) else (-1 if np.array_equal(Zp, -Z) else 0)
         sY = 1 if np.array_equal(Yp, Y) else (-1 if np.array_equal(Yp, -Y) else 0)
-        assert sZ and sY, f"not a symmetry: {mask}"
+        require(sZ and sY, f"not a symmetry: {mask}")
         acts.append(dict(mask=mask, flip=fl, P=P, sC=sZ * sY))
     log(f"  symmetry group of order {len(acts)} verified exactly; C signs {[a['sC'] for a in acts]}  "
         f"[{time.time()-t0:.0f}s]")
@@ -166,7 +166,7 @@ def certify_eta(g: Graph, L, C, R, thresholds, sigmas=(), use_flip=True, log=pri
         G_here = [a for a in acts if (not a["flip"]) or
                   all((a["P"]["i"][b], a["P"]["R"][r]) in ia for (b, r) in ra[:50])]
         if any(a["flip"] for a in G_here):
-            assert all((a["P"]["i"][b], a["P"]["R"][r]) in ia for a in G_here for (b, r) in ra)
+            require(all((a["P"]["i"][b], a["P"]["R"][r]) in ia for a in G_here for (b, r) in ra))
         partner = None
         flips = [a for a in acts if a["flip"] and not any(a["mask"][i] for i in range(len(a["mask"]) - 1))]
         if flips and not any(a["flip"] for a in G_here):
@@ -175,8 +175,8 @@ def certify_eta(g: Graph, L, C, R, thresholds, sigmas=(), use_flip=True, log=pri
             img = (int(fa["P"]["i"][b0]), int(fa["P"]["R"][r0]))
             partner = next(k2 for k2, v in labA.items() if img in set(v))
             # the flip maps the whole block onto the partner block (A and B sides)
-            assert {(int(fa["P"]["i"][b]), int(fa["P"]["R"][r])) for (b, r) in ra} == set(labA[partner])
-            assert {(int(fa["P"]["L"][l]), int(fa["P"]["j"][d])) for (l, d) in cb} == set(labB.get(partner, []))
+            require({(int(fa["P"]["i"][b]), int(fa["P"]["R"][r])) for (b, r) in ra} == set(labA[partner]))
+            require({(int(fa["P"]["L"][l]), int(fa["P"]["j"][d])) for (l, d) in cb} == set(labB.get(partner, [])))
         # characters: sign vector on the generator masks
         gen_used = sorted({i for a in G_here for i, m in enumerate(a["mask"]) if m})
         chars = list(itertools.product((1, -1), repeat=len(gen_used)))
@@ -217,7 +217,7 @@ def certify_eta(g: Graph, L, C, R, thresholds, sigmas=(), use_flip=True, log=pri
                 if vec:
                     Bvecs.append(vec)
             out.append((ch, Avecs, Bvecs))
-        assert sum(len(x[1]) for x in out) == len(ra) and sum(len(x[2]) for x in out) == len(cb)
+        require(sum(len(x[1]) for x in out) == len(ra) and sum(len(x[2]) for x in out) == len(cb))
         return ra, cb, out, partner
 
     def padded(vecs, base_idx):

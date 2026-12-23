@@ -26,6 +26,7 @@ sum_s ||H_s||_F^2 = ||H||_F^2 (computed from the spec, see invariants.py).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import List, Optional
 
 import numpy as np
@@ -228,8 +229,33 @@ def symmetry_matrix(states, g) -> sp.csr_matrix:
     return sp.csr_matrix((ph, (idx, np.arange(n))), shape=(n, n))
 
 
-_SEP_NOTE = ("floating-point value of min |lambda_l - lambda_k| over the computed roots of unity, not a certified "
-             "lower bound; the leakage bound divides by it")
+_SEP_NOTE = "a lower bound on min |lambda_l - lambda_k| = 2 sin(pi/n) over the exact n-th roots of unity"
+
+
+def _root_bounds(roots, k: int, n: int):
+    """(e, sep): e >= |roots[k] - exp(2 pi i k / n)| and sep <= min_{l != k} |lambda_l - lambda_k| = 2 sin(pi / n) for the
+    exact n-th roots of unity (inf for n = 1). pi is enclosed by Machin's formula in integers and the exponential by
+    correlations._unit_phase, both far below the binary64 precision (docs/proofs/thm8_rho.md, Lemma L)."""
+    from .correlations import _PHASE_BITS, _unit_phase
+    from .fp import mul_down
+
+    def atan_inv(m):                                   # atan(1/m) 2^300, error below 200 units
+        total, term, j = 0, (1 << 300) // m, 0
+        while term:
+            total += (-term if j % 2 else term) // (2 * j + 1)
+            term //= m * m
+            j += 1
+        return total
+    pi = Fraction(16 * atan_inv(5) - 4 * atan_inv(239), 1 << 300)
+    one = 1 << _PHASE_BITS
+    c, s = _unit_phase(2 * pi * k / n)
+    z = complex(roots[k])
+    dev = abs(Fraction(z.real) - Fraction(c, one)) + abs(Fraction(z.imag) - Fraction(s, one)) + Fraction(4, 1 << 200)
+    e = float(np.nextafter(float(dev), np.inf))
+    if n == 1:
+        return e, np.inf
+    _, s1 = _unit_phase(pi / n)
+    return e, float(mul_down(2.0, np.nextafter(s1 / one, -np.inf)))
 
 
 def audit_label(spec, V, symmetry: str = "translation", cache=None) -> dict:
@@ -242,12 +268,11 @@ def audit_label(spec, V, symmetry: str = "translation", cache=None) -> dict:
     quantities plus their rounding). Labels are reported as the eigenvalue exp(2 pi i j / n) of g (for
     translation, g maps site i to i+1) and as QuSpin's block index q.
 
-    The separation min_{l != k} |lambda_l - lambda_k| is the floating-point value over the computed roots (np.exp, then
-    np.abs of the differences), not a certified lower bound; the record says so ("separation_note", and
-    "separation_rigorous": False for a consumer that filters on it). A lower bound on it, and on the distance of the
-    computed roots from the exact ones, is open (a D-12 item); the "certified" flag still rests on the float value."""
+    Both facts about the exact roots are bounded, not taken from floating point: the distance of the computed lambda_k
+    from the exact root enters delta, and the separation is a lower bound on 2 sin(pi / n) (_exact_roots;
+    docs/proofs/thm8_rho.md, Lemma L)."""
     from .basis import translation, spin_flip, reflection
-    from .fp import fro_upper, gamma_dot, up
+    from .fp import div_up, fro_upper, gamma_dot, mul_down, sub_down, up
     gfun = {"translation": translation, "spin_flip": spin_flip, "reflection": reflection}[symmetry]
     g = gfun(spec)
     V = summed(binary64(V, "sector isometry"), "sector isometry")   # exact, before any conversion; summed
@@ -268,13 +293,14 @@ def audit_label(spec, V, symmetry: str = "translation", cache=None) -> dict:
     lam = roots[k]
     width = 4
     rnd = gamma_dot(width, True) * 2 * fro_upper(modulus_up(Vd.data))   # rounding in lam*V and the difference
-    delta = up(defects[k] + rnd)
-    gram = (Vd.conj().T @ Vd - sp.identity(Vd.shape[1])).tocsr()
     vf = fro_upper(modulus_up(Vd.data))
+    root_dev, sep = _root_bounds(roots, k, n)
+    delta = up(defects[k] + rnd + root_dev * vf)
+    gram = (Vd.conj().T @ Vd - sp.identity(Vd.shape[1])).tocsr()
     iso = up(fro_upper(gram.data) + gamma_dot(int(np.diff(Vd.tocsc().indptr).max()) + 1, True)
              * (vf * vf)) if gram.nnz else 0.0                         # a product, not a library power (3.3.1.dev0)
-    sep = min(abs(lam - roots[j]) for j in range(n) if j != k) if n > 1 else np.inf
-    leak = delta / ((1 - iso) * sep) if iso < 1 else np.inf
+    leak = float(div_up(delta, mul_down(sub_down(1.0, iso), sep))) if iso < 1 and np.isfinite(sep) else \
+        (0.0 if iso < 1 else np.inf)
     # QuSpin's block index q: eigenvalue exp(-2 pi i q/n) of its translation, which maps site i to
     # i-1; with CERTIFY-ED's T (site i -> i+1) that is exp(+2 pi i q / n), i.e. q = k (checked against
     # QuSpin blocks in tests/test_label_audit.py)
@@ -282,5 +308,5 @@ def audit_label(spec, V, symmetry: str = "translation", cache=None) -> dict:
     return {"symmetry": symmetry, "order": n, "eigenvalue": [lam.real, lam.imag],
             "j_physics": k, "quspin_q": q_quspin, "defect_upper": float(delta),
             "isometry_defect_upper": float(iso), "leakage_bound": float(leak),
-            "separation": float(sep), "separation_note": _SEP_NOTE, "separation_rigorous": False,
+            "separation": float(sep), "separation_note": _SEP_NOTE, "separation_rigorous": True,
             "certified": bool(leak < 0.5)}

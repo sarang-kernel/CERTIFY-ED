@@ -21,7 +21,7 @@ formed by fp.mul_up). Three regimes are recorded, every case with a computed mom
 
 Since 3.4.0.dev0 every bound of M1 and M5 is evaluated one step up per operation with additive terms for the products
 that underflow, and the intervals are proved for intermediate quantities of any magnitude
-(docs/proofs/moments_underflow.md, Lemmas M1 and M5; UNVERIFIED until Sarang's check, D-12): these regimes are
+(docs/proofs/moments_underflow.md, Lemmas M1 and M5): these regimes are
 instances of those lemmas, and the controls show which additive term carries each of them.
 """
 from fractions import Fraction as F

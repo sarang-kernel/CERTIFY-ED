@@ -440,8 +440,7 @@ def cmd_variational(a):
 
 
 def cmd_nonhermitian(a):
-    """E-02: backward errors, Bauer-Fike discs and their counts for a non-Hermitian matrix (certify_ed.nonhermitian;
-    every statement UNVERIFIED)."""
+    """E-02: backward errors, Bauer-Fike discs and their counts for a non-Hermitian matrix (certify_ed.nonhermitian)."""
     import numpy as np
     from .io.formats import read_array, read_operator
     from .nonhermitian import certify_nonhermitian, format_nonhermitian
@@ -978,7 +977,7 @@ def main(argv=None):
     va.add_argument("--json", help="write the record to this file")
     va.set_defaults(fn=cmd_variational)
     nh = sub.add_parser("nonhermitian", help="backward errors, Bauer-Fike discs and counts for a non-Hermitian matrix "
-                                              "(E-02, UNVERIFIED)")
+                                              "(E-02)")
     nh.add_argument("--operator", required=True, help="the stored square matrix (npy/npz/HDF5/Matrix Market/...)")
     nh.add_argument("--eigenvalues", help="claimed eigenvalues (complex allowed; default: the operator file)")
     nh.add_argument("--eigenvectors", help="claimed right eigenvectors, one column per value (default: the eigenvalue file)")

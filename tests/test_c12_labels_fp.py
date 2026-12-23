@@ -1,5 +1,5 @@
 """The C-12 label bound evaluated upward and the checks of approximate_symmetry_label (3.3.1.dev0;
-docs/proofs/c12_labels.md, UNVERIFIED until Sarang's check, D-12).
+docs/proofs/c12_labels.md).
 
 Checked in exact rational arithmetic (fractions.Fraction): fp.lower_float (Lemma L), davis_kahan.symmetry_label_bound
 (Lemma D: at least the exact D at the given arguments), and a replica written with numpy.nextafter that pins every

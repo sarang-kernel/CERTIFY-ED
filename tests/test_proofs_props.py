@@ -298,7 +298,7 @@ def test_s8_statement_names_the_open_interval_and_the_proof():
     enc = enclose(OperatorAdapter(A), d, np.eye(4))
     r = degeneracy_counts(A, enc, [[1, 2]], method="dense")[0]
     assert r["status"] == "CERTIFIED" and "open interval (" in r["statement"]
-    assert "docs/proofs/P14_degeneracy_bracketing.md" in r["statement"] and "UNVERIFIED" in r["statement"]
+    assert "docs/proofs/P14_degeneracy_bracketing.md" in r["statement"]
     lo, hi = r["bracket_inner"]
     assert int(np.sum((d > lo) & (d < hi))) == 2
 

@@ -17,8 +17,7 @@ the entropy, the binary entropy h and the logarithms are evaluated on dyadic int
 (`ivl.py`, Lemma 17). The only floating-point step is the final conversion of the interval ends to
 binary64 (outward). The bipartition is declared by the user (Options.entanglement = {name: {"sites": [...]}}).
 
-Status of the derivation: docs/proofs/C-03_entanglement.md (derived here; independent re-derivation pending,
-D-12).
+Derivation: docs/proofs/C-03_entanglement.md.
 """
 from __future__ import annotations
 
@@ -30,6 +29,7 @@ import numpy as np
 
 from . import ivl
 from .eigenspace import EigenspaceCertificate
+from .outward import text_interval, text_up
 from .precision import binary64
 
 __all__ = ["bipartition_indices", "reduced_density_exact", "enclose_psd_eigenvalues", "entropy_interval",
@@ -225,12 +225,17 @@ def enclose_psd_eigenvalues(Mr: np.ndarray, Mi: Optional[np.ndarray], t: Fractio
 
 # ------------------------------------------------------------------------------------------------ interval functions
 
+_P_MIN = Fraction(1, 1 << 180)
+
+
 def _f_point(p: Fraction) -> ivl.Interval:
     """Enclosure of f(p) = -p ln p for a rational p in [0, 1]; f(0) = 0."""
     if p <= 0:
         return ivl.ZERO
     if p >= 1:
         return ivl.ZERO
+    if p < _P_MIN:                       # the grid of ivl does not separate p from 0; f increases on [0, 1/e]
+        return ivl.Interval(0, _f_point(_P_MIN).hi)
     piv = ivl.from_fraction(p)
     return -(piv * ivl.ln_interval(piv))
 
@@ -311,6 +316,11 @@ def certify_entanglement(ec: EigenspaceCertificate, X: np.ndarray, states_in_ord
     except ValueError as e:
         rec.update(status="NOT_CHECKED", reason=str(e), reason_code="NOT_APPLICABLE")
         return rec
+    if np.asarray(X).shape[0] != np.asarray(states_in_order).size:
+        rec.update(status="NOT_CHECKED", reason_code="NOT_APPLICABLE",
+                   reason=(f"the vectors have {np.asarray(X).shape[0]} rows and the state set {np.asarray(states_in_order).size} "
+                           f"states: the rows cannot be read as basis states"))
+        return rec
     rec.update(d_A=int(d_A), d_B_present=int(d_B))
     if d_A > max_dim_a:
         rec.update(status="NOT_CHECKED", reason_code="SIZE_LIMIT",
@@ -373,10 +383,10 @@ def certify_entanglement(ec: EigenspaceCertificate, X: np.ndarray, states_in_ord
                exact_stage={"eta_V": float(ivl.to_float_up(ivl.from_fraction(encl["eta_V"]).hi)),
                             "w": float(ivl.to_float_up(ivl.from_fraction(encl["w"]).hi)),
                             "trace": float(t), "arithmetic": "exact rationals (Fraction); dyadic intervals (ivl.py, 192 bits)"},
-               statement=(f"S(rho_A) in [{S_cert_b.floats()[0]:.15g}, {S_cert_b.floats()[1]:.15g}] "
+               statement=(f"S(rho_A) in {text_interval(*S_cert_b.floats())} "
                           f"({'nats' if log_base in ('e', None) else 'log base ' + str(int(log_base))}) for A = {rec['sites_A']}; "
-                          f"trace-distance bound T <= {rec['trace_distance_bound']:.3e}, Fannes-Audenaert term "
-                          f"{float(ivl.to_float_up(fa_b.hi)):.3e}; spectrum intervals by Weyl (2T)"),
+                          f"trace-distance bound T <= {text_up(rec['trace_distance_bound'], 3, 'e')}, Fannes-Audenaert term "
+                          f"{text_up(float(ivl.to_float_up(fa_b.hi)), 3, 'e')}; spectrum intervals by Weyl (2T)"),
                basis=("rank-2g trace-norm bound and contractivity of the partial trace (Prop. 1), Fannes-Audenaert "
                       "inequality (Audenaert 2007), Weyl's inequality; exact reduced matrix, Ostrowski + Weyl enclosure of "
                       "its spectrum; dyadic interval evaluation of x ln x (Lemma 17)"))

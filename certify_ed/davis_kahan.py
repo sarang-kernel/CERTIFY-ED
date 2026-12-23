@@ -44,6 +44,7 @@ from .eigenspace import EigenspaceCertificate, _entry_bound_below, _is_hermitian
 from .fp import (U, abs_up, add_down, add_up, div_up, fro_upper, gamma, gamma_dot, gamma_dot_up, guard_range_findings,
                  inf_norm_upper, lower_float, mul_down, mul_up, sub_down, sub_up, umin_term, underflow_scan, up,
                  upper_float)
+from .outward import div_down, text_interval, text_up
 from .precision import binary64, summed
 
 __all__ = ["sin_theta_davis_kahan", "commutator_bound", "symmetry_label_bound", "approximate_symmetry_label",
@@ -84,7 +85,7 @@ def sin_theta_davis_kahan(R_fro: float, XR: float, eta: float, delta: float, spr
 
 def commutator_bound(H, S) -> Dict[str, float]:
     """Upper bound c on ||[H, S]||_2 for stored Hermitian H and S (sparse or dense), for entries of any magnitude
-    (docs/proofs/labels_underflow.md, Lemma K; UNVERIFIED until Sarang's check, D-12). [H, S] is anti-Hermitian, so
+    (docs/proofs/labels_underflow.md, Lemma K). [H, S] is anti-Hermitian, so
     ||[H, S]||_2 <= ||[H, S]||_inf, which is at most the infinity norm of |fl(HS) - fl(SH)| + E plus an additive term:
     E = k_H fl(|H||S|) + k_S fl(|S||H|) entrywise with k_H >= gamma_dot(w_H + 1) / (1 - gamma_{w_H}) (the rounding of
     the two products and of the subtraction, and the computed absolute products, which fall short of the exact ones by
@@ -140,7 +141,7 @@ def symmetry_label_bound(s, eta, S_norm, c, JL, JU, sep, g: int, n: int, width: 
     D = (2 s + 2 s^2 + eta) ||S|| + rnd + (c + ||S|| w/2) / gamma_0 with w = JU - JL, gamma_0 = sep + w/2 and
     rnd = gamma ||S||_r (1 + eta) g (1 + 4u) + 10 g^2 u ||S||_r (1 + eta), gamma = gamma_{w_S+n+4} for real arithmetic
     and 2 gamma_{w_S+n+8} for complex arithmetic. S_norm bounds ||S||_2, S_round (default: S_norm) bounds ||S||_inf.
-    Evaluated upward (docs/proofs/c12_labels.md, Lemma D; UNVERIFIED until Sarang's check, D-12): the arguments are
+    Evaluated upward (docs/proofs/c12_labels.md, Lemma D): the arguments are
     converted to binary64 upward (s, eta, S_norm, S_round, c; fp.upper_float) or downward (sep; fp.lower_float), JL and
     JU both ways, so that w is bounded above in the numerator and below in gamma_0 (JL <= JU is a hypothesis), and every
     product, sum and quotient takes one step outward (fp.mul_up, add_up, div_up, sub_up, add_down, mul_down, sub_down;
@@ -296,15 +297,15 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     if dec is not None and dec["ok"]:
         _record_labels(rec, dec)
         rec["status"] = "CERTIFIED"
-        rec["statement"] = (f"under ||[H, S]|| <= {c_up:.3e}, the eigenvalues of S closest to the computed labels are "
-                            f"{dec['values']} (each computed label within {D:.3e} of an eigenvalue of S, below half "
+        rec["statement"] = (f"under ||[H, S]|| <= {text_up(c_up, 3, 'e')}, the eigenvalues of S closest to the computed labels are "
+                            f"{dec['values']} (each computed label within {text_up(D, 3, 'e')} of an eigenvalue of S, below half "
                             f"the spacing)")
     elif dec is not None:
         rec["status"] = "INCONCLUSIVE"
         rec["statement"] = dec["reason"]                    # which condition of the decision failed (Lemma X)
     else:
         rec["status"] = "CERTIFIED-INTERVALS"
-        rec["statement"] = f"under ||[H, S]|| <= {c_up:.3e}, each computed label has an eigenvalue of S within {D:.3e}"
+        rec["statement"] = f"under ||[H, S]|| <= {text_up(c_up, 3, 'e')}, each computed label has an eigenvalue of S within {text_up(D, 3, 'e')}"
     ec.quantum_numbers[name] = rec
     return rec
 
@@ -339,12 +340,13 @@ def certified_fidelity(X1: np.ndarray, s1: float, eta1: float, X2: np.ndarray, s
     bound = float(add_up(proj, rnd))
     lo = max(0.0, float(sub_down(F_hat, bound)))
     hi = min(float(g), float(add_up(F_hat, bound)))
+    plo, phi = (lo, hi) if g == 1 else (max(0.0, float(div_down(lo, g))), min(1.0, float(div_up(hi, g))))    # outward
     return {"value": F_hat, "bound": bound, "interval": [lo, hi], "cluster_size": int(g),
-            "per_state_value": F_hat / g, "per_state_interval": [lo / g, hi / g],
+            "per_state_value": F_hat / g, "per_state_interval": [plo, phi],
             "terms": {"projector": float(proj), "rounding": float(rnd)},
             "inputs": {"sin_theta_1": float(s1), "eta_1": float(eta1), "sin_theta_2": float(s2), "eta_2": float(eta2)},
-            "statement": (f"tr(P_1 P_2) in [{lo:.15g}, {hi:.15g}]" + (" (fidelity |<psi_1|psi_2>|^2)" if g == 1 else
-                                                                      f" (subspace overlap; per state [{lo / g:.15g}, {hi / g:.15g}])")),
+            "statement": (f"tr(P_1 P_2) in {text_interval(lo, hi)}" + (" (fidelity |<psi_1|psi_2>|^2)" if g == 1 else
+                                                                      f" (subspace overlap; per state {text_interval(plo, phi)})")),
             "basis": "||X X^H - P||_2 <= s + eta (Theorem 6) for both clusters, Hoelder with ||P||_1 = g; docs/proofs/E-07_davis_kahan.md"}
 
 

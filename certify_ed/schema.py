@@ -522,7 +522,7 @@ def _bundle_schema() -> dict:
 
 
 # standalone statement records (3.2): variational (E-05), generalized eigenproblem (E-03), moments (C-07); since
-# 3.3.0.dev0 non-Hermitian eigenproblems (E-02, UNVERIFIED). They are
+# 3.3.0.dev0 non-Hermitian eigenproblems (E-02). They are
 # not certificates: their status vocabulary adds CERTIFIED_UNDER_HYPOTHESIS (a bound that rests on a named, declared
 # hypothesis) and DECLARED (a producer value that nothing rests on), and every statement under hypothesis lists it.
 RECORD_SCHEMAS = ("certify-ed/variational/1.0", "certify-ed/generalized/1.0", "certify-ed/moments/1.0",
