@@ -17,8 +17,9 @@ file by a pull request.
   maintainer; one approval is enough. The contributor may not approve their own change.
 * **Status-affecting changes** (anything that can turn a statement CERTIFIED, or change a bound) need
   the lead maintainer's approval and the negative control described in `CONTRIBUTING.md`.
-* **New mathematics** follows D-12: written in `docs/theory.md` as UNVERIFIED, re-derived by a second
-  person, and only then relied on in a release note. A disagreement about a derivation is resolved by
+* **New mathematics** follows D-62 (`docs/project/decisions/06_d62_verified_derivations.md`): stated in
+  `docs/theory.md`, proved in `docs/proofs/` with a machine check, re-derived independently and
+  reviewed, and only then relied on in a release note. A disagreement about a derivation is resolved by
   writing it out, not by majority.
 * **Format changes** (certificate schema, producer bundle, scope vocabulary) go through
   `docs/SCHEMA_RFC_PROCESS.md`.

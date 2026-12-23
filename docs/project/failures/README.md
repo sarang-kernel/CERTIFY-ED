@@ -15,6 +15,7 @@ repository and the run records.
 | `05_open_items.md` | what is still open: Sarang's check of the derivations, the check of the E6 verdicts (given on branch `fix/e6-verdicts`, not yet checked by a person) and the seven soundness-relevant test gaps, the memory gate, the cited version, the known issues of 3.1.0, and the acts outside the code |
 | `06_found_while_documenting.md` | inaccuracies of the result files and limits of the comparison script found while these documents were written, a figure caption, the scope wording of the C verifier |
 | `08_found_while_completing_proofs.md` | six faults found while the proofs of Theorem 6, Proposition 7 and the exact layer were written: two wrong-verdict paths of the exact layer, one of window claims, two missing checks and one missing rounding term |
+| `09_found_by_the_review_of_december_23.md` | faults that nine independent readers found on `fix/review-dec22`: inputs outside the hypotheses of a statement that could be CERTIFIED, false FAILED verdicts, printed digits, proof gaps |
 | `07_found_while_formalizing.md` | eleven places where a derivation document and its Lean statement differ: guard ranges, a missing hypothesis, arguments that hold for another reason; none changes a certificate |
 
 ## How the defects were found

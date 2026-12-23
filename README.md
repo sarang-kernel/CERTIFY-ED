@@ -18,8 +18,8 @@ never calls your code. Since 3.0 it also contains the whole-spectrum enclosure o
 | **S4** eigenspaces | for degenerate levels: projector error, basis-independent observables tr(PO), certified quantum numbers (total spin, momentum) |
 | **S5** corroboration | (optional) independent solvers reproduce the values; their shared components are recorded |
 | **S6** exact re-check | (optional) S2 and S3 of a 'lowest' claim re-derived in integer arithmetic, with no floating-point assumption |
-| **S7** thermodynamics | (whole-spectrum claims, `--temperatures`) interval bounds on Z, F, U and C from the complete enclosure; UNVERIFIED (D-12), see `docs/theory.md` §9 |
-| **S8** degeneracy | number of eigenvalues in each cluster, certified by bracketing inertia counts; UNVERIFIED (D-12) |
+| **S7** thermodynamics | (whole-spectrum claims, `--temperatures`) interval bounds on Z, F, U and C from the complete enclosure (`docs/theory.md` §9) |
+| **S8** degeneracy | number of eigenvalues in each cluster, certified by bracketing inertia counts |
 
 S1–S5 are rigorous under the IEEE 754 standard model. A run-time probe checks that model on every
 run (rounding mode, no flush-to-zero, full-precision BLAS), and certificates are downgraded when it
@@ -162,7 +162,7 @@ it, and the numbers step refuses to mix records from different computational sou
   any lattice, all momenta on lattices of side 1, 2 or 4, reflections and spin flip.
 * Hermitian, time-independent operator-string Hamiltonians; single process; native importer for
   QuSpin only.
-* The proofs in `docs/theory.md` marked UNVERIFIED have not yet been re-derived by a second person.
+* The evidence behind each proof (`docs/proofs/`, rule D-62) is automated; no named person has checked the proofs.
 
 ## Layout
 

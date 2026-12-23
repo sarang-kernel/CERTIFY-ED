@@ -36,6 +36,6 @@ What statement, with what hypotheses, would have served your purpose (an upper b
 with a declared gap hypothesis? a count without vectors?).
 
 <!-- Maintainers: triage into (a) a documentation gap, (b) an engineering item (scope matrix "narrowable"
-     column), (c) new mathematics (D-12; an UNVERIFIED entry in docs/theory.md before any code), or
+     column), (c) new mathematics (D-62; a derivation document in docs/proofs before any code), or
      (d) out of scope with the reason code confirmed. Update docs/SCOPE_MATRIX.md and, when a reason
      code is missing, follow docs/SCHEMA_RFC_PROCESS.md. -->

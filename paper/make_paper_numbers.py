@@ -325,6 +325,14 @@ def main(run, out_tex):
                 f"at dimension{'s' if len(set(other)) > 1 else ''} {dims(other)} S3 was not certified for "
                 "another recorded reason"
             )
+        mom = [(r["certifier"]["statements"]["S1.model_fidelity"], r["producer"]["dim"]) for r in e2["rows"]
+               if " k0 " in r["label"] and "statements" in r["certifier"]]
+        done = [(s["seconds"], d) for s, d in mom if s["status"] == "CERTIFIED"]
+        not_done = [d for s, d in mom if s["status"] == "NOT_CHECKED"]
+        if done:
+            macro("CSoneMomentumMax", f"{max(done)[0]:.1f}", "E2 momentum blocks: largest time of a certified S1")
+            macro("CSoneMomentumMaxDim", thin(max(done)[1]), "E2 momentum blocks: dimension of that point")
+        check(not_done == [112720], "E2: S1 is NOT_CHECKED for the momentum block of dimension 112,720 only")
         sent = "; ".join(parts) if parts else "S3 was certified at every point"
         macro("EtwoStops", sent[0].upper() + sent[1:], "E2 rows whose S3 is not CERTIFIED, by recorded reason")
         check(not other, "E2: every point without a certified S3 has a recorded reason of the three named")
@@ -505,6 +513,11 @@ def main(run, out_tex):
     if e8:
         macro("EeightConfigs", str(len(e8["E8"])), "E8 number of configurations")
         macro("EeightDmax", thin(max(r["dim"] for r in e8["E8"])), "E8 largest dimension")
+        small = min(r["dim"] for r in e8["E8"])
+        q = [r["symveig_median_halfwidth"] / r["certify_median_halfwidth"] for r in e8["E8"] if r["dim"] == small]
+        macro("EeightDmin", str(small), "E8 smallest dimension")
+        macro("EeightRatioSmallMin", f"{min(q):.2f}", "E8 smallest dimension: median half-width of symveig over ours, min")
+        macro("EeightRatioSmallMax", f"{max(q):.2f}", "E8 smallest dimension: median half-width of symveig over ours, max")
         check(all(r["certify_complete"] for r in e8["E8"]), "E8: the enclosure of CERTIFY-ED is complete in every case")
 
     # ---- E9

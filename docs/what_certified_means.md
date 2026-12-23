@@ -2,8 +2,8 @@
 
 A certificate is a list of statements about one claimed result, each with a status, its evidence and the
 assumptions it rests on. This page says what the statuses mean, which hypotheses every floating-point
-statement carries, what no certificate claims, which numbers in a certificate are run-dependent and which
-results of the theory are still marked UNVERIFIED. The mathematics is in [theory.md](theory.md).
+statement carries, what no certificate claims, which numbers in a certificate are run-dependent and what
+evidence stands behind the theory. The mathematics is in [theory.md](theory.md).
 
 ## The statements
 
@@ -14,9 +14,9 @@ results of the theory are still marked UNVERIFIED. The mathematics is in [theory
 | `S3.completeness` | no eigenvalue is missing inside the claimed window (`lowest`, `window`) or the count equals the dimension (`all`); a lower bound on the first unclaimed eigenvalue (the gap) | Lemma 4 (inertia with backward error), Corollary 5 |
 | `S4.eigenspaces` | projector error of each claimed cluster, certified observables, correlations and quantum numbers | Theorem 6 (Davis–Kahan), Proposition 7, Proposition 15 |
 | `S5.corroboration` | recomputation by algorithmically distinct solvers agrees with the claim — evidence, reported as CORROBORATED, never CERTIFIED | — |
-| `S6.exact_recheck` | the S2 radii and the S3 count of a `lowest` claim re-derived in integer arithmetic, with no floating-point assumption | §7 of theory.md (UNVERIFIED) |
-| `S7.thermodynamics` | interval bounds on Z, F, U, C from a complete whole-spectrum enclosure | Proposition 16, Lemma 17 (UNVERIFIED) |
-| `S8.degeneracy` | the number of eigenvalues in each cluster, by bracketing inertia counts | Proposition 14 (UNVERIFIED) |
+| `S6.exact_recheck` | the S2 radii and the S3 count of a `lowest` claim re-derived in integer arithmetic, with no floating-point assumption | Lemmas 10 to 12 and Proposition 13 (§7 of theory.md) |
+| `S7.thermodynamics` | interval bounds on Z, F, U, C from a complete whole-spectrum enclosure | Proposition 16, Lemma 17 |
+| `S8.degeneracy` | the number of eigenvalues in each cluster, by bracketing inertia counts | Proposition 14 |
 
 ## The statuses
 
@@ -93,19 +93,14 @@ compare two runs with `experiments/compare_runs.py`, which separates statuses an
 run-stack values (compared by digits, with explained differences). The evidence run of 3.1.0 is described
 in `docs/results/RESULT_evidence_run_3.1.0.md`.
 
-## UNVERIFIED results
+## The evidence behind the theory
 
-Results that are not textbook material are marked **UNVERIFIED** in [theory.md](theory.md) until a second
-person has re-derived them (project rule D-12). A statement that rests on one says so in its `assumptions`
-("UNVERIFIED — re-derivation pending, D-12"). As of 3.2.0.dev0:
+Every statement that is not quoted from the literature is proved in a document of `docs/proofs/`. The Status line of
+the document names the evidence (project rule D-62, `docs/project/decisions/06_d62_verified_derivations.md`): a run
+record of a script that tests the statement against exact or high-precision arithmetic and detects planted errors, an
+independent re-derivation written before the proof was read, and a review round. The evidence is automated: it was not
+produced by a named person, and the Status lines say so. A later change of a statement, a proof or the code that
+implements it ends the status until the evidence is renewed, and `tests/test_d62_records.py` enforces this.
 
-- Theorem 2 in the stated form (cluster radius with non-orthonormal vectors) and Theorem 2′ (the sharper
-  cluster radius): 15 876 random cases without a violation, no second derivation yet. S2 uses them only
-  when Theorem 1 intervals of a cluster overlap.
-- The sector-lift bound ε = ρ for a square isometry (`compose.py`).
-- The exact layer (§7: S6 and the exact sector re-check).
-- Proposition 14 (S8 degeneracy counts), Proposition 15 (linear combinations of certified observables,
-  S4 extension), Proposition 16 and Lemma 17 (S7 thermodynamics).
-
-Theorem 1, Theorem 3, Lemma 4, Corollary 5 and Theorem 6 are classical (Parlett 1998; Kato 1949, Temple
-1928; Sylvester; Davis–Kahan) and carry no such mark.
+The classical results (Theorem 1 in exact arithmetic, Theorem 3, Lemma 4, the Davis–Kahan theorem) are cited in
+[theory.md](theory.md); the documents prove the forms the code uses, with their rounding.

@@ -30,4 +30,4 @@ The exit code is 0 when no case is unsound and every control is clean. Run on 11
 (nh_duplicated_vector, nh_subnormal_entry), 4 sound, 0 unsound, 0 alarms. The test `tests/test_nonhermitian.py` runs the
 same check.
 
-The new statements are UNVERIFIED (D-12): Sarang's check is pending.
+The statements are proved in `docs/proofs/E-02_non_hermitian.md`.

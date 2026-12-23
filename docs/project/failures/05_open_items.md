@@ -366,7 +366,11 @@ paths without a stored reference, R-20 of `appA_model-shift_r16f.md` for `compos
 `appA_model-shift_r16i.md` for the reference supplied by the caller; they predate the branch; kept as an open item and
 as a limitation of 3.4.0 in `docs/limitations.md` by the ruling of 2026-12-08). In `compose` and `variational` the
 arithmetic model (gradual underflow, round to nearest) is not probed, and `compose` does not scan its build shift
-against 2⁻⁹⁰⁰.
+against 2⁻⁹⁰⁰. Resolved on
+`fix/review-dec22` (23 December 2026): every path of S1, `compose`, `variational` and `sweep` test Hypothesis H and the
+leak from the terms of the spec (`certify_ed/declared.py`, Lemmas H1 and H2 of `docs/proofs/appA_model-shift.md`), the
+caller's full reference is no longer accepted by `check_model_fidelity` and its distance from the build is added in
+`compose`, and `compose`, `variational` and `sweep` probe the arithmetic (`09_found_by_the_review_of_december_23.md`).
 
 Open (found in round 16 by the second independent re-derivation of `docs/proofs/appA_model-shift.md`, remarks R-10 and
 R-11 of `docs/proofs/independent/appA_model-shift_r16.md`; they predate the branch): step (v) of E-05 (`variational`)
@@ -389,7 +393,8 @@ remark R-4 of `docs/proofs/independent/appA_model-shift_r16d.md` and R-7 of `app
 the branch): when a probe of the floating-point environment fails, `certify` makes the CERTIFIED statements
 INCONCLUSIVE at its end, after it has formed them, but the records formed with them (the enclosures, the Kato-Temple
 bounds, the gap, spectrum and truncation records, the exported arrays) stay in the certificate. A remedy is to
-withdraw them, or to mark them as resting on the failed probe.
+withdraw them, or to mark them as resting on the failed probe. Resolved on `fix/review-dec22`: the
+records formed with the statements are withdrawn, with the reason.
 
 Open (found in round 16 by the thirteenth and fourteenth independent re-derivations of section 1 of
 `docs/proofs/appA_model-shift.md`, `docs/proofs/independent/appA_model-shift_r16l.md` and `appA_model-shift_r16m.md`;
@@ -399,7 +404,8 @@ hypothesis √(1 + η) + δ < 2.5; it has no derivation document. Its rounding i
 roundings under `up` for normal operands). The declared-model case of Corollaries S4′ and C12′
 (`docs/proofs/labels_underflow.md`) and section 1 of `docs/proofs/appA_model-shift.md` rest on this statement
 (reviewer A, round 15b; ruling of 2026-12-08): until it is derived, it is to be named under "rests on" in their status
-lines (D-62), and the proofs track (`docs/d62-proofs`) carries it there.
+lines (D-62), and the proofs track (`docs/d62-proofs`) carries it there. Resolved on `fix/review-dec22`:
+derived as Lemma S of `docs/proofs/thm6_projector.md` and formed by `eigenspace.shifted_cluster_bounds`.
 
 Open for 3.5.0 (reviewer A, round 15b, finding A F31b-2; ruling of 2026-12-08; it predates the branch):
 `certify._builder_shift` takes its branch (c), the expression of 3.3.1, whenever the product fl(r̂ ĉ) of the row and

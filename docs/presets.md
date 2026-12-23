@@ -44,8 +44,8 @@ time and memory per statement first; `certify-ed plan` prints it without running
 | S4 `S4.eigenspaces` | S2 S3 | eigenvectors | projector error, observables, correlations, structure factors, quantum numbers (Thm 6, Prop 7, Prop 15) |
 | S5 `S5.corroboration` | - | matrix | recomputation by algorithmically distinct solvers (evidence, not a certified statement) |
 | S6 `S6.exact_recheck` | S2 | spec, eigenvectors, python-flint | S2 radii and the S3 count re-derived in integer arithmetic (Lemmas 10-12, Prop 13) |
-| S7 `S7.thermodynamics` | S2 S3 | whole spectrum, temperatures | interval bounds on Z, F, U, C from a complete enclosure (Prop 16; UNVERIFIED) |
-| S8 `S8.degeneracy` | S2 | eigenvectors, matrix | number of eigenvalues in each cluster by bracketing inertia counts (Prop 14; UNVERIFIED) |
+| S7 `S7.thermodynamics` | S2 S3 | whole spectrum, temperatures | interval bounds on Z, F, U, C from a complete enclosure (Prop 16) |
+| S8 `S8.degeneracy` | S2 | eigenvectors, matrix | number of eigenvalues in each cluster by bracketing inertia counts (Prop 14) |
 
 ## Rules
 

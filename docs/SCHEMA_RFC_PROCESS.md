@@ -34,8 +34,8 @@ An RFC is a pull request adding `docs/rfcs/NNNN-short-title.md` with these secti
    *I could not certify X* report) and the row of `docs/SCOPE_MATRIX.md` it changes.
 3. **Specification**: the exact JSON Schema fragment, the enumeration value with its one-line meaning (for
    a reason code: the `REASON_CODES` entry), and which code writes it.
-4. **Mathematics**: for a new statement or status, the theorem in `docs/theory.md` it rests on, or the
-   UNVERIFIED entry added (D-12). A status that no theorem supports is not added.
+4. **Mathematics**: for a new statement or status, the theorem in `docs/theory.md` it rests on and
+   its derivation document in `docs/proofs/` (D-62). A status that no theorem supports is not added.
 5. **Compatibility**: what a reader of the previous schema version sees; the migration, if any; the
    `Certificate.load` behaviour on old files.
 6. **Alternatives considered**: including "put it in `evidence`" (which needs no RFC).

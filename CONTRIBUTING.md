@@ -38,10 +38,9 @@ raw round-to-nearest arithmetic in a bound. A bound computed with `+` is a bug e
 You may not introduce a new theorem, lemma or bound in code. Everything implemented rests either on a
 statement in `docs/theory.md` (Theorems 1-3, Lemma 4, Corollary 5, Theorems 6-8, Propositions 7, 9, 13-16,
 Lemma 17) or on a classical result cited by name (Weyl, Kato-Temple, Davis-Kahan, Sylvester's law of
-inertia, Fannes-Audenaert, ...). A new statement goes into `docs/theory.md` first, marked **UNVERIFIED**
-with the derivation written against the code, and stays marked until a second person has re-derived it.
-Code may implement an UNVERIFIED statement only if the statement record it writes says so in
-`assumptions` (as S7 and S8 do today). If a step would need new mathematics and you cannot write the
+inertia, Fannes-Audenaert, ...). A new statement goes into `docs/theory.md` first, with a derivation
+document in `docs/proofs/` that proves it against the code and carries a Status line under rule D-62 (a machine
+check, an independent re-derivation and a review round). A release contains no statement without that status. If a step would need new mathematics and you cannot write the
 derivation, stop and open an issue: a blocked item with a reason is a result, a silent approximation is not.
 
 ## Scope and reason codes

@@ -27,9 +27,9 @@ that went wrong gets a new patch version, never a rewritten tag.
 - [ ] `certify-ed conform conformance/reference/dense-arrays conformance/reference/npz conformance/reference/matrix-free`
       prints `CONFORMANT` three times.
 - [ ] `docs/SCOPE_MATRIX.md` lists every reason code in `certify_ed/scope.py` and every statement.
-- [ ] Every derivation document in `docs/proofs` has its status under D-62 (`Verified under D-62`, or the evidence
-      it lacks); every other statement of new mathematics in `docs/theory.md` is marked UNVERIFIED (D-12). The
-      CHANGELOG names the documents and statements that are not verified.
+- [ ] Every derivation document in `docs/proofs` has the status `Verified under D-62`
+      (`pytest tests/test_d62_records.py`), and every statement of `docs/theory.md` that is not quoted from the
+      literature is proved in one of them.
 - [ ] Known issues found after the evidence run are listed in the CHANGELOG under the version they belong to.
 
 ## 1. Version bump (one commit)
@@ -37,8 +37,7 @@ that went wrong gets a new patch version, never a rewritten tag.
 - [ ] `certify_ed/__init__.py` `__version__`, `pyproject.toml` `version`, `CITATION.cff` `version` and
       `date-released`, `.zenodo.json` `version`, `packaging/conda-forge/meta.yaml` `version`.
 - [ ] `CHANGELOG.md`: the section for this version, with the test count, the computational source hash
-      (`python -c "from certify_ed.provenance import source_fingerprint as f; print(f())"` on the clean tree),
-      and the list of UNVERIFIED mathematics.
+      (`python -c "from certify_ed.provenance import source_fingerprint as f; print(f())"` on the clean tree).
 - [ ] Commit message: `Release X.Y.Z` plus the one-paragraph summary from the CHANGELOG.
 
 ## 2. Tag

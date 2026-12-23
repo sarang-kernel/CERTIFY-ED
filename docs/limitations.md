@@ -39,7 +39,7 @@ factorization it overestimates is NOT_CHECKED although it would have fitted.
 
 S6 re-derives S2 radii and the S3 count in integer arithmetic for `lowest` claims with a spec, eigenvectors
 and dimension at most `exact_max_dim`; for symmetry-adapted claims use `exact_recheck_sector_lowest`
-directly. It needs python-flint and its mathematics (§7 of [theory.md](theory.md)) is marked UNVERIFIED.
+directly. It needs python-flint. Its proofs are in `docs/proofs/exact_layer.md`.
 `window`, `all` and `subset` claims have no exact path (`UNSUPPORTED_CLAIM`).
 
 ## Matrix-free producers
@@ -80,20 +80,13 @@ From the CHANGELOG (ids INT-xx; D-57):
   for it (INT-01).
 - **The moments (3.3.0; 3.4.0).** Since 3.4.0.dev0 the bounds of M1 and M5 are evaluated one step up per operation
   with additive terms for the products that underflow, and hold for intermediate quantities of any magnitude
-  (`docs/proofs/moments_underflow.md`, UNVERIFIED until Sarang's check); the scan of the bounds h_k is removed. M2, M3
+  (`docs/proofs/moments_underflow.md`); the scan of the bounds h_k is removed. M2, M3
   and M6 keep the 2⁻⁹⁰⁰ hypothesis for their intermediate quantities; the inputs X, H, O are scanned, which checks it
   only in part (O = 2⁻⁶⁰⁰Ô passes the scan while the entries of O² underflow); see the open items.
-- **The state set and Hypothesis H in S1 (3.4.0).** S1 tests that the declared model does not leave the producer's
-  basis (the leak) and that it is Hermitian (Hypothesis H of Appendix A) only where it builds a stored reference for
-  that basis. On the paths without one (the matrix-free spec operator, D-02, and the matrix-free reference above
-  `reference_max_dim`) neither is tested: for a spec that does not conserve the basis the statements then concern the
-  spec operator compressed to it, not the declared model, and the statements rest on Hypothesis H, which is then
-  assumed (the model shift of the reference above `reference_max_dim` bounds the distance to the declared model only
-  under it). For a sector claim whose full reference the caller supplies (`check_model_fidelity(...,
-  H_full_ref=...)`), S1 tests neither the leak, nor Hypothesis H, nor that this matrix is CERTIFY-ED's build of the
-  spec; the model shift it reports bounds the distance of CERTIFY-ED's build of the full space from the declared
-  model, not that of the caller's matrix, and the lift to the full operator then concerns the caller's matrix. See
-  `docs/project/failures/05_open_items.md` and `docs/proofs/appA_model-shift.md`.
+- **The state set and Hypothesis H in S1.** Every path of S1 tests, from the terms of the spec, that the declared model
+  is Hermitian (Hypothesis H of Appendix A) and that it does not leave the producer's basis (the leak), the
+  matrix-free paths and sector claims included (`certify_ed/declared.py`; `docs/proofs/appA_model-shift.md`, Lemmas
+  H1 and H2). In 3.4.1 the paths without a stored reference tested neither.
 - Certificates made with 3.2.0.dev0 are not comparable by `source_hash` with the 3.1.0 evidence run (the
   computational source changed); a version the paper cites needs its own full run (D-44).
 - **Certificates that the 2.1 schema rejects (3.4.0; `docs/rfcs/0001-schema-2.2.md`).** In five cases the writer of

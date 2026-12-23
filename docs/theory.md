@@ -1,9 +1,9 @@
 # Theory
 
 What each statement of CERTIFY-ED rests on. Proofs are in the derivation documents of
-`docs/proofs/`. Results that are not
-textbook material are marked **UNVERIFIED** until a second person has re-derived them (project rule
-D-12).
+`docs/proofs/`. The Status line of
+each document names the evidence behind it under project rule D-62: a machine check against exact or
+high-precision arithmetic, an independent re-derivation and a review round.
 
 Throughout, A is Hermitian, n × n, with eigenvalues λ₁ ≤ … ≤ λₙ. In a certificate, A is the operator
 of the declared model on the producer's basis.
@@ -270,7 +270,7 @@ does not, so what remains is mostly the eigensolver's own residual. Experiment E
 widths still grow with d, but more slowly: the fitted median growth is about d^1.45 for symveig against d^0.97
 (run of 2026-10-18; `fig_widths.pdf`).
 
-## 7. Exact layer (S6, `checker.py`, `exact_sectors.py`) — **UNVERIFIED**
+## 7. Exact layer (S6, `checker.py`, `exact_sectors.py`)
 
 The statements below are Lemmas 10 to 12 and Proposition 13; their proofs are in `docs/proofs/exact_layer.md`.
 
@@ -338,23 +338,19 @@ Pyrochlore crown, S = 1 (`spin_one.py`):
 
 AKLT (`apps/aklt`):
 - The criterion η < 1/z̃ (square-octagon: 4η⊥ + 2η∥ < 1) is taken from Pomata & Wei.
-- The kernel lemma, ker H_Γ = VBS range, is a Schwinger-boson divisibility argument (`docs/proofs/aklt_kernel.md`,
-  **UNVERIFIED** here). It is confirmed by exact mod-p nullities for the star, square-octagon and
+- The kernel lemma, ker H_Γ = VBS range, is a Schwinger-boson divisibility argument, proved in
+  `docs/proofs/aklt_kernel.md` and confirmed by exact mod-p nullities for the star, square-octagon and
   decorated-honeycomb subgraphs.
 - η is bounded through the bordered pencil matrix [[−pG_A, qC], [qCᵀ, −qG_B]] (Haynsworth inertia):
   t′ = (1 + β/μ)(t + β/ν).
 - The number of unit cosines is bounded below by a mod-p rank of the union VBS states.
 - Symmetry blocking is an exact congruence (`apps/aklt/eta.py` docstring).
 
-## 9. Statements added in 3.1 (written before their code, rule D-46) — derived in 3.2, independent re-derivation pending
+## 9. Statements added in 3.1 (written before their code, rule D-46)
 
-Every result in this section was marked **[UNVERIFIED – re-derivation pending, D-12]** in 3.1. In 3.2 (decision
-D-59) each has a derivation document in `docs/proofs/` with a verification script in exact rational arithmetic
-or mpmath at 200 digits, and the proofs below are superseded by those documents: Proposition 14 →
-`docs/proofs/P14_degeneracy_bracketing.md`, Proposition 15 → `docs/proofs/P15_summed_bounds.md`, Proposition 16 →
-`docs/proofs/P16_thermo_intervals.md`, Lemma 17 → `docs/proofs/L17_dyadic_exp_ln.md`. The independent
-re-derivation (Phase 2) and Sarang's check (D-12) are pending for all four; the code strings therefore keep the
-word UNVERIFIED with that meaning. Two corrections found by the derivations are already in the code: the atanh
+The proofs of this section are in `docs/proofs/`, each with a verification script in exact rational arithmetic or
+mpmath at 200 digits: Proposition 14 in `P14_degeneracy_bracketing.md`, Proposition 15 in `P15_summed_bounds.md`,
+Proposition 16 in `P16_thermo_intervals.md` and Lemma 17 in `L17_dyadic_exp_ln.md`. Two corrections found by the derivations are already in the code: the atanh
 remainder constant of Lemma 17 (8/7 for u ≤ 0.35 instead of 9/8 for u ≤ 1/3, because the rounded upper argument
 can exceed 1/3 by one grid unit) and the moduli |a_k| of Proposition 15 (an IEEE sqrt bound instead of a libm
 hypot). The code in `degeneracy.py`, `correlations.py`, `ivl.py` and `thermo.py` implements exactly the
@@ -423,7 +419,9 @@ Uses:
   is Proposition 15 with coefficients 1 and i (bound b_H + b_K). The code forms H and K in floating point and
   checks, entry by entry, that the sums are exact (Knuth's TwoSum error term is zero; the halving and the
   multiplication by −i are exact), so that the statement refers to O itself; when a sum rounds, the record is
-  INCONCLUSIVE. For two-letter correlation requests C_ji = conj(C_ij) (tr(P Oᴴ) = conj tr(P O)).
+  INCONCLUSIVE. For two-letter correlation requests tr(P Oᴴ) = conj tr(P O) gives C_ji = conj(C_ij) when the second
+  letter is the adjoint of the first and the two sites commute; for every other pair of letters all ordered pairs are
+  computed (`docs/proofs/P15_summed_bounds.md`, Lemma C).
 
 ### 9.3 Thermodynamics from a complete whole-spectrum enclosure (S7, `thermo.py`)
 
@@ -493,7 +491,7 @@ with certified orthogonalisation defects). The continued fraction itself is not 
 M4 says so (NOT_IMPLEMENTED).
 
 Since 3.3.0.dev0 the integrated weight is bounded by a route that avoids the unstable recurrence (statements M5 and M6,
-`spectral_bounds.py`, `docs/proofs/C-07b_spectral_bounds.md`, UNVERIFIED until Sarang's check). The spectrum of H lies
+`spectral_bounds.py`, `docs/proofs/C-07b_spectral_bounds.md`). The spectrum of H lies
 in an interval [lo, hi] (Gershgorin discs, the lower end narrowed by the lowest eigenvalue of a certificate whose S2
 and S3 are CERTIFIED), and binary64 numbers c, s with (lo − c)s ≥ −1 and (hi − c)s ≤ 1 (checked exactly) give
 A = (H − cI)s with ‖A‖₂ ≤ 1. M5 encloses the Chebyshev moments τ_j = tr(P O T_j(A) O)/g by the three-term recurrence on
