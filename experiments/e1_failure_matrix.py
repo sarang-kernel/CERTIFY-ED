@@ -5,7 +5,7 @@ Three practices are applied to the same producer output:
                          computed with the producer's operator H_p
   P2 recomputation       an independent code (QuSpin, full space or U(1) block) is run on the
                          INTENDED model and its lowest eigenvalues are compared with the claim
-                         (agreement to 1e-8 relative); this is the practice Referee 1 recommends
+                         (agreement to 1e-8 relative)
   P3 CERTIFY-ED          certify() / certify_low_energy() statements against the intended spec
 
 Each failure is produced by a realistic mechanism (wrong input, wrong convention, solver

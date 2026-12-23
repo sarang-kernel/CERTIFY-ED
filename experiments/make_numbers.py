@@ -176,6 +176,9 @@ runs = {}
 for name in ("e0_verifier_validation", "e1_failure_matrix", "e2_cost", "e3_tightness", "e4_workflows_W1W2W3W4",
              "e5_arpack_multiplet"):
     runs[name] = latest(name)
+for name in ("e11_matrixfree_solver", "e12_practices"):         # since 3.5; absent in the runs of earlier versions
+    if glob.glob(os.path.join(RES, name + "_2*")):
+        runs[name] = latest(name)
 commits = {r[2].get("git_commit") for r in runs.values()}
 env0 = runs["e0_verifier_validation"][2]
 
@@ -406,7 +409,7 @@ macro("FnPtwoMissed", str(n_err - n_p2))
 macro("FnPthreeFailed", str(n_p3_failed))
 macro("FnN", str(e1["settings"]["N"]))
 macro("FnNsectors", "10")
-# MS-H02: the two standard practices together (what Referee 1 proposed) and the errors that escape both
+# MS-H02: the two standard practices together and the errors that escape both
 _either = [r for r in err_rows if flagged_by_either(r)]
 _both_missed = [r for r in err_rows if not flagged_by_either(r)]
 macro("FnPoneOrPtwo", str(len(_either)), note="E1 data.json rows: wrong results with P1_residual_only false or P2_recomputation false")
@@ -1025,6 +1028,42 @@ with open(os.path.join(MS, "tables", "e5.tex"), "w") as f:
         f.write(f"{label} & {len(rs)} & {sum(r['P1_flag'] for r in rs)} & {sum(r['P2_flag'] for r in rs)} & "
                 f"{stat_cell(rs, 'P3_statuses')} & {stat_cell(rs, 'P3k_S3')} \\\\\n")
     f.write("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+
+# ============================================================== E11, E12
+if "e11_matrixfree_solver" in runs:
+    big = max((r for r in runs["e11_matrixfree_solver"][1]["rows"] if "error" not in r), key=lambda r: r["dim"])
+    s2 = big["statements"]["S2.eigenpairs"]
+    check(s2["status"] == "CERTIFIED" and big["vector"] == "eigsh", "E11: ARPACK's ground state is certified matrix-free")
+    macro("ElevenN", big["N"], "E11 rows: largest chain")
+    macro("ElevenDim", thin(big["dim"]), "E11 rows: dimension of the largest chain")
+    macro("ElevenRadius", sci_dir(big["radius"]), "E11 rows: S2 radius of the largest chain")
+    macro("ElevenEzero", f"{big['mu']:.10f}", "E11 rows: ARPACK's value")
+    macro("ElevenMatvecs", big["solver"]["matvecs"], "E11 rows: products of the solver")
+    macro("ElevenSolverMinutes", f"{big['solver']['seconds'] / 60:.0f}", "E11 rows: time of the solver")
+    macro("ElevenCertifyMinutes", f"{big['t_certify'] / 60:.1f}", "E11 rows: time of certify()")
+    macro("ElevenGiB", f"{big['maxrss_mb'] / 1024:.1f}", "E11 rows: peak memory of the process, solver included")
+if "e12_practices" in runs:
+    e12 = runs["e12_practices"][1]
+    PR = ("P1", "P2", "P2+", "P3")
+    names = {"none": "no fault", "bond": "one coupling changed", "scale": "one operator type rescaled", "skipped": "one level left out",
+             "duplicate": "one pair repeated", "swapped": "two vectors exchanged", "loose": "vectors not converged",
+             "start": "symmetric start vector"}
+    summ = e12["summary"]
+    macro("TwelveCases", summ["cases"], "E12 summary")
+    macro("TwelveWithEffect", summ["with_effect"], "E12 summary: faults with an effect above the tolerance")
+    macro("TwelveCorrect", summ["without_fault"], "E12 summary: results without a fault")
+    for p, tag in zip(PR, ("Pone", "Ptwo", "Pplus", "Pthree")):
+        hit = sum(not r["pass"][p] for r in e12["rows"] if r["matters"])
+        macro("Twelve" + tag, hit, "E12 rows: faults with an effect that the practice reports")
+        macro("Twelve" + tag + "False", summ["false_alarms"][p], "E12 summary: correct results that the practice rejects")
+        macro("Twelve" + tag + "Seconds", f"{summ['median_seconds'][p]:.2g}", "E12 summary: median time")
+    check(all(not r["pass"]["P3"] for r in e12["rows"] if r["matters"]), "E12: P3 reports every fault with an effect")
+    check(summ["false_alarms"]["P3"] == 0, "E12: P3 rejects no correct result")
+    lines = []
+    for f in names:
+        sel = [r for r in e12["rows"] if r["fault"] == f and (r["matters"] or f == "none")]
+        lines.append(f"{names[f]} & {len(sel)} & " + " & ".join(str(sum(not r["pass"][p] for r in sel)) for p in PR) + r" \\")
+    macro("TwelveTableRows", " ".join(lines), "E12 rows: results with an effect above the tolerance, and those without a fault")
 
 # ============================================================== write
 with open(os.path.join(MS, "numbers.tex"), "w") as f:

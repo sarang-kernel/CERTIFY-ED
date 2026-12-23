@@ -184,18 +184,19 @@ def _s3_window(A, w, V, idx, window):
 
 
 def test_correct_window_claim_with_an_eigenvalue_at_an_edge_is_never_failed():
-    """Before the correction, 3 of these correct claims (seeds 66, 229, 340) were FAILED: the count at the edge took
-    in an eigenvalue that lies just outside the window, inside the collar of the backward error."""
-    seen = {"CERTIFIED": 0, "INCONCLUSIVE": 0}
-    for seed in list(range(40)) + [66, 229, 340]:
+    """Before the correction, some of these correct claims were FAILED: the count at the edge took in an eigenvalue that
+    lies just outside the window, inside the collar of the backward error. Which seeds do so depends on the rounding of
+    the linear algebra library, so the seeds are searched."""
+    seen = {"CERTIFIED": [], "INCONCLUSIVE": []}
+    for seed in range(350):
         A, w, V, side = _edge_case(seed)
         if side > 0:                      # the eigenvalue near 1 lies inside (1, 2.5): the claim below would be wrong
             continue
         s3 = _s3_window(A, w, V, [1], (1.0, 2.5))
         assert s3["status"] in seen, (seed, s3["summary"])
-        seen[s3["status"]] += 1
-    assert seen["CERTIFIED"] > 0 and seen["INCONCLUSIVE"] >= 3
-    A, w, V, _ = _edge_case(66)
+        seen[s3["status"]].append(seed)
+    assert seen["CERTIFIED"] and seen["INCONCLUSIVE"]
+    A, w, V, _ = _edge_case(seen["INCONCLUSIVE"][0])
     s3 = _s3_window(A, w, V, [1], (1.0, 2.5))
     assert s3["status"] == "INCONCLUSIVE" and "window edge" in s3["summary"]
     assert _s3_window(A, w, V, [1], (1.25, 2.5))["status"] == "CERTIFIED"      # the edge moved off the spectrum
