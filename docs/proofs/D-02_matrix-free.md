@@ -6,7 +6,8 @@ over the basis states) and never stored. The Theorem 1 radius (`docs/proofs/thm1
 such an operator, (i) a count W of the roundings that one output entry of fl(H x) can accumulate relative to the
 *exact* spec operator, (ii) the vector |H|_abs |x| that scales them, and (iii) a bound on ‖H‖₂ for the cluster
 bounds. This document derives (i) and (iii) from the spec alone; (ii) is the second pass the code already makes
-(`abs_matvec`, Appendix A). The result makes S2 a statement about the exact spec operator, with the roundings
+(`abs_matvec`, Appendix A). For a Hermitian spec (Hypothesis H of Appendix A, tested by S1 or, when S1 is not CERTIFIED, by `certify` before any bound is
+formed) the result makes S2 a statement about the exact spec operator, with the roundings
 of the local amplitudes (square roots for spin ≥ 1 and bosons) counted inside W, so that no separate model shift
 is needed for a matrix-free claim.
 

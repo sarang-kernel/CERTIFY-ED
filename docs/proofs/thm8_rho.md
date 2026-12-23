@@ -123,7 +123,10 @@ underflow, `docs/proofs/int05_underflow.md`) and the built H was not symmetrised
   within the audit tolerance 10⁻¹⁰): the
   statement must still hold whenever the result is CERTIFIED; negative controls (must not be CERTIFIED): a
   dropped sector, a corrupted block entry (10⁻³), a sector that omits an eigenvalue below the cut, a
-  duplicated eigenvector in one sector, a cut inside a claimed enclosure.
+  duplicated eigenvector in one sector, a cut inside a claimed enclosure, a model that is not Hermitian;
+- another matrix: `H_full` = the build plus a random diagonal or a multiple of I, compared with the declared spectrum;
+- default path: no `H_full`, all sectors U(1) blocks (direct sum of block builds), and U(1) and momentum sectors mixed;
+- Lemma L: `tests/test_backlog_proofs.py`, the leakage bound against the exact projector.
 
 Counts (run of 2026-10-30, `--cases 240 --seed 4`, output in `docs/proofs/runs/thm8_rho.txt`): T 240 random + 49
 adversarial CERTIFIED cases checked against the exact spectrum (31 perturbed cases skipped: not CERTIFIED), S 160

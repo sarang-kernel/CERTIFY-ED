@@ -110,28 +110,29 @@ i tr(Π K) by linearity, and |tr(Π O) − (v_H + i v_K)| ≤ b_H + b_K is Propo
 
 `certify_ed/correlations.py` (line numbers at commit 8a60887; they were those of `track/new-statements` before):
 
-* Lemma 1: `compress_operator` (lines 290–314). W = O @ V and Õ_fl = Vᴴ @ W in sparse binary64; `absprod` =
+* Lemma 1: `compress_operator`. W = O @ V and Õ_fl = Vᴴ @ W in sparse binary64; `absprod` =
   |V|ᵀ|O||V|; r_c = γ̇_{w_O + w_V} · fro_upper(absprod) · up(1/(1 − γ̇_{w_O+w_V})) (the last factor covers the rounding
   of the absolute product); then the Hermitian part (exactly Hermitian by construction: the two roundings of
   conjugate entries are conjugate); the term u·fro_upper(Õ_fl)(1 + 4u) is added and the sum guarded with `fp.up`.
   Returns Õ_h, r_c and `inf_norm_upper(Õ_h)`.
-* Proposition 1: `_isometry_term` (317–322): δ = up(1 − √(1−ι)) + 4u (the same expression as
+* Proposition 1: `_isometry_term`: δ = up(1 − √(1−ι)) + 4u (the same expression as
   `certify._subspace_shift` and `compose.certify_low_energy`), result 2g‖O‖δ(1 + √(1+ι))(1 + 4u), guarded;
   ∞ when ι ≥ 1.
-* Conclusion: `certify_observable_lifted` (325–377). Hermitian O: Theorem 6 in the block on Õ_h (line 340,
-  `certify_observable` with `O_norm` = the compressed norm bound), b_V = b₆ + g r_c (line 343, `add_up`),
-  b = b_V + isometry term (344–345). Non-Hermitian O: `hermitian_parts` (line 353), the two parts lifted
+* Conclusion: `certify_observable_lifted`. Hermitian O: Theorem 6 in the block on Õ_h (
+  `certify_observable` with `O_norm` = the compressed norm bound), b_V = b₆ + g r_c (`add_up`),
+  b = b_V + isometry term. Non-Hermitian O: `hermitian_parts`, the two parts lifted
   recursively, bounds added with `add_up`; `parts_formed_exactly` False → INCONCLUSIVE. The record carries
   `value`, `bound`, `bound_V`, `isometry_term`, `compression_rounding`, `theorem6_bound_in_block`,
   `isometry_defect`, `invariance_defect` and `refers_to` (what Π_Q and Π_V are).
-* Correlations: `certify_correlations_lifted` (380–425): site operators built in the full space
+* Correlations: `certify_correlations_lifted`: site operators built in the full space
   (`site_operator(..., states=None)`), O_iO_j symmetrised exactly for i ≠ j (commuting Hermitian factors), the
   two-letter case lifted through the Hermitian decomposition; per-state values tr(Π·)/g with bound b/g;
   `structure_factor` (Proposition 15) applies unchanged to the pair records.
 * Hooks in `certify.py`: `_correlations(..., audit=audit)` dispatches sector claims to the lifted path, returns
   NOT_CHECKED (DEPENDENCY_NARROWED) when S1 produced no audit and INCONCLUSIVE when the audit failed (the
   lift's hypotheses H1 are not established); in the S4 observable loop a full-space matrix observable for a
-  sector claim is lifted by `certify_observable_lifted` when the audit passed. ι and ν are S1's
+  sector claim is lifted by `certify_observable_lifted` when the audit passed. An operator whose dimension equals that of
+  the block is read in the block basis, also when V is square (`Options.observables`: operators in the claim space). ι and ν are S1's
   `isometry_defect` and `invariance_defect` (Frobenius upper bounds, ≥ the spectral norms).
 
 Rounding directions: every bound is an upper bound rounded up (`up`, `add_up`, index shifts); the value v is

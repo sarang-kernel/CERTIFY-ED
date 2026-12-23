@@ -269,7 +269,7 @@ def audit_label(spec, V, symmetry: str = "translation", cache=None) -> dict:
     translation, g maps site i to i+1) and as QuSpin's block index q.
 
     Both facts about the exact roots are bounded, not taken from floating point: the distance of the computed lambda_k
-    from the exact root enters delta, and the separation is a lower bound on 2 sin(pi / n) (_exact_roots;
+    from the exact root enters delta, and the separation is a lower bound on 2 sin(pi / n) (_root_bounds;
     docs/proofs/thm8_rho.md, Lemma L)."""
     from .basis import translation, spin_flip, reflection
     from .fp import div_up, fro_upper, gamma_dot, mul_down, sub_down, up

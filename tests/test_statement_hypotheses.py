@@ -392,3 +392,72 @@ def test_a_failed_arithmetic_probe_withdraws_the_numbers(monkeypatch):
     assert certify_low_energy(spec, [], 0.0)["status"] == "INCONCLUSIVE"
     with pytest.raises(RuntimeError):
         certify_variational(None, V[:, 0], spec=spec)
+
+
+# ---------------------------------------------------------------- second reading (bb87e0a)
+def _one_way_spin(up=1e10, down=1e-12):
+    from certify_ed.localops import LocalSpace
+    from certify_ed.spec import ModelSpec
+    return ModelSpec.from_static(1, LocalSpace.spin_space("1/2"), [["+", [[up, 0]]], ["-", [[down, 0]]]])
+
+
+@pytest.mark.parametrize("kw", [{"matrix_free": True}, {"reference_max_dim": 1}, {"skip": ("S1",)},
+                                {"skip": ("S1",), "matrix_free": True}])
+def test_no_bound_for_a_spec_operator_that_is_not_hermitian(kw):
+    """appA, Hypothesis H: the operator is applied from the terms of the spec; its eigenvalues are +-0.1, not 0."""
+    from certify_ed import Claim, Options, certify
+    cert = certify(Claim(eigenvalues=np.array([0.0]), eigenvectors=np.array([[1.0], [0.0]]), kind="subset"),
+                   _one_way_spin(), Options(**kw))
+    for s in cert.body["statements"]:
+        assert s["status"] != "CERTIFIED", s
+
+
+def test_a_hermitian_spec_is_still_certified_without_s1():
+    from certify_ed import Claim, Options, certify, heisenberg_chain
+    import certify_ed as ce
+    spec = heisenberg_chain(4)
+    w, V = np.linalg.eigh(ce.build_bitwise(spec).toarray())
+    for kw in ({"skip": ("S1",)}, {"matrix_free": True}):
+        cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="subset"), spec, Options(**kw))
+        assert cert.status_of("S2.eigenpairs") == "CERTIFIED"
+
+
+def test_a_sweep_needs_s1_at_its_grid_points():
+    """E-04, Proposition 1: without S1 the radii refer to the stored operator and not to H(c)."""
+    from certify_ed import Options
+    from certify_ed.localops import LocalSpace
+    from certify_ed.spec import ModelSpec
+    from certify_ed.sweep import certified_sweep, tube_at
+
+    def model(c):
+        return ModelSpec.from_static(1, LocalSpace.spin_space("1/2"), [["z", [[0.1, 0]] * 1000 + [[c, 0]]]])
+
+    rec = certified_sweep(model, [0.0, 0.5, 1.0], k=1, options=Options(skip=("S1",)))
+    assert all(p["lower"] is None and not p["rank_certified"] for p in rec["points"])
+    with pytest.raises(ValueError):
+        tube_at(rec, 0, 0.25)
+    lo, hi = tube_at(certified_sweep(model, [0.0, 0.5, 1.0], k=1), 0, 0.25)["interval"]
+    exact = -(1000 * Fraction(0.1) + Fraction(1, 4)) / 2
+    assert Fraction(lo) <= exact <= Fraction(hi)
+
+
+def test_a_lifted_observable_that_is_not_finite_is_refused():
+    from certify_ed.correlations import certify_observable_lifted
+    from certify_ed.eigenspace import certify_eigenspace
+    x = np.eye(2)[:, :1]
+    ec = certify_eigenspace(x, [0], np.array([0.0]), 1e-12, 1e-15, 1.0)
+    with pytest.raises(ValueError, match="not finite"):
+        certify_observable_lifted(ec, x, np.eye(3)[:, :2], np.diag([1.0, np.nan, 0.0]), "O", 0.0)
+
+
+def test_matrix_free_operator_on_a_subset_labelled_full():
+    """D-02: a proper subset {0, 1, 2} of two sites that the term leaves is not the full space."""
+    from certify_ed.construct import StateSet
+    from certify_ed.construct import SpecOperator
+    from certify_ed.localops import LocalSpace
+    from certify_ed.matrixfree import MatrixFreeOperator
+    from certify_ed.spec import ModelSpec
+    spec = ModelSpec.from_static(2, LocalSpace.spin_space("1/2"), [["x", [[1.0, 0]]]])
+    for order in ("ascending", "descending"):
+        st = StateSet(np.arange(3), order=order)
+        assert np.array_equal(MatrixFreeOperator(spec, st).matvec(np.eye(3)), SpecOperator(spec, st).matvec(np.eye(3)))

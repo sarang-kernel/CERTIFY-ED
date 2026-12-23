@@ -76,7 +76,7 @@ the exact ones; `res.E_norm[i]` ≥ ‖Rc_i − r_i‖ (Theorem 1 accounting, st
 | (1 − η)^{−1/2} | `inv_sqrt = up(1 / sqrt(1 - eta))` | ≥ exact (1 − η)^{−1/2} for the stored η (η ≥ exact η) | 3 |
 | (1 − η)^{−1} | `inv = up(1 / (1 - eta))` | ≥ exact | 2 |
 | spread | `spread = up(sub_up(max(mu_g), min(mu_g)))` | `sub_up` is already an upper bound on μ_g − μ₁ | 0 |
-| ε* | `eps_star = up(Rg_fro * inv_sqrt + XR_bound * inv + delta * spread * inv_sqrt) + 4 ULP_MIN` | the three terms of ε*, every factor an upper bound and non-negative | 6 (four products, two additions); `4 ULP_MIN` for the four products' absolute errors if subnormal |
+| ε* | `eps_star = up(Rg_fro * inv_sqrt + XR_bound * inv + delta * spread * inv_sqrt) + 4 ULP_MIN` | the three terms of ε*, every factor an upper bound and non-negative | 6 (four products, two additions); `4 ULP_MIN` for the four products' absolute errors if subnormal; the error of `delta * spread` is multiplied by `inv_sqrt` ≤ 2²⁷ and stays below 2⁻¹⁰⁴⁷, which the terms `norm_underflow_term` ≥ 2⁻⁵³⁸ inside `Rg_fro` and `XR_bound` cover |
 | radius | `min(rho, eps_star)`; `bound = {'eps': rho, 'rho': rho, 'eps_star': eps_star, 'used': ...}` | both proven; `used` records which is smaller | 0 |
 
 The claimed vectors are the stored binary64 numbers; `mu_g` are the stored claimed values (Λ = diag(mu_g)

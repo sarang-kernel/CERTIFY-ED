@@ -173,6 +173,13 @@ def main():
             secs = u1_sectors(spec, H, rng)
         out = certify_low_energy(spec, secs, E_cut, H_full=H)
         check_statement(out, lam, counters, False, f"{name} cut={E_cut:.6g}", spec, secs, Hm)
+    # the default path: no matrix from the caller, one path per half of the cases (direct sum of block builds; mixed)
+    for i in range(args.cases // 4):
+        name, spec, H, lam, Hm = models[i % len(models)]
+        E_cut = gap_cut([float(v) for v in lam], rng)
+        secs = u1_sectors(spec, H, rng) if i % 2 or not name.startswith("heis") else momentum_sectors(spec, H, rng)
+        out = certify_low_energy(spec, secs, E_cut)
+        check_statement(out, lam, counters, False, f"{name} default path cut={E_cut:.6g}", spec, secs, Hm)
     # adversarial: perturbed bases and blocks (statement must hold when CERTIFIED)
     for i in range(args.cases // 3):
         name, spec, H, lam, Hm = models[i % len(models)]

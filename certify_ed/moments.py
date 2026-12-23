@@ -516,7 +516,7 @@ def _record_hash(rec: dict) -> str:
 def moments_from_certificate(cert, H, O, K: int = 2, members: Sequence[int] = (0,), **kw) -> Dict[str, Any]:
     """C-07 from a saved certificate with stored eigenvectors (Options(store_eigenvectors=True)) and a CERTIFIED S4
     cluster with the given members (Options(eigenspaces='all') for isolated levels); H is the matrix the certificate
-    is about (its hash is compared with subject.operator.matrix_sha256 when present)."""
+    is about: a hash that differs from subject.operator.matrix_sha256 is refused."""
     from .davis_kahan import _cluster_record
     X = cert.arrays.get("eigenvectors")
     if X is None:
@@ -528,14 +528,12 @@ def moments_from_certificate(cert, H, O, K: int = 2, members: Sequence[int] = (0
     rec = certified_moments(H, O, np.asarray(X)[:, list(members)], cl["sin_theta_bound"], cl["eta"], K=K, level=level,
                             cluster={"members": list(members), "claimed": cl.get("claimed"), "status": cl.get("status")}, **kw)
     # the record's H_sha256 is matrix_sha256 of the binary64 H it worked on (one copy of a narrower H, precision.py)
+    # M3 uses HP = PH, which holds for the certificate's own operator only: another matrix is refused
     stored = (cert.body.get("subject", {}).get("operator") or {}).get("matrix_sha256")
-    note = None
     if stored is not None and stored != rec["operator"]["H_sha256"]:
-        note = "WARNING: the matrix H differs from the certificate's stored operator (hash mismatch); the projector P is the certified operator's"
+        raise ValueError("H is not the matrix of the certificate (matrix_sha256 differs)")
     from .crossings import certificate_hash
-    rec["certificate"] = {"hash": certificate_hash(cert), "members": list(members), "operator_hash_matches": stored is None or note is None}
-    if note:
-        rec["certificate"]["warning"] = note
+    rec["certificate"] = {"hash": certificate_hash(cert), "members": list(members), "operator_hash_matches": True}
     rec["record_sha256"] = _record_hash(rec)
     return rec
 

@@ -24,6 +24,9 @@ binary64', which is not the same). B is an upper bound on ‖H1‖₂. For a sec
 parts of the stored blocks V₀ᴴHV₀ and V₀ᴴH1V₀ (`construct.hermitian_part`; the matrices that the certificates at the
 grid points concern, section 3).
 
+Only grid points whose certificate has S1 CERTIFIED carry an enclosure (`certified_sweep`), since without S1 the radii concern the
+stored operator and not H(c_k).
+
 **Proposition 1 (Weyl tube).** For every c and every index j,
 
     |λ_j(F_k(c)) − λ_j(H(c_k))| ≤ B |c − c_k|,      |λ_j(F_k(c)) − λ_j(H(c_{k+1}))| ≤ B |c − c_{k+1}| + d_k.
@@ -194,26 +197,23 @@ now built from the same matrices. ∎
 
 `certify_ed/sweep.py` (branch `track/new-statements`):
 
-* `derivative_spec` (59–75): H1 from the coefficients at c₀, c₁ (declaration; the defect checks it).
-* Lemma 4: `term_norm_bound` (78–87), the product over the letters of max(`inf_norm_upper(|o|)`,
+* `derivative_spec`: H1 from the coefficients at c₀, c₁ (declaration; the defect checks it).
+* Lemma 4: `term_norm_bound`, the product over the letters of max(`inf_norm_upper(|o|)`,
   `inf_norm_upper(|o|ᵀ)`) times (1 + 4u) (since review round 17; before, the row sums alone).
-* B: `h1_norm_bound` (90–104): triangle bound (95–99, `add_up`/`up`), row- and column-sum bound plus builder shift
-  (102), the smaller returned (103–104); in `certified_sweep` line 265 (full or U(1)-block family, with
-  `certify._builder_shift(h1, states)`), line 263 for a sector block family (row-sum bound of the stored H1_s).
-* Affinity defect: `affinity_defect` (144–177; the exact spacing as a Fraction (158), exact rational e_t, |e_t|
-  bounded upward without a square (168–174), `upper_float` (175), `mul_up`/`add_up` (176)), used at lines 267–269
-  with the exact spacing `Fraction(cs[i + 1]) - Fraction(cs[i])`; `matrix_affinity_defect` (107–141; the Hermiticity
-  check 120–124, fl(Δc) and the exact remainder 125–128, the additive term `umin_term(3w)` at 136–138, the term of the
-  remainder 139–140) for sector blocks, used at lines 317–318.
-* Proposition 1: `tube_at` (361–393): line 379 widen = up(B·|c − c_k|); lines 380–381 add d_k for the right grid
-  point; lines 382–383 `sub_down`/`add_up` of the certificate's outward-rounded ends; the intersection is max/min of
+* B: `h1_norm_bound`: triangle bound (`add_up`/`up`), row- and column-sum bound plus builder shift, the smaller returned; in `certified_sweep` (full or U(1)-block family, with
+  `certify._builder_shift(h1, states)`), and for a sector block family (row-sum bound of the stored H1_s).
+* Affinity defect: `affinity_defect` (the exact spacing as a Fraction, exact rational e_t, |e_t|
+  bounded upward without a square, `upper_float`, `mul_up`/`add_up`), used
+  in `certified_sweep` with the exact spacing `Fraction(cs[i + 1]) - Fraction(cs[i])`; `matrix_affinity_defect` (the Hermiticity
+  check, fl(Δc) and the exact remainder, the additive term `umin_term(3w)`, the term of the remainder) for sector blocks.
+* Proposition 1: `tube_at`: widen = up(B·|c − c_k|); d_k is added for the right grid
+  point; `sub_down`/`add_up` of the certificate's outward-rounded ends; the intersection is max/min of
   the two sides. `rank_certified` is the conjunction of the grid points' flags (S3 CERTIFIED and kind 'lowest'/'all',
-  for the operator scope recorded in `rank_scope`). Proposition 2's gap line: `next_level_lower_bound_at`
-  (396–409), same widening.
-* Lemma 3: `certified_crossing_interval` (442–559): m_< and m_> at the sample points rounded up (nextafter, 477–478),
-  the sample width D rounded up (493), slack = up(B·D) (494), the criterion at 498 / 500; runs and crossing intervals
-  (504–540: a not-separated run flanked by '<' and '>').
-* `certified_sweep` (216–342) builds H(c_k) and H1 from the specs (zero-leak check for a U(1) block), runs
+  for the operator scope recorded in `rank_scope`). Proposition 2's gap line: `next_level_lower_bound_at`, same widening.
+* Lemma 3: `certified_crossing_interval`: m_< and m_> at the sample points rounded up (nextafter),
+  the sample width D rounded up, slack = up(B·D), the criterion; runs and crossing intervals
+  (a not-separated run flanked by '<' and '>').
+* `certified_sweep` builds H(c_k) and H1 from the specs (zero-leak check for a U(1) block), runs
   `certify()` at every grid point, reads the S2 enclosures (radii including the model shift, `crossings._radii`;
   for sector claims the block radii of `body["enclosures"]`), S3's status and `next_eigenvalue_lower_bound`, and
   records the family, B with its source, the defects, `exactly_affine`, the per-point hashes and `rank_scope`.
@@ -223,27 +223,27 @@ Rounding directions: every widening is rounded up, every tube end outward, every
 up. The certificate ends l_j, u_j are already outward (`fp.sub_down`/`add_up` in `certify.py`).
 
 *Since 2026-12-08 (branch `docs/d62-proofs`, line numbers at its head after review round 17c).* Bound (i):
-`h1_norm_bound` (90–104) takes max(`inf_norm_upper(H1)`, `inf_norm_upper(H1ᵀ)`) plus the builder shift (102). Sector
-scans: `certified_sweep` (216–342) forms H1_s and the blocks of the defects as `construct.hermitian_part` of the stored
-blocks (262, 279); the claim keeps the stored block, whose Hermitian part `certify` certifies. Proposition 1 with
-ranks: `tube_at` (361–393) intersects the two grid points' tubes only when both are rank-certified (375). Lemma 3′:
-`certified_crossing_interval` (442–559) adds the defects of the scans with a grid point at the right end of a sample
-interval to the slack (495–497) and labels an interval that ends at an interior grid point without certified ranks at
-both neighbouring points 'not separated' (490–492). Crossings: every crossing interval carries `defect_points`
-(534–540), named in the statement by `_crossing_statement` (562–582). Tests: `tests/test_sweep_e04.py` (five tests, one
+`h1_norm_bound` takes max(`inf_norm_upper(H1)`, `inf_norm_upper(H1ᵀ)`) plus the builder shift. Sector
+scans: `certified_sweep` forms H1_s and the blocks of the defects as `construct.hermitian_part` of the stored
+blocks; the claim keeps the stored block, whose Hermitian part `certify` certifies. Proposition 1 with
+ranks: `tube_at` intersects the two grid points' tubes only when both are rank-certified. Lemma 3′:
+`certified_crossing_interval` adds the defects of the scans with a grid point at the right end of a sample
+interval to the slack and labels an interval that ends at an interior grid point without certified ranks at
+both neighbouring points 'not separated'. Crossings: every crossing interval carries `defect_points`
+, named in the statement by `_crossing_statement`. Tests: `tests/test_sweep_e04.py` (five tests, one
 per change, each failing under a single-line mutant of its change, section 4).
 
 *Since review round 17 (line numbers at the commit of the run record, section 4).* The helpers of the crossing
-function are at module level: `_end_defect` (373–379), `_end_unranked` (382–388) and `_unranked_points` (391–398), the
-grid points without certified ranks of the segments that meet an interval. `certified_crossing_interval` (401–518)
-records the rank flags of the two tubes at every sample point and of every '<' or '>' run (471), adds the defects to
-the slack only when one of them is positive (455–456), gives a crossing interval only when `_unranked_points` finds
-none for the run and its two flanks and otherwise lists the run in `crossings_withheld` with the reason (481–488),
-and lists a grid point in `defect_points` only when one of its two defects is positive (497–498). `_crossing_statement`
-(521–541) writes a relation from a tube without certified ranks as one about the eigenvalue in that tube and names
+function are at module level: `_end_defect`, `_end_unranked` and `_unranked_points`, the
+grid points without certified ranks of the segments that meet an interval. `certified_crossing_interval`
+records the rank flags of the two tubes at every sample point and of every '<' or '>' run, adds the defects to
+the slack only when one of them is positive, gives a crossing interval only when `_unranked_points` finds
+none for the run and its two flanks and otherwise lists the run in `crossings_withheld` with the reason,
+and lists a grid point in `defect_points` only when one of its two defects is positive. `_crossing_statement`
+writes a relation from a tube without certified ranks as one about the eigenvalue in that tube and names
 every withheld crossing. The basis text of the crossing record names both conditions. Bound (i): `h1_norm_bound`
-(88–102, builder shift at 100); sector scans: `certified_sweep` (178–301, `hermitian_part` at 224 and 239);
-`tube_at` (320–352, the rank test at 334). Tests: `tests/test_sweep_e04.py`, eleven test functions (section 4).
+(builder shift); sector scans: `certified_sweep` (`hermitian_part`);
+`tube_at` (the rank test). Tests: `tests/test_sweep_e04.py`, eleven test functions (section 4).
 
 *Sector scans.* With `sector_fn` the scan concerns the stored block family F_k(c) = H_s(c_k) + (c − c_k) H1_s
 (H_s and H1_s the Hermitian parts of V₀ᴴHV₀ and V₀ᴴH1V₀ in floating point): the ranks are ranks within the block,

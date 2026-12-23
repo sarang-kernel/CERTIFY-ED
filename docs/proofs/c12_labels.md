@@ -73,7 +73,7 @@ fails Lemma C or is negative, checks the condition on S by `fp.underflow_scan` o
 the record INCONCLUSIVE with reason code UNDERFLOW_RISK; `underflow_check=False`, and `Options(underflow_check=False)`
 in `certify`, assume it) and the finiteness of M̂ (INCONCLUSIVE otherwise), and records an invalid argument,
 t['gamma_0'] ≤ 0 or a bound that is not finite as INCONCLUSIVE with its reason. `certify` passes J = [a − ε, b + ε] (the
-claimed values of the cluster widened by the bound of Theorem 2′ and Lemma S of thm6_projector.md, which contains the cluster eigenvalues) with exact ends
+claimed values of the cluster widened by the smaller bound of Theorems 2 and 2′ and Lemma S of thm6_projector.md, which contains the cluster eigenvalues) with exact ends
 (Fractions) and the sep measured from that interval. That a given norm bounds ‖S‖₂, that a commutator bound given by the
 caller bounds the commutator (from `labels_hook` it comes from `commutator_bound`, which Lemma K of
 `docs/proofs/labels_underflow.md` bounds in any range since 2026-12-03, plus the term 2σ‖S‖₂ when S1 adds a model
@@ -123,7 +123,7 @@ the relative bound of Lemma 5 (b) cover the formation of M̂, and the eigensolve
 (b) of Proposition 2 is proved in E-07 for s < 1 (Lemma 3 there); for s ≥ 1 it holds because |m̂_i − m_i| ≤ ‖X^H S X‖₂ +
 ‖Q^H S Q‖₂ ≤ (2 + η)‖S‖₂ ≤ (2s + 2s² + η)‖S‖₂. The expression is non-decreasing in
 ‖S‖₂ and decreasing in γ_true, so it is at most D at S ≥ ‖S‖₂ and γ₀ ≤ γ_true, and D ≤ t['bound'] by Lemma D. For the
-interval that `certify` passes, J = [a − ε, b + ε] with exact ends contains the cluster eigenvalues by Theorem 2′ and Lemma S, and
+interval that `certify` passes, J = [a − ε, b + ε] with exact ends contains the cluster eigenvalues by Theorems 2 and 2′ and Lemma S, and
 sep = sub_down(dist, ε) ≤ dist − ε is at most the distance from J to the claimed enclosures of the other eigenvalues and
 the window edges, so γ_true ≥ sep + w/2 with w the exact width of J. (With ends rounded outward, as before round 14 of
 the review and in 3.3.0, which passed the hull of the members' intervals, w would be the rounded width and

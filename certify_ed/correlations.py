@@ -420,6 +420,8 @@ def certify_observable_lifted(ec: EigenspaceCertificate, X: np.ndarray, V, O, na
     each part lifted, recombined with bound b_H + b_K (Proposition 15); `value` is then [re, im]. Data in a narrower
     format than binary64 are converted exactly first (precision.py)."""
     Oc = sp.csr_matrix(summed(binary64(O, name), name))   # repeated entries summed on a copy (precision.summed)
+    if not np.isfinite(Oc.data).all():
+        raise ValueError(f"observable {name}: an entry is not finite")
     g = len(ec.members)
     iota = float(isometry_defect)
     dev = abs(Oc - Oc.conj().T).max() if Oc.nnz else 0.0

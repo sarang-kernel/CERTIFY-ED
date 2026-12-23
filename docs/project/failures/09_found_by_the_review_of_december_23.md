@@ -30,7 +30,16 @@ The second group changes a correct claim to FAILED, the last digit of a printed 
 | `P15_summed_bounds.md` | the pairs a structure factor needs, the phases | Lemmas C and D |
 | `C06`, `int05_underflow.md`, `thm8_rho.md`, `cor5_pairing.md` | hypotheses that were used and not stated | stated and tested |
 
-Every published result uses Hermitian specs, claims of consistent shape, adjoint letters and builds of CERTIFY-ED, so
+A second reading of the corrected text, at bb87e0a, found two more faults of the first group, both when S1 is skipped or
+FAILED, and one endless recursion. Their tests are in the same file.
+
+| Where | Input that showed the fault | Correction |
+|---|---|---|
+| `certify`, S2 on the matrix-free paths | a spec that is not Hermitian: S1 was FAILED or skipped and S2 still CERTIFIED | the operator of the spec is tested whenever S1 is not CERTIFIED; no bound is formed when it fails |
+| `sweep.certified_sweep` | grid points whose S1 is skipped or FAILED: the tube was stated for the declared model | such a grid point carries no enclosure |
+| `correlations.certify_observable_lifted` | an operator with an entry that is not finite: no certificate | refused |
+
+Every published result has S1 CERTIFIED and uses Hermitian specs, claims of consistent shape, adjoint letters and builds of CERTIFY-ED, so
 the first group does not reach it; the evidence run of the corrected code repeats them.
 
 A mutation sample of 400 (seed 777, not the sample of E6) on the same commit left 117 survivors. All were read. Most

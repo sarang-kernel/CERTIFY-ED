@@ -86,7 +86,7 @@ overflows) or when `upper` is not finite, and otherwise `rel` is formed as
     upper = fl(fl(R_up + E_up) + A_{n,w}),  A_{n,w} := `residual_additive_term(n, w, cplx)` ≥ √n c_w u_min,
     rel = fl(fl(upper / xl)(1 + 4u)) + 2 ULP_MIN.
 
-**Theorem U6 (radii never shrink).** Let rel_old be the value the 3.2.0.dev0 code (frozen in
+**Theorem U6 (radii never shrink).** Let rel_old be the value of the same evaluation without T_N, A_{n,w} and ULP_MIN, which is the 3.2.0.dev0 code (its text is frozen in
 `tests/_enclosure_reference.py`) returns for the same input and rel_new the value of this branch. Then
 rel_new ≥ rel_old, and rel_new − rel_old ≤ D with
 

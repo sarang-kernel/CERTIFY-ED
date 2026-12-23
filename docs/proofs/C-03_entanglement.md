@@ -126,7 +126,7 @@ a certified interval: the record is NOT_CHECKED with the reason.
 f′(p) = −ln p − 1, so f increases on [0, 1/e] and decreases on [1/e, 1], with maximum f(1/e) = 1/e. Hence for
 0 ≤ a ≤ b ≤ 1: f([a, b]) = [min(f(a), f(b)), max(f(a), f(b))] when 1/e ∉ [a, b], and the upper end is 1/e when
 1/e ∈ [a, b]. The code decides "1/e may lie in [a, b]" against an enclosure of 1/e, which can only enlarge the
-upper end. Each f(a) is enclosed as −(a · ln a) with the outward dyadic arithmetic of `ivl.py` (Lemma 17 of
+upper end. For 0 < a < 2⁻¹⁸⁰ f(a) lies in [0, f(2⁻¹⁸⁰)], since f increases on [0, 1/e]; every other f(a) is enclosed as −(a · ln a) with the outward dyadic arithmetic of `ivl.py` (Lemma 17 of
 `docs/theory.md`: ln by the atanh series with explicit remainder, products and sums rounded outward). Sums of
 enclosures enclose the sum. The binary entropy is h(T) = f(T) + f(1 − T) and ln(d − 1) is `ivl.ln_interval` of
 the integer; g_d(T*) is enclosed as the product and sum of these enclosures, upper end taken. ∎
@@ -136,27 +136,26 @@ the integer; g_d(T*) is enclosed as the product and sum of these enclosures, upp
 File `certify_ed/entanglement.py` (branch `track/new-statements`); every rounding below is outward (upper
 bounds rounded up, lower bounds down):
 
-* Bipartition and exact reduced matrix: `bipartition_indices` (lines 75–96) maps each basis integer to its A and
-  B digit patterns (site 0 the most significant digit); `reduced_density_exact` (99–142) forms
+* Bipartition and exact reduced matrix: `bipartition_indices` maps each basis integer to its A and
+  B digit patterns (site 0 the most significant digit); `reduced_density_exact` forms
   M = Σ_j tr_B(x_j x_jᴴ) as integers at a common dyadic scale (each binary64 entry is m·2^e exactly,
   `_ints_common_scale`, 53–72) and returns Fractions M/2^{2K} and t = tr M. No rounding: these are the exact
   rationals of (H2).
-* Lemma 3: `enclose_psd_eigenvalues` (179–221). The floating-point V and p come from `numpy.linalg.eigh` of the
-  rounded ρ̂ (used only as a guess); η_V (line 204) and w (line 215) are exact rationals, their square roots
-  bounded above by `_frac_sqrt_upper` (42–50: (isqrt(ab) + 1)/b, exact for perfect squares); the enclosure
-  ends are lines 219–220 (lower end divided by 1 + η_V, upper by 1 − η_V, clamped to [0, 1]).
-* Lemma 5 and the entropy: `_f_point` (226–233), `_f_interval` (236–251; the 1/e test is at 249–250 against the
-  enclosure `exp_interval(−1)`), `entropy_interval` (254–256), `binary_entropy_upper` (259–261).
-* Lemma 4 / Proposition 2: `fannes_audenaert_bound` (264–275) returns None outside [0, 1 − 1/d_A] and otherwise
+* Lemma 3: `enclose_psd_eigenvalues`. The floating-point V and p come from `numpy.linalg.eigh` of the
+  rounded ρ̂ (used only as a guess); η_V and w are exact rationals, their square roots
+  bounded above by `_frac_sqrt_upper` ((isqrt(ab) + 1)/b, exact for perfect squares); the enclosure
+  ends follow (lower end divided by 1 + η_V, upper by 1 − η_V, clamped to [0, 1]).
+* Lemma 5 and the entropy: `_f_point`, `_f_interval` (the 1/e test against the
+  enclosure `exp_interval(−1)`), `entropy_interval`, `binary_entropy_upper`.
+* Lemma 4 / Proposition 2: `fannes_audenaert_bound` returns None outside [0, 1 − 1/d_A] and otherwise
   the upper end of T* ln(d_A − 1) + h(T*).
-* Proposition 1: `certify_entanglement`, lines 318–325: T* = s for g = 1 (line 319), s + η/(1 − η) for g > 1
-  (line 324), as exact Fractions of the stored binary64 bounds s = `ec.sin_theta` and η = `ec.eta`.
-* Conclusion: lines 345–349 (Ŝ ± F, clamped to [0, ln d_A] with the upper enclosure of ln d_A) and 356–360 (the
+* Proposition 1: `certify_entanglement`: T* = s for g = 1, s + η/(1 − η) for g > 1, as exact Fractions of the stored binary64 bounds s = `ec.sin_theta` and η = `ec.eta`.
+* Conclusion: (Ŝ ± F, clamped to [0, ln d_A] with the upper enclosure of ln d_A) and (the
   spectrum intervals l_k − 2T*, u_k + 2T*, clamped to [0, 1]). Conversion to binary64 at the end only, outward
   (`ivl.to_float_down/up`). The computed value `value` (floating point) is reported for display and is not a
   bound.
 * Hook: `certify.py` S4 loop (`r["entanglement"] = entanglement_records(...)`, one block after the correlation
-  records); `entanglement_records` (384–411) handles the NOT_CHECKED paths (no spec: NEEDS_SPEC; sector
+  records); `entanglement_records` handles the NOT_CHECKED paths (no spec: NEEDS_SPEC; sector
   claims: UNSUPPORTED_CLAIM; d_A above `max_dim_a`: SIZE_LIMIT; T* out of range or A not a proper subset:
   NOT_APPLICABLE with the reason) and attaches `next_action` (`diagnostics.entanglement_next_action`).
 

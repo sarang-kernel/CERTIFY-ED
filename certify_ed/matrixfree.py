@@ -133,7 +133,7 @@ class MatrixFreeOperator(SpecOperator):
         # the sum of n_terms non-negative products: (1 + gamma_{n_terms + L + 2}) covers its roundings
         from .fp import gamma
         self._norm = up(s * (1.0 + gamma(max(1, spec.n_terms + L + 2)))) if spec.n_terms else 0.0
-        self._full = self.states.label == "full" and bool(np.array_equal(self.states.states_asc, np.arange(self.states.size)))
+        self._full = self.states.size == spec.dim and bool(np.array_equal(self.states.states_asc, np.arange(spec.dim)))
         self._desc = self.states.order == "descending"
 
     def norm_bound(self) -> float:

@@ -42,7 +42,8 @@ c := ‖|H|_abs‖₁ (largest column sum) — no symmetry of |H|_abs is assumed
 
     ‖H_h − H_spec‖₂ ≤ max(‖D‖₁, ‖D‖_∞) + Δ_builder =: Δ.
 
-When the producer supplies no matrix (H_h := fl(Ĥ) or the matrix-free spec operator), Δ = Δ_builder; for a
+When the producer supplies no matrix (H_h := fl(Ĥ) or the matrix-free spec operator), Δ = Δ_builder (the path of `D-02_matrix-free.md`, whose radii contain the
+rounding of the terms, records Δ = 0); for a
 sector claim Δ_builder of the audit space is used.
 
 **Theorem A5 (Weyl transfer).** H_h and H_spec are Hermitian with ‖H_h − H_spec‖₂ ≤ Δ, so |λ_j(H_spec) − λ_j(H_h)| ≤ Δ

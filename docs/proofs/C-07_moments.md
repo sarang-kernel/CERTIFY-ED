@@ -28,8 +28,7 @@ and ‖H‖ᵏ by h_k with h_0 = 1 and h_k = up(h_{k−1}‖H‖) + ULP_MIN (one
 ULP_MIN for a product in the subnormal range), so h_k ≥ ‖H‖ᵏ; a library power would not be covered by the standard
 model (round 9). Hypothesis (no underflow, INT-01): the computed quantities of the bound (ŷ, the
 iterates ẑ^{(k)}, e_y, ε_k, D_k, h_k and the products of the bound) are zero or at least 2⁻⁹⁰⁰ in magnitude, so that
-the standard model holds for them. It is assumed, not scanned, except for the inputs X, H, O and, since 3.3.0, the
-bounds h_1, …, h_K: when one of them is below 2⁻⁹⁰⁰ the underflow check gives no statement (INCONCLUSIVE,
+the standard model holds for them. It is assumed, not scanned, except for the inputs X, H and O: when one of them has a nonzero entry below 2⁻⁹⁰⁰ the underflow check gives no statement (INCONCLUSIVE,
 UNDERFLOW_RISK). That scan is a partial proxy. Quantities of the bound can still underflow on inputs that pass it (a small ‖O‖, or a
 small ‖H‖ with a large k together with a small ‖O‖). `tests/test_underflow_observations.py` (since 3.3.1.dev0)
 records such inputs: the exact moments, in exact rationals, lie inside the intervals, and where they are subnormal
@@ -133,7 +132,7 @@ subtractions add u(|S₁| + |C|) entrywise, with (1 + 4u) for their own rounding
   `hiC`, the product interval, the left-hand interval, the overlap.
 * `moments_from_certificate`: reads X, (s, η) of the CERTIFIED S4 cluster and the level interval (union of the
   members' outward-rounded enclosures) from a certificate; warns when H's hash differs from the certificate's.
-* The no-underflow scan of X, H, O and of h_1, …, h_K (INCONCLUSIVE / UNDERFLOW_RISK before any bound); M4 in `_m4`.
+* The no-underflow scan of X, H and O (INCONCLUSIVE / UNDERFLOW_RISK before any bound); M4 in `_m4`.
 
 Rounding directions: every error term up (`norm2_upper`, `up`, `add_up`), interval endpoints outward (`sub_down`,
 `add_up`, `sub_up`, the 4u steps of the interval product).

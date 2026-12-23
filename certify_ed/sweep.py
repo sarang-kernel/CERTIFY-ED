@@ -302,7 +302,9 @@ def certified_sweep(spec_fn: Callable[[float], ModelSpec], couplings: Sequence[f
             cert.save(os.path.join(save_dir, f"point_{i:03d}"))
         certs.append(cert)
         from .crossings import certificate_hash, _hash_source
-        iv = _intervals(cert, block=V0 is not None)
+        # E-04 needs S1 at every grid point: without it the radii refer to the stored operator and not to H(c)
+        s1_ok = cert.status_of("S1.model_fidelity") == "CERTIFIED"
+        iv = _intervals(cert, block=V0 is not None) if s1_ok else None
         s3 = cert.status_of("S3.completeness")
         s3_ev = (cert.statement("S3.completeness") or {}).get("evidence") or {}
         nlb = s3_ev.get("next_eigenvalue_lower_bound")

@@ -1484,6 +1484,14 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         else:
             op = claim.operator
             op_note = "black-box operator without a verified spec: rounding in the producer's matvec is not bounded"
+    # an operator applied from the terms of the spec is not symmetrised, and the bounds need a Hermitian operator that
+    # maps the state set into itself: S1 has tested both when it is CERTIFIED, else they are tested here
+    spec_unfit = None
+    if spec is not None and s1_status != "CERTIFIED" and claim.operator is None and Href is None:
+        bad = _hypothesis_failure(spec, claim.states, opts, {}, time.time(), leak_tested=False)
+        if bad is not None:
+            spec_unfit = bad["summary"]
+            op_note = f"{op_note}; no bound is formed for it: {spec_unfit}"
     herm_note = None
     if sp.issparse(op) or isinstance(op, np.ndarray):
         opm = sp.csr_matrix(op) if sp.issparse(op) else np.asarray(op)
@@ -1504,6 +1512,8 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         # a model shift that is not finite (check_model_fidelity): the statements refer to the declared model with
         # the shift +inf, so none of them is CERTIFIED and the exported radii are +inf
         model_shift = math.inf
+    if spec_unfit is not None:
+        model_shift = math.inf               # none of S2 to S4, S7 and S8 is CERTIFIED
     eps_shift = model_shift
     if audit is not None:
         e = _subspace_shift(audit.isometry_defect, audit.invariance_defect,
