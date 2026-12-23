@@ -7,6 +7,7 @@ term maps a state of `states` outside it (Lemma H2); when none does, the state s
 """
 from __future__ import annotations
 
+import math
 from fractions import Fraction
 from typing import Dict, Optional, Tuple
 
@@ -18,6 +19,8 @@ from .spec import ModelSpec
 __all__ = ["spec_hermitian", "non_hermitian_part", "contributions_leave"]
 
 _ZERO = (Fraction(0), Fraction(0))
+#: largest number of products that _coefficients expands before the elimination decides instead
+EXPANSION_MAX = 1 << 20
 
 
 def _mul(a, b):
@@ -67,50 +70,172 @@ def _expand(M: dict, q: int, parity: bool) -> dict:
     return {k: v for k, v in out.items() if v != _ZERO}
 
 
-def _coefficients(spec: ModelSpec) -> dict:
-    """K = D^-1 H D as {((site, label), ...): (re, im)} in the product basis of _expand, sites increasing, identity
-    factors left out, zero coefficients dropped. The products are linearly independent, so the coefficients are
-    unique."""
-    local, q, N = spec.local, spec.q, spec.n_sites
+def _site_factors(spec: ModelSpec):
+    """Per monomial with a nonzero coupling: (coupling, {site: word}), the word a tuple of factors left to right; and
+    the function that gives the matrix of a word. The fermionic sign strings are factors "P" on the other sites."""
+    local, N = spec.local, spec.n_sites
     fermionic = bool(local.is_fermionic)
     mats = {ch: _letter_matrix(local, ch) for t in spec.terms for ch in t.op}
     P = {(0, 0): (Fraction(1), Fraction(0)), (1, 1): (Fraction(-1), Fraction(0))}
-    cache: dict = {}
-    total: dict = {}
+    monomials = []
     for term in spec.terms:
         for c, sites in term.couplings:
             c = complex(c)
             coeff = (Fraction(c.real), Fraction(c.imag))
             if coeff == _ZERO:
                 continue
-            words: Dict[int, tuple] = {}                  # the factors on each site, left to right
+            words: Dict[int, tuple] = {}
             for ch, s in zip(term.op, sites):
                 if fermionic and local.jw_letter(ch):     # string factors P on the other sites, then the letter
                     for l in (range(s + 1, N) if local.jw_string == "higher" else range(s)):
                         words[l] = words.get(l, ()) + ("P",)
                 words[s] = words.get(s, ()) + (("o", ch),)
-            parts = [((), coeff)]
+            monomials.append((coeff, words))
+    cache: dict = {}
+
+    def matrix(w) -> dict:
+        if w not in cache:
+            M = None
+            for f in w:
+                F = P if f == "P" else mats[f[1]]
+                M = F if M is None else _matmul(M, F)
+            cache[w] = {k: v for k, v in M.items() if v != _ZERO}
+        return cache[w]
+    return monomials, matrix
+
+
+def _formal_difference(spec: ModelSpec, monomials, matrix) -> dict:
+    """K - K^# as a formal sum {((site, matrix), ...): coefficient}, K^#_cr = conj(K_rc) w_r / w_c the adjoint in the
+    scaled basis. Each single-site matrix is divided by its first nonzero entry; multiples of the identity are left out.
+    An empty result proves H = H^H (Lemma H1 (i)); the converse is not claimed."""
+    w = [Fraction(int(x)) for x in spec.local.exact_weights()]
+    q = spec.q
+    norm: dict = {}
+
+    def normal(word):
+        """(scale, matrix or None for the identity) of the word and of its adjoint."""
+        if word not in norm:
+            M = matrix(word)
+            A = {(c, r): (re * w[r] / w[c], -im * w[r] / w[c]) for (r, c), (re, im) in M.items()}
+            pair = []
+            for X in (M, A):
+                if not X:
+                    pair.append((_ZERO, None))
+                    continue
+                a = X[min(X)]
+                n = a[0] * a[0] + a[1] * a[1]
+                inv = (a[0] / n, -a[1] / n)
+                Y = tuple(sorted((k, _mul(v, inv)) for k, v in X.items()))
+                one = len(Y) == q and all(k[0] == k[1] and v == (1, 0) for k, v in Y)
+                pair.append((a, None if one else Y))
+            norm[word] = pair
+        return norm[word]
+
+    total: dict = {}
+    for coeff, words in monomials:
+        for side, x in ((0, coeff), (1, (-coeff[0], coeff[1]))):          # + K, - K^#
+            key = []
             for s in sorted(words):
-                w = words[s]
-                if w not in cache:
-                    M = None
-                    for f in w:
-                        F = P if f == "P" else mats[f[1]]
-                        M = F if M is None else _matmul(M, F)
-                    cache[w] = _expand(M, q, fermionic)
-                parts = [(key if lab is None else key + ((s, lab),), _mul(v, x))
-                         for key, v in parts for lab, x in cache[w].items()]
-            for key, v in parts:
-                o = total.get(key, _ZERO)
-                total[key] = (o[0] + v[0], o[1] + v[1])
+                a, M = normal(words[s])[side]
+                x = _mul(x, a)
+                if M is not None:
+                    key.append((s, M))
+            o = total.get(tuple(key), _ZERO)
+            total[tuple(key)] = (o[0] + x[0], o[1] + x[1])
+    return {k: v for k, v in total.items() if v != _ZERO}
+
+
+def _formal_sum_is_zero(R: dict, q: int) -> bool:
+    """Whether a formal sum of products of single-site matrices is the zero operator: an exact elimination, site by
+    site, that keeps for each product its coordinates in a maximal set of independent columns (Lemma H1 (iii))."""
+    terms = list(R)
+    sites = sorted({s for k in terms for s, _ in k})
+    entries = {s: {} for s in sites}
+    for t, k in enumerate(terms):
+        for s, M in k:
+            entries[s][t] = dict(M)
+    rows = [{0: v} for v in R.values()]                          # coordinates of the products of the sites done so far
+    identity = {(k, k): (Fraction(1), Fraction(0)) for k in range(q)}
+    for s in sites:
+        new = []
+        for t, row in enumerate(rows):
+            M = entries[s].get(t, identity)
+            new.append({(c, rc): _mul(x, v) for c, x in row.items() for rc, v in M.items()})
+        rows = _column_basis(new)
+    columns = {c for row in rows for c in row}
+    return all(sum(row.get(c, _ZERO)[p] for row in rows) == 0 for c in columns for p in (0, 1))
+
+
+def _column_basis(rows: list) -> list:
+    """The rows restricted to a maximal set of linearly independent columns (exact elimination on the columns)."""
+    cols: Dict[object, dict] = {}
+    for t, row in enumerate(rows):
+        for c, x in row.items():
+            if x != _ZERO:
+                cols.setdefault(c, {})[t] = x
+    pivots: list = []
+    keep = []
+    for c in sorted(cols, key=repr):
+        v = dict(cols[c])
+        for p, u in pivots:
+            f = v.get(p)
+            if f is not None:
+                for t, x in u.items():
+                    o, m = v.get(t, _ZERO), _mul(f, x)
+                    d = (o[0] - m[0], o[1] - m[1])
+                    if d == _ZERO:
+                        v.pop(t, None)
+                    else:
+                        v[t] = d
+        if v:
+            p = min(v)
+            a = v[p]
+            n = a[0] * a[0] + a[1] * a[1]
+            pivots.append((p, {t: _mul(x, (a[0] / n, -a[1] / n)) for t, x in v.items()}))
+            keep.append(c)
+    return [{k: row[c] for k, c in enumerate(keep) if row.get(c, _ZERO) != _ZERO} for row in rows]
+
+
+def _coefficients(spec: ModelSpec, monomials, matrix) -> dict:
+    """K = D^-1 H D as {((site, label), ...): (re, im)} in the product basis of _expand, sites increasing, identity
+    factors left out, zero coefficients dropped. The products are linearly independent, so the coefficients are
+    unique."""
+    fermionic = bool(spec.local.is_fermionic)
+    cache: dict = {}
+    total: dict = {}
+    for coeff, words in monomials:
+        parts = [((), coeff)]
+        for s in sorted(words):
+            w = words[s]
+            if w not in cache:
+                cache[w] = _expand(matrix(w), spec.q, fermionic)
+            parts = [(key if lab is None else key + ((s, lab),), _mul(v, x))
+                     for key, v in parts for lab, x in cache[w].items()]
+        for key, v in parts:
+            o = total.get(key, _ZERO)
+            total[key] = (o[0] + v[0], o[1] + v[1])
     return {k: v for k, v in total.items() if v != _ZERO}
 
 
 def non_hermitian_part(spec: ModelSpec) -> Optional[dict]:
     """None when H = H^H exactly; otherwise one product of local operators whose coefficient in H is not the complex
     conjugate of the coefficient of its adjoint: {'operator': [[site, label], ...], 'coefficient', 'adjoint_coefficient'}
-    (labels 'P' or [r, c] for the matrix unit |r><c| of the digits; coefficients of D^-1 H D as binary64 numbers)."""
-    K = _coefficients(spec)
+    (labels 'P' or [r, c] for the matrix unit |r><c| of the digits; coefficients of D^-1 H D as binary64 numbers).
+
+    The formal difference decides every spec whose terms come with their adjoints, in a time linear in the number of
+    letters. Otherwise the expansion of _coefficients decides and names an operator; when it would have more than
+    EXPANSION_MAX products (a string of many letters), the elimination of _formal_sum_is_zero decides, and `operator`
+    is the text of a term."""
+    monomials, matrix = _site_factors(spec)
+    R = _formal_difference(spec, monomials, matrix)
+    if not R:
+        return None
+    if sum(math.prod(len(matrix(w)) + 1 for w in words.values()) for _, words in monomials) > EXPANSION_MAX:
+        if _formal_sum_is_zero(R, spec.q):
+            return None
+        key, x = next(iter(R.items()))
+        return {"operator": f"a product on the sites {[int(s) for s, _ in key]}", "coefficient": None, "adjoint_coefficient": None}
+    K = _coefficients(spec, monomials, matrix)
     w = spec.local.exact_weights()
     for key, (re, im) in K.items():
         adj, ratio = [], Fraction(1)

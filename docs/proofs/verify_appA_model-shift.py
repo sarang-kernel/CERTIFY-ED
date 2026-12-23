@@ -37,6 +37,7 @@ from _common import Counter, TOL, bottleneck_sorted, eigh, norm2, to_mp  # noqa:
 import certify_ed as ce  # noqa: E402
 from certify_ed.basis import magnetization_state_set  # noqa: E402
 from certify_ed.certify import Options, _builder_shift, _builder_underflow_terms, check_model_fidelity  # noqa: E402
+from certify_ed import declared  # noqa: E402
 from certify_ed.declared import contributions_leave, spec_hermitian  # noqa: E402
 from certify_ed.checker import exact_matrix, is_hermitian_exact  # noqa: E402
 from certify_ed.construct import SpecOperator, StateSet, build_bitwise, hermitian_part, product_tolerance  # noqa: E402
@@ -321,6 +322,10 @@ def underflow_part(rng, cases, counters):
         inside = np.isin(spec.dim - 1 - np.arange(spec.dim), st.states_asc)
         crosses = bool(np.any(inside[ex.cols] & ~inside[ex.rows]))
         counters["U4"].add(False, spec_hermitian(spec) == herm, f"H1 case {i}")
+        monomials, matrix = declared._site_factors(spec)
+        R = declared._formal_difference(spec, monomials, matrix)
+        counters["U4"].add(False, herm or bool(R), f"H1 (i) case {i}")
+        counters["U4"].add(False, (not R or declared._formal_sum_is_zero(R, spec.q)) == herm, f"H1 (iii) case {i}")
         counters["U5"].add(False, contributions_leave(spec, st) or not crosses, f"H2 case {i}")
     counters["U4"].add(False, min(seen) > 0, "H1: both verdicts occur")
     # U5: the leak

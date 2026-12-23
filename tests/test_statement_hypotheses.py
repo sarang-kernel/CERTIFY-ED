@@ -705,3 +705,45 @@ def test_a_list_of_positions_that_misses_a_site_is_refused():
         cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
                        Options(eigenspaces="all", correlations={"C": {"sites": [0, 1, 2], "q": [[1.0]], "positions": pos}}))
         assert cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["correlations"]["C"]["status"] == "INCONCLUSIVE"
+
+
+@pytest.mark.parametrize("space,letters", [("1/2", "xyz+-"), ("1", "xyz+-"), ("fermion", "+-nz")])
+def test_the_ways_to_decide_hermiticity_agree_with_the_exact_matrix(space, letters, monkeypatch):
+    """Lemma H1: the formal difference, the expansion and the elimination, against the exact dense matrix."""
+    from certify_ed import declared
+    from certify_ed.checker import exact_matrix, is_hermitian_exact
+    rng = np.random.default_rng(5)
+    local = LocalSpace.fermion_space() if space == "fermion" else LocalSpace.spin_space(space, "spin")
+    count = {True: 0, False: 0}
+    for _ in range(120):
+        n, terms = 3, []
+        for _ in range(int(rng.integers(1, 4))):
+            op = "".join(rng.choice(list(letters), int(rng.integers(1, 4))))
+            sites = [int(x) for x in rng.integers(0, n, len(op))]
+            c = complex(int(rng.integers(-2, 3)), int(rng.integers(-1, 2)))
+            terms.append([op, [[c, *sites]]])
+            if rng.random() < 0.75:                                  # the adjoint: reversed letters, conjugated coefficient
+                swap = {"+": "-", "-": "+"}
+                terms.append(["".join(swap.get(ch, ch) for ch in reversed(op)), [[c.conjugate(), *reversed(sites)]]])
+        spec = ModelSpec.from_static(n, local, terms)
+        want = is_hermitian_exact(exact_matrix(spec, None))
+        assert declared.spec_hermitian(spec) == want
+        monomials, matrix = declared._site_factors(spec)
+        R = declared._formal_difference(spec, monomials, matrix)
+        assert (not R or declared._formal_sum_is_zero(R, spec.q)) == want
+        count[want] += 1
+    assert min(count.values()) >= 10
+
+
+def test_a_sum_that_cancels_only_as_an_operator_is_hermitian():
+    """1j (S+S- + S-S+ - 1) is zero for spin 1/2, so the formal difference is not empty while the model is Hermitian; a
+    string of 24 more letters makes the expansion too long, and the elimination decides."""
+    from certify_ed import declared
+    pad, x = list(range(1, 25)), "x" * 24
+    half = LocalSpace.spin_space("1/2", "spin")
+    zero = [["+-" + x, [[1j, 0, 0, *pad]]], ["-+" + x, [[1j, 0, 0, *pad]]], [x, [[-1j, *pad]]]]
+    good = ModelSpec.from_static(25, half, [*zero, ["x" * 25, [[1.0, *range(25)]]]])
+    monomials, matrix = declared._site_factors(good)
+    assert len(declared._formal_difference(good, monomials, matrix)) == 3 and declared.spec_hermitian(good)
+    assert not declared.spec_hermitian(ModelSpec.from_static(25, half, [*zero[:2], ["x" * 25, [[1.0, *range(25)]]]]))
+    assert not declared.spec_hermitian(ModelSpec.from_static(25, half, [["x" * 25, [[1j, *range(25)]]]]))

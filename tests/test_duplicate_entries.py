@@ -92,8 +92,10 @@ def test_summed_keeps_the_caller_matrix_and_is_the_identity_on_canonical_input()
     assert summed(H).indices.dtype == summed(H).indptr.dtype == np.int64
     C = sp.coo_matrix((np.array([1.0, 2.0]), (np.array([0, 0]), np.array([1, 1]))), shape=(2, 2))
     assert summed(C).format == "coo" and summed(C).toarray()[0, 1] == 3.0 and C.nnz == 2
-    for M in (np.eye(2), sp.dia_matrix(np.eye(2)), sp.lil_matrix(np.eye(2))):
+    for M in (np.eye(2), sp.dia_matrix(np.eye(2))):
         assert summed(M) is M
+    for M in (sp.lil_matrix(np.eye(2)), sp.dok_matrix(np.eye(2))):          # Python objects in the storage: the CSR form
+        assert summed(M).format == "csr" and np.array_equal(summed(M).toarray(), np.eye(2)) and M.format != "csr"
 
 
 def test_summed_refuses_what_it_cannot_sum_exactly():

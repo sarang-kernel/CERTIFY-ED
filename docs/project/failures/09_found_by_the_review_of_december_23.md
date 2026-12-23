@@ -74,6 +74,10 @@ A fifth reading, at 9941aa8, by three readers of the changes only. Tests are in 
 | `certify`, sites of a correlation | site numbers outside the model were read as another operator | refused, like unknown keys |
 | `davis_kahan.approximate_symmetry_label` | a complex matrix in the `lil` format was read as real | `precision.summed` returns the CSR form of such matrices for every entry point |
 
+The exact test of Hermiticity that the first corrections added expanded every string into matrix units, so one string of 25 letters took
+more than an hour (`tests/test_guard_range.py` timed out). It now compares the terms with their adjoints first, and long expansions are
+replaced by an elimination site by site (Lemma H1 (i) to (iii) of `appA_model-shift.md`).
+
 Every published result has S1 CERTIFIED and uses Hermitian specs, claims of consistent shape, adjoint letters, sites in order,
 entries of ordinary size and builds of CERTIFY-ED, so these faults do not reach it; the evidence run of the corrected code repeats them.
 

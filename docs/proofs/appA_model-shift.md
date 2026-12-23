@@ -113,7 +113,12 @@ Hermitian if and only if for every B
 
     κ(B*) = conj(κ(B)) · ∏_{v : B_v = E_rc} w_r/w_c,
 
-where B* replaces every E_rc by E_cr and keeps I and P. The coefficients are Gaussian rationals. If H_spec on the full
+where B* replaces every E_rc by E_cr and keeps I and P. The coefficients are Gaussian rationals.
+Let K^♯ have the entries (K^♯)_cr = conj(K_rc) w_r/w_c, for a single site and for the full space. (i) If the formal sum of the terms of K and of
+−K^♯ is empty, where a term is a coefficient times single-site matrices, each divided by its first nonzero entry, identities are left out and equal
+products are collected, then H_spec is Hermitian. (ii) In general H_spec is Hermitian if and only if that formal sum is the zero operator. (iii) Let the
+sum be Σ_t a_t ⊗_v M_{t,v}; if at a site the products M_{t,1} ⊗ … ⊗ M_{t,v} are written as the rows of a matrix over t and that matrix is replaced by a maximal
+set of linearly independent columns, whether the full sum vanishes does not change. If H_spec on the full
 space is Hermitian, so is its restriction to every set of basis states.
 
 **Lemma H2 (leak).** If no monomial with a nonzero coupling and nonzero local amplitudes maps a state of `states`
@@ -337,7 +342,11 @@ diagonal matrices: D(⊗B_v)D⁻¹ = ∏ √(w_r/w_c) ⊗B_v, the product over t
 D. So H_spec = Σ κ(B)σ(B)⊗B_v with σ(B) = ∏√(w_r/w_c) > 0 and σ(B*) = 1/σ(B), and H_specᴴ = Σ conj(κ(B))σ(B)⊗B*_v. The map
 B ↦ B* is an involution of the basis. Comparing coefficients, H_spec = H_specᴴ if and only if κ(B*)σ(B*) = conj(κ(B))σ(B)
 for every B, which is the stated condition because σ(B)² = ∏ w_r/w_c. A principal submatrix of a Hermitian matrix is
-Hermitian. ∎ When the full operator is not Hermitian, its restriction to a proper subset can still be; that is decided
+Hermitian. (i) and (ii): on one site (D o D⁻¹)ᴴ = D o^♯ D⁻¹ for o^♯ as defined, and D is a product over the sites, so H_specᴴ = D K^♯ D⁻¹ and K^♯ is the sum of the
+terms with conjugated coefficients and factors M^♯; H_spec = H_specᴴ if and only if K − K^♯ = 0, and collecting equal products does not change
+the operator. (iii) The rows of the matrix are the coordinates of the left products, so Σ_t a_t L_t ⊗ N_t = 0 if and only if Σ_t a_t A_{tc} N_t = 0 for
+every column c; the dropped columns are linear combinations of the kept ones, with coefficients that do not depend on t, so the conditions for the kept columns imply the others. At the last site N_t = 1. ∎
+The code tests (i) first; then κ, which names an operator; and (iii) in place of κ when the expansion would have more than 2²⁰ products. When the full operator is not Hermitian, its restriction to a proper subset can still be; that is decided
 on the exact matrix up to `Options.exact_max_dim` states (D is real, diagonal and positive and (D⁻¹MD⁻¹)ᴴ = D⁻¹MᴴD⁻¹, so
 H_spec = D⁻¹(W K)D⁻¹ is Hermitian if and only if W K is, which `is_hermitian_exact` tests entry by entry), and above that
 dimension S1 is INCONCLUSIVE.
@@ -377,7 +386,7 @@ max_len)`, with F from `modulus_up` of the stored amplitudes, `geo` by `add_up` 
 operation is upward. Δ_builder: `_builder_shift` returns 0 when every coupling is 0 (branch (d)); it forms `rc = row *
 col` and evaluates the expression of 3.3.1 when `rc` is not finite (c) or when `rc >= _NORMAL_MIN` and the two guards
 hold (a); otherwise `G`, `s_r` and `s_c` one step up (b); a nan is returned as `math.inf`. Hypothesis H:
-`declared.non_hermitian_part` (Lemma H1: `_letter_matrix`, `_expand`, `_coefficients`, in `Fraction` arithmetic),
+`declared.non_hermitian_part` (Lemma H1: `_letter_matrix`, `_site_factors`, `_formal_difference`, `_formal_sum_is_zero`, `_column_basis`, `_expand`, `_coefficients`, `EXPANSION_MAX`, in `Fraction` arithmetic),
 called by `certify._spec_not_hermitian` for every path of S1, by `compose.certify_low_energy`,
 `variational.certify_variational` and `sweep`. The leak: `construct.build_bitwise` sets `leaves` for a leaving
 monomial with a nonzero coupling and nonzero amplitudes, and the leak is then at least 2⁻¹⁰⁷⁴;
