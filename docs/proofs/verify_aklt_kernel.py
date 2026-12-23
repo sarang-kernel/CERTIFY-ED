@@ -175,7 +175,14 @@ def main():
     ctl["a triplet in place of one singlet"] = bool(np.any(times(H, vec) != 0))
     H1, _, dg = K.hamiltonian_region(G.Graph(z, edges[:2]), range(4))
     ctl["a missing edge"] = analyse(g, U, H1, dg)[2] != U.shape[1]
-    gd = G.Graph([3, 3], [(0, 1), (0, 1)])
+    try:                                                 # the constructor refuses it; the control needs one
+        G.Graph([3, 3], [(0, 1), (0, 1)])
+        ctl["the constructor refuses a double edge"] = False
+    except ValueError:
+        ctl["the constructor refuses a double edge"] = True
+    gd = G.Graph([3, 3], [(0, 1)])
+    gd.edges.append((0, 1))
+    gd.free = [1, 1]
     Ud = reduced(gd)[0]
     Hd, _, dd = K.hamiltonian_region(gd, range(2))
     r = analyse(gd, Ud, Hd, dd)

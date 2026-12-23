@@ -389,7 +389,8 @@ def run(n_random: int = 60, seed: int = 20261111, verbose: bool = False, quick: 
         Af, Vf = fmat(A), fmat(V)
         r0 = exact_residual(Af, w[0], Vf, 0)
         neg["D4_zero_E"][1] += 1
-        if any(abs2(csub(cf(rr["S_hat"][i, 0]), r0[i])) > 0 for i in range(n)):
+        zero = np.zeros_like(rr["E"])                    # the bound without its rounding term
+        if any(abs2(csub(cf(rr["S_hat"][i, 0]), r0[i])) > Fraction(float(zero[i, 0])) ** 2 for i in range(n)):
             neg["D4_zero_E"][0] += 1
 
     # ---- B: planted exact spectra

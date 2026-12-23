@@ -408,10 +408,11 @@ def controls(rng):
     hit = 0
     for _ in range(400):
         n = 6
-        G = np.array([[int(rng.integers(-9, 10)) for _ in range(2)] for _ in range(n)], dtype=object)
-        M = G.dot(G.T) * 10 ** 20
+        G = np.array([[int(rng.integers(-10 ** 10, 10 ** 10)) for _ in range(n - 1)] for _ in range(n)], dtype=object)
+        M = G.dot(G.T)                                   # rank n - 1: the shift decides the sign of one eigenvalue
+        shift = int(rng.choice([-1, 1]))
         for i in range(n):
-            M[i, i] += int(rng.integers(-1, 2))
+            M[i, i] += shift
         neg, _, beta = checker.inertia_exact(M)
         if neg is not None:
             hit += neg != count_below([[F(int(x)) for x in r] for r in M], F(0))

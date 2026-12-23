@@ -123,7 +123,7 @@ REFERENCE = {
     "verify_C16.py": "exact integers and rationals (python-flint, fractions.Fraction); mpmath at 60 digits for part D",
     "verify_D-01.py": "exact rationals (fractions.Fraction); mpmath at 60 digits for eigenvalues",
     "verify_E-02.py": "exact rationals (fractions.Fraction); mpmath at 60 digits",
-    "verify_E-03.py": "mpmath at 60 digits",
+    "verify_E-03.py": "mpmath at 60 digits; exact rationals (fractions.Fraction)",
     "verify_L17.py": "exact rationals (fractions.Fraction); mpmath at 200 digits",
     "verify_P14.py": "exact rationals (fractions.Fraction)",
     "verify_P15.py": "exact rationals (fractions.Fraction); mpmath at 60 and 120 digits for phases and eigenvectors",
@@ -785,8 +785,14 @@ def _same_at(root: str, commit: str, current: Dict[str, str], what: str) -> List
 def main(argv: List[str]) -> int:
     if len(argv) >= 4 and argv[0] == "run" and "--" in argv:
         k = argv.index("--")
-        print(write_record(argv[1].replace(os.sep, "/"), argv[k + 1:]))
-        return 0
+        rel = write_record(argv[1].replace(os.sep, "/"), argv[k + 1:])
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+            rec = parse_record(fh.read())
+        problems = result_problems(os.path.basename(rel).rsplit("_", 1)[0] + ".py", str(rec["output"]))
+        if rec.get("exit status") != "0":
+            problems.insert(0, f"exit status {rec.get('exit status')}")
+        print(rel + "".join(f"\n  {p}" for p in problems))
+        return 1 if problems else 0
     if len(argv) == 2 and argv[0] == "check":
         form, problems = check_document(argv[1])
         print(f"{argv[1]}: {form}")

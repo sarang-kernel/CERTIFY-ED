@@ -461,3 +461,30 @@ def test_matrix_free_operator_on_a_subset_labelled_full():
     for order in ("ascending", "descending"):
         st = StateSet(np.arange(3), order=order)
         assert np.array_equal(MatrixFreeOperator(spec, st).matvec(np.eye(3)), SpecOperator(spec, st).matvec(np.eye(3)))
+
+
+def test_exact_bracket_needs_a_hermitian_matrix():
+    from certify_ed.checker import exact_matrix
+    from certify_ed.exact_degeneracy import exact_bracket
+    ex = exact_matrix(ModelSpec.from_static(1, HALF, [["+", [[1.0, 0]]]]))
+    assert exact_bracket(ex, -0.5, 0.5, 2)["status"] == "NOT_CHECKED"
+
+
+def test_a_group_map_must_be_a_permutation():
+    from types import SimpleNamespace
+    from certify_ed.construct import full_state_set
+    from certify_ed.exact_sectors import FiniteGroup
+    st = full_state_set(heisenberg_chain(2))
+    g = SimpleNamespace(name="constant", apply=lambda s: (np.zeros_like(s), np.ones(s.size, dtype=complex)))
+    with pytest.raises(ValueError, match="permutation"):
+        FiniteGroup([g], st)
+
+
+def test_pencil_radius_near_the_subnormal_range():
+    """E-03, Lemma 4 and the quotient: beta_c = 3 * 2^-1074; the product of the two roots is subnormal."""
+    from certify_ed.generalized import pencil_residual_radii
+    b = 3 * 2.0 ** -1074
+    x = np.array([[2.0 ** -483 * (1 + 2.0 ** -47)], [2.0 ** -500]])
+    out = pencil_residual_radii(np.eye(2), np.eye(2), np.array([0.5]), x, b)
+    r, s2 = float(out["radius"][0]), sum((Fraction(float(v)) / 2) ** 2 for v in x[:, 0])
+    assert not math.isfinite(r) or Fraction(r) ** 2 * Fraction(b) * 4 * s2 >= s2

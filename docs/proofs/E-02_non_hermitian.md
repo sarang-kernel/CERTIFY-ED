@@ -69,7 +69,7 @@ computed value of (γ̇ₙ·fl(|W||V̂|)/(1 − g) + 4u·|Ĝᵢᵢ|·[i = j])·(
 
 * (i) |(I − WV̂)ᵢⱼ − Ĝᵢⱼ| ≤ Bᵢⱼ + (10n + 20)u_min;
 * (ii) ‖I − WV̂‖ ≤ ‖I − WV̂‖_F ≤ θ := up(norm2_upper(Ĝ) + norm2_upper(B) + T_G);
-* (iii) c(M) := min(norm2_upper(vec M), safe_sqrt_upper(up(inf_norm_upper(Mᵀ)·inf_norm_upper(M)))) ≥ ‖M‖ for every stored
+* (iii) c(M) := min(norm2_upper(vec M), mul_up(safe_sqrt_upper(inf_norm_upper(Mᵀ)), safe_sqrt_upper(inf_norm_upper(M)))) ≥ ‖M‖ for every stored
   M with at most 2²⁶ columns;
 * (iv) if θ < 1: V̂ is invertible, β := up(c(W)/sub_down(1, θ) + 2⁻¹⁰⁷³) ≥ ‖V̂⁻¹‖ and up(β·c(V̂)) ≥ κ₂(V̂).
 

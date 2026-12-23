@@ -34,12 +34,19 @@ and the computed absolute products â = fl(|A||x|), b̂ = fl(|B||x|):
 
     |ŝ − s| ≤ E := γ̇_n â/(1 − γ_n) + |μ| γ̇_{n+1} b̂/(1 − γ_n) + u(1 + 2u)|ŝ|   entrywise,
 
-so ‖s‖₂ ≤ S := up(norm2_upper(ŝ) + norm2_upper(E)); and with D̂ = `exact_dot`(x, b′) (error e_D),
-xᴴBx ≥ D_lo := Re D̂ − up(e_D + γ̇_n fl(|x|ᵀb̂)(1 + γ_{n+2})/(1 − γ_n)). If D_lo > 0 then
+when no product underflows, and in every case ‖s‖₂ ≤ S := up(norm2_upper(ŝ) + norm2_upper(E) + T_S) with T_S of Lemma 4; and with D̂ = `exact_dot`(x, b′) (error e_D),
+xᴴBx ≥ D_lo := Re D̂ − up(e_D + γ̇_n fl(|x|ᵀb̂)(1 + γ_{n+2})/(1 − γ_n) + T_D). If D_lo > 0 then
 
-    r := up( S / ( fl(√(fl(β_c D_lo))) (1 − 4u) ) ) ≥ ‖s‖₂/(√β_c ‖x‖_B),
+    r := up( fl(S / d) + 2⁻¹⁰⁷⁴ ) ≥ ‖s‖₂/(√β_c ‖x‖_B),    d := fl(fl(√β_c) fl(√D_lo) (1 − 8u)) if d ≥ 2⁻¹⁰²¹, else r = +∞,
 
 and by Lemma 2 some pencil eigenvalue lies in [μ − r, μ + r].
+
+**Lemma 4 (underflow).** Let every product and quotient of the evaluation have, besides its relative error, an absolute error
+of at most 2⁻¹⁰⁷⁵ when it underflows (additions have none), with n ≤ 2²⁶. The absolute errors change ‖ŝ − s‖₂ and lower the computed norm
+of E together by at most T_S := (1 + |μ|)·10n²·2⁻¹⁰⁷⁴, and they change xᴴ(Bx − b′) and lower its computed bound together by at
+most T_D := (1 + ‖x‖₁)·9n·2⁻¹⁰⁷⁴. The code adds the terms with 12 in place of 10 and 9 to S and to the error subtracted in D_lo, so
+Proposition 2 needs no hypothesis on the size of its operands.
+
 
 **Proposition 3 (G3, completeness of a 'lowest' claim; `generalized.pencil_count_below`).** Let the k claimed
 enclosures [μ_i − r_i, μ_i + r_i] be pairwise disjoint with top T = max(μ_i + r_i), let σ be a shift, M̂ = fl(A − fl(σB)),
@@ -86,23 +93,32 @@ shift 0: ν ≥ 1 negative pivots means #{λ(B) ≤ b} ≥ ν ≥ 1 (the other h
 complex constant 2γ_{n+4} + u(1 + 2γ_{n+4}) ≤ 2γ_{n+5}). ŝ = fl(a − c) = (a − c)(1 + δ′): |ŝ − (a − c)| ≤ u|a − c| ≤
 u|ŝ|/(1 − u) ≤ u(1 + 2u)|ŝ|. Adding the three parts gives E with the exact |A||x|, |B||x|; the computed â, b̂ are sums of
 non-negative products with relative error ≤ γ_n, so |A||x| ≤ â/(1 − γ_n), |B||x| ≤ b̂/(1 − γ_n). Then ‖s‖₂ ≤ ‖ŝ‖₂ + ‖ŝ − s‖₂ ≤
-‖ŝ‖₂ + ‖E‖₂, each bounded by `norm2_upper`, the sum guarded by `up`. *Denominator.* xᴴBx = xᴴb′ + xᴴ(Bx − b′), with
+‖ŝ‖₂ + ‖E‖₂, each bounded by `norm2_upper`, the sum guarded by `up`. (Products that underflow: Lemma 4.) *Denominator.* xᴴBx = xᴴb′ + xᴴ(Bx − b′), with
 |xᴴ(Bx − b′)| ≤ |x|ᵀγ̇_n|B||x| ≤ γ̇_n fl(|x|ᵀb̂)(1 + γ_{n+2})/(1 − γ_n) — the same accounting as Lemma 3 (i) of
 `docs/proofs/E-05_variational.md` (in the code the division by 1 − γ_n is applied to b̂ once, `absBX`, and the
 non-negative dot |x|ᵀ(b̂/(1 − γ_n)) is inflated by 1 + γ_{n+2}); Re D̂ is within e_D of xᴴb′ (`exact_dot`); `up` guards
 the sum. *Quotient.*
 D_lo is formed by one subtraction, so it is at most (1 + u) times its exact value (a subnormal difference is exact). The
 code forms d = fl(fl(fl(√β_c) fl(√D_lo)) fl(1 − 8u)). The root of a positive binary64 number lies in [2⁻⁵³⁷, 2⁵¹²], so the
-two roots, their product and d are normal numbers whatever the size of β_c and D_lo, and each of the four operations has a
-relative error of at most u; 1 − 8u is a binary64 number. Hence d ≤ √(β_c D_lo)(1 + u)^{4.5}(1 − 8u) < √(β_c D_lo) ≤
+two roots are normal numbers and nothing overflows. The code gives r = +∞ unless d ≥ 2⁻¹⁰²¹; then the product of the roots, which
+is at least d, is normal too, and each of the four operations has a relative error of at most u; 1 − 8u is a binary64 number. Hence d ≤ √(β_c D_lo)(1 + u)^{4.5}(1 − 8u) < √(β_c D_lo) ≤
 √β_c‖x‖_B with the exact D_lo. For D_lo ≤ 0 the radius is +∞. S/d ≥ ‖s‖₂/(√β_c‖x‖_B); the computed quotient has a relative
 error of at most u or, if it underflows, an absolute one of at most 2⁻¹⁰⁷⁵, which the added 2⁻¹⁰⁷⁴ covers, and `up` covers the
 other roundings. (Until 23 December 2026 the product β_c D_lo was formed under the root: an overflow gave the radius 0.) ∎
 
+**Lemma 4.** Put ω = 2⁻¹⁰⁷⁵. An entry of fl(Ax) or fl(Bx) has at most 4n real products (complex data), so an absolute error of at
+most 4nω(1 + γ_n), multiplied by |μ| in c for the second; c adds at most 2ω. An entry of â or b̂ loses at most n + 1 products and
+quotients, (n + 1)ω(1 + γ_n), multiplied by γ̇ < 1 and by 1 or |μ|, and the products of E at most 5ω(1 + |μ|). Together at most (1 + |μ|)(5n + 8)ω(1 + 2γ_n) ≤
+(1 + |μ|)·7n·2⁻¹⁰⁷⁴ per entry, and the 2-norm over n entries is at most √n times that, below T_S. (`norm2_upper` covers the squares that
+underflow inside the norms.) In xᴴ(Bx − b′) the error of b′ is multiplied by |x_i|: at most ‖x‖₁·4nω(1 + γ_n); the computed bound loses
+‖x‖₁(n + 1)ω from b̂, nω from the dot product and at most 3ω after it: together at most (1 + ‖x‖₁)(6n + 4)ω(1 + 2γ_n) < T_D. The code forms the terms with
+at most n + 6 roundings of relative size and one rounding to the grid of 2⁻¹⁰⁷⁴, at most half a unit of a number of at least 12 units, so the
+factor 12 covers them. ∎
+
 **Proposition 3.** *Forming M̂.* fl(σB_ij) = σB_ij(1 + δ), error ≤ u|σ||B_ij|; the subtraction adds ≤ u|M̂_ij|. So
 |M̂ − M| ≤ u|σ||B| + u(1 + 2u)|M̂| entrywise, and the guard of `up` covers the second-order part; this bound matrix is symmetric with non-negative entries, hence ‖M̂ − M‖₂ ≤
 ‖|M̂ − M|‖₂ ≤ ‖u|σ||B| + u|M̂|‖_∞ (for a symmetric non-negative matrix ‖X‖₂ ≤ √(‖X‖₁‖X‖_∞) = ‖X‖_∞), bounded by
-`inf_norm_upper`. M̂ is exactly Hermitian (σ real, B Hermitian: rounding commutes with conjugation). *Count.* The
+`inf_norm_upper`; the products σB_ij and u|σ||B_ij|, u|M̂_ij| that underflow add at most 4 · 2⁻¹⁰⁷⁵ per entry, which the term 4n · 2⁻¹⁰⁷⁴ of the code covers. M̂ is exactly Hermitian (σ real, B Hermitian: rounding commutes with conjugation). *Count.* The
 factorization gives M′ (congruent to D) with ‖M′ − M̂‖₂ ≤ b_f, so ‖M′ − M‖₂ ≤ b_f + ‖M̂ − M‖₂ ≤ b and Lemma 3 applies with
 collar c = b/β_c (rounded up): N(σ − c) ≤ ν ≤ #{λ_j ≤ σ + c}. *Conclusion for ν = k.* Each of the k pairwise disjoint
 enclosures contains at least one pencil eigenvalue (Lemma 2), and these k eigenvalues are distinct (disjoint intervals)
@@ -121,8 +137,8 @@ enclosures overlap, and the code certifies nothing. ∎
 * Proposition 1: `certify_B_positive_definite` (71–112): inertia at shift 0 at 81 (refusal when ν ≥ 1, 83–87), shifts
   β = ½λ̂_min, then ¼ of that per retry (96–110), β_c = β − b rounded down at 102 (`sub_down`) with the extra 4u at 103.
 * Proposition 2: `pencil_residual_radii` (115–153): γ̇_n, γ̇_{n+1} at 122–123, â, b̂ divided by (1 − γ_n) at 127–128, E at
-  139, S at 141 (`up(norm2_upper + norm2_upper)`), D̂ by `exact_dot` at 142, D_lo at 144–146, the denominator at 149
-  (`sqrt`, `(1 − 4u)`), the radius at 150–151 (`up`).
+  139, S at 141 (`up(norm2_upper + norm2_upper)`), D̂ by `exact_dot` at 142, D_lo at 144–146, the denominator
+  (the two roots, `(1 − 8u)`, the test against 2⁻¹⁰²¹), the radius (`+ ULP_MIN`, `up`).
 * Lemma 3 and Proposition 3: `pencil_count_below` (157–169): M̂ at 161, `inertia_dense`(M̂, 0) at 162, the forming bound
   at 163 (`inf_norm_upper`), b at 164, the collar at 165 (`up`), σ ∓ c at 167–168 (`sub_down`/`add_up`). The decision in
   `certify_generalized` (299–358): disjointness at 303, shifts between T and the computed λ̂_{k+1} (a hint only, 306–317),
@@ -131,7 +147,7 @@ enclosures overlap, and the code certifies nothing. ∎
 * Hypothesis path: 244–253 (`declared_lambda_min_B`, status CERTIFIED_UNDER_HYPOTHESIS for G1 and, through `under` at 267,
   for G2/G3); refusal of an indefinite B at 226–233 regardless of a declaration; the dense limit `max_dim` at 214–221.
 
-Rounding directions: residual and radius up (`norm2_upper`, `up`), xᴴBx and β_c down (`sub_down`, (1 − 4u)), the collar
+Rounding directions: residual and radius up (`norm2_upper`, `up`), xᴴBx and β_c down (`sub_down`, (1 − 8u)), the collar
 up, σ − c down.
 
 **Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Proposition 2 and G3 use â = fl(|A||x|),

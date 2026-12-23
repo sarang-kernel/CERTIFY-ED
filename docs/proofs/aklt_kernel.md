@@ -74,7 +74,7 @@ coefficients in S_u·S_v, whose eigenvalues are rational. ∎
 | exact check of single graphs | `kernel_check`: H U = 0 in integers with an overflow test, the rank of the integer Gram matrix of U over ℚ, and Lemma N block by block in S^z (`nullity_mod_p`) |
 
 `eta.py` uses Lemma K in one place: the ground space of a subgraph Hamiltonian is the range of the reduced VBS map. The code
-assumes a graph without multiple edges and z_v ≥ deg(v); `Graph` asserts the second.
+assumes a graph without loops and multiple edges and z_v ≥ deg(v); `Graph` refuses every other one.
 
 ## 4 Computational verification
 

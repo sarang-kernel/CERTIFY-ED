@@ -148,17 +148,21 @@ def pencil_residual_radii(A: np.ndarray, B: np.ndarray, mu: np.ndarray, X: np.nd
         s = AX[:, i] - c
         E = gd * absAX[:, i] + abs(mu[i]) * gd1 * absBX[:, i] + U * (1 + 2 * U) * modulus_up(s)
         s_fl[i] = float(np.linalg.norm(s))
-        s_up[i] = float(up(norm2_upper(s) + norm2_upper(E)))
+        # Lemma 4: what underflow can take from the residual, its bound and x^H B x
+        t_s = math.ldexp((1.0 + abs(mu[i])) * 12 * n * n, -1074)
+        s_up[i] = float(up(norm2_upper(s) + norm2_upper(E) + t_s))
         num_c, num_e = exact_dot(X[:, i], BX[:, i])
         val = float(np.real(num_c))
-        err = up(num_e + gd * float(modulus_up(X[:, i]) @ absBX[:, i]) * (1 + gamma(n + 2)))
+        t_d = math.ldexp((1.0 + float(modulus_up(X[:, i]).sum())) * 12 * n, -1074)
+        err = up(num_e + gd * float(modulus_up(X[:, i]) @ absBX[:, i]) * (1 + gamma(n + 2)) + t_d)
         xb_val[i] = val
         xb_lo[i] = val - err
     with np.errstate(divide="ignore", invalid="ignore"):
         # denominator sqrt(beta_c) sqrt(x^H B x) rounded down: the root of a positive binary64 number is a normal
-        # number, so each root and the product have a relative error only ((1 - 8u) covers them), and the product
-        # of two roots neither underflows nor overflows
+        # number and their product does not overflow; a normal product has a relative error only ((1 - 8u) covers
+        # the four roundings), and a product near the subnormal range gives no radius
         den = np.sqrt(beta_c) * np.sqrt(np.maximum(xb_lo, 0.0)) * (1 - 8 * U)
+        den = np.where(den >= 2.0 ** -1021, den, 0.0)
         rad = np.where(den > 0, s_up / den + ULP_MIN, np.inf)        # + ULP_MIN: a quotient that underflows
     # a bound that is not finite (an overflow, or inf * 0 = nan) is stored as inf: no nan reaches the record
     rad = np.array([up(v) if math.isfinite(v) else math.inf for v in rad])
@@ -181,6 +185,7 @@ def pencil_count_below(A: np.ndarray, B: np.ndarray, sigma: float, beta_c: float
     M = A - sigma * B
     res = inertia_dense(M, 0.0)
     form = inf_norm_upper(U * abs(sigma) * abs_up(B) + U * abs_up(M))
+    form = float(up(form + 4 * M.shape[0] * ULP_MIN))        # products of the two bounds that underflow
     b_tot = float(up(res.beta + form)) if math.isfinite(res.beta) else float("inf")
     collar = float(up(b_tot / beta_c)) if (math.isfinite(b_tot) and beta_c > 0) else float("inf")
     return {"sigma": float(sigma), "inertia": res.to_dict(), "nu": res.negative, "conclusive": bool(res.conclusive),

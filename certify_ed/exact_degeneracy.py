@@ -24,7 +24,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
-from .checker import ExactMatrix
+from .checker import ExactMatrix, is_hermitian_exact
 from .outward import text_interval
 
 __all__ = ["MAX_DIM", "exact_charpoly", "sector_charpoly", "sturm_count", "roots_in_bracket", "exact_bracket",
@@ -243,6 +243,8 @@ def exact_bracket(source, a, b, g_claimed: int, den: Optional[int] = None) -> Di
     above the dimension cap."""
     try:
         if isinstance(source, ExactMatrix):
+            if not is_hermitian_exact(source):
+                raise ValueError("the matrix is not Hermitian")
             p, den_, factor = exact_charpoly(source)
             src, dim = _SRC_MATRIX, int(source.weights.size)
         else:

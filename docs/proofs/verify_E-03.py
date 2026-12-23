@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from fractions import Fraction
 
 import mpmath as mp
 import numpy as np
@@ -197,11 +198,38 @@ def main():
     ok &= cA.report("A G1 lower bound on lambda_min(B); G2 radii vs the exact B^-1-norm residual and the nearest eigenvalue")
     ok &= cB.report(f"B G3 completeness ({g3_certified} certified records checked against the exact spectrum)")
     ok &= cC.report("C adversarial: indefinite B, wrong eigenvalue, swapped pairs, near-singular B, false declared lambda_min(B) named")
+    # part D: diagonal pencils of any magnitude in exact rational arithmetic (Proposition 2 with Lemma 4)
+    F = Fraction
+    cD, old_low = Counter(), 0
+    for case in range(20 * a.cases):
+        n = int(rng.integers(1, 5))
+        mag = lambda lo, hi: float(np.ldexp(1 + rng.random(), int(rng.integers(lo, hi))))
+        a = np.array([mag(-1074, 200) * rng.choice([-1, 1]) for _ in range(n)])
+        b = np.array([mag(-1074, 600) for _ in range(n)])
+        x = np.array([mag(-600, 100) for _ in range(n)])
+        with np.errstate(over="ignore"):
+            mu = mag(-300, 100) if case % 3 else a[0] / b[0]
+        if not np.isfinite(mu):
+            continue
+        with np.errstate(all="ignore"):
+            out = G.pencil_residual_radii(np.diag(a), np.diag(b), np.array([mu]), x[:, None], float(b.min()))
+            den = np.sqrt(float(b.min()) * max(float(out["xBx_lower"][0]), 0.0)) * (1 - 4 * G.U)      # until 23 December 2026
+            old = float(out["residual_upper"][0]) / den if den > 0 else np.inf
+        s2 = sum((F(float(p)) * F(float(v)) - F(float(mu)) * F(float(q)) * F(float(v))) ** 2 for p, q, v in zip(a, b, x))
+        xbx = sum(F(float(q)) * F(float(v)) ** 2 for q, v in zip(b, x))
+        S, lo, rad = (float(out[k][0]) for k in ("residual_upper", "xBx_lower", "radius"))
+        cD.add(True, not np.isfinite(S) or F(S) ** 2 >= s2, f"D{case}: residual bound below the exact norm")
+        cD.add(True, not np.isfinite(lo) or F(lo) <= xbx, f"D{case}: lower bound of x^H B x above the exact value")
+        cD.add(True, not np.isfinite(rad) or F(rad) ** 2 * F(float(b.min())) * xbx >= s2, f"D{case}: radius below the exact one")
+        old_low += bool(np.isfinite(old) and F(old) ** 2 * F(float(b.min())) * xbx < s2)
+    ok &= cD.report("D  diagonal pencils of any magnitude (exact)")
+    print(f"   negative control (one root of the product beta_c D_lo): radius below the exact one in {old_low} cases")
+    ok &= old_low > 0
     print(f"   negative control (declared lambda_min(B) = 10 x true, inertia disabled): radius below the exact B^-1-norm residual in "
           f"{neg_broken}/{neg_total} pairs")
     ok &= neg_broken > 0
     total_r = cA.random + cB.random + cC.random
-    total_a = cA.adversarial + cB.adversarial + cC.adversarial
+    total_a = cA.adversarial + cB.adversarial + cC.adversarial + cD.adversarial
     print(f"TOTAL: {total_r} random + {total_a} adversarial cases; violations: {0 if ok else 'see above'}")
     return 0 if ok else 1
 

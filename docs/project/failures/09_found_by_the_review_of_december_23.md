@@ -39,6 +39,11 @@ FAILED, and one endless recursion. Their tests are in the same file.
 | `sweep.certified_sweep` | grid points whose S1 is skipped or FAILED: the tube was stated for the declared model | such a grid point carries no enclosure |
 | `correlations.certify_observable_lifted` | an operator with an entry that is not finite: no certificate | refused |
 
+The same reading corrected statements and proofs: the radius of a pencil near the ends of the exponent range (E-03,
+Proposition 2 and Lemma 4, which removes a hypothesis on underflow that the document had not stated), the norm bound of
+Proposition 6 of E-02, and controls that could not fail or did not run (`verify_L17.py`, `verify_exact_layer.py`,
+`verify_aklt_kernel.py`). `tools/run_record.py run` returned 0 when the recorded script had failed; it returns 1 now.
+
 Every published result has S1 CERTIFIED and uses Hermitian specs, claims of consistent shape, adjoint letters and builds of CERTIFY-ED, so
 the first group does not reach it; the evidence run of the corrected code repeats them.
 

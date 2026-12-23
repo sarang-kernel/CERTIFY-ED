@@ -11,7 +11,7 @@ with right vectors x_i (columns of V) and optionally left vectors y_i. Four stat
                           matrix that is not normal this is NOT an enclosure of an eigenvalue of A.
   N2.eigenvector_inverse  for a complete claim (kind 'all', V square): V is invertible and ||V^-1||_2 <= beta =
                           c_W / (1 - theta), from theta >= ||I - W V||_2 < 1 for the computed inverse W and c_W >= ||W||_2
-                          (Lemma 4); also cond_2(V) <= beta c_V with c_V >= ||V||_2
+                          (Lemma 3); also cond_2(V) <= beta c_V with c_V >= ||V||_2
   N3.inclusion            every eigenvalue of A lies in the union of the closed discs D(mu_i, rho), rho >= beta ||R||_F >=
                           ||V^-1 R||_2 with R = A V - V diag(mu): A = V (diag(mu) + V^-1 R) V^-1, and Bauer-Fike for the
                           diagonal matrix diag(mu) (Theorem 4 (b))

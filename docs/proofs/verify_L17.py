@@ -13,7 +13,9 @@ import math
 import os
 import random
 import sys
+import types
 from fractions import Fraction
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
@@ -219,6 +221,47 @@ def run(n_random: int = 2000, seed: int = 0) -> dict:
     return out
 
 
+def variant(*edits):
+    """The module ivl with each (old, new) edit of its source applied once."""
+    src = Path(ivl.__file__).read_text(encoding="utf-8")
+    for old, new in edits:
+        assert src.count(old) == 1, old
+        src = src.replace(old, new)
+    mod = types.ModuleType("ivl_variant")
+    mod.__dict__["__name__"] = "ivl_variant"
+    sys.modules["ivl_variant"] = mod
+    exec(compile(src, "ivl_variant", "exec"), mod.__dict__)
+    return mod
+
+
+SHORT = (("_EXP_TERMS = 40 ", "_EXP_TERMS = 6 "), ("_LN_TERMS = 60 ", "_LN_TERMS = 6 "))
+
+
+def remainder_controls(rng: random.Random, n: int = 200) -> dict:
+    """With 6 terms the remainders are visible: the enclosures must hold with them and fail without them, and a lower
+    end that is rounded up must fail."""
+    mp.mp.dps = 200
+    short = variant(*SHORT)
+    no_exp = variant(*SHORT, ("    hi += rem\n", ""))
+    no_ln = variant(*SHORT, ("            acc += _ceil_div(_ceil_div(pw * 8, 7), 2 * _LN_TERMS + 3)\n", "            pass\n"))
+    up_ln = variant(("term = pw // (2 * j + 1) if not up else", "term = _ceil_div(pw, 2 * j + 1) if not up else"))
+    bad = e = l = r = 0
+    for _ in range(n):
+        x = Fraction(rng.randrange(1 << 56, 1 << 60), 1 << 61)
+        for f, g, y in (("exp_interval", mp.exp, x), ("ln_interval", mp.log, 1 + 2 * x)):
+            t = g(_mpf(y))
+            iv = getattr(short, f)(short.from_fraction(y))
+            bad += not _mpf(Fraction(iv.lo, ONE)) <= t <= _mpf(Fraction(iv.hi, ONE))
+        iv = no_exp.exp_interval(no_exp.from_fraction(x))
+        e += not mp.exp(_mpf(x)) <= _mpf(Fraction(iv.hi, ONE))
+        iv = no_ln.ln_interval(no_ln.from_fraction(1 + 2 * x))
+        l += not mp.log(_mpf(1 + 2 * x)) <= _mpf(Fraction(iv.hi, ONE))
+        iv = up_ln.ln_interval(up_ln.from_fraction(1 + 2 * x))
+        r += not _mpf(Fraction(iv.lo, ONE)) <= mp.log(_mpf(1 + 2 * x))
+    return {"short_series_violations": bad, "controls": {"exp with 6 terms and no remainder": (e, n),
+            "ln with 6 terms and no remainder": (l, n), "ln with lower terms rounded up": (r, n)}}
+
+
 def negative_controls(rng: random.Random, n: int = 200) -> dict:
     """An enclosure reduced to its lower end (no remainder term, no outward rounding) must miss exp and ln."""
     mp.mp.dps = 200
@@ -242,7 +285,10 @@ def main(argv=None):
     for k, v in r.items():
         print(f"{k}: {v}")
     missed = 0
-    for name, (hit, tot) in negative_controls(random.Random(a.seed + 1)).items():
+    rc = remainder_controls(random.Random(a.seed + 2))
+    print(f"series of 6 terms with their remainders: {rc['short_series_violations']} violations in 400 cases")
+    r["violations"] += rc["short_series_violations"]
+    for name, (hit, tot) in [*negative_controls(random.Random(a.seed + 1)).items(), *rc["controls"].items()]:
         print(f"negative control: {name}: detected in {hit}/{tot} cases")
         missed += hit == 0
     return 0 if r["violations"] == 0 and missed == 0 else 1

@@ -66,6 +66,8 @@ class FiniteGroup:
             idx, found = states.index_of(s1)
             if not np.all(found):
                 raise ValueError(f"state set not closed under {g.name}")
+            if not np.array_equal(np.sort(idx), np.arange(n)):
+                raise ValueError(f"the map of {g.name} is not a permutation of the states")
             if not (np.all(np.isin(np.round(ph.real), (-1, 1))) and np.all(ph.imag == 0)):
                 raise ValueError("only +-1 phases supported")
             self.gen_maps.append((idx.astype(np.int64), np.round(ph.real).astype(np.int64)))

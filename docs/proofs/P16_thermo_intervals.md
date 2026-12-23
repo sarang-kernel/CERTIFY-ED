@@ -93,7 +93,7 @@ the same bounds, which is why the verification can draw random spectra consisten
 
 ## 3. Where the code implements it
 
-`certify_ed/thermo.py`, `thermodynamics` (line numbers of this revision, 112 lines):
+`certify_ed/thermo.py`, `thermodynamics` (line numbers of version 3.1, 112 lines; the names are current):
 
 * input validation, counts, completeness against `dimension`: lines 51–61; `E0 = min(lo)` (62),
   `shifted` and `e_ivs` = [a_k^↓, b_k^↑] (64–65; from_fraction floors the lower, ceils the upper end).

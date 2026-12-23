@@ -112,6 +112,7 @@ certify_ed/generalized.py	_dense_hermitian	np.abs(D)	not part of a bound
 certify_ed/generalized.py	_dense_hermitian	np.abs(D)	not part of a bound
 certify_ed/generalized.py	certify_B_positive_definite	abs(beta_c)	real data only
 certify_ed/generalized.py	pencil_residual_radii	abs(mu[i])	real data only
+certify_ed/generalized.py	pencil_residual_radii	abs(mu[i])	real data only
 certify_ed/generalized.py	pencil_count_below	abs(sigma)	real data only
 certify_ed/generalized.py	certify_generalized	abs(top)	real data only
 certify_ed/inertia.py	inertia_sparse	np.abs(Dreal)	real data only

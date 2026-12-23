@@ -65,14 +65,14 @@ terms η of Steps 1 and 2 change F_c,ij by at most 2(ℓ_i + 2w)2⁻¹⁰⁷⁵,
 it is multiplied by |L_ik|, and the product L_ik · (…) adds at most 2√2 · 2⁻¹⁰⁷⁵ for complex data (two real products per
 component) and 2⁻¹⁰⁷⁵ for real data. The additions have η = 0 and multiply each term by at most 1 + γ_{w+4} < 1.01. The sum
 over the at most w terms is below 1.01(√2 ℓ_i + 3w)2⁻¹⁰⁷⁵ ≤ 2(ℓ_i + 2w)2⁻¹⁰⁷⁵, and over the n columns of a row below
-n(ℓ_i + 2w)2⁻¹⁰⁷⁴. *Evaluation.* The moduli are upper bounds and sums have η = 0. In G1 each |D_k|·colsum_k loses at most
+n(ℓ + 2w)2⁻¹⁰⁷⁴ with ℓ := max_i ℓ_i (an entry above the diagonal is the mirrored one, with the ℓ_j of its row). *Evaluation.* The moduli are upper bounds and sums have η = 0. In G1 each |D_k|·colsum_k loses at most
 2⁻¹⁰⁷⁵, multiplied by |L_ik|, and each product with |L_ik| at most 2⁻¹⁰⁷⁵: (ℓ_i + w)2⁻¹⁰⁷⁵ in all, multiplied by g < 1; the
 product with g, the at most nine products of the inflations, the shift term and `up` lose at most 2⁻¹⁰⁷⁵ each: below
 (ℓ_i + w + 12)2⁻¹⁰⁷⁵. As ℓ_i ≥ 1 and w ≥ 1, ℓ_i + 2w ≥ 3 and (ℓ_i + w + 12)/2 ≤ (ℓ_i + 2w)/2 + 6 ≤
-(1/2 + 2)(ℓ_i + 2w), so the total is at most (n + 2.5)(ℓ_i + 2w)2⁻¹⁰⁷⁴ ≤
-3.5n(ℓ_i + 2w)2⁻¹⁰⁷⁴. ℓ̂ is at least ℓ_i(1 − γ_n) and T_u is formed with at most five roundings, a relative error below 10⁻⁷,
+(1/2 + 2)(ℓ_i + 2w), so the total is at most (n + 2.5)(ℓ + 2w)2⁻¹⁰⁷⁴ ≤
+3.5n(ℓ + 2w)2⁻¹⁰⁷⁴. ℓ̂ is at least ℓ(1 − γ_n) and T_u is formed with at most five roundings, a relative error below 10⁻⁷,
 and its last product is rounded to the grid of 2⁻¹⁰⁷⁴ by at most half a unit, while T_u is at least 24 units; so the
-computed T_u exceeds 3.5n(ℓ_i + 2w)2⁻¹⁰⁷⁴. ∎ In ordinary ranges T_u is far below one unit in the last place of β and does not
+computed T_u exceeds 3.5n(ℓ + 2w)2⁻¹⁰⁷⁴. ∎ In ordinary ranges T_u is far below one unit in the last place of β and does not
 change it.
 
 **Lemma R1 (exact algebra).** E is Hermitian: (L D L^H)^H = L D L^H (D real) and S_P^H = (P S P^T)^H = P S^H P^T = S_P.
