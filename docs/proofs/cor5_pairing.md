@@ -32,12 +32,12 @@ not. Hypothesis (H1a) is what the enclosure provides: all members of a cluster g
 
 ## 2 Proof
 
-**Sorted pairing lemma.** If π is not the identity there are indices a < b (so a_a ≤ a_b) with
-b_{π(a)} > b_{π(b)} (an inversion). Then both |b_{π(b)} − a_a| ≤ r and |b_{π(a)} − a_b| ≤ r: indeed
+**Sorted pairing lemma.** Call a pair of indices a < b with b_{π(a)} > b_{π(b)} an inversion. If there is none, then
+b_{π(1)} ≤ … ≤ b_{π(m)}, so b_{π(j)} = b_j for every j and the claim holds. Otherwise take an inversion (a_a ≤ a_b). Then both |b_{π(b)} − a_a| ≤ r and |b_{π(a)} − a_b| ≤ r: indeed
 b_{π(b)} − a_a < b_{π(a)} − a_a ≤ r and a_a − b_{π(b)} ≤ a_b − b_{π(b)} ≤ r; likewise b_{π(a)} − a_b ≤ b_{π(a)} − a_a ≤ r
-and a_b − b_{π(a)} < a_b − b_{π(b)} ≤ r. So the bijection π′ = π ∘ (a b) also respects r and has one inversion
-fewer. After finitely many exchanges the bijection is the identity on sorted indices, which is the sorted
-pairing. ∎ (A standard exchange argument; e.g. the bottleneck matching of sorted sequences.)
+and a_b − b_{π(a)} < a_b − b_{π(b)} ≤ r. So the bijection π′ = π ∘ (a b) also respects r, and it has fewer
+inversions: the pair (a, b) is none any more, and for an index c the number of inversions that c forms with a or b does
+not increase. After finitely many exchanges there is none, which is the sorted pairing. ∎ (A standard exchange argument; e.g. the bottleneck matching of sorted sequences.)
 
 **Step 1 (one injection for all claimed values).** By (H1b) each group has its injection; by (H1c) the matched
 eigenvalue of j ∈ G lies in I_G (|λ_{i_j} − μ_j| ≤ r_G puts it inside [μ_j − r_G, μ_j + r_G] ⊂ I_G), and the I_G are
@@ -92,10 +92,12 @@ The exported S3 statement ("exactly k eigenvalues below `next_eigenvalue_lower_b
 the conclusion; the pairing part (λ_j in the j-th enclosure) is what `gaps.py` (C-01) and the S4/S8 statements
 use through `enc.radius` with the model shift.
 
-Other branches of `_certify_lowest` (FAILED when `_missing_below` finds ν_low > #enclosures reaching below
-s_low + β_low; INCONCLUSIVE otherwise) make no completeness statement and are outside this document;
-their soundness is a count inequality of Lemma 4 alone (an eigenvalue counted below s_low + β that no
-enclosure can account for is unclaimed), and the negative controls of `verify_cor5_pairing.py` exercise them.
+The FAILED branch of `_certify_lowest`: `_below_top` counts at a shift s_low below the highest claimed enclosure and
+returns the count with the shift it was made at (until 2026-12-23 it could return, after four tries, the shift of a
+next try that was not made). By Lemma 4 at least ν_low eigenvalues are ≤ s_low + β_low. If the claimed values were
+λ₁, …, λ_k within their radii, each of these eigenvalues, being below the top enclosure, would be one of λ₁, …, λ_{k−1}
+and lie in its own enclosure, whose lower end is then ≤ s_low + β_low; there are at most as many as enclosures that
+reach down to s_low + β_low. So ν_low above that number refutes the claim (`_missing_below`). INCONCLUSIVE otherwise.
 
 ## 4 Computational verification
 

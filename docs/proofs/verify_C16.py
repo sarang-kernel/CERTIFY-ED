@@ -223,6 +223,35 @@ def check_D():
     return cases, viol
 
 
+def cluster_case(rng: random.Random, always_claimed: bool = False):
+    """exact_brackets_for_clusters for true claims on an exact diagonal matrix: g members of a level of m >= g equal
+    values, a bracket that may hold further levels, and the verdict that Proposition 14 gives from exact counts. A true
+    claim must never be FAILED; a CERTIFIED record must state the exact count and multiplicities. Then a false claim, more
+    pairs than eigenvalues in the bracket, which must be FAILED."""
+    from certify_ed.exact_degeneracy import exact_brackets_for_clusters
+    levels = sorted(rng.sample(range(-12, 13), 4))
+    mult = [rng.randrange(1, 4) for _ in levels]
+    d = [v for v, m in zip(levels, mult) for _ in range(m)]
+    ex = _ex_from_int_matrix(np.diag(np.array(d, dtype=object)))
+    k = rng.randrange(4)
+    g = rng.randrange(1, mult[k] + 1)
+    lo, hi = levels[k] - rng.choice([0.25, 0.5, 1.0, 3.0]), levels[k] + rng.choice([0.25, 0.5, 1.0, 3.0])
+    inside = [x for x in d if lo <= x <= hi]
+    status = "CERTIFIED" if (sum(lo < x < hi for x in d) == g and len(inside) == g) or always_claimed else "INCONCLUSIVE"
+    rec = {"g_claimed": g, "bracket_inner": [lo, hi], "level_enclosure": [levels[k] - 1e-9, levels[k] + 1e-9],
+           "distinct": True, "status": status}
+    r = exact_brackets_for_clusters(ex, [rec])[0]
+    ok = r["status"] != "FAILED" and r["count"] == len(inside) and (r["status"] == "CERTIFIED") == (len(inside) == g)
+    ok &= r["multiplicities"] == {str(j): sum(1 for v in set(inside) if inside.count(v) == j) for j in set(map(inside.count, inside))}
+    bad = exact_brackets_for_clusters(ex, [dict(rec, g_claimed=len(inside) + 1)])[0]
+    return ok, bad["status"] == "FAILED"
+
+
+def check_E(rng: random.Random, n: int):
+    out = [cluster_case(rng) for _ in range(n)]
+    return 2 * n, sum((not a) + (not b) for a, b in out)
+
+
 def run(n_random: int = 200, seed: int = 0) -> dict:
     rng = random.Random(seed)
     out = {}
@@ -230,7 +259,9 @@ def run(n_random: int = 200, seed: int = 0) -> dict:
     out["B_known_polynomials"] = check_B(rng, n_random)
     out["C_sector_identity"] = check_C(rng, max(20, n_random // 4))
     out["D_models"] = check_D()
-    out["random_cases"] = out["A_planted_matrices"][0] + out["B_known_polynomials"][0] + out["C_sector_identity"][0]
+    out["E_cluster_verdicts"] = check_E(rng, n_random)
+    out["random_cases"] = out["A_planted_matrices"][0] + out["B_known_polynomials"][0] + out["C_sector_identity"][0] \
+        + out["E_cluster_verdicts"][0]
     out["adversarial_cases"] = out["D_models"][0]
     out["violations"] = sum(v[1] for k, v in out.items() if isinstance(v, tuple))
     return out
@@ -249,7 +280,9 @@ def negative_controls(rng: random.Random, n: int = 60) -> dict:
         tot += 1
         distinct += roots_in_bracket(p, a * den, b * den, factor)["distinct"] != _truth(d, a, b)[0]
         shifted += roots_in_bracket(p, (min(d) + Fraction(1, 2)) * den, b * den, factor)["count"] != _truth(d, a, b)[0]
-    return {"the number of distinct roots read as the count with multiplicity": (distinct, tot),
+    claimed = [cluster_case(rng, always_claimed=True)[0] for _ in range(n)]
+    return {"every record read as a claim of exactly g eigenvalues": (sum(not a for a in claimed), n),
+            "the number of distinct roots read as the count with multiplicity": (distinct, tot),
             "a bracket that leaves out the lowest level": (shifted, tot)}
 
 

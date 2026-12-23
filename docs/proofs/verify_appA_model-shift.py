@@ -37,8 +37,9 @@ from _common import Counter, TOL, bottleneck_sorted, eigh, norm2, to_mp  # noqa:
 import certify_ed as ce  # noqa: E402
 from certify_ed.basis import magnetization_state_set  # noqa: E402
 from certify_ed.certify import Options, _builder_shift, _builder_underflow_terms, check_model_fidelity  # noqa: E402
-from certify_ed.checker import exact_matrix  # noqa: E402
-from certify_ed.construct import SpecOperator, build_bitwise, hermitian_part, product_tolerance  # noqa: E402
+from certify_ed.declared import contributions_leave, spec_hermitian  # noqa: E402
+from certify_ed.checker import exact_matrix, is_hermitian_exact  # noqa: E402
+from certify_ed.construct import SpecOperator, StateSet, build_bitwise, hermitian_part, product_tolerance  # noqa: E402
 from certify_ed.fp import U, gamma, inf_norm_upper, up  # noqa: E402
 from certify_ed.localops import LocalSpace  # noqa: E402
 from certify_ed.spec import ModelSpec  # noqa: E402
@@ -282,13 +283,10 @@ def underflow_part(rng, cases, counters):
         w_, V_ = np.linalg.eigh(H)
         claim = ce.Claim(w_[:1], V_[:, :1], kind="lowest")
         is_bad = spec in bad
-        exact_fail = "spec_not_hermitian" in check_model_fidelity(claim, spec, Options())[0]["evidence"]
-        counters["U4"].add(is_bad, exact_fail == is_bad, f"U4 exact {spec.name}")
-        nec = check_model_fidelity(claim, spec, Options(exact_max_dim=1))[0]
-        nec_fail = "spec_not_hermitian" in nec["evidence"]
-        # the necessary condition must not fail a Hermitian spec, and must find the departures above 2 Delta_builder
-        gross = spec.name in ("one order", "complex coupling not conjugated")
-        counters["U4"].add(is_bad, nec_fail == gross, f"U4 necessary condition {spec.name}: {nec_fail}")
+        # at any dimension limit the test of the terms (Lemma H1) decides, on the stored and on the matrix-free paths
+        for opts in (Options(), Options(exact_max_dim=1), Options(matrix_free=True), Options(reference_max_dim=1)):
+            fail = "spec_not_hermitian" in check_model_fidelity(claim, spec, opts)[0]["evidence"]
+            counters["U4"].add(is_bad, fail == is_bad, f"U4 {spec.name} {opts.exact_max_dim} {opts.matrix_free}")
         if is_bad:
             cmod = sys.modules["certify_ed.certify"]          # the module (the package exports the function certify)
             keep = cmod._spec_not_hermitian
@@ -298,6 +296,33 @@ def underflow_part(rng, cases, counters):
             finally:
                 cmod._spec_not_hermitian = keep
             controls["Hermiticity test removed (a spec that is not Hermitian certified)"] += int(st == "CERTIFIED")
+    # Lemmas H1 and H2 against the exact matrix: random terms, some with their adjoint, and random state sets
+    adj = {"+": "-", "-": "+"}
+    spaces = [half, one, LocalSpace.spin_space("3/2"), LocalSpace.fermion_space(), LocalSpace.fermion_space("lower"),
+              LocalSpace.boson_space(2)]
+    seen = [0, 0]
+    for i in range(min(10 * cases, 1500)):
+        L = spaces[i % len(spaces)]
+        N = int(rng.integers(1, 4))
+        static = []
+        for _ in range(int(rng.integers(1, 4))):
+            m = int(rng.integers(1, 4))
+            op = "".join(rng.choice(list(L.letters), m))
+            sites = [int(x) for x in rng.integers(0, N, m)]
+            c = complex(rng.choice([1.0, 0.5, -2.0, 0.3, 1j, 0.3 + 0.1j]))
+            static.append([op, [[c] + sites]])
+            if rng.random() < 0.8:
+                static.append(["".join(adj.get(ch, ch) for ch in op[::-1]), [[c.conjugate()] + sites[::-1]]])
+        spec = ModelSpec.from_static(N, L, static)
+        herm = is_hermitian_exact(exact_matrix(spec))
+        seen[herm] += 1
+        st = StateSet(np.sort(rng.choice(spec.dim, int(rng.integers(1, spec.dim + 1)), replace=False)), "descending", "set")
+        ex = exact_matrix(spec)                                    # descending order: column j is the state dim - 1 - j
+        inside = np.isin(spec.dim - 1 - np.arange(spec.dim), st.states_asc)
+        crosses = bool(np.any(inside[ex.cols] & ~inside[ex.rows]))
+        counters["U4"].add(False, spec_hermitian(spec) == herm, f"H1 case {i}")
+        counters["U5"].add(False, contributions_leave(spec, st) or not crosses, f"H2 case {i}")
+    counters["U4"].add(False, min(seen) > 0, "H1: both verdicts occur")
     # U5: the leak
     for K in (1.0, 1e-170, 2.0 ** -1074):
         spec = ModelSpec.from_static(4, half, [["zz", [[1.0, i, i + 1] for i in range(3)]],
@@ -405,8 +430,8 @@ def main():
 NAMES = {"N1": "norm inequality / inf_norm_upper", "B": "builder error (Lemmas A1-A3)",
          "W": "Weyl transfer builder (Theorem A5)", "D": "model shift Delta (Theorem A4)", "N": "negative controls",
          "U1": "U1 builder shift in any range (Lemma A3')", "U2": "U2 value of 3.3.1 kept (first evaluation)",
-         "U3": "U3 entrywise builder error in any range (Lemma A1')", "U4": "U4 Hypothesis H (test of S1)",
-         "U5": "U5 leak of a contribution that underflows", "U6": "U6 Theorem A4 with r c subnormal"}
+         "U3": "U3 entrywise builder error in any range (Lemma A1')", "U4": "U4 Hypothesis H (Lemma H1, tests of S1)",
+         "U5": "U5 leak (Lemma H2, a contribution that underflows)", "U6": "U6 Theorem A4 with r c subnormal"}
 
 
 def finish(counters, controls, keys):

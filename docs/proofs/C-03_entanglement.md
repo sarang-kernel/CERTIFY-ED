@@ -13,7 +13,8 @@ the record converts to another base by dividing by the enclosure of ln(base)). h
 
 **Hypotheses.** (H1) S4 has certified the cluster: ‖Q̂Q̂ᴴ − P‖₂ ≤ s < 1 and η = ‖XᴴX − I‖₂ < 1 (Theorem 6,
 `eigenspace.certify_eigenspace`, s = `ec.sin_theta`, η = `ec.eta`). (H2) The claim is in the computational
-basis (full space or a U(1) block given by `Claim.states`); site 0 is the most significant base-q digit of the
+basis (full space or a U(1) block given by `Claim.states`), row p of X belonging to the p-th state (the code compares the
+number of rows with the number of states and states nothing when they differ); site 0 is the most significant base-q digit of the
 integer encoding (`ModelSpec.site_order = "site0_msb"`).
 
 **Definitions.** ρ_A := tr_B(P)/g (the normalised projector of the certified eigenspace; for g = 1 the reduced

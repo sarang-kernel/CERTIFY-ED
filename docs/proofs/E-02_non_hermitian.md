@@ -196,7 +196,11 @@ two sums and `up` as in Proposition 5 (iv).
 computed moduli of a row of w entries. The exact row sum is at most m/((1 − 3u)(1 − γ_{w−1})) (moduli under H-mod; the
 sum of w non-negative terms), and (1 + γ_{w+1})(1 − γ_{w−1}) ≥ (1 − 2wu)/(1 − (w + 1)u)² ≥ 1 + 2u − 4w(w + 1)u², so with the two
 roundings of the product (1 + γ_{w+1})(1 + 8u)(1 − u)²(1 − 3u)(1 − γ_{w−1}) ≥ (1 + 2u − 4w(w + 1)u²)(1 + 3u − 40u²) ≥ 1 for
-w ≤ 2²⁶. `up` and `safe_sqrt_upper` add one guard each over one rounding.
+w ≤ 2²⁶. (For entries in the subnormal range sums are exact.) The code takes the roots first, c = `mul_up`(√̂a, √̂b) with
+a = `inf_norm_upper(Mᵀ)`, b = `inf_norm_upper(M)` and √̂ = `safe_sqrt_upper`: the root of a positive binary64 number lies in
+[2⁻⁵³⁷, 2⁵¹²], so each root has one relative rounding, which its guard covers, the product of two roots neither underflows
+nor overflows, and `mul_up` steps it up; for a = 0 or b = 0, M = 0. (Until 23 December 2026 the product ab was formed under
+the root; it underflows for ‖M‖ below about 10⁻¹⁶² and gave c = 0 for M ≠ 0.)
 (iv) Lemma 3 with ‖W‖ ≤ c(W) and θ < 1; `sub_down(1, θ)` ≤ 1 − θ; the quotient and its rounding as ε in Proposition 5 (iv).
 κ₂(V̂) = ‖V̂‖‖V̂⁻¹‖ ≤ c(V̂)β, rounded up by `up`. ∎
 

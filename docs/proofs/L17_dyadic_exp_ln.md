@@ -51,8 +51,9 @@ and k·L2 is the exact `scale_int`. The series is only called with 0 ≤ u_lo �
 (checked at runtime; a violation raises). `ln_interval([a, b])`, a > 0, = (lower end at a, upper end at b).
 
 (v) *Conversion to binary64.* `to_float_down(v)` is the largest binary64 ≤ v·2^-P and `to_float_up(v)` the
-smallest binary64 ≥ v·2^-P (when these exist in the finite range; otherwise an OverflowError is raised and
-the caller reports no value). `from_float(f)` = `from_fraction(Fraction(f))` is exact (width 0).
+smallest binary64 ≥ v·2^-P, where −∞ and +∞ count as binary64 ends for a value beyond the largest finite
+number (a value that `float` cannot convert raises OverflowError, and no value is reported). `from_float(f)` =
+`from_fraction(Fraction(f))` has width 0 when f·2^P is an integer and is an enclosure of width one grid unit otherwise.
 
 ## 2. Proof
 
@@ -135,9 +136,8 @@ immediately below f, f⁻ = nextafter(f, −∞), satisfies f⁻ ≤ q: otherwis
 closer to q than f. So `to_float_down` returns the largest binary64 ≤ q: it is ≤ q, and the next one up is
 f (if f ≤ q, f itself is returned and the next one up exceeds q, else f would not be nearest). Symmetric
 for `to_float_up`. `from_float`: a finite binary64 is m·2^e with integers m, e, a dyadic rational, which
-`Fraction(float)` represents exactly. ∎
-
-  *Erratum (10 Nov 2026, found by the Lean formalization, `Dyadic.from_fraction_tiny` and `Dyadic.two_pow_neg_1074_grid`, docs/lean/ENCLOSURE.md).* `from_float(f)` has width 0 only when f·2^P is an integer. A binary64 below the grid resolution, for example 2⁻¹⁰⁷⁴ with P = 192, gives `from_fraction` = (0, 1), an interval of width one grid unit that contains f. The enclosure property, which is all that (v) is used for, is unaffected; the word "exact" in the statement of (v) should read "exact when f·2^P is an integer, an enclosure otherwise".
+`Fraction(float)` represents exactly, and `from_fraction` encloses it by Lemma 17 (ii) with the divisor's
+integer floor and ceiling, which agree when f·2^P is an integer. ∎
 
 *Classical results cited.* Taylor series of exp and atanh with nonnegative terms (any calculus text;
 e.g. Rudin, *Principles of Mathematical Analysis*, Thm 8.1 for power series, and the identity atanh u =

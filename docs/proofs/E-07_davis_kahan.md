@@ -224,6 +224,9 @@ and Lemma 5 (c) the floating-point sum of the squared moduli |Ĉ_ij|² = Re² + 
 remark of the independent re-derivation on (c) (VERDICTS.md). For real data the computed values are unchanged. No
 constant changes.
 
+The per-state interval of Proposition 3 divides the ends by g with one step outward (`div_down`, `div_up`), and the
+printed intervals and bounds are rounded outward in decimal (`outward.text_interval`, `outward.text_up`).
+
 The statements and the proof also rely on these functions and module-level constants of the package: `fp.U`,
 `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._GUARD`, `fp.div_up`, `fp.fro_upper`, `fp.gamma_dot`, `fp.gamma_dot_up`,
 `fp.lower_float`, `fp.max_nnz_per_row`, `fp.mul_up`.

@@ -41,8 +41,8 @@ def rand_pencil(rng, n, cplx, cond):
     return A, B
 
 
-def pencil_truth(A, B):
-    Am, Bm = to_mp(A), to_mp(B)
+def pencil_truth(A, B, factor=1):
+    Am, Bm = to_mp(A) * factor, to_mp(B) * factor
     L = mp.cholesky(Bm)
     Linv = mp.inverse(L)
     C = Linv * Am * herm(Linv)
@@ -110,6 +110,25 @@ def main():
             nlb = mp.mpf(g3["evidence"]["next_eigenvalue_lower_bound"])
             ok = below == k and (k >= n or lam[k] >= nlb)
             cB.add(False, ok, f"case {case}: G3 certified but {below} eigenvalues below {float(cb)} (k = {k}) or lambda_(k+1) < bound")
+
+    # ---- C scales: B, the pencil and the vectors multiplied by powers of two over the whole range
+    for case in range(4 * a.cases):
+        n = int(rng.integers(1, 4))
+        A, B = rand_pencil(rng, n, bool(case % 2), 10.0) if n > 1 else (np.array([[1.3]]), np.array([[0.7]]))
+        w, V = la.eigh(A, B)
+        e_b, e_x = int(rng.integers(-1000, 1000)), int(rng.integers(-500, 500))
+        with np.errstate(all="ignore"):
+            As, Bs, xs = A * 2.0 ** e_b, B * 2.0 ** e_b, V[:, :1] * 2.0 ** e_x
+            m = w[:1] * (1 + 10.0 ** rng.uniform(-12, -3))
+            if not (np.all(np.isfinite(As)) and np.all(np.isfinite(Bs)) and np.all(np.abs(Bs[Bs != 0]) > 1e-300)):
+                continue
+            rec = certify_generalized(As, Bs, m, xs, kind="lowest")
+        lam, _, Bm, Am = pencil_truth(As, Bs, mp.mpf(2) ** -e_b)       # the common factor changes neither side
+        ok = True
+        if stmt(rec, "G2.eigenpairs")["status"] == "CERTIFIED":
+            r_im = mp.mpf(rec["enclosures"][0]["radius"])
+            ok = r_im >= exact_radius(Am, Bm, m[0], xs[:, 0]) and min(abs(v - mp.mpf(m[0])) for v in lam) <= r_im
+        cC.add(True, ok, f"scale {case}: 2^{e_b}, vector 2^{e_x}")
 
     # ---- C adversarial
     for case in range(max(8, a.cases // 4)):

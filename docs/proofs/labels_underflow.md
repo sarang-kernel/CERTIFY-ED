@@ -166,15 +166,10 @@ against the spec outside a sector or there is no producer operator, else the pro
 when it equals its adjoint exactly, and otherwise (H_ref + H_ref^H)/2 with one rounding per entry, which is the matrix
 `certify` certifies when it bounds H_ref itself (it symmetrises a matrix that is not exactly Hermitian the same way).
 Where S1 certified the operator against the spec outside a sector, the cluster refers to the declared model H, and S4
-delivers J, sep, s and η for H (Theorem 4 and Proposition 1 with the model shift σ = ε₃). This case rests on a
-statement that has no derivation document yet, an open item of round 16 (`docs/project/failures/05_open_items.md`): S4
-grows its cluster bounds with the model shift (ρ by 2.5σ, ε by lip·σ, after Theorems 2′ and 4 for the operator used),
-under the hypothesis √(1 + η) + δ < 2.5, which `certify` does not test; Corollaries S4′ and C12′ for the declared
-model rest on it. Then ‖H − A‖₂ ≤ σ (σ bounds the distance of the declared model from the Hermitian part of the
+delivers J, sep, s and η for H (Theorem 4 and Proposition 1 with the model shift σ = ε₃). S4
+grows its cluster bounds with the model shift by Lemma S of `thm6_projector.md`. Then ‖H − A‖₂ ≤ σ (σ bounds the distance of the declared model from the Hermitian part of the
 reference built from the spec, in any range: `appA_model-shift.md`, Lemmas A1′ to A3′ and Theorem A4 of its correction
-of 2026-12-08, under its Hypothesis H, a Hermitian declared model, which S1 tests exactly up to
-`Options.exact_max_dim` states and in part above where it builds a stored reference, and not on the paths without one
-(section 1 of Appendix A)), and `labels_hook` passes c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S),
+of 2026-12-08, under its Hypothesis H, a Hermitian declared model, which S1 tests exactly from the terms on every path), and `labels_hook` passes c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S),
 `inf_norm_upper`(S^H)) (binary64 numbers), a bound on ‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is recorded on its own
 (`hypothesis.record.model_shift`), and a σ that is not a non-negative real number is taken as +∞. With σ = 0 it passes
 c. Until 8be554f the code passed c in both cases (found in round 15). The remaining hypotheses are the eigensolver

@@ -16,7 +16,8 @@ couplings). On the segment [c_k, c_{k+1}] the certified object is the affine int
     F_k(c) := H(c_k) + (c − c_k) H1,
 
 where H(c_k) is the exact spec operator at c_k (the operator the certificate at c_k refers to) and H1 the exact spec
-operator of the derivative spec. The *affinity defect* d_k is an upper bound on ‖H(c_{k+1}) − F_k(c_{k+1})‖₂ =
+operator of the derivative spec, which must be Hermitian (tested exactly from its terms, Lemma H1 of
+`appA_model-shift.md`; `certified_sweep` refuses it otherwise). The *affinity defect* d_k is an upper bound on ‖H(c_{k+1}) − F_k(c_{k+1})‖₂ =
 ‖H(c_{k+1}) − H(c_k) − (c_{k+1} − c_k)H1‖₂; d_k = 0 when the coefficients are affine with the exact spacing
 (coef_t(c_{k+1}) − coef_t(c_k) = (c_{k+1} − c_k)·b_t exactly; before review round 17c this sentence said 'affine in
 binary64', which is not the same). B is an upper bound on ‖H1‖₂. For a sector scan H(c_k) and H1 are the Hermitian

@@ -526,6 +526,15 @@ def run(n_random: int = 60, seed: int = 20261111, verbose: bool = False, quick: 
         tally(rec)
         check_record(A, w, V, rec, eig_exact=lam, cnt=cC, adv=True, label="C11 real conjugate pairs")
 
+    for e in ((-500, 541) if quick else (-700, -541, -500, -300, 300, 500, 530, 537, 541, 545, 560)):     # Prop. 6 (iii)
+        for d in (1e-10, 1e-13):
+            A = np.array([[1.0, 2.0], [0.0, 3.0]])
+            V = np.array([[1.0, 1.0], [0.0, 1.0]]) * 2.0 ** e
+            rec = certify_nonhermitian(A, np.array([1.0 + d, 3.0]), V)
+            tally(rec)
+            check_record(A, np.array([1.0 + d, 3.0]), V, rec, eig_exact=[(Fraction(1), Fraction(0)), (Fraction(3), Fraction(0))],
+                         cnt=cC, adv=True, label=f"C12 vectors scaled by 2^{e}")
+
     ok = True
     ok &= cA.report("A random matrices: Propositions 5-7 stages exactly, N1-N4 against mpmath")
     ok &= cB.report("B planted exact spectra (distinct, complex, repeated, defective, clustered): N3, N4 exactly")

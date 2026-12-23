@@ -91,9 +91,13 @@ non-negative products with relative error ≤ γ_n, so |A||x| ≤ â/(1 − γ_n
 `docs/proofs/E-05_variational.md` (in the code the division by 1 − γ_n is applied to b̂ once, `absBX`, and the
 non-negative dot |x|ᵀ(b̂/(1 − γ_n)) is inflated by 1 + γ_{n+2}); Re D̂ is within e_D of xᴴb′ (`exact_dot`); `up` guards
 the sum. *Quotient.*
-The subtraction that forms D_lo rounds once and the product with β_c once more, so the computed p satisfies
-p ≤ β_c D_lo(1 + u)² with the exact D_lo; fl(√p) ≤ √p(1 + u), and the product with 1 − 4u rounds again. The computed
-denominator is at most √(β_c D_lo)(1 + u)³(1 − 4u) < √(β_c D_lo) ≤ √β_c ‖x‖_B. Hence S/(fl(√p)(1 − 4u)) ≥ ‖s‖₂/(√β_c‖x‖_B), and `up` covers the division. ∎
+D_lo is formed by one subtraction, so it is at most (1 + u) times its exact value (a subnormal difference is exact). The
+code forms d = fl(fl(fl(√β_c) fl(√D_lo)) fl(1 − 8u)). The root of a positive binary64 number lies in [2⁻⁵³⁷, 2⁵¹²], so the
+two roots, their product and d are normal numbers whatever the size of β_c and D_lo, and each of the four operations has a
+relative error of at most u; 1 − 8u is a binary64 number. Hence d ≤ √(β_c D_lo)(1 + u)^{4.5}(1 − 8u) < √(β_c D_lo) ≤
+√β_c‖x‖_B with the exact D_lo. For D_lo ≤ 0 the radius is +∞. S/d ≥ ‖s‖₂/(√β_c‖x‖_B); the computed quotient has a relative
+error of at most u or, if it underflows, an absolute one of at most 2⁻¹⁰⁷⁵, which the added 2⁻¹⁰⁷⁴ covers, and `up` covers the
+other roundings. (Until 23 December 2026 the product β_c D_lo was formed under the root: an overflow gave the radius 0.) ∎
 
 **Proposition 3.** *Forming M̂.* fl(σB_ij) = σB_ij(1 + δ), error ≤ u|σ||B_ij|; the subtraction adds ≤ u|M̂_ij|. So
 |M̂ − M| ≤ u|σ||B| + u(1 + 2u)|M̂| entrywise, and the guard of `up` covers the second-order part; this bound matrix is symmetric with non-negative entries, hence ‖M̂ − M‖₂ ≤
@@ -107,8 +111,8 @@ i-th enclosure is < T ≤ σ − c. So N(σ − c) ≥ k; with N(σ − c) ≤ �
 ones in the enclosures, hence λ₁, …, λ_k, one per enclosure (an enclosure with two of them would leave another enclosure
 empty, contradicting Lemma 2), and λ_{k+1} ≥ σ − c. *ν > k:* N(σ + c) ≥ ν > k, so at least ν − k eigenvalues ≤ σ + c lie
 outside the k enclosures' certified eigenvalues — the claim is incomplete or the collar hides them; no statement.
-*ν < k:* N(σ − c) ≤ ν < k contradicts k distinct eigenvalues below T unless the enclosures overlap; the code reaches this
-branch only when they do not (then the claim's vectors must be duplicates up to the radii, and nothing is certified). ∎
+*ν < k:* N(σ − c) ≤ ν < k contradicts k distinct eigenvalues below T, which k pairwise disjoint enclosures would hold; so the
+enclosures overlap, and the code certifies nothing. ∎
 
 ## 3 Where the code implements it
 

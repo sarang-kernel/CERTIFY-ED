@@ -77,8 +77,9 @@ used is an upper end of an enclosure (φ(ℓ) ∈ ℓ̂ · exp(−β̂ ℓ̂), T
 Lemma 17 (ii)). The same with 2T, ψ and 4T² e^{−2} = ψ(2/β). *Infima.* With M: min(φ(ℓ), φ(μ)) ∈ the lower ends of
 the two enclosures, and the lower end of an interval containing the minimum is ≤ the minimum; without M, 0 is a
 lower bound. The scalings by (n − k) are exact (`scale_int`). The hypotheses of Lemma 17 (iv) hold because
-Z̃'s lower end is positive (the ground-level term has exp(0) = 1 exactly), and T ≥ 2^−192 keeps 0 out of the
-divisor of β̂. ∎
+Z̃'s lower end is positive wherever a value is returned: for a ground interval of width b the term has the lower end
+of exp(−β̂ [0, b]), which is 1 for b = 0 and rounds to 0 on the grid when βb exceeds about 133; if the lower end of Z̃ is 0,
+`ln` raises, no interval is stated and the statement is INCONCLUSIVE. T > 2^−192 keeps 0 out of the divisor of β̂. ∎
 
 *Classical results cited.* As in Proposition 16; Weyl's inequality for the model shift ε in L and M (the
 S3 bound is already stated for the declared model; the norm bound of the stored operator is widened by ε, since

@@ -67,7 +67,7 @@ so #{λ(H) < σ − β − ε} ≤ #{λ(A) < σ − β} and #{λ(A) ≤ σ + β}
 
 ## 3. Where the code implements it
 
-`certify_ed/degeneracy.py` (line numbers of this revision, 105 lines):
+`certify_ed/degeneracy.py` (cited by names; the line numbers are those of 30 October 2026):
 
 * (H1): `rad = add_up(enc.radius[C], eps_shift)`; J_L = `min(sub_down(mu, rad))`, J_U = `max(add_up(mu, rad))`
   (lines 57–59): J is rounded outward, so the exact J is inside the computed one. `distinct` (61–65)
@@ -75,7 +75,8 @@ so #{λ(H) < σ − β − ε} ≤ #{λ(A) < σ − β} and #{λ(A) ≤ σ + β}
   ((H1) unavailable).
 * (H2): `_probe` (30–45) obtains a conclusive count at a shift beyond J (direction −1 below J_L, +1 above
   J_U), retrying up to three times with the shift moved outward when β + ε is not smaller than the distance
-  from the shift to J; `b_lo = add_up(r_lo.beta, eps_shift)`, `b_hi = add_up(r_hi.beta, eps_shift)` (82–83)
+  from the shift to J, and returns the last shift that was counted together with its count (until 2026-12-23 it
+  could return the shift that a fifth try would have used, with the count of the fourth; (H2) then failed); `b_lo = add_up(r_lo.beta, eps_shift)`, `b_hi = add_up(r_hi.beta, eps_shift)` (82–83)
   are β_lo, β_hi (upper bounds, rounded up). The inequality form of Lemma 4 is the one `inertia.py` states in
   its module docstring and `InertiaResult.negative` is ν.
 * I_in = `(add_up(s_lo, b_lo), sub_down(s_hi, b_hi))` (84): the computed I_in is a *subset* of the exact
@@ -85,7 +86,8 @@ so #{λ(H) < σ − β − ε} ≤ #{λ(A) < σ − β} and #{λ(A) ≤ σ + β}
 * `diff = r_hi.negative - r_lo.negative` (86) is ν_hi − ν_lo.
 * Decision (89–104): `if not (I_in[0] < JL and JU < I_in[1])` → INCONCLUSIVE (J ⊄ I_in: neither (c) nor (e)
   applies); `elif diff == g` → CERTIFIED with the statement "exactly g eigenvalues in the open interval
-  (I_in[0], I_in[1])" (c); `elif diff > g` → INCONCLUSIVE with `degeneracy_at_least = g` and the reason naming
+  (I_in[0], I_in[1])" (c), printed with ends moved inward in decimal and still outside J
+  (`outward.text_toward`), so that the printed interval also holds exactly g; `elif diff > g` → INCONCLUSIVE with `degeneracy_at_least = g` and the reason naming
   I_out (d); `else` → FAILED (e).
 
 The one wording issue found: the 3.1 statement printed I_in with square brackets although I_in is open; the

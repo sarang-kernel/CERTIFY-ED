@@ -69,7 +69,7 @@ coefficients in S_u·S_v, whose eigenvalues are rational. ∎
 
 | step | code |
 |---|---|
-| VBS states, Lemma K′ | `apps/aklt/graph.py`: `site_amp` (c_v/binom(z_v, k)), `site_weight`, `Graph`, `region_map` (signed sum over the singlet configurations), `slot_reduction` (one column per pattern β) |
+| VBS states, Lemma K′ | `apps/aklt/graph.py`: `site_amp` (c_v/binom(z_v, k)), `site_weight`, `Graph` (refuses loops, multiple edges and deg(v) > z_v), `region_map` (signed sum over the singlet configurations), `slot_reduction` (one column per pattern β) |
 | D⁻¹P_eD | `apps/aklt/kernel.py`: `_scaled_ops`, `scaled_pmax` (Lagrange polynomial in S_u·S_v that is 1 at total spin S_u + S_v and 0 at the others, rational arithmetic), `hamiltonian_region` |
 | exact check of single graphs | `kernel_check`: H U = 0 in integers with an overflow test, the rank of the integer Gram matrix of U over ℚ, and Lemma N block by block in S^z (`nullity_mod_p`) |
 

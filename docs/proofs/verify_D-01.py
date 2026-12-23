@@ -152,12 +152,14 @@ def check_case(S, ctr, adversarial, note, expect_inconclusive=False):
     Ec = (L @ DLt - SP).toarray()
     c = np.diff(L.indptr)
     ok2 = True
+    Ld = L.toarray()
+    ell = [sum(sqrt_upper(Fraction(float(np.real(x))) ** 2 + Fraction(float(np.imag(x))) ** 2) for x in row) for row in Ld]
     for i in range(n):
         for j in range(n):
             t = T[i][j]
             g = Fraction(gamma_dot(t + 1, cplx)) if t > 0 else Fraction(0)
             ec = Fraction(float(abs(Ec[i, j]))) * SLACK        # |E_c| rounded once by abs(): slack 2^-40
-            if Eabs[i][j] > ec / (1 - UF) + g * G[i][j]:
+            if Eabs[i][j] > ec / (1 - UF) + g * G[i][j] + 2 * (ell[i] + 2 * int(c.max())) * Fraction(1, 2 ** 1075):
                 ok2 = False
             if t > min(c[i], c[j]):
                 ok2 = False
@@ -209,6 +211,17 @@ def main():
         shift = [0.0, 3.0 * scale, -3.0 * scale][(case // 9) % 3]
         S = random_sparse_hermitian(rng, n, cplx, density, scale, shift)
         check_case(S, ctr, False, f"random case {case} n={n} cplx={cplx}")
+    # entries of very different size, so that products in L D L^H underflow (Lemma U)
+    for case in range(args.cases // 4):
+        n = int(rng.integers(2, 8))
+        S = random_sparse_hermitian(rng, n, bool(case % 2), 0.6, 1.0, 3.0).toarray()
+        z = 2.0 ** (-rng.integers(0, 500, n).astype(float))
+        z[0] = 1.0
+        S = np.where(np.eye(n, dtype=bool), S * [1.0, 2.0 ** -900][case % 4 == 3], S * z[:, None] * z[None, :])
+        check_case(sp.csr_matrix(S), ctr, True, f"mixed scales {case}")
+    for a, e in ((2.0 ** -600, 0), (2.0 ** -540, -60), (3 * 2.0 ** -538, -1000)):
+        B = np.array([[1.0, a, a], [a, 1.0, 0.0], [a, 0.0, 1.0]]) * 2.0 ** e
+        check_case(sp.csr_matrix(B), ctr, True, f"underflowing fill {a} {e}")
     # adversarial
     check_case(sp.csr_matrix(np.array([[0.0, 1.0], [1.0, 0.0]])), ctr, True, "exact zero pivot", expect_inconclusive=True)
     check_case(sp.csr_matrix(np.zeros((3, 3))), ctr, True, "zero matrix", expect_inconclusive=True)

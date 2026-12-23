@@ -76,15 +76,14 @@ applies. The couplings are checked to be finite in `certify` (the hash of the sp
 called otherwise they are a hypothesis. `fp.probe_float_environment` checks gradual underflow and round to nearest at
 run time, and `certify`, where it assembles the certificate after it has formed the statements (that every return of
 `certify` with statements passes there is a condition), makes every CERTIFIED statement but S6 (the exact recheck,
-which uses no floating point) INCONCLUSIVE when a probe fails (the records formed with them, among them the
-enclosures, the Kato–Temple bounds, the gap, spectrum and truncation records and the exported arrays, stay in the
-certificate: open item). The probe runs in `certify`, and so for the certificates that `sweep` computes at its grid
-points; in `compose`, in `variational` and in the bound of `sweep` between grid points (`h1_norm_bound` with
-`_builder_shift(h1, states)`) the arithmetic model is an open condition. The directed steps used below (`add_up`,
+which uses no floating point) INCONCLUSIVE when a probe fails and withdraws the records formed with them (their evidence,
+the enclosures, the Kato–Temple bounds, the gap and spectrum records and the exported arrays other than the claimed
+values). `compose`, `variational` and `sweep` probe the arithmetic before they form anything and state nothing when a
+probe fails. The directed steps used below (`add_up`,
 `sub_down`, `mul_up`, `mul_down`, `div_up`, `upper_float` and `umin_term`, also across underflow and overflow, and
 `up`, whose factor `fp._GUARD` = 1 + 8u covers one rounding of a normal result) are those of `s4_quantum-numbers.md`
 (Lemmas N and C) and `labels_underflow.md` (Lemma A), and `modulus_up` that of `fp_modulus-up.md` (Lemma M),
-UNVERIFIED (D-12) as these are; `gamma(W)` rounds at most two operations and raises for W u ≥ 1/2 before either
+`gamma(W)` rounds at most two operations and raises for W u ≥ 1/2 before either
 branch, so that `_builder_shift` returns no value there and W u < 1/2 in both branches. The constants are
 `fp.UNDERFLOW_THRESHOLD` = 2⁻⁹⁰⁰ and `certify._NORMAL_MIN` = 2⁻¹⁰²². The stored local amplitudes are taken to be
 finite, real or purely imaginary (the real part exactly 0 for S^y), exact for spin ½ and fermions and rounded once (a
@@ -99,30 +98,33 @@ number of monomials mapping j to i; m = `spec.n_terms` · 2^{L_max}, where `Mode
 couplings of all terms (`sum(len(t.couplings) for t in self.terms)`).
 
 **Hypothesis H (a Hermitian declared model).** H_spec = H_specᴴ; Lemma A2, Theorem A5 and the statements S2 to S4 rest
-on it. S1 tests it on the space it builds, on the sector path only when it builds the reference itself (the U(1) block
-or the full space) (`certify._spec_not_hermitian`; S1 FAILED with the evidence field `spec_not_hermitian` otherwise):
-exactly when n ≤ `Options.exact_max_dim` (`checker.exact_matrix`, `is_hermitian_exact`, which compares the rational
-matrix W K with its adjoint, where `exact_matrix` gives H_spec = D K D⁻¹ = D⁻¹(W K)D⁻¹ with D = diag(d_k), d_k > 0, W
-= D² and d_k² = `LocalSpace.exact_weights()`, so that H_spec is Hermitian exactly when W K is), and above that a
-necessary condition only: every real and imaginary part of an entry of the computed H_ref − H_refᴴ, multiplied twice
-by 1 − u with each product rounded down (`mul_down`), is at most 2Δ_builder (under Hypothesis H, ‖H_ref − H_refᴴ‖₂ ≤
-2‖H_ref − H_spec‖₂ ≤ 2Δ_builder by the part of Lemma A3′ that does not use it). Hypothesis H is an open condition
-where it is not tested: above `exact_max_dim` for a departure from Hermiticity below that threshold, and for every
-departure when 2Δ_builder is +∞; on the paths without a stored reference (D-02, and the matrix-free reference above
-`reference_max_dim`); on the sector path when the caller supplies the full reference (`check_model_fidelity(...,
-H_full_ref=...)`); and in `compose` (Theorem 8), `variational` (E-05) and `sweep` (its h1), which call
-`_builder_shift` without S1; there leak = 0 is not tested either (open condition).
+on it. It is tested on every path, at any dimension, from the terms of the spec alone (Lemma H1), before a statement
+about the declared model is made: in S1 (`certify._hypothesis_failure`: the stored reference, the matrix-free paths and
+the sector path), in `compose`, in `variational` and for the derivative operator of `sweep` (whose grid points go
+through S1). A spec that is not Hermitian gives S1 FAILED with the evidence field `spec_not_hermitian`, or a refusal.
+
+**Lemma H1 (exact test from the terms).** Let q be the local dimension, D = ⊗_v diag(√w_k) the scaling of
+`LocalSpace.exact_weights`, and K = D⁻¹H_specD on the full space of N sites. Let 𝓑 be, for fermions, {I, P, E₁₀, E₀₁}
+with P = diag(1, −1), and otherwise {I} ∪ {E_rc : (r, c) ≠ (0, 0)}, where E_rc = |r⟩⟨c|. The products ⊗_v B_v with
+B_v ∈ 𝓑 are a basis of the operators on the full space, so K = Σ κ(B)·⊗B_v with unique coefficients κ(B). H_spec is
+Hermitian if and only if for every B
+
+    κ(B*) = conj(κ(B)) · ∏_{v : B_v = E_rc} w_r/w_c,
+
+where B* replaces every E_rc by E_cr and keeps I and P. The coefficients are Gaussian rationals. If H_spec on the full
+space is Hermitian, so is its restriction to every set of basis states.
+
+**Lemma H2 (leak).** If no monomial with a nonzero coupling and nonzero local amplitudes maps a state of `states`
+outside it, then ⟨s′|H_spec|s⟩ = 0 for s ∈ `states`, s′ ∉ `states`; with Hypothesis H, span(`states`) reduces H_spec and
+every eigenvalue of the restriction is an eigenvalue of H_spec.
 
 **Leak.** The statements assume leak = 0. `build_bitwise` reports a positive leak whenever a monomial with a nonzero
 coupling and nonzero local amplitudes maps a state of `states` outside it, also when its computed amplitude or the
-square of it underflows (then at least 2⁻¹⁰⁷⁴, as also when the sum of the squares is nan after an overflow), so S1 is
-FAILED for such a spec where it builds a stored reference for `states` (the path without a sector audit). On the
-sector path the audit space is the full space, which no monomial leaves, or a U(1) block, which `restrict_to_u1`
-returns only when its leak is 0 (that `u1_state_set`, `index_of` and `_finalize` are correct is a condition); on the
-sector path with a full reference supplied by the caller neither the leak nor the identity of that matrix with
-CERTIFY-ED's build, which the model shift bounds, is tested, and S1 still records the assumption that CERTIFY-ED built
-it (open condition); on the paths without a stored reference (D-02, and the matrix-free reference above
-`reference_max_dim`) the leak is not tested (open condition), nor in `compose`, `variational` and `sweep`.
+square of it underflows (then at least 2⁻¹⁰⁷⁴, as also when the sum of the squares is nan after an overflow). Where no
+matrix is built (the matrix-free paths of S1, and `variational`), `declared.contributions_leave` applies the same test
+to the same monomials. On the sector path and in `compose` the audit space is the full space, which no monomial leaves,
+or a U(1) block, which `restrict_to_u1` returns only when its leak is 0 (that `u1_state_set`, `index_of` and
+`_finalize` are correct is a condition). `sweep` tests the leak of its derivative operator and of every grid point.
 
 **Lemma A1′ (entrywise builder error, any range).** |H_ref − H_spec|_{ij} ≤ γ_{m+2L_max−1}(|H|_abs)_{ij} +
 (1 + γ_{m−1}) p_{ij} ê, and every row and every column of H_ref receives at most m monomials (Σ_j p_{ij} ≤ m,
@@ -174,11 +176,7 @@ the intervals of S7 (`intervals_from_enclosure`) and its truncated upper bound, 
 records, which need S2 and S3 CERTIFIED and take the radii with the shift added upward, and the exported radii, which
 are formed also under a finding, add it with `add_up` and `sub_down` (that the functions not shown with this appendix
 do so is a condition); the shift terms of S4 are not part of this appendix, and that they are sound is a condition:
-the growth of its cluster bounds with the shift (ρ by 2.5 times it, ε by lip times it; Theorems 2′ and 4) is argued in
-a comment of `certify` and has no derivation document (open item of round 16,
-`docs/project/failures/05_open_items.md`; the declared-model case of Corollaries S4′ and C12′ of `labels_underflow.md`
-rests on it), and their rounding, about seven relative roundings under `up`, is covered by its factor 1 + 8u for
-normal operands, which the scan ensures (S4 stops under a finding); the Davis-Kahan term rests on
+the growth of its cluster bounds with the shift is Lemma S of `thm6_projector.md`; the Davis-Kahan term rests on
 `E-07_davis_kahan.md` and the labels on Corollary C12′ of `labels_underflow.md`; a model shift that is not finite
 makes S1 INCONCLUSIVE where it would be CERTIFIED, and a shift that is not finite is exported as +∞ (section 3). The
 accuracy test of S2 compares the sum of radius and shift, rounded to nearest, with the target, itself rounded to
@@ -186,8 +184,8 @@ nearest in the default case, so it can keep CERTIFIED where the exact sum exceed
 only whether an enclosure meets the presumed accuracy, and the bound is the directed sum of the exported arrays (the
 evidence holds radius and shift separately, and the summary prints them, or their rounded sum on the sector path). On
 the sector path S2 to S4, S7 and S8 concern the producer's sector block; the accuracy test of S2 and the exported
-radii include the shift to the full operator. `variational` scans the shift in the same way; `compose` does not scan
-m_build, which is an open condition there with the arithmetic model.
+radii include the shift to the full operator. `variational` scans the shift in the same way; in `compose` the
+shift enters only through additions, which have no underflow error (`up` and `add_up` step them up).
 
 ## 2 Proof
 
@@ -328,19 +326,28 @@ one is ±0 (the stored amplitudes are finite, so fl(c f̂_1) = ±0 and every lat
 are ±0 and the halving is exact. So H_ref = fl(Ĥ) = H_spec = 0 on every `states`, and both norms are 0. The leak is 0,
 since `build_bitwise` counts leaving monomials with a nonzero coupling only. ∎
 
-*The test of Hypothesis H (`_spec_not_hermitian`).* Exact branch: D is real, diagonal and positive, and (D⁻¹MD⁻¹)ᴴ =
-D⁻¹MᴴD⁻¹, so H_spec = D⁻¹(W K)D⁻¹ is Hermitian if and only if W K is; `is_hermitian_exact` tests w_r K_rc =
-conj(w_c K_cr) for every stored entry in rational arithmetic (a missing entry counts as 0). Necessary branch: under
-Hypothesis H, H_ref − H_refᴴ = E − Eᴴ, so ‖H_ref − H_refᴴ‖₂ ≤ 2‖E‖₂ ≤ 2Δ_builder (Lemma A3′ for H_ref, which does not
-use Hypothesis H, or branch (d)). Every real and imaginary part of an entry of a matrix is at most its 2-norm. The
-computed difference rounds each component once (relative error ≤ u, exact when subnormal), so the exact component is
-at least comp/(1 + u) ≥ comp(1 − u)² ≥ `low`, and `two` = `add_up(Δ, Δ)` ≥ 2Δ_builder. So `low > two` holds only for a
-spec that is not Hermitian, and S1 is FAILED only then; a `two` that is not finite gives no finding. ∎
+*Lemma H1.* For fermions I, P, E₁₀, E₀₁ are linearly independent 2 × 2 matrices, and otherwise I and the E_rc with
+(r, c) ≠ (0, 0) are q² linearly independent matrices (E₀₀ = I − Σ_{k>0}E_kk); products of bases are a basis of the
+tensor product. Every term of the spec is a product of single-site matrices, the sign strings of fermions being factors
+P on other sites, so its expansion is a finite sum of such products, and κ is the sum over the terms. The entries of
+D⁻¹oD are rational for every letter o (Lemma 10 of `exact_layer.md`), so κ(B) is a Gaussian rational. D is a product of
+diagonal matrices: D(⊗B_v)D⁻¹ = ∏ √(w_r/w_c) ⊗B_v, the product over the sites with B_v = E_rc, since I and P commute with
+D. So H_spec = Σ κ(B)σ(B)⊗B_v with σ(B) = ∏√(w_r/w_c) > 0 and σ(B*) = 1/σ(B), and H_specᴴ = Σ conj(κ(B))σ(B)⊗B*_v. The map
+B ↦ B* is an involution of the basis. Comparing coefficients, H_spec = H_specᴴ if and only if κ(B*)σ(B*) = conj(κ(B))σ(B)
+for every B, which is the stated condition because σ(B)² = ∏ w_r/w_c. A principal submatrix of a Hermitian matrix is
+Hermitian. ∎ When the full operator is not Hermitian, its restriction to a proper subset can still be; that is decided
+on the exact matrix up to `Options.exact_max_dim` states (D is real, diagonal and positive and (D⁻¹MD⁻¹)ᴴ = D⁻¹MᴴD⁻¹, so
+H_spec = D⁻¹(W K)D⁻¹ is Hermitian if and only if W K is, which `is_hermitian_exact` tests entry by entry), and above that
+dimension S1 is INCONCLUSIVE.
 
-*The leak.* Since this correction `build_bitwise` raises the leak to at least 2⁻¹⁰⁷⁴ when a monomial with a nonzero
-coupling and nonzero stored amplitudes maps a state of `states` outside it, whatever its computed amplitude (the
-exact contribution is then nonzero, since f̂ ≠ 0 exactly when f ≠ 0). S1 is FAILED for such a spec, and no statement
-about the restriction of H_spec to span(`states`) is issued.
+*Lemma H2.* The entry ⟨s′|H_spec|s⟩ is the sum of the monomials that map s to s′, and there is none. With H_spec =
+H_specᴴ also ⟨s|H_spec|s′⟩ = 0, so H_spec is block diagonal for the decomposition span(`states`) ⊕ its complement. ∎
+
+*The leak.* The stored amplitudes satisfy f̂ ≠ 0 exactly when f ≠ 0, so the flag `ok` of `construct._apply_string` marks
+exactly the monomials with nonzero local amplitudes, whatever their computed product. `build_bitwise` raises the leak to
+at least 2⁻¹⁰⁷⁴ when such a monomial with a nonzero coupling leaves `states`, and `contributions_leave` returns True. S1
+is then FAILED, and no statement about the restriction of H_spec to span(`states`) is issued. (The test is on single
+monomials: a set that is closed only because contributions cancel is refused.) ∎
 
 ## 3 Where the code implements it
 
@@ -368,11 +375,12 @@ max_len)`, with F from `modulus_up` of the stored amplitudes, `geo` by `add_up` 
 operation is upward. Δ_builder: `_builder_shift` returns 0 when every coupling is 0 (branch (d)); it forms `rc = row *
 col` and evaluates the expression of 3.3.1 when `rc` is not finite (c) or when `rc >= _NORMAL_MIN` and the two guards
 hold (a); otherwise `G`, `s_r` and `s_c` one step up (b); a nan is returned as `math.inf`. Hypothesis H:
-`_spec_not_hermitian(spec, states, Hb, shift, opts)` in `check_model_fidelity`, on the sector path when CERTIFY-ED
-builds the full or U(1) reference, and on the path with a stored reference before a producer matrix is compared; S1
-is FAILED with the evidence field `spec_not_hermitian`. The leak: `construct.build_bitwise` sets `leaves` for a leaving
-monomial with a nonzero coupling and nonzero amplitudes, and the leak is then at least 2⁻¹⁰⁷⁴, so `leak > 0` makes S1
-FAILED for a leaving contribution of any size.
+`declared.non_hermitian_part` (Lemma H1: `_letter_matrix`, `_expand`, `_coefficients`, in `Fraction` arithmetic),
+called by `certify._spec_not_hermitian` for every path of S1, by `compose.certify_low_energy`,
+`variational.certify_variational` and `sweep`. The leak: `construct.build_bitwise` sets `leaves` for a leaving
+monomial with a nonzero coupling and nonzero amplitudes, and the leak is then at least 2⁻¹⁰⁷⁴;
+`declared.contributions_leave` is the same test without a matrix. S1 is FAILED for a leaving contribution of any size
+(`certify._hypothesis_failure`).
 
 **A model shift that is not finite** (ruling of 2026-12-08): where S1 would be CERTIFIED, `check_model_fidelity` makes
 it INCONCLUSIVE (reason code NONFINITE_BOUND; its summary says that the model shift is not finite, and the stored

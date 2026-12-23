@@ -46,6 +46,12 @@ additions), if |X_ij| ≤ 2 and |O| has row width w, and if w + n + g + 7 ≤ 2�
 where Ŝ is the computed value of S from upper moduli, γ_m = mu/(1 − mu), and γ̇_m = γ_m for real and 2γ_{m+4} for complex
 data.
 
+**Lemma S (a model shift).** Let H be Hermitian with ‖H − A‖ ≤ σ, let ρ = ‖R‖ + (‖A‖ + ‖Λ‖)δ, R = AX − XΛ, δ = 1 − √(1 − η),
+be the bound of Theorem 2 for A (or any upper bound formed with upper bounds of its parts), ε* that of Theorem 2′, ε =
+min(ρ, ε*), and l := √((1 + η)/(1 − η)) + (1 + η)/(1 − η). Then ρ + 2.5σ is an upper bound on ‖HQ̂ − Q̂Λ‖, ε + max(3.5, l)σ is
+an upper bound on w for H and on the matching distance of Theorems 2 and 2′ for H, and every eigenvalue of H is within σ
+of the eigenvalue of A of the same index.
+
 ## 2 Proof
 
 **Step 1 (minimal residual).** Put R′ := AQ̂ − Q̂H′. Since Q̂ᴴQ̂ = I, Q̂ᴴR′ = 0. For a g × g matrix K,
@@ -92,6 +98,14 @@ the bound. If it is below h/2, every element of the set other than q_j has dista
 within b of the sorted μ_j, so in [a₋ − b, a₊ + b]. An eigenvalue at most a₋ − dist has distance at least
 (a₋ − b) − (a₋ − dist) = dist − b from that interval, and the same holds above. ∎
 
+**Proof of Lemma S.** R_H := HX − XΛ = R + (H − A)X, ‖X‖ ≤ √(1 + η) and ‖H‖ ≤ ‖A‖ + σ, so the bound of Theorem 2 for H is at
+most ρ + (√(1 + η) + δ)σ. Both √(1 + η) and δ increase with η < 1, so √(1 + η) + δ < √2 + 1 < 2.5. For Theorem 2′,
+‖R_H‖ ≤ ‖R‖ + √(1 + η)σ and ‖XᴴR_H‖ ≤ ‖XᴴR‖ + ‖X‖²σ ≤ ‖XᴴR‖ + (1 + η)σ, so its bound for H is at most ε* + lσ. For numbers
+a, b ≥ 0, min(ρ + aσ, ε* + bσ) ≤ min(ρ, ε*) + max(a, b)σ, and 2.5 < 3.5. This bounds the matching distance. For w =
+‖Q̂ᴴ(HQ̂ − Q̂Λ)‖ = ‖Q̂ᴴHQ̂ − Λ‖: w ≤ ‖HQ̂ − Q̂Λ‖, which the first bound covers, and by step (ii) of the proof of Theorem 2′ w is at
+most the sum of the last two terms of its bound; so w is at most the smaller of the two bounds for H. The last statement
+is Weyl's inequality. ∎
+
 **Proof of Lemma R.** *Real data.* Each entry of B := fl(OX) is an inner product of at most w terms:
 |B − OX| ≤ γ_w|O||X| + w(1 + γ_w)2⁻¹⁰⁷⁵. Each diagonal entry of fl(XᴴB) is an inner product of n terms, and the trace adds
 g numbers with g − 1 roundings. By Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., Lemma 3.3, the
@@ -111,13 +125,13 @@ and γ_{w+ng} ≤ γ_{w+1+ng}. ∎
 
 | quantity | code | direction |
 |---|---|---|
-| η, ρ, and b = ε ≥ w | `enclosure._cluster_bound` (Theorems 2 and 2′); with a model shift, ρ and ε are enlarged in the S4 block | ≥ exact |
-| (H1), (H2) | S3 is CERTIFIED on a window that holds the cluster interval [JL, JU] strictly inside and no other claimed enclosure meets [JL, JU]; [JL, JU] contains [a₋ − ε, a₊ + ε] and the enclosures of the members | outward |
+| η, ρ, and b = ε ≥ w | `enclosure._cluster_bound` (Theorems 2 and 2′); with a model shift, `shifted_cluster_bounds` (Lemma S), whose at most six roundings `up` covers, and radii enlarged by the shift with `add_up` | ≥ exact |
+| (H1), (H2) | S3 is CERTIFIED on a window that holds the cluster interval [JL, JU] strictly inside and no other claimed enclosure meets [JL, JU]; [JL, JU] contains [a₋ − ε, a₊ + ε] and the enclosures of the members. The window holds as many eigenvalues as claimed pairs (S3) and the pairs are matched to distinct eigenvalues in their enclosures (S2), so the matching is a bijection; the g eigenvalues of the members lie in [JL, JU] and all others in enclosures that miss it | outward |
 | dist, sep = dist − ε | `dist = min(sub_down(a_, U_below), sub_down(L_above, b_))`, `sep = sub_down(dist, eps)` (Lemma D) | ≤ exact |
 | s | `certify_eigenspace`: `up(rho / separation)`, or the smaller bound of `docs/proofs/E-07_davis_kahan.md`, which bounds the same ‖(I − P)Q̂‖; no certificate when neither is below 1 | ≥ exact |
 | s + η | `projector_error = up(s + eta)` | ≥ exact |
 | Lemma R | `trace_rounding`: `gamma_dot(width + n + g + 2)` times `up(total / (1 - gamma(width + 1 + n * g)))` plus `16 (width + 1) n g ULP_MIN` | ≥ exact |
-| 2g‖O‖(s + η) + rounding | `trace_bound`, `certify_observable` with ‖O‖ ≤ `inf_norm_upper(O)` | ≥ exact |
+| 2g‖O‖(s + η) + rounding | `trace_bound`, `certify_observable`, which refuses an O that is not equal to its adjoint, with ‖O‖ ≤ `inf_norm_upper(O)`, or a bound given by the caller that is not below the largest component of an entry; the printed interval is rounded outward in decimal (`outward.text_interval`) | ≥ exact |
 | Proposition 7 | `quantum_number_bound`, `certify_quantum_numbers` (evaluation in `docs/proofs/s4_quantum-numbers.md`), the label decision in `_label_decision` (`docs/proofs/labels_underflow.md`) | ≥ exact |
 
 The three spare counts of `gamma_dot(width + n + g + 2)` against the w + n + g − 1 of Lemma R are a relative margin of at
@@ -129,13 +143,15 @@ because ‖X‖² ≤ 1 + η < 2. S commuting with A is decided exactly before P
 
 `docs/proofs/verify_thm6_projector.py` (mpmath at 60 digits; exact rationals for Lemma R):
 
-- T: random Hermitian A with a planted cluster (real and complex, n ≤ 10, g ≤ 4, also a cluster between two outer groups),
+- T: random Hermitian A with a planted cluster (real and complex, n ≤ 8, g ≤ 4, also a cluster between two outer groups),
   non-orthonormal X; the three bounds of Theorem 6 with s = ρ/sep, and Lemma D, against the exact projector. Adversarial:
   an equality family in dimension 2, g = 1 and nearly dependent columns.
 - Q: Proposition 7 with S a polynomial in a matrix that shares the eigenvectors of A, degenerate levels included.
-- R: `certify_observable` on random and adversarial data (large g, cancelling entries, magnitudes down to 2⁻¹⁰⁷⁰): the
+- R: `certify_observable` on random and adversarial data (large g, cancelling entries, scales down to 2⁻¹⁰⁴⁹): the
   recorded value against the exact rational trace, and the recorded bound against the exact rounding error.
-- Negative controls: s halved in the equality family; the bound without η for non-orthonormal X; the constant of
+- S: Lemma S for a random Hermitian H − A with ‖H − A‖ = σ, its largest direction aligned with the cluster in half of the
+  cases: ‖HQ̂ − Q̂Λ‖ and w against `shifted_cluster_bounds`.
+- Negative controls (each evaluates the weakened bound against the true value): the shift omitted; s halved in the equality family; the bound without η for non-orthonormal X; the constant of
   Proposition 7 without its η term; sep measured from the claimed values without b (Lemma D); an O with a rounding error
   that the count w + n + g − 1 allows and a hundredth of it does not.
 

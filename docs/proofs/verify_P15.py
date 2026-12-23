@@ -9,6 +9,10 @@ Part B (Lemma A): modulus_upper(z) >= |z| exactly, for random and boundary z.
 Part C (Lemma B): |fl(sum a_k v_k) - sum a_k v_k| <= gamma_{m+2} sum |a_k||v_k| exactly, including
 cancellation-heavy sums and m up to 20000.
 
+Part D (Lemma D): the coefficients of the structure factor against exp(i theta)/N at 120 digits.
+Part E (Lemma C and the statement end to end): certify() for small chains with random fields; every pair and S(q) for
+letters that are and are not adjoint to each other, against the exact projector at 40 digits.
+
 Usage: python docs/proofs/verify_P15.py [--random N] [--seed S]
 """
 from __future__ import annotations
@@ -22,9 +26,14 @@ from fractions import Fraction
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
+import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
+import certify_ed as ce  # noqa: E402
+from certify_ed import correlations as corr  # noqa: E402
 from certify_ed.correlations import combine_certified, modulus_upper  # noqa: E402
+from certify_ed.localops import LocalSpace  # noqa: E402
+from certify_ed.spec import ModelSpec  # noqa: E402
 
 PYTHAGOREAN = [(3, 4, 5), (5, 12, 13), (8, 15, 17), (7, 24, 25), (20, 21, 29), (1, 0, 1), (0, 1, 1)]
 
@@ -186,6 +195,84 @@ def check_C(rng: random.Random, n: int):
     return cases, viol, worst
 
 
+def check_D(rng: random.Random, n: int):
+    viol = 0
+    with mp.workdps(120):
+        for _ in range(n):
+            q = [rng.uniform(-1, 1) * 10.0 ** rng.randint(-15, 4) for _ in range(2)]
+            d = [Fraction(rng.randint(-80, 80), rng.choice([1, 2, 4])) for _ in range(2)]
+            N = rng.randint(1, 60)
+            a, e = corr._phase_coefficient(q, d, N, {})
+            th = sum(mp.mpf(x) * mp.mpf(y.numerator) / y.denominator for x, y in zip(q, d))
+            viol += not abs(mp.mpc(a) - mp.expj(th) / N) <= mp.mpf(e)
+            c, s = corr._unit_phase(sum((Fraction(x) * y for x, y in zip(q, d)), Fraction(0)))
+            viol += not max(abs(mp.mpf(c) / mp.mpf(2) ** 256 - mp.cos(th)), abs(mp.mpf(s) / mp.mpf(2) ** 256 - mp.sin(th))) \
+                <= mp.mpf(2) ** -200
+    return 2 * n, viol
+
+
+LETTERS = {"spin": ["z", "+-", "zx", "+z", "++", "xy"], "fermion": ["n", "+-", "++", "+n"]}
+
+
+def structure_case(rng: random.Random, letter: str, kind: str, rule=None):
+    """(checks, violations) of one certify() call: the pairs and S(q) of the lowest states. `rule` replaces the relation
+    between C_ij and C_ji that the code uses (negative control)."""
+    N = 3
+    local = LocalSpace.spin_space("1/2") if kind == "spin" else LocalSpace.fermion_space()
+    if kind == "spin":
+        static = [["z", [[rng.uniform(-1, 1), i] for i in range(N)]], ["x", [[rng.uniform(-1, 1), i] for i in range(N)]],
+                  ["zz", [[rng.uniform(-1, 1), i, i + 1] for i in range(N - 1)]]]
+    else:
+        t = [rng.uniform(-1, 1) for _ in range(N - 1)]
+        dl = [rng.uniform(-1, 1) for _ in range(N - 1)]
+        static = [["+-", [[t[i], i, i + 1] for i in range(N - 1)] + [[t[i], i + 1, i] for i in range(N - 1)]],
+                  ["++", [[dl[i], i, i + 1] for i in range(N - 1)]], ["--", [[dl[i], i + 1, i] for i in range(N - 1)]],
+                  ["n", [[rng.uniform(-1, 1), i] for i in range(N)]]]
+    spec = ModelSpec.from_static(N, local, static)
+    H = ce.build_bitwise(spec).toarray()
+    w, V = np.linalg.eigh(H)
+    q = rng.uniform(-3, 3)
+    saved = corr._pair_rule
+    if rule is not None:
+        corr._pair_rule = lambda letter_, sites, pairs: ([(i, j) for a, i in enumerate(sites) for j in sites[a:]], rule)
+    try:
+        cert = ce.certify(ce.Claim(w[:1], V[:, :1], kind="lowest"), spec,
+                          ce.Options(eigenspaces="all", correlations={"C": {"letter": letter, "sites": list(range(N)), "q": [[q]]}}))
+    finally:
+        corr._pair_rule = saved
+    recs = [c["correlations"]["C"] for c in cert.statement("S4.eigenspaces")["evidence"]["clusters"] if c.get("correlations")]
+    if not recs or recs[0]["status"] != "CERTIFIED":
+        return 0, 0
+    rec = recs[0]
+    with mp.workdps(40):
+        E, Q = mp.eighe(mp.matrix([[mp.mpc(complex(x)) for x in row] for row in H]))
+        psi = Q[:, 0]
+
+        def op(ch, i):
+            return mp.matrix([[mp.mpc(complex(x)) for x in row]
+                              for row in ce.build_bitwise(ModelSpec.from_static(N, local, [[ch, [[1.0, i]]]])).toarray()])
+        ops = {(ch, i): op(ch, i) for ch in set(letter) for i in range(N)}
+        C = {(i, j): (psi.H * (ops[letter[0], i] * (ops[letter[-1], j] * psi)))[0] for i in range(N) for j in range(N)}
+        n = viol = 0
+        for p in rec["pairs"]:
+            n += 1
+            viol += abs(mp.mpc(p["value"], p.get("imag_value", 0.0)) - C[p["i"], p["j"]]) > mp.mpf(p["bound"])
+        s = rec["structure_factor"][0]
+        exact = sum(mp.expj(mp.mpf(q) * (i - j)) / N * C[i, j] for i in range(N) for j in range(N))
+        n += 1
+        viol += abs(mp.mpc(s["value"], s["imag_part"]) - exact) > mp.mpf(s["bound"])
+    return n, viol
+
+
+def check_E(rng: random.Random, n: int):
+    tot = viol = 0
+    for k in range(n):
+        kind = "spin" if k % 3 else "fermion"
+        c, v = structure_case(rng, LETTERS[kind][k % len(LETTERS[kind])], kind)
+        tot, viol = tot + c, viol + v
+    return tot, viol
+
+
 def run(n_random: int = 500, seed: int = 0) -> dict:
     rng = random.Random(seed)
     out = {}
@@ -197,21 +284,39 @@ def run(n_random: int = 500, seed: int = 0) -> dict:
     cc, vc, worst = check_C(rng, max(50, n_random // 5))
     out["C_rounding"] = (cc, vc)
     out["C_worst_error_over_bound"] = worst
-    out["random_cases"] = out["A_random"][0] + cb + cc
+    cd, vd = check_D(rng, n_random)
+    out["D_phases"] = (cd, vd)
+    ce_, ve = check_E(rng, max(30, n_random // 5))
+    out["E_structure_factor"] = (ce_, ve)
+    out["random_cases"] = out["A_random"][0] + cb + cc + cd + ce_
     out["adversarial_cases"] = out["A_adversarial"][0]
-    out["violations"] = out["A_random"][1] + out["A_adversarial"][1] + vb + vc
+    out["violations"] = out["A_random"][1] + out["A_adversarial"][1] + vb + vc + vd + ve
     return out
 
 
 def negative_controls(rng: random.Random, n: int = 200) -> dict:
-    """The bound reduced by a tenth, for one coefficient of rational modulus and a saturated deviation; and the
-    larger component used for the modulus."""
+    """The bound reduced by a tenth, for one coefficient of rational modulus and a saturated deviation; the larger
+    component used for the modulus inside combine_certified; C_ji = conj(C_ij) used for two letters that are not adjoint."""
     hit = sum(not case_A(rng, 1, "pythagorean", True, factor=Fraction(9, 10)) for _ in range(n))
-    comp = 0
-    for _ in range(n):
-        z = complex(rng.uniform(0.1, 1), rng.uniform(0.1, 1))
-        comp += Fraction(max(z.real, z.imag)) ** 2 < Fraction(z.real) ** 2 + Fraction(z.imag) ** 2
-    return {"bound reduced by a tenth": (hit, n), "largest component in place of the modulus": (comp, n)}
+    comp = tot = 0
+    saved = corr.modulus_upper
+    corr.modulus_upper = lambda z: max(abs(float(np.real(z))), abs(float(np.imag(z))))
+    try:
+        for x, y, h in PYTHAGOREAN[:5]:                     # t = v + b conj(a)/|a|: the deviation is |a| b = h/64
+            a, b = Q2(Fraction(x, 64), Fraction(y, 64)), Fraction(1)
+            val, bound = combine_certified([_to_complex(a)], [0.0], [1.0])
+            tot += 1
+            comp += Fraction(h, 64) * b > Fraction(bound)
+    finally:
+        corr.modulus_upper = saved
+    wrong = cases = 0
+    for letter, kind in (("zx", "spin"), ("+z", "spin"), ("xy", "spin"), ("+n", "fermion")) * 3:
+        c, v = structure_case(rng, letter, kind, rule="C_ji = conj(C_ij)")
+        if c:
+            cases += 1
+            wrong += v > 0
+    return {"bound reduced by a tenth": (hit, n), "largest component in place of the modulus": (comp, tot),
+            "C_ji = conj(C_ij) for letters that are not adjoint": (wrong, cases)}
 
 
 def main(argv=None):

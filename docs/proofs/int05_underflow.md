@@ -92,8 +92,10 @@ rel_new ≥ rel_old, and rel_new − rel_old ≤ D with
 
     D := 2(1 + 8u)[(2T_N + A_{n,w})/xl_new + (R_up + E_up) T_N/(xl_new · xl_old)] + 4 ULP_MIN
 
-(T_N the norm term of Lemma U3; R_up, E_up, xl the old intermediates). For every input whose radius exceeds
-about 10⁻¹⁴⁵ the two values are bit-identical.
+(T_N the norm term of Lemma U3; R_up, E_up, xl the old intermediates). If fl(a + t) = a holds in each of the
+additions of the new terms (a = the norm of the residual and of E before T_N is added, R_up + E_up before A_{n,w}, the
+quotient before 2 ULP_MIN) and fl(xl_old − t) = xl_old in `norm2_lower`, the two values are bit-identical; this is the
+case when each of ‖Rc‖, ‖E‖ and ‖x‖ as computed exceeds 2⁵⁴ T_N and the radius exceeds 2⁻¹⁰¹⁸.
 
 **Corollary U7 (the other additive terms).** With `gram_additive_term`, the `+ k ULP_MIN` of `_cluster_bound`,
 `compose.certify_low_energy`, `sectors.decomposition_shift` and `certify._subspace_shift`, and `norm2_upper` in place
@@ -272,9 +274,12 @@ each move the result by u relative), and rel_new − rel_old ≤ (1 + 4u)(1 + u)
 upper_old·Δ_xl/(xl_new xl_old)] + 2ULP_MIN + (rounding of the old chain, ≤ 2u·rel_old). Collecting, and using
 upper_old ≤ (R_up + E_up)(1 + u), gives rel_new − rel_old ≤ D as stated (the factor 2 absorbs all (1 + O(u))
 factors and the 2u·rel_old term since rel_old ≤ (R_up + E_up)(1 + 6u)/xl_old ≤ … ; the script checks D on every
-case). Bit identity for normal radii: when (R_up + E_up) ≥ 10⁻¹⁴⁵·xl, the additive terms (≈ 10⁻¹⁶⁰·√n·max(1, c_w))
-are below half an ulp of the sums they are added to, so every fl(a + T) equals a, and the chains coincide
-bit for bit (the final + 2ULP_MIN likewise). ∎
+case). Bit identity: the two chains differ only in the listed additions, so they coincide bit for bit
+when each of these returns its first operand. A binary64 a > 0 satisfies fl(a ± t) = a when 0 ≤ t < ulp(a)/4, and
+ulp(a) ≥ 2⁻⁵²·a/2; for t = T_N this holds when a ≥ 2⁵⁴ · 2 T_N, up to the factor 2 that the guards of `norm2_upper` leave,
+and A_{n,w} < T_N for n ≤ 2²⁶; for the last addition 2 ULP_MIN = 2⁻¹⁰⁷³ < ulp(a)/4 when a > 2⁻¹⁰¹⁸. The condition is on
+the three norms separately, not on the radius: for A = diag(1, 2), x = (10⁻¹⁴⁸, 0), μ = 1.001 the radius is 10⁻³ and the
+two values differ in the fourteenth digit, because ‖x‖ is comparable with 10¹² T_N only. ∎
 
 **Corollary U7.** Each named line replaces a `sqrt(sum of squares)` by `norm2_upper` (Lemma U3) or adds k·ULP_MIN after
 `up(...)` for a chain with k products whose results may be subnormal ((M-U): each such product has an absolute error ≤
@@ -346,7 +351,7 @@ subnormals included, exactly; square roots bracketed with `decimal` at 120 digit
   observation): `rel_bound` ≥ exact ‖Ax − μx‖/‖x‖ and `upper` ≥ exact ‖Ax − μx‖ (Fractions), E_i + c_w u_min ≥ |Rc_i − r_i|
   entrywise;
 - U6: on random normal-sized cases, the pre-branch formula (recomputed from the frozen constants) against the new
-  one: rel_new ≥ rel_old and rel_new − rel_old ≤ D, and bit identity when the radius is above 10⁻¹⁴⁵;
+  one: rel_new ≥ rel_old and rel_new − rel_old ≤ D, and bit identity for data of ordinary size;
 - adversarial: a zero residual with tiny x (rel = ‖E‖/xl), x with one subnormal entry among normal ones, A with
   subnormal entries, μ subnormal, the 2⁻⁹⁶⁷ threshold of Lemma U2 approached from both sides, a vector of 10⁴
   entries of 2⁻⁵⁴⁰ (every square flushes to 0; the norm bound must still exceed 10²·2⁻⁵⁴⁰).
@@ -402,7 +407,7 @@ computed norm: that control cannot fire (vacuous by construction, not short), an
 ## 5 Analytic cross-check
 
 (i) *Theorem U5 at normal magnitudes.* When every intermediate is normal, (M-U) is the standard model and the
-additive terms are ≤ 10⁻¹⁶⁰√n·c_w, far below the ulp of any radius above 10⁻¹⁴⁵: Theorem U5 reduces to Theorem 1-fl
+additive terms are ≤ 10⁻¹⁶⁰√n·c_w, far below the ulp of the norms they are added to: Theorem U5 reduces to Theorem 1-fl
 of the accounting document, and the code paths produce identical bits (Theorem U6, verified on the whole-spectrum
 fixtures by `tests/test_whole_spectrum.py`).
 

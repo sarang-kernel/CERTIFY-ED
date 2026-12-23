@@ -20,6 +20,7 @@ import argparse
 import os
 import random
 import sys
+from types import SimpleNamespace
 from fractions import Fraction
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -225,6 +226,40 @@ def code_adversarial():
     return out
 
 
+def check_loose(rng: random.Random, n: int):
+    """degeneracy_counts on diagonal matrices with exact counts whose backward error is valid but loose for a random
+    number of shifts, so that _probe takes every number of tries; a CERTIFIED record must hold exactly g eigenvalues."""
+    from certify_ed import degeneracy
+    from certify_ed.enclosure import OperatorAdapter, enclose
+    viol = certified = 0
+    saved = degeneracy.inertia_count
+    for _ in range(n):
+        m = rng.randrange(3, 7)
+        d = np.array(sorted(round(rng.uniform(-1, 1), 6) * 10.0 ** rng.randrange(-8, 1) for _ in range(m)))
+        i = rng.randrange(m)
+        enc = enclose(OperatorAdapter(np.diag(d)), d[[i]], np.eye(m)[:, [i]])
+
+        def count(A, sigma, **_kw):
+            b = float(np.min(np.abs(d - sigma))) * 1.0000001 if rng.random() < 0.8 else 0.0
+            return SimpleNamespace(sigma=sigma, negative=int(np.sum(d < sigma)), beta=b, conclusive=True, resource_failure=False,
+                                   nonfinite_bound=False, note="", to_dict=lambda s=sigma: {"sigma": s})
+        degeneracy.inertia_count = count
+        try:
+            r = degeneracy.degeneracy_counts(np.diag(d), enc, [[0]])[0]
+        finally:
+            degeneracy.inertia_count = saved
+        if r["status"] == "CERTIFIED":
+            certified += 1
+            lo, hi = r["bracket_inner"]
+            viol += int(np.sum((d > lo) & (d < hi))) != 1
+            a, b = r["statement"].split("interval (")[1].split(")")[0].split(",")
+            viol += sum(1 for x in d if Fraction(a.strip()) < Fraction(float(x)) < Fraction(b.strip())) != 1
+        if "shifts" in r:
+            viol += r["shifts"] != [c["sigma"] for c in r["counts"]]
+        viol += r["status"] == "FAILED"
+    return certified, viol
+
+
 def run(n_random: int = 3000, seed: int = 0) -> dict:
     rng = random.Random(seed)
     out = {}
@@ -236,9 +271,11 @@ def run(n_random: int = 3000, seed: int = 0) -> dict:
     adv = code_adversarial()
     out["code_adversarial"] = (len(adv), sum(1 for _, ok in adv if not ok))
     out["code_adversarial_detail"] = [(name, ok) for name, ok in adv]
-    out["random_cases"] = out["model_random"][0] + out["code_random"][0]
+    lc, lv = check_loose(rng, max(200, n_random // 2))
+    out["loose_backward_errors"] = (lc, lv)
+    out["random_cases"] = out["model_random"][0] + out["code_random"][0] + lc
     out["adversarial_cases"] = out["model_adversarial"][0] + len(adv)
-    out["violations"] = out["model_random"][1] + out["model_adversarial"][1] + v + out["code_adversarial"][1]
+    out["violations"] = out["model_random"][1] + out["model_adversarial"][1] + v + lv + out["code_adversarial"][1]
     return out
 
 

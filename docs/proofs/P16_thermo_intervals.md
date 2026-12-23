@@ -38,7 +38,7 @@ Everything follows from the enclosure property of Lemma 17 (an operation on encl
 operation on members) once the exact quantities are written as expressions in the enclosed inputs. We
 verify each line.
 
-*β.* T is exact on the grid (from_float), 1/T ∈ [1,1]/[T,T] by Lemma 17 (ii); T > 2^−192 keeps 0 out of
+*β.* T is enclosed on the grid (`from_float`: exact when T·2^192 is an integer, one unit wide otherwise), 1/T ∈ [1,1]/[T,T] by Lemma 17 (ii); T > 2^−192 keeps 0 out of
 the divisor.
 
 *Shift.* e^{−βE_i} = e^{−βE_0} e^{−βe_i} with e_i = E_i − E_0 ≥ 0, since E_0 ≤ l_k ≤ E_i for every i. The
@@ -53,8 +53,8 @@ interval k contribute Σ_{i∈k} e^{−βe_i} ∈ c_k · exp(−β̂·[a_k, b_k]
 interval lies in c_k times the interval; `scale_int` is exact). Summing over k (exact):
 Z e^{βE_0} = Σ_i e^{−βe_i} ∈ Σ_k W_k = Z̃. The exact value Z e^{βE_0} is positive; the lower end of Z̃ is
 positive unless the lower end of every W_k rounds to 0 on the grid (an exp argument −βb_k below about −133
-gives a lower end of 0 or 1 unit), which happens only when β(b_k − a_k) is that large for *every* interval,
-i.e. the enclosure is far too wide for the temperature. In that case `ln_interval` raises ValueError and
+gives a lower end of 0 or 1 unit), which happens when the ground interval, for which a_k = 0, has βb_k that large,
+i.e. when its enclosure is far too wide for the temperature. In that case `ln_interval` raises ValueError and
 `certify()` reports INCONCLUSIVE; otherwise ln Z̃ is defined.
 
 *Free energy.* F = −T ln Z = −T (ln Z̃_exact − βE_0) where Z̃_exact = Z e^{βE_0} ∈ Z̃; and −T·(−βE_0) = E_0

@@ -116,6 +116,7 @@ intervals of components below g_i, of which there are only c_i. ∎
 | step | code | check |
 |---|---|---|
 | Lemma 10 | `localops.LocalSpace.exact_weights`, `exact_scaled_components`; `checker.exact_matrix` | rational arithmetic; an irrational entry raises |
+| the claim | `checker._check_claim_shape`, in both functions: at least one claimed value, one vector for each and one row for each state of the declared model | ValueError otherwise |
 | H Hermitian | `checker.is_hermitian_exact` in `exact_recheck_lowest`, `exact_recheck_sector_lowest` and `exact_count_below` | every stored entry; otherwise FAILED or an exception |
 | y and its radius | `checker.scaled_test_vector` (y = fl(x/√w), any y ≠ 0 is allowed), `_float_vector_to_int` (exact), `radius_exact`: (isqrt(⌊q·2¹⁶⁰⌋ + 1) + 1)/2⁸⁰ ≥ √q | y = 0 returns no interval and the result is INCONCLUSIVE |
 | Lemma 11 | `checker._weighted_shift_matrix`, `inertia_exact` | L is `rint(L 2^52)/2^52`, checked to be unit lower triangular after the permutation; E is formed with FLINT integers; β is its largest absolute row sum; `negative_count_exact` counts the 1 × 1 and 2 × 2 blocks of Δ in rational arithmetic and returns no count for a singular block |
@@ -132,7 +133,9 @@ Corrections of 22 December 2026, found while this document was written, each wit
 `tests/test_exact_sectors.py`: rounding a point to a denominator of 2⁴⁰ could move it across a component when two
 components are closer than about 10⁻¹² (a wrong CERTIFIED); intervals were merged in the order of the claimed values, which
 could misplace the lower end of a component (a wrong FAILED); (P3) was a property of the plan and is now checked in the
-decision; the sector path did not check that H is Hermitian.
+decision; the sector path did not check that H is Hermitian. On 23 December 2026: the functions accepted more claimed
+values than vectors, or vectors with fewer rows than states, and then certified a statement about fewer values or a smaller
+matrix (tests in `tests/test_statement_hypotheses.py`).
 
 ## 4 Computational verification
 

@@ -2,6 +2,7 @@
 
 T  Theorem 6 and Lemma D: random Hermitian matrices with a planted cluster, exact projector at 60 digits;
 Q  Proposition 7: operators that share the eigenvectors of A;
+S  Lemma S: the bounds for a matrix that differs from A by a given norm;
 R  Lemma R: eigenspace.certify_observable against the trace in exact rational arithmetic;
 N  negative controls, each of which must be detected.
 Usage: python docs/proofs/verify_thm6_projector.py [--cases 400] [--seed 20261222]
@@ -21,7 +22,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.getcwd())
 from _common import TOL, eigh, herm, norm2, to_mp  # noqa: E402
 
-from certify_ed.eigenspace import EigenspaceCertificate, certify_observable, trace_rounding  # noqa: E402
+from certify_ed.eigenspace import (EigenspaceCertificate, certify_observable, shifted_cluster_bounds,  # noqa: E402
+                                   trace_rounding)  # noqa: E402
 from certify_ed.fp import ULP_MIN, gamma_dot  # noqa: E402
 
 VIOL, COUNT = [], {}
@@ -183,6 +185,59 @@ def dummy(g):
     return EigenspaceCertificate(list(range(g)), [0.0] * g, 1.0, 0.0, 0.0, 0.0, 0.0)
 
 
+def shift_case(rng, k):
+    """(rho, eps, eta, sigma, true ||HQ - Q Lam||, true w) for a Hermitian H with ||H - A|| = sigma. In half of the cases
+    H - A is a multiple of a reflection that maps the first cluster vector towards its residual direction."""
+    A, X, mu, V, vals, g = case(rng, bool(k % 2), True)
+    n = A.rows
+    q = quantities(A, X, mu, V, range(g))
+    if q["eta"] >= mp.mpf("0.9"):
+        return None
+    R = A * X - X * mdiag(mu)
+    eta, delta = q["eta"], 1 - mp.sqrt(1 - q["eta"])
+    nLam = mp.mpf(float(np.max(np.abs(mu))))
+    rho = norm2(R) + (norm2(A) + nLam) * delta
+    es = norm2(R) / mp.sqrt(1 - eta) + norm2(herm(X) * R) / (1 - eta) \
+        + delta * mp.mpf(float(mu.max() - mu.min())) / mp.sqrt(1 - eta)
+    sigma = 10.0 ** rng.uniform(-8, 0)
+    if k % 4 < 2:
+        x = q["Q"][:, 0]
+        r = (A * q["Q"] - q["Q"] * mdiag(mu))[:, 0]
+        nr = mp.sqrt(sum(abs(v) ** 2 for v in r))
+        E = mp.matrix(n, n)
+        if nr > 0:
+            y = r / nr
+            c = (herm(x) * y)[0]
+            ph = c / abs(c) if abs(c) > 0 else mp.mpf(1)
+            y = y / ph                                           # <x, y> real: the reflection that maps x to y
+            d = x - y
+            nd = mp.sqrt(sum(abs(v) ** 2 for v in d))
+            d = d / nd if nd > 0 else d
+            E = (mp.eye(n) - 2 * d * herm(d)) * mp.mpf(sigma)
+    else:
+        G = to_mp(rng.standard_normal((n, n)))
+        E = (G + herm(G)) / 2
+        E = E * (mp.mpf(sigma) / norm2(E))
+    H = A + E
+    RH = H * q["Q"] - q["Q"] * mdiag(mu)
+    return rho, min(rho, es), eta, sigma, norm2(RH), norm2(herm(q["Q"]) * RH)
+
+
+def part_s(rng, cases):
+    used = 0
+    for k in range(cases):
+        c = shift_case(rng, k)
+        if c is None:
+            continue
+        used += 1
+        rho, eps, eta, sigma, tr, tw = c
+        up1 = lambda v: float(np.nextafter(float(v), np.inf))  # noqa: E731
+        r2, e2 = shifted_cluster_bounds(up1(rho), up1(eps), up1(eta), sigma)
+        tally("S.residual", tr <= mp.mpf(r2) + TOL, k)
+        tally("S.ritz", tw <= mp.mpf(e2) + TOL, k)
+    return used
+
+
 def part_r(rng, cases):
     worst = 0.0
     for k in range(cases):
@@ -201,7 +256,7 @@ def part_r(rng, cases):
             O = O * 2.0 ** -int(rng.integers(960, 1050))
         elif kind == 3:                                        # cancelling traces
             O = O - np.eye(n) * float(np.trace(X.conj().T @ O @ X).real / g)
-        r = certify_observable(dummy(g), X, O, "O", O_norm=0.0)   # projector part 0: the bound is Lemma R alone
+        r = certify_observable(dummy(g), X, O, "O")   # projector part 0: the bound is Lemma R alone
         err = abs(Fraction(r["value"]) - exact_trace(X, O))
         tally("R.bound", err <= Fraction(r["bound"]), (k, float(err), r["bound"]))
         if r["bound"] > 0:
@@ -211,7 +266,7 @@ def part_r(rng, cases):
         X = np.eye(g + 1)[:, :g]
         d = np.full(g + 1, 2.0 ** -53 * (1 + 2.0 ** -40))
         d[0] = 1.0
-        r = certify_observable(dummy(g), X, sp.diags(d).tocsr(), "O", O_norm=0.0)
+        r = certify_observable(dummy(g), X, sp.diags(d).tocsr(), "O")
         err = abs(Fraction(r["value"]) - exact_trace(X, sp.diags(d)))
         tally("R.trace_sum", err <= Fraction(r["bound"]), (g, float(err), r["bound"]))
     return worst
@@ -230,28 +285,43 @@ def controls(rng):
         s = rho / (1 - th)
         hit += mp.sin(t) > s / 2
     out["s halved"] = (hit, 4)
-    # the bound without eta
+    # the bound without eta: X = sqrt(1 + e) v with an exact eigenvector v, so s = 0 and the bound without eta is 0
     hit = 0
     for _ in range(20):
         e = mp.mpf(float(rng.uniform(0.01, 0.2)))
         X = mp.matrix([[mp.sqrt(1 + e)], [0]])
-        D = X * herm(X) - mp.diag([1, 0])
-        hit += norm2(D) > 0
+        s = norm2(mp.diag([0, 1]) * X)                                     # rho / sep for the level 0 and sep = 1
+        hit += norm2(X * herm(X) - mp.diag([1, 0])) > s
     out["||XX^H - P|| <= s without eta"] = (hit, 20)
+    # Proposition 7 without its eta term: S = I, the same X; m = ||X||^2, q = 1, bound 2 s^2 ||S|| with s = 0
     hit = 0
     for _ in range(20):
-        e = mp.mpf(float(rng.uniform(0.01, 0.2)))                 # S = I, X = sqrt(1 + e) v: m = 1 + e, q = 1
-        hit += e > 0 and abs((1 + e) - 1) > 0
+        e = mp.mpf(float(rng.uniform(0.01, 0.2)))
+        X = mp.matrix([[mp.sqrt(1 + e)], [0]])
+        s = norm2(mp.diag([0, 1]) * X)
+        m = (herm(X) * X)[0]
+        hit += abs(m - 1) > 2 * s ** 2
     out["Proposition 7 without the eta term"] = (hit, 20)
-    # Lemma D without b: the Ritz value lies outside the hull of the claimed values
+    # Lemma D without b: x = cos t e_0 + sin t e_1, claimed value 0; the eigenvalue 1 has the distance 1 from the claimed
+    # value and cos^2 t from the Ritz value, and the quotient rho / dist with rho from K = H' is below the true sine
     hit = 0
     for _ in range(20):
-        t = float(rng.uniform(0.05, 0.3))
+        t = mp.mpf(float(rng.uniform(0.05, 0.3)))
         A = mp.diag([0, 1])
         x = mp.matrix([[mp.cos(t)], [mp.sin(t)]])
         th = (herm(x) * A * x)[0]
-        hit += (1 - th) < 1 - 0                                   # claimed value 0: dist = 1 exceeds the true sep
+        rho = norm2(A * x - x * th)                                        # cos t sin t
+        hit += mp.sin(t) > rho / 1
     out["sep = dist, without b"] = (hit, 20)
+    # Lemma S: the bounds of A used for H
+    hit = tot = 0
+    for k in range(200):
+        c = shift_case(rng, k)
+        if k % 4 >= 2 or c is None or c[3] < 10 * max(c[0], c[1]):     # aligned shifts that dominate the bounds of A
+            continue
+        tot += 1
+        hit += c[4] > c[0] or c[5] > c[1]
+    out["Lemma S without the shift"] = (hit, tot)
     # Lemma R: the rounding error exceeds a hundredth of the allowance in the trace-sum family
     hit = tot = 0
     for g in (64, 256, 1024):
@@ -263,7 +333,10 @@ def controls(rng):
         err = abs(Fraction(val) - exact_trace(X, O))
         rnd = trace_rounding(O, X, 1, False)
         tot += 1
-        hit += err > Fraction(rnd) / 100 or err > Fraction(gamma_dot(1, False))
+        # the same bound with the count w + n, without g - 1: total and spare counts as in trace_rounding
+        total = Fraction(1) + (g - 1) * Fraction(float(d[1]))
+        assert Fraction(rnd) >= err
+        hit += err > Fraction(gamma_dot(2, False)) * total             # each entry: one product; n - 1 sums with zeros are exact
     out["Lemma R without the count g - 1"] = (hit, tot)
     # Lemma R without its additive term
     O = np.array([[2.0 ** -1000]])
@@ -283,6 +356,7 @@ def main():
     rng = np.random.default_rng(a.seed)
     print("reference arithmetic: mpmath, 60 digits (parts T, Q); fractions.Fraction (part R)")
     print("T used", part_t(rng, a.cases), "of", a.cases)
+    print("S used", part_s(rng, a.cases), "of", a.cases)
     print("Q used", part_q(rng, a.cases), "of", a.cases)
     print("R largest error / bound %.3f" % part_r(rng, 2 * a.cases))
     for k in sorted(COUNT):

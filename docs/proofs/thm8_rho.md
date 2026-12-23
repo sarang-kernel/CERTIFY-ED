@@ -2,8 +2,10 @@
 
 Derivation document in the D-59 format. Notation as in `docs/theory.md` §5 and `compose.py`: H_spec is the
 declared model operator on the full basis (Hermitian, n × n); H is the Hermitian matrix CERTIFY-ED built for
-it (`construct.hermitian_part(build_bitwise(...))`, or the direct sum of the U(1)-block builds that the
-sector audits used), with ‖H − H_spec‖ ≤ m (the builder shift, `docs/proofs/appA_model-shift.md`); V₁ … V_m are
+it: the direct sum of the U(1)-block builds (`construct.hermitian_part(build_bitwise(...))` on each block) when every
+sector lies in one block, and otherwise the build on the full space, used for every sector. ‖H − H_spec‖ ≤ m (the builder
+shift, `docs/proofs/appA_model-shift.md`; when the caller gives a matrix H, plus the bound ‖H − H_ref‖_∞ on its distance
+from the build); V₁ … V_m are
 the producer's sector bases (n × d_s), H_s the Hermitian parts of its sector blocks (d_s × d_s);
 W = [V₁ ⋯ V_m], B = ⊕_s H_s, η = ‖WᴴW − I‖, D ≥ ‖HW − WB‖, δ = 1 − √(1 − η), ρ = D + (‖H‖ + ‖B‖)δ, ε = ρ + m.
 Eigenvalues λ₁(·) ≤ λ₂(·) ≤ ….
@@ -12,6 +14,7 @@ Eigenvalues λ₁(·) ≤ λ₂(·) ≤ ….
 
 **Hypotheses** (the conditions `compose.certify_low_energy` checks before it reports CERTIFIED).
 
+- (T0) H_spec is Hermitian (tested exactly from its terms: Lemma H1 of `appA_model-shift.md`).
 - (T1) Σ_s d_s = n and η < 1 (W is square and invertible).
 - (T2) For every sector s the claimed pairs below E_cut (k_s of them, claimed values c_{s,1} ≤ … ≤ c_{s,k_s}
   with radii ≤ r) satisfy the hypotheses of Corollary 5 for A_u = A_m = H_s with σ = E_cut and the inertia
@@ -20,6 +23,10 @@ Eigenvalues λ₁(·) ≤ λ₂(·) ≤ ….
 
 **Conclusion.** Let c₍₁₎ ≤ … ≤ c₍_K₎ (K = Σ_s k_s) be the pooled claimed values. Then
 |λ_j(H_spec) − c₍ⱼ₎| ≤ r + ε for j = 1, …, K, and λ_{K+1}(H_spec) ≥ E_cut − max_s β_s − ε.
+
+**Lemma L (the label of a sector).** Let U be unitary with Uⁿ = I, V a matrix with ‖VᴴV − I‖ ≤ ι < 1, ω an n-th root of
+unity and ‖UV − ωV‖ ≤ Δ. Then every unit vector x in the range of V has ‖(I − P_ω)x‖ ≤ Δ/((1 − ι)·2 sin(π/n)), with P_ω the
+projector onto the eigenspace of U for ω. For n = 1 the left side is 0.
 
 ## 2 Proof
 
@@ -51,6 +58,10 @@ for every j (Weyl again).
 **Step 5 (assembly).** For j ≤ K: |λ_j(H_spec) − c₍ⱼ₎| ≤ |λ_j(H_spec) − λ_j(H)| + |λ_j(H) − λ_j(B)| + |λ_j(B) − c₍ⱼ₎|
 ≤ m + ρ + r = r + ε. And λ_{K+1}(H_spec) ≥ λ_{K+1}(H) − m ≥ λ_{K+1}(B) − ρ − m ≥ E_cut − max_s β_s − ε. ∎
 
+**Lemma L.** Write x = Vy; ‖y‖ ≤ (1 − ι)^{−1/2} ≤ (1 − ι)^{−1}, since ‖Vy‖² ≥ (1 − ι)‖y‖². The eigenvalues of U other than ω are
+n-th roots of unity at a distance of at least 2 sin(π/n) from ω, so ‖(U − ω)x‖ ≥ 2 sin(π/n)‖(I − P_ω)x‖, and
+‖(U − ω)x‖ ≤ Δ‖y‖. ∎
+
 **Remarks on the hypotheses.** (1) Hermiticity of H is used in Step 3 (spectrum of Q̂ᴴHQ̂ = spectrum of H,
 Weyl) and in Step 4; the built matrix can differ from its adjoint in the last bit when local amplitudes are
 irrational, which is why the code symmetrises it (`construct.hermitian_part`) and why the builder shift
@@ -65,10 +76,18 @@ a claimed value of another, and the statement would only be a matching, not a so
 
 ## 3 Where the code implements it
 
+Lemma L: `sectors.audit_label`. Δ is formed with the computed root ω̂ and enlarged by |ω̂ − ω|‖V‖_F; `sectors._root_bounds`
+bounds |ω̂ − ω| from above and 2 sin(π/n) from below with Lemma D of `P15_summed_bounds.md` and π from Machin's formula in
+integers.
+
 `certify_ed/compose.py`, `certify_low_energy` (branch `track/backlog-proofs`).
 
 | hypothesis / quantity | code | direction |
 |---|---|---|
+| (T0) | `declared.spec_hermitian(spec)`; otherwise FAILED | exact |
+| a matrix from the caller | `given_shift = up(inf_norm_upper(H − hermitian_part(build_bitwise(spec))))`, added to m | the difference is Hermitian; one rounding per entry inside `up` |
+| one H for all sectors | the full build is made before the loop when `restrict_to_u1` refuses a sector | — |
+| arithmetic | `fp.probe_float_environment` at the start; a failed probe gives INCONCLUSIVE | — |
 | H Hermitian | `H = hermitian_part(...)` for the full build and `Ha = hermitian_part(Ha)` for a U(1) block | exact symmetrisation up to one rounding, covered by `_builder_shift` |
 | H_s Hermitian | `Hs = ((Hs + Hs.conj().T) / 2)` when the producer's block is not exactly Hermitian (`hermitian_part` note) | the statement concerns the Hermitian part |
 | ‖H‖ | `Hn = max(Hn, inf_norm_upper(Ha))` | `inf_norm_upper` ≥ ‖·‖_∞ ≥ ‖·‖₂ for a Hermitian matrix; the max over blocks is the norm of the direct sum (Remark 2) |
@@ -79,8 +98,8 @@ a claimed value of another, and the statement would only be a matching, not a so
 | D | `D = norm2_upper([invariance_defect_s])` | ≥ (Σ_s inv_s²)^{1/2} ≥ ‖HW − WB‖_F; each inv_s ≥ ‖H_aV_s − V_sH_s‖_F by `sectors.audit_sector` (Frobenius bound plus the rounding of the products) |
 | (T3) | `add_up(max(pooled), rmax) >= sub_down(E_cut, beta_max)` → INCONCLUSIVE | outward-rounded |
 | δ, ρ | `delta = up(1 - sqrt(1 - eta)) + 4 U`; `rho = up(D + (Hn + Bn) * delta) + ULP_MIN` | as in `docs/proofs/thm2_polar-factor.md` section 3 |
-| ε | `eps = up(rho + m_build)` | m_build = max over the audit spaces of `_builder_shift` (Remark 2: the block builds form H) |
-| conclusion | `radius = add_up(rmax, eps)`; `next_lower_bound = sub_down(sub_down(E_cut, beta_max), eps)`; `lowest = sorted(pooled)` | outward |
+| ε | `eps = up(rho + m_build + given_shift)` | m_build = max over the audit spaces of `_builder_shift` (Remark 2: the block builds form H) |
+| conclusion | `radius = add_up(rmax, eps)`; `next_lower_bound = sub_down(sub_down(E_cut, beta_max), eps)`; `lowest = sorted(pooled)`; the summary prints both rounded outward in decimal | outward |
 
 Before this branch `eps_decomposition` was formed with `up(math.sqrt(sum of squares))` for D (its squares could
 underflow, `docs/proofs/int05_underflow.md`) and the built H was not symmetrised; the constant ρ itself dates from

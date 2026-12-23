@@ -32,16 +32,21 @@ are pairwise coprime, and the roots of s_j are exactly the roots of p of multipl
 **Proposition (C-16).** Under (H1)–(H3), with a' = a·den, b' = b·den moved outward by 2⁻²⁰⁰ as long as one of
 them is a root of some s_j (at most 64 times; the final bracket contains the original one), and
   d_j = V_j(a') − V_j(b'),  where V_j(x) is the number of sign changes of the Sturm sequence of s_j at x,
-the following hold, with multiplicities divided by `factor`:
-(i) the number of distinct eigenvalues of H (resp. of H restricted to the sector) in [a, b] is Σ_j d_j;
-(ii) the number of eigenvalues in [a, b] counted with multiplicity is Σ_j (j/factor)·d_j;
-(iii) exactly d_j of the distinct eigenvalues in [a, b] have multiplicity j/factor.
-Consequently, for a cluster of g claimed pairs whose Proposition 14 bracket is [a, b]:
-* if Σ_j (j/factor) d_j = g and Σ_j d_j = 1: "exactly g eigenvalues in [a, b], all equal" (one eigenvalue of
+and [α, β] := [a'/den, b'/den] for the final a', b' (the *used* bracket; it contains [a, b], and equals it when neither
+end is an eigenvalue), the following hold, with multiplicities divided by `factor`:
+(i) the number of distinct eigenvalues of H (resp. of H restricted to the sector) in [α, β] is Σ_j d_j;
+(ii) the number of eigenvalues in [α, β] counted with multiplicity is Σ_j (j/factor)·d_j;
+(iii) exactly d_j of the distinct eigenvalues in [α, β] have multiplicity j/factor.
+Consequently, for g claimed pairs certified distinct (Theorem 2) with their level enclosure J inside the open bracket
+(a, b):
+* if Σ_j (j/factor) d_j = g and Σ_j d_j = 1: "exactly g eigenvalues in [α, β], all equal" (one eigenvalue of
   multiplicity g: the level is exactly g-fold degenerate), status CERTIFIED, `equal = True`;
-* if Σ_j (j/factor) d_j = g and Σ_j d_j > 1: "exactly g eigenvalues in [a, b], not all equal" with the list of
+* if Σ_j (j/factor) d_j = g and Σ_j d_j > 1: "exactly g eigenvalues in [α, β], not all equal" with the list of
   multiplicities, status CERTIFIED, `equal = False` (the level is *not* exactly degenerate);
-* if Σ_j (j/factor) d_j ≠ g: the floating-point statement of Proposition 14 is contradicted, status FAILED.
+* if Σ_j (j/factor) d_j < g: the g pairs cannot be matched to distinct eigenvalues in J, status FAILED;
+* if Σ_j (j/factor) d_j > g and the record of Proposition 14 is CERTIFIED (it states exactly g eigenvalues in the
+  bracket): the floating-point statement is contradicted, status FAILED. If that record is not CERTIFIED, nothing was
+  stated about further eigenvalues, nothing is contradicted, and the status is INCONCLUSIVE with the exact count.
 
 The wording of every certified statement is a count in a closed rational bracket plus the multiplicity
 structure; "degenerate" means "one root of multiplicity g in the bracket", nothing more.
@@ -82,12 +87,15 @@ end — the record reports the bracket actually used (`bracket_used`, `bracket_n
 for that bracket. (In the typical case no end is a root and (α, β) = (a', b') ⊃ [a', b'] up to the ends, which
 are not roots.)
 
-*Decision rules.* Immediate from (i)–(iii): the count with multiplicity equals g and one distinct root means
-one eigenvalue of multiplicity g; the count equals g with several distinct roots means the g eigenvalues are
-not all equal; a count ≠ g contradicts "exactly g eigenvalues in I_in" of Proposition 14, whose computed closed
-inner bracket is the [a, b] used here (its ends are inside the exact open I_in, so the exact count in [a, b] is at
-most the exact count in I_in = g and at least the g eigenvalues of Theorem 2 in J ⊂ [a, b]: a mismatch means a
-hypothesis of Proposition 14 or of this statement is false). ∎
+*Decision rules.* The first two are immediate from (i)–(iii): the count with multiplicity equals g and one distinct root
+means one eigenvalue of multiplicity g; the count equals g with several distinct roots means that the g eigenvalues are
+not all equal. Theorem 2 gives g distinct eigenvalue indices in J ⊂ (a, b) ⊂ [α, β], so a count below g contradicts it.
+Let the record of Proposition 14 be CERTIFIED: then exactly g eigenvalues lie in the exact open I_in, whose computed ends
+a, b are rounded inward, so [a, b] ⊂ I_in and the exact count in [a, b] is at most g. A count above g in [α, β] then has to
+come from [α, β] \ [a, b], within 64·2⁻²⁰⁰/den of an end that is itself an eigenvalue of H; that eigenvalue lies in
+[a, b] and outside J (J is inside the open bracket), so with the g eigenvalues in J the count in [a, b] is already above
+g, which contradicts the record. If the record is not CERTIFIED, Proposition 14 asserts at most that #I_in ≥ g, and a
+larger count agrees with it. ∎
 
 *What is not claimed.* No statement is made about which claimed pair corresponds to which eigenvalue, nor about
 eigenvectors; nothing is said for a cluster whose S8 record has no inner bracket (the exact record is absent).
@@ -107,10 +115,11 @@ The hypothesis (H2) is the trust in python-flint shared with S6 and listed in th
 * `roots_in_bracket(p, a, b, factor)`: `factor_squarefree`, the outward nudging by `NUDGE = 2^-200` while an end
   is a root of some s_j (at most 64 times), the per-part Sturm counts, the division of multiplicities by
   `factor` (raises on an odd one); returns count, distinct, multiplicities, bracket_used, nudged.
-* `_record(...)`: the record and the three decision rules; `bracket` is the used bracket rounded outward to
+* `_record(...)`: the record and the decision rules (`count_claimed` is true for a CERTIFIED record of Proposition 14); `bracket` is the used bracket rounded outward to
   binary64 (`np.nextafter`) and `bracket_exact` the rationals as strings; `exact_bracket(source, a, b, g, den)`
   dispatches on ExactMatrix vs sector tuple; `exact_brackets_for_clusters(ex, recs)` shares one characteristic
-  polynomial across the S8 clusters and uses each record's `bracket_inner`.
+  polynomial across the S8 clusters and uses each record's `bracket_inner`; a record that is
+  not CERTIFIED is used only when its pairs are certified distinct and J lies inside the bracket.
 
 `certify_ed/certify.py`, S8 block: with `opts.exact_recheck`, a declared spec, no sector isometry, python-flint
 present and dimension ≤ min(exact_max_dim, MAX_DIM), each cluster record gets `exact_bracket`; the S8 summary

@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from types import SimpleNamespace
 from fractions import Fraction
 
 import mpmath as mp
@@ -80,6 +81,9 @@ def check_code(A, X, mu, Delta, E, counters, adversarial, expect_not_certified=F
     if expect_not_certified:
         counters["N"].add(adversarial, st != "CERTIFIED", f"negative control {tag} CERTIFIED")
         return
+    if st == "FAILED" and not adversarial:       # every planted claim is a true lowest-k claim within the radii
+        counters["C"].add(adversarial, False, f"C {tag}: a true claim FAILED: {ev}")
+        return
     if st != "CERTIFIED":
         counters["C"].skipped += 1
         return
@@ -105,7 +109,7 @@ def main():
     ap.add_argument("--seed", type=int, default=3)
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
-    counters = {k: Counter() for k in ("P", "C", "N")}
+    counters = {k: Counter() for k in ("P", "C", "L", "N")}
     # P: the lemma in exact rationals
     for _ in range(args.cases):
         counters["P"].add(False, pairing_case(rng, uniform=True), "sorted pairing, uniform r")
@@ -127,6 +131,32 @@ def main():
                                     noise=float(rng.choice([0.0, 1e-10, 1e-6])),
                                     mu_pert=float(rng.choice([0.0, 1e-9, 1e-6])), degenerate=bool(rng.random() < 0.6))
         check_code(A, X, mu, Delta, E, counters, False, tag=f"case {i}")
+    # L: exact spectra with counts whose backward error is valid but loose for a random number of shifts, so that the
+    # probes above and below the claim take every number of tries: no true claim may be FAILED, no false one CERTIFIED
+    cmod = sys.modules["certify_ed.certify"]
+    for _i in range(n_code):
+        n = int(rng.integers(3, 7))
+        k = int(rng.integers(1, n))
+        d = np.sort(np.round(rng.uniform(-1, 1, n) * 10.0 ** rng.integers(-7, 1, n), 9))
+        A = np.diag(d)
+        true = _i % 3 != 0
+        idx = np.arange(k) if true else np.sort(rng.choice(n, k, replace=False))
+        true = true or bool(np.array_equal(d[idx], d[:k]))
+        enc = enclose(OperatorAdapter(A), d[idx], np.eye(n)[:, idx])
+        loose = {}
+
+        def count(M, sigma, **_kw):
+            loose.setdefault(sigma, float(np.min(np.abs(d - sigma))) * 1.0000001 if rng.random() < 0.7 else 0.0)
+            return SimpleNamespace(sigma=sigma, negative=int(np.sum(d < sigma)), beta=loose[sigma], conclusive=True,
+                                   resource_failure=False, nonfinite_bound=False, note="",
+                                   to_dict=lambda s=sigma: {"sigma": s})
+        saved = cmod.inertia_count
+        cmod.inertia_count = count
+        try:
+            st, ev, _w = _certify_lowest(A, np.sort(d[idx]), enc, Options(), eps_shift=0.0)
+        finally:
+            cmod.inertia_count = saved
+        counters["L"].add(False, not (true and st == "FAILED") and not (not true and st == "CERTIFIED"), f"L {_i}: {st} {d} {idx}")
     # negative controls
     for _i in range(n_code // 2):
         n = int(rng.integers(4, 10))
@@ -158,6 +188,7 @@ def main():
             wrong += any(abs(lam[j] - mp.mpf(float(np.sort(mu)[j]))) > mp.mpf(float(rad[j])) for j in range(k))
     ok = True
     for key, name in (("P", "sorted-pairing lemma (exact rationals)"), ("C", "Corollary 5 against mpmath eigenvalues of A + E"),
+                      ("L", "verdicts with loose backward errors (diagonal matrices, exact)"),
                       ("N", "negative controls not CERTIFIED")):
         ok &= counters[key].report(name)
     print(f"documented counterexample: non-uniform radii break the sorted pairing in {nonuniform_fail} of 2000 cases "

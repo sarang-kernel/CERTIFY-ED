@@ -17,22 +17,21 @@ product and E_c := fl(F_c − S_P) the computed residual, both as SciPy's CSR ke
 
 ## 1 Statement
 
-**Error model.** Standard model fl(a ∘ b) = (a ∘ b)(1 + δ), |δ| ≤ u, for every operation whose exact result is a
-normal number or zero (Higham 2002, eq. 2.4); the sparse kernels of SciPy evaluate each entry of a product as a
-sum of the exact products in some order, each operation rounded once (the γ_k bound of an inner product of k terms
-holds for any order and with FMA; Higham §3.1). The underflow hypothesis of `docs/theory.md` §1 (every nonzero
-operand ≥ 2⁻⁹⁰⁰) is assumed for S, L and D, as for the other standard-model bounds of the S3 path.
+**Error model.** Standard model with gradual underflow: fl(a ∘ b) = (a ∘ b)(1 + δ) + η with |δ| ≤ u and |η| ≤ 2⁻¹⁰⁷⁵, η = 0
+for additions and subtractions (Higham 2002, eq. 2.8 and §2.2); the sparse kernels of SciPy evaluate each entry of a
+product as a sum of the exact products in some order, each operation rounded once (the γ_k bound of an inner product of
+k terms holds for any order and with FMA; Higham §3.1). Nothing is assumed about the magnitude of the entries of S, L and
+D: the terms η are bounded by Lemma U, and an overflow gives a factor or a bound that is not finite, hence no count.
 
-**Hypotheses.** (H1) S finite and Hermitian as stored; (H2) L finite with unit diagonal and zero strict upper
-triangle after the permutation (checked at `inertia.py:158`), D finite real with no zero entry (`inertia.py:164`,
-`:168`); (H3) n ≤ 2²⁶ and w ≤ 2²⁶ (second-order terms (nu)², (wu)² ≤ u/2, as in `thm1_fp-accounting.md`).
+**Hypotheses.** (H1) S finite and Hermitian as stored; (H2) L finite with unit diagonal (checked) and stored as a
+lower triangle (SuperLU's construction), D finite real with no zero entry (checked in `inertia_sparse`); (H3) n ≤ 2²⁶ and w ≤ 2²⁶ (second-order terms (nu)², (wu)² ≤ u/2, as in `thm1_fp-accounting.md`).
 
 **Theorem D-01 (a-posteriori backward error).** Under (H1)–(H3), with t_ij := #{k : L_ik ≠ 0 and L_jk ≠ 0} ≤
 min(c_i, c_j),
 
-    (a)  |E_ij| ≤ |E_c,ij| / (1 − u) + g_{t_ij+1} G_ij          for every i, j   (entrywise, exact |E_ij|),
+    (a)  |E_ij| ≤ |E_c,ij| / (1 − u) + g_{t_ij+1} G_ij + 2(ℓ_i + 2w) 2⁻¹⁰⁷⁵   for every i, j   (ℓ_i := Σ_k |L_ik|),
 
-    (b)  ‖E‖₂ ≤ ‖E‖_∞ = max_i Σ_j |E_ij| ≤ max_i Σ_j ( |E_c,ij|/(1 − u) + g_{c_i+1} G_ij ),
+    (b)  ‖E‖₂ ≤ ‖E‖_∞ = max_i Σ_j |E_ij| ≤ max_i Σ_j ( |E_c,ij|/(1 − u) + g_{c_i+1} G_ij ) + 2n(max_i ℓ_i + 2w) 2⁻¹⁰⁷⁵,
 
     (c)  the value β returned by `ldl_residual.sparse_ldl_residual_bound` satisfies
          β ≥ ‖E‖₂ + 2u max_i |S_ii|,
@@ -47,7 +46,7 @@ E (and Weyl's inequality for the shift rounding, Appendix A of `docs/theory.md`,
 `fp.sub_down`/`fp.add_up`); nothing in the S3 logic changes, only the number β. The bound is tighter whenever the
 measured residual is small — on the Heisenberg S^z = 0 blocks of E2 it is 4–50 times smaller than the 3.1 bound
 (section 4) — and it is *valid without any hypothesis on SuperLU's arithmetic*: a factorization computed by any
-means (another library, another precision, a corrupted memory) gives a correct sandwich or a large β.
+means (another library, another precision) gives a correct sandwich or a large β, as long as L is unit lower triangular.
 
 **Soundness rule.** The a-priori bound is not combined with the new one by a minimum (the old bound is conditional
 on an unproven property of SuperLU; the soundness rule of D-59 allows min(old, new) only when both are proven). It
@@ -55,6 +54,26 @@ remains available as `Options(inertia_method="sparse-apriori")` for comparison a
 `docs/SCOPE_MATRIX.md`.
 
 ## 2 Proof
+
+Steps 1 to 4 are written for η = 0; Lemma U adds the products that underflow.
+
+**Lemma U (underflow).** Let T_u := 8n(ℓ̂ + 2w)2⁻¹⁰⁷⁴ with ℓ̂ the computed largest row sum of the upper moduli of L. The
+terms η of Steps 1 and 2 change F_c,ij by at most 2(ℓ_i + 2w)2⁻¹⁰⁷⁵, and the terms η of these changes in every row sum of
+|E| and of the evaluation in Step 4 lower the computed value by at most T_u in total, which β contains.
+
+*Proof.* In Step 1 the entry fl(D_k conj(L_jk)) has an additional error of at most √2 · 2⁻¹⁰⁷⁵ (two components). In Step 2
+it is multiplied by |L_ik|, and the product L_ik · (…) adds at most 2√2 · 2⁻¹⁰⁷⁵ for complex data (two real products per
+component) and 2⁻¹⁰⁷⁵ for real data. The additions have η = 0 and multiply each term by at most 1 + γ_{w+4} < 1.01. The sum
+over the at most w terms is below 1.01(√2 ℓ_i + 3w)2⁻¹⁰⁷⁵ ≤ 2(ℓ_i + 2w)2⁻¹⁰⁷⁵, and over the n columns of a row below
+n(ℓ_i + 2w)2⁻¹⁰⁷⁴. *Evaluation.* The moduli are upper bounds and sums have η = 0. In G1 each |D_k|·colsum_k loses at most
+2⁻¹⁰⁷⁵, multiplied by |L_ik|, and each product with |L_ik| at most 2⁻¹⁰⁷⁵: (ℓ_i + w)2⁻¹⁰⁷⁵ in all, multiplied by g < 1; the
+product with g, the at most nine products of the inflations, the shift term and `up` lose at most 2⁻¹⁰⁷⁵ each: below
+(ℓ_i + w + 12)2⁻¹⁰⁷⁵. As ℓ_i ≥ 1 and w ≥ 1, ℓ_i + 2w ≥ 3 and (ℓ_i + w + 12)/2 ≤ (ℓ_i + 2w)/2 + 6 ≤
+(1/2 + 2)(ℓ_i + 2w), so the total is at most (n + 2.5)(ℓ_i + 2w)2⁻¹⁰⁷⁴ ≤
+3.5n(ℓ_i + 2w)2⁻¹⁰⁷⁴. ℓ̂ is at least ℓ_i(1 − γ_n) and T_u is formed with at most five roundings, a relative error below 10⁻⁷,
+and its last product is rounded to the grid of 2⁻¹⁰⁷⁴ by at most half a unit, while T_u is at least 24 units; so the
+computed T_u exceeds 3.5n(ℓ_i + 2w)2⁻¹⁰⁷⁴. ∎ In ordinary ranges T_u is far below one unit in the last place of β and does not
+change it.
 
 **Lemma R1 (exact algebra).** E is Hermitian: (L D L^H)^H = L D L^H (D real) and S_P^H = (P S P^T)^H = P S^H P^T = S_P.
 For a Hermitian matrix ‖E‖₂ ≤ ‖E‖_∞ (Horn–Johnson, Matrix Analysis, Cor. 5.6.10: ‖E‖₂² ≤ ‖E‖₁‖E‖_∞ = ‖E‖_∞²).
@@ -115,7 +134,7 @@ modulus of the exact difference, the same inequality.)
   (first order 2u + 16u − 6u = 12u > 0; checked exactly by the script). So `round_inf` ≥ max_i g_{c_i+1} (G 1)_i ≥
   max_i Σ_j g_{t_ij+1} G_ij.
 - `shift_term` = fl(2u · max|S_ii|) ≥ 2u max_i |S_ii| (1 − u), and line 156 `beta = up(resid_inf + round_inf +
-  shift_term)`: two additions and the (1 + 8u) of `up` ≥ (1 − u)⁻³. Therefore β ≥ ‖E‖_∞ + 2u max|S_ii| ≥ ‖E‖₂ +
+  shift_term + under)`, `under` = T_u: three additions and the (1 + 8u) of `up` ≥ (1 − u)⁻⁴. Therefore β ≥ ‖E‖_∞ + 2u max|S_ii| ≥ ‖E‖₂ +
   2u max|S_ii|, which is (c).
 
 **Step 5: from the stored S to A − σI.** The S3 caller forms S = fl(A − σI) (`inertia.py:146`): only the diagonal is
@@ -132,6 +151,8 @@ guard. None of these paths produces a count.
 
 ## 3 Where the code implements it
 
+Line numbers in sections 2 and 3 are those of 30 October 2026; the code is found by the names.
+
 | proof object | code | rounding direction |
 |---|---|---|
 | factorization, permutation check, unit diagonal, zero pivot | `certify_ed/inertia.py:148–166` | exact checks |
@@ -142,7 +163,7 @@ guard. None of these paths produces a count.
 | F_c, E_c, lower triangle (Steps 2–3) | `ldl_residual.py:126–129` | the rounding is what Theorem D-01(a) bounds |
 | row/column sums of |E_c| (Lemma R1) | `ldl_residual.py:131–144` | inflated at line 152 by (1 + γ_m)(1 + 4u)(1 + 8u), m = n + blocks + 1 (Λ-R1) |
 | shift term s = 2u max|S_ii| (Step 5) | `ldl_residual.py:155` | upward (`up` at line 156) |
-| β = up(resid + round + shift) (c) | `ldl_residual.py:156` | upward |
+| β = up(resid + round + shift + T_u) (c), Lemma U | `ldl_residual.py:156` | upward |
 | result record (`residual` dict), method name `sparse-superlu-residual` | `inertia.py:187–189` | — |
 | memory gate (fill model, `cost.sparse_inertia_mb`) | `inertia.py:214–223` | NOT_CHECKED (`resource_failure`), never a count |
 | 3.1 a-priori bound kept as `sparse-apriori` | `inertia.py:171–185` | conditional (SCOPE_MATRIX) |

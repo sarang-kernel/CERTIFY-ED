@@ -183,6 +183,14 @@ def main():
         secs = u1_sectors(spec, H, rng, perturb_V=pv, perturb_H=ph)
         out = certify_low_energy(spec, secs, E_cut, H_full=H)
         check_statement(out, lam, counters, True, f"{name} perturbed V {pv} H {ph}", spec, secs, Hm)
+    # a matrix from the caller that is not the declared model: the statement must hold for the declared model
+    for i in range(args.cases // 5):
+        name, spec, H, lam, Hm = models[i % len(models)]
+        e = float(10.0 ** rng.uniform(-9, 0))
+        Hw = (H + sp.diags(e * rng.standard_normal(H.shape[0]))).tocsr() if i % 2 else (H + e * sp.identity(H.shape[0])).tocsr()
+        wf = [float(v) for v in np.linalg.eigvalsh(Hw.toarray())]
+        out = certify_low_energy(spec, u1_sectors(spec, Hw, rng), gap_cut(wf, rng), H_full=Hw)
+        check_statement(out, lam, counters, True, f"{name} other matrix {e}")
     # negative controls
     name, spec, H, lam, Hm = models[1]
     wf = [float(v) for v in lam]
@@ -215,6 +223,9 @@ def main():
     level = max(float(e) for s in secs for e in s.eigenvalues if abs(float(e) - wf[1]) < 1e-9)
     out = certify_low_energy(spec, secs, float(np.nextafter(level, np.inf)), H_full=H)
     counters["N"].add(True, out["status"] != "CERTIFIED", "cut inside a claimed enclosure")
+    terms = [[t.op, [[c, *st] for c, st in t.couplings]] for t in spec.terms] + [["+-", [[1.0, 0, 1]]]]
+    out = certify_low_energy(ce.ModelSpec.from_static(spec.n_sites, spec.local, terms), secs, E_cut)
+    counters["N"].add(True, out["status"] != "CERTIFIED", "a declared model that is not Hermitian")
     ok = True
     for key, nm in (("T", "Theorem 8 statement against the exact spectrum"), ("S", "Steps 2-3 inequalities in mp"),
                     ("N", "negative controls not CERTIFIED")):
