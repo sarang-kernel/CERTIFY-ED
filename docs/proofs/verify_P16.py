@@ -151,6 +151,20 @@ def run(n_random: int = 400, seed: int = 0) -> dict:
             "violations": vr + va}
 
 
+def negative_controls(rng: random.Random, n: int = 40) -> dict:
+    """Enclosures collapsed to their upper ends, checked with the spectrum at the lower ends; one multiplicity too few."""
+    width = mult = 0
+    for _ in range(n):
+        ivs = [{"lo": k - 0.01, "hi": k + 0.01, "count": rng.randrange(1, 4)} for k in range(3)]
+        E = _spectrum(rng, ivs, "lo")
+        T = rng.uniform(0.3, 3)
+        flat = thermodynamics([dict(r, lo=r["hi"]) for r in ivs], [T])["rows"][0]
+        width += not _inside(flat, *exact_thermo(E, T))
+        less = thermodynamics([dict(r, count=r["count"] + (r is ivs[0])) for r in ivs], [T])["rows"][0]
+        mult += not _inside(less, *exact_thermo(E, T))
+    return {"enclosures without their width": (width, n), "a wrong multiplicity": (mult, n)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--random", type=int, default=400)
@@ -159,7 +173,11 @@ def main(argv=None):
     r = run(a.random, a.seed)
     for k, v in r.items():
         print(f"{k}: {v}")
-    return 0 if r["violations"] == 0 else 1
+    missed = 0
+    for name, (hit, tot) in negative_controls(random.Random(a.seed + 1)).items():
+        print(f"negative control: {name}: detected in {hit}/{tot} cases")
+        missed += hit == 0
+    return 0 if r["violations"] == 0 and missed == 0 else 1
 
 
 if __name__ == "__main__":

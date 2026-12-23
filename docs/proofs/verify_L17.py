@@ -219,6 +219,20 @@ def run(n_random: int = 2000, seed: int = 0) -> dict:
     return out
 
 
+def negative_controls(rng: random.Random, n: int = 200) -> dict:
+    """An enclosure reduced to its lower end (no remainder term, no outward rounding) must miss exp and ln."""
+    mp.mp.dps = 200
+    e = l = 0
+    for _ in range(n):
+        x = Fraction(rng.randrange(1, 1 << 60), 1 << 58)
+        iv = ivl.exp_interval(ivl.from_fraction(x))
+        e += not mp.exp(_mpf(x)) <= _mpf(Fraction(iv.lo, ONE))
+        z = 1 + x
+        iv = ivl.ln_interval(ivl.from_fraction(z))
+        l += not mp.log(_mpf(z)) <= _mpf(Fraction(iv.lo, ONE))
+    return {"exp enclosure without its upper margin": (e, n), "ln enclosure without its upper margin": (l, n)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--random", type=int, default=2000)
@@ -227,7 +241,11 @@ def main(argv=None):
     r = run(a.random, a.seed)
     for k, v in r.items():
         print(f"{k}: {v}")
-    return 0 if r["violations"] == 0 else 1
+    missed = 0
+    for name, (hit, tot) in negative_controls(random.Random(a.seed + 1)).items():
+        print(f"negative control: {name}: detected in {hit}/{tot} cases")
+        missed += hit == 0
+    return 0 if r["violations"] == 0 and missed == 0 else 1
 
 
 if __name__ == "__main__":

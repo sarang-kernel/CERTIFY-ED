@@ -348,10 +348,8 @@ viol_a = a["violations_interval"] + a["violations_group_count"] + a["violations_
 macro("VaViol", "no" if viol_a == 0 else str(viol_a))
 macro("VaRatioMedian", f"{a['bound_over_arb_residual']['median']:.2f}")
 macro("VaRatioMax", f"{a['bound_over_arb_residual']['max']:.0f}")
-macro("VaNoRef", str(a.get("reference_unavailable", 0)))
-# MS-N13: 'matrices' counts the cases with an Arb reference; the ones without a reference are excluded from the pairs
-macro("VaMatricesGenerated", str(a["matrices"] + a.get("reference_unavailable", 0)))
-macro("VaBallW", sci(a.get("arb_ball_max_width", float("nan"))))
+macro("VaGroups", thin(a["groups"]))
+check(a["undecided_counts"] == 0 and b["undecided"] == 0, "E0: every rigorous reference count is decided")
 check(viol_a == 0, "E0(a): no enclosure violations")
 macro("VbMatrices", str(b["matrices"]))
 macro("VbChecks", thin(b["checks"]))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce everything: tests, experiments E0-E10, numbers and tables.
+"""Reproduce everything: tests, experiments E0-E12, numbers and tables.
 
     python run.py                 quick mode (about 15 minutes on one core)
     python run.py --full          every experiment at paper size (several hours)

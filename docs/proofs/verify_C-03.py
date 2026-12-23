@@ -255,6 +255,14 @@ def part_C(n_random=150):
             if b < a - MARGIN:
                 mono_viol += 1
     # beyond the range g decreases: the naive use of g(T_up) with T < T_up fails (d = 2 example of the document)
+    half = 0                                           # negative control: the bound at half the trace distance
+    for d in (2, 3, 5, 8):
+        T = mp.mpf(1) / 3
+        rho = mp.zeros(d, d)
+        rho[0, 0] = 1
+        half += abs(entropy(rho) - entropy((1 - T) * rho + T * (mp.eye(d) - rho) / (d - 1))) > g_fa(T / 2, d) + MARGIN
+    print(f"negative control: Fannes-Audenaert bound at half the trace distance: detected in {half}/4 cases")
+    viol += half != 4
     rho = mp.matrix([[mp.mpf(1) / 2, 0], [0, mp.mpf(1) / 2]])
     sig = mp.matrix([[1, 0], [0, 0]])
     T = trace_norm(rho - sig) / 2                      # = 1/2

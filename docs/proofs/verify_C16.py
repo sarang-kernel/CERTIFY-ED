@@ -236,6 +236,23 @@ def run(n_random: int = 200, seed: int = 0) -> dict:
     return out
 
 
+def negative_controls(rng: random.Random, n: int = 60) -> dict:
+    """Wrong readings of the exact count that the planted spectra must expose."""
+    distinct = shifted = tot = 0
+    for _ in range(n):
+        lv = rng.sample(range(-20, 21), 3)
+        d = [Fraction(v) for v in lv for _ in range(rng.randrange(2, 4))]
+        U, Ui = _unimodular(rng, len(d))
+        M = U.dot(np.diag(np.array([int(v) for v in d], dtype=object))).dot(Ui)
+        p, den, factor = exact_charpoly(_ex_from_int_matrix(M))
+        a, b = min(d) - 1, max(d) + 1
+        tot += 1
+        distinct += roots_in_bracket(p, a * den, b * den, factor)["distinct"] != _truth(d, a, b)[0]
+        shifted += roots_in_bracket(p, (min(d) + Fraction(1, 2)) * den, b * den, factor)["count"] != _truth(d, a, b)[0]
+    return {"the number of distinct roots read as the count with multiplicity": (distinct, tot),
+            "a bracket that leaves out the lowest level": (shifted, tot)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--random", type=int, default=200)
@@ -244,7 +261,11 @@ def main(argv=None):
     r = run(a.random, a.seed)
     for k, v in r.items():
         print(f"{k}: {v}")
-    return 0 if r["violations"] == 0 else 1
+    missed = 0
+    for name, (hit, tot) in negative_controls(random.Random(a.seed + 1)).items():
+        print(f"negative control: {name}: detected in {hit}/{tot} cases")
+        missed += hit == 0
+    return 0 if r["violations"] == 0 and missed == 0 else 1
 
 
 if __name__ == "__main__":

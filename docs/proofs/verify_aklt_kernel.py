@@ -184,9 +184,9 @@ def main():
     for k in sorted(COUNT):
         print(f"  {k:14s} {COUNT[k]:5d} checks, {sum(1 for v in VIOL if v[0] == k)} violations")
     for k, v in ctl.items():
-        print(f"  control {'detected' if v else 'NOT DETECTED'}: {k}")
+        print(f"  negative control: {k}: detected: {str(bool(v)).lower()}")
     bad = sum(not v for v in ctl.values())
-    print("TOTAL checks:", sum(COUNT.values()), "violations:", len(VIOL), "controls not detected:", bad)
+    print(f"TOTAL: {sum(COUNT.values())} checks, {len(VIOL)} violations, controls missed: {bad}")
     for v in VIOL[:10]:
         print("  VIOLATION", v)
     sys.exit(1 if VIOL or bad else 0)

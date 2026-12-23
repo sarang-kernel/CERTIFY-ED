@@ -118,7 +118,7 @@ Runnable versions of these snippets are in `examples/`.
 certify-ed env                                  # float environment probe and versions
 certify-ed certify claim.npz --spec spec.json --kind lowest --exact
 certify-ed spectrum matrix.npz --sectors Sz     # whole-spectrum enclosure
-certify-ed list                                 # experiments E0-E10
+certify-ed list                                 # experiments E0-E12
 ```
 
 ## Applications (`certify_ed.apps`)
@@ -186,7 +186,7 @@ certify_ed/
   testing.py                 shared test helpers
 tests/                       416 tests (410 without QuSpin; pytest; `ruff check .` is clean)
 examples/                    01-04: QuSpin certificate, exact re-check, whole spectrum, applications
-experiments/                 E0-E10, harness, make_numbers*.py
+experiments/                 E0-E12, harness, make_numbers*.py
 docs/                        theory, reproducibility, applications, symveig audit, API notes
 docs/project/, docs/blog/    the project record: documentation of the whole project, the blog, the project changelog
 docs/lean/, lean/            the Lean 4 re-verification (reports in docs/lean/, sources and results in lean/)

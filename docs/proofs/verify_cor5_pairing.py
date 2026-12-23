@@ -164,6 +164,8 @@ def main():
           f"(expected > 0)")
     print(f"informational: with ||E|| = 1e-3 > declared Delta = 1e-12 the conclusion fails for A + E in {wrong} of 100 "
           f"CERTIFIED cases (Delta is needed)")
+    print(f"negative control: sorted pairing with non-uniform radii: detected in {nonuniform_fail}/2000 cases")
+    ok = ok and nonuniform_fail > 0
     print("RESULT:", "0 violations" if ok else "VIOLATIONS FOUND")
     sys.exit(0 if ok else 1)
 

@@ -1,21 +1,24 @@
 """E0: validate the verifier against independent references.
 
-(a) eigenvalue enclosures (S2) vs eigenvalues computed in ball arithmetic (Arb), and the
+(a) eigenvalue enclosures (S2): every interval, and every group with its multiplicity, against the rigorous number of
+    eigenvalues it holds (ball_counts.py: LDL^H in ball arithmetic and Sylvester's law, for every matrix); and the
     float64 residual bound vs the residual computed in ball arithmetic
-(b) inertia counts with backward-error bound (S3) vs the exact count from a dense
-    eigensolver, dense and sparse factorizations
+(b) inertia counts with backward-error bound (S3) against the same rigorous counts, dense and sparse factorizations
 (c) the two reference builders (S1) against each other and against QuSpin on random
     operator-string Hamiltonians for every supported local space
 """
 
+import os
 import time
 import warnings
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import scipy.linalg as la
 import scipy.sparse as sp
 
 warnings.filterwarnings("ignore")
+from ball_counts import count_below
 from harness import Run
 
 from certify_ed.testing import LOCALS, random_spec  # noqa: E402
@@ -23,7 +26,7 @@ from certify_ed.testing import LOCALS, random_spec  # noqa: E402
 from certify_ed.construct import build_bitwise, build_kron, matrix_difference  # noqa: E402
 from certify_ed.enclosure import OperatorAdapter, enclose  # noqa: E402
 from certify_ed.inertia import inertia  # noqa: E402
-from certify_ed.rigorous import arb_eigenvalues, arb_residual_radii  # noqa: E402
+from certify_ed.rigorous import arb_residual_radii  # noqa: E402
 from certify_ed.spec import ModelSpec  # noqa: E402
 
 
@@ -65,17 +68,52 @@ KINDS = ["generic", "degenerate", "near-degenerate", "equispaced"]
 NOISE = [0.0, 1e-10, 1e-7, 1e-4]
 
 
+def workers():
+    return int(os.environ.get("E0_WORKERS") or min(8, os.cpu_count() or 1))
+
+
+def held(A, lo, hi):
+    """The rigorous number of eigenvalues in [lo, hi], or None. An end that is an eigenvalue belongs to the interval, and
+    its count is undecided; then the end is moved outward by one unit in the last place."""
+    a = count_below(A, lo)
+    a = count_below(A, np.nextafter(lo, -np.inf)) if a is None else a
+    b = count_below(A, hi)
+    b = count_below(A, np.nextafter(hi, np.inf)) if b is None else b
+    return None if a is None or b is None else b - a
+
+
+def check_a(case):
+    """One matrix of part (a): the intervals, the groups and the residual bounds."""
+    label, A, w, V = case
+    n = A.shape[0]
+    E = enclose(OperatorAdapter(A), w, V)
+    hold = [held(A, *E.interval(i)) for i in range(n)]
+    groups = []
+    for g in E.groups:
+        if g.distinct:
+            lo = min(np.nextafter(E.mu[i] - E.radius[i], -np.inf) for i in g.members)
+            hi = max(np.nextafter(E.mu[i] + E.radius[i], np.inf) for i in g.members)
+            groups.append((g.size, held(A, lo, hi)))
+    rr = arb_residual_radii(A, w, V)
+    rr_lo = arb_residual_radii(A, w, V, lower=True)
+    pos = rr > 0
+    return {"source": label.split("-")[0], "pairs": n,
+            "undecided": sum(h is None for h in hold) + sum(h is None for _, h in groups),
+            "bad_interval": sum(h is not None and h < 1 for h in hold),
+            "groups": len(groups), "bad_group": sum(h is not None and h < size for size, h in groups),
+            # a violation: the floating-point bound lies below the rigorous lower end of the true residual
+            "bad_residual": int(np.sum(E.residual.rel_bound < rr_lo)),
+            "ratios": (E.residual.rel_bound[pos] / rr[pos]).tolist()}
+
+
 def part_a(run, rng):
-    trials, viol_interval, viol_group, viol_resid, no_ref = 0, 0, 0, 0, 0
-    ball_w = 0.0
-    ratios, by_kind = [], {}
     t0 = time.time()
-    cases = []
+    mats = []
     for i in range(240):
         kind = KINDS[i % 4]
         n = int(rng.integers(4, 40))
         A = rand_herm(n, spectrum(kind, n, rng), rng, cplx=bool(i % 2))
-        cases.append((f"random-{kind}", A))
+        mats.append((f"random-{kind}", A))
     # many-body matrices from random operator-string models (small, all local spaces)
     for j in range(70):
         name, mk, N = LOCALS[j % len(LOCALS)]
@@ -83,56 +121,55 @@ def part_a(run, rng):
         A = build_bitwise(spec).toarray()
         if A.shape[0] > 128:
             continue
-        cases.append((f"spec-{name}", A))
-    for label, A in cases:
-        n = A.shape[0]
+        mats.append((f"spec-{name}", A))
+    cases = []
+    for k, (label, A) in enumerate(mats):
         w, V = la.eigh(A)
-        noise = NOISE[trials % 4]
+        noise = NOISE[k % 4]
         if noise:
             V = V + noise * rng.standard_normal(V.shape)
-        E = enclose(OperatorAdapter(A), w, V)
-        try:
-            ref = arb_eigenvalues(A)
-        except ArithmeticError:
-            no_ref += 1
-            continue
-        ball_w = max(ball_w, max(r[1] - r[0] for r in ref))
-        bad_i = any(not any(r[0] <= E.interval(i)[1] and r[1] >= E.interval(i)[0] for r in ref) for i in range(n))
-        bad_g = False
-        for g in E.groups:
-            if g.distinct:
-                lo = min(E.mu[i] - E.radius[i] for i in g.members)
-                hi = max(E.mu[i] + E.radius[i] for i in g.members)
-                if sum(1 for r in ref if r[0] <= hi and r[1] >= lo) < g.size:
-                    bad_g = True
-        rr = arb_residual_radii(A, w, V)
-        rr_lo = arb_residual_radii(A, w, V, lower=True)
-        # a violation: the floating-point bound lies below the rigorous lower end of the true residual
-        bad_r = bool(np.any(E.residual.rel_bound < rr_lo))
-        pos = rr > 0
-        ratios.extend((E.residual.rel_bound[pos] / rr[pos]).tolist())
-        trials += 1
-        viol_interval += bad_i
-        viol_group += bad_g
-        viol_resid += bad_r
-        k = label.split("-")[0]
-        by_kind[k] = by_kind.get(k, 0) + 1
-    ratios = np.array(ratios)
-    out = {"matrices": trials, "reference_unavailable": no_ref, "eigenpairs": int(ratios.size), "by_source": by_kind,
-           "violations_interval": viol_interval, "violations_group_count": viol_group,
-           "violations_residual_bound": viol_resid, "arb_ball_max_width": float(ball_w),
+        cases.append((label, A, w, V))
+    with ProcessPoolExecutor(workers()) as ex:
+        res = list(ex.map(check_a, cases, chunksize=4))
+    ratios = np.array([x for r in res for x in r["ratios"]])
+    by_kind = {}
+    for r in res:
+        by_kind[r["source"]] = by_kind.get(r["source"], 0) + 1
+    tot = {k: int(sum(r[k] for r in res)) for k in ("pairs", "undecided", "bad_interval", "groups", "bad_group", "bad_residual")}
+    out = {"matrices": len(res), "eigenpairs": tot["pairs"], "groups": tot["groups"], "by_source": by_kind,
+           "reference": "eigenvalue counts by LDL^H in ball arithmetic (experiments/ball_counts.py)",
+           "undecided_counts": tot["undecided"], "violations_interval": tot["bad_interval"],
+           "violations_group_count": tot["bad_group"], "violations_residual_bound": tot["bad_residual"],
            "bound_over_arb_residual": {"min": float(ratios.min()), "median": float(np.median(ratios)),
                                        "p99": float(np.quantile(ratios, 0.99)), "max": float(ratios.max())},
            "seconds": time.time() - t0}
     run.record("a_enclosures", out)
-    run.log(f"(a) {trials} matrices, {ratios.size} pairs: violations {viol_interval}/{viol_group}/{viol_resid}; "
+    run.log(f"(a) {len(res)} matrices, {tot['pairs']} pairs, {tot['groups']} groups: violations {tot['bad_interval']}/"
+            f"{tot['bad_group']}/{tot['bad_residual']}, undecided {tot['undecided']}; "
             f"bound/Arb median {np.median(ratios):.2f} max {ratios.max():.2f}")
 
 
+def check_b(case):
+    """One matrix of part (b): [(conclusive, beta, violation or None if undecided)] for each shift and method."""
+    A, shifts = case
+    out = []
+    for s in shifts:
+        exact = count_below(A, s)
+        for meth, M in (("dense", A), ("sparse", sp.csr_matrix(A))):
+            r = inertia(M, s, method=meth)
+            if not r.conclusive:
+                out.append((False, None, False))
+            elif exact is not None and r.negative == exact:       # N(s - beta) <= N(s) <= N(s + beta)
+                out.append((True, r.beta, False))
+            else:
+                lo, hi = count_below(A, s - r.beta), count_below(A, s + r.beta)
+                out.append((True, r.beta, None if lo is None or hi is None else not lo <= r.negative <= hi))
+    return out
+
+
 def part_b(run, rng):
-    checks, conclusive, viol = 0, 0, 0
-    betas = []
     t0 = time.time()
+    cases = []
     for i in range(300):
         kind = KINDS[[0, 1, 3][i % 3]]
         n = int(rng.integers(5, 120))
@@ -140,19 +177,16 @@ def part_b(run, rng):
         w = np.linalg.eigvalsh(A)
         shifts = list(rng.uniform(w.min() - 0.2, w.max() + 0.2, 3))
         shifts.append(float(w[n // 2]) + 1e-13)        # adversarial: shift on top of an eigenvalue
-        for s in shifts:
-            for meth, M in (("dense", A), ("sparse", sp.csr_matrix(A))):
-                r = inertia(M, s, method=meth)
-                checks += 1
-                if r.conclusive:
-                    conclusive += 1
-                    betas.append(r.beta)
-                    if not (np.sum(w < s - r.beta) <= r.negative <= np.sum(w <= s + r.beta)):
-                        viol += 1
-    run.record("b_inertia", {"matrices": 300, "checks": checks, "conclusive": conclusive, "violations": viol,
+        cases.append((A, shifts))
+    with ProcessPoolExecutor(workers()) as ex:
+        flat = [x for r in ex.map(check_b, cases, chunksize=4) for x in r]
+    betas = [b for c, b, _ in flat if c]
+    viol, und = sum(v is True for *_, v in flat), sum(v is None for *_, v in flat)
+    run.record("b_inertia", {"matrices": 300, "checks": len(flat), "conclusive": len(betas), "violations": viol,
+                             "undecided": und, "reference": "eigenvalue counts by LDL^H in ball arithmetic",
                              "beta_median": float(np.median(betas)), "beta_max": float(np.max(betas)),
                              "seconds": time.time() - t0})
-    run.log(f"(b) {checks} inertia checks, {conclusive} conclusive, {viol} violations")
+    run.log(f"(b) {len(flat)} inertia checks, {len(betas)} conclusive, {viol} violations, {und} undecided")
 
 
 def part_c(run, rng):

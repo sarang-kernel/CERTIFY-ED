@@ -439,9 +439,9 @@ def main():
         print(f"  {k:16s} {COUNT[k]:6d} checks, {sum(1 for v in VIOL if v[0] == k)} violations")
     bad = 0
     for k, h in controls(rng).items():
-        print(f"  control detected {h} time(s): {k}")
+        print(f"  negative control: {k}: detected in {h} cases")
         bad += h == 0
-    print("TOTAL checks:", sum(COUNT.values()), "violations:", len(VIOL), "controls not detected:", bad)
+    print(f"TOTAL: {sum(COUNT.values())} checks, {len(VIOL)} violations, controls missed: {bad}")
     for v in VIOL[:10]:
         print("  VIOLATION", v)
     sys.exit(1 if VIOL or bad else 0)

@@ -1,6 +1,10 @@
 """D-02 scale run: S2 radii for a claim whose matrix is never stored, d = 2^20 .. 2^24.
 
-Model: Heisenberg chain of N = 20, 22, 24 sites (periodic, J = 1), full Hilbert space d = 2^N. Claim: the k = pi
+Model: Heisenberg chain of N = 16, 20, 22, 24 sites (periodic, J = 1), full Hilbert space d = 2^N.
+
+--vector eigsh (default): the claim is the output of a solver. ARPACK (scipy eigsh, k = 1, which = 'SA', tol = 1e-10, a
+random start vector) runs on the matrix-free operator, and its eigenvalue and vector are certified as they are.
+--vector magnon: the k = pi
 one-magnon state x_j = (-1)^j / sqrt(N) on the basis state with the spin at site j flipped from the fully polarised
 state (an exact eigenvector with eigenvalue J (N/4 - 2)); mu is set to the exact value. The vector is written to a
 float64 .npy file and passed to certify() as a memmap (A-06), so that neither the matrix nor a second copy of the
@@ -8,7 +12,7 @@ vector is held in memory. Options(matrix_free=True, only=("S1", "S2")). Each poi
 script records S1/S2 status and seconds, the certified radius, the adapter's rounding width W and norm bound,
 one matvec's time, and the peak RSS.
 
-Usage: python experiments/d02_matrixfree_scale.py [--max-N 24] [--out results/d02_matrixfree_scale.json]
+Usage: python experiments/d02_matrixfree_scale.py [--max-N 24] [--vector eigsh|magnon] [--out rows.json]
 """
 import argparse
 import json
@@ -17,6 +21,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+from harness import Run
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -37,18 +43,33 @@ t0 = time.time()
 # site 0 is the most significant bit; state order descending: index = n - 1 - state. Fully polarised "up" = all
 # digits q-1 = 1 -> state n - 1 (index 0); flipping site j clears bit N-1-j.
 path = cfg["vec"]
+op = MatrixFreeOperator(spec)
+solver = None
+if cfg["vector"] == "eigsh":
+    import scipy.sparse.linalg as spla
+    calls = [0]
+    def mv(v):
+        calls[0] += 1
+        return op.matvec(np.asarray(v, dtype=np.float64).ravel())
+    v0 = np.random.default_rng(12345).standard_normal(n)
+    w, U = spla.eigsh(spla.LinearOperator((n, n), matvec=mv, dtype=np.float64), k=1, which="SA", tol=1e-10, v0=v0, ncv=20)
+    solver = {"name": "scipy.sparse.linalg.eigsh", "tol": 1e-10, "ncv": 20, "matvecs": calls[0], "seconds": time.time() - t0}
+    mu = float(w[0])
 x = np.lib.format.open_memmap(path, mode="w+", dtype=np.float64, shape=(n, 1))
-x[:] = 0.0
-up = n - 1
-for j in range(N):
-    s = up & ~(1 << (N - 1 - j))
-    idx = (n - 1 - s) if spec.state_order == "descending" else s
-    x[idx, 0] = (-1.0) ** j / np.sqrt(N)
+if solver:
+    x[:] = U
+    del U, v0
+else:
+    x[:] = 0.0
+    up = n - 1
+    for j in range(N):
+        s = up & ~(1 << (N - 1 - j))
+        idx = (n - 1 - s) if spec.state_order == "descending" else s
+        x[idx, 0] = (-1.0) ** j / np.sqrt(N)
+    mu = float(N) / 4.0 - 2.0
 x.flush(); del x
 t_vec = time.time() - t0
-mu = float(N) / 4.0 - 2.0
 X = np.load(path, mmap_mode="r")
-op = MatrixFreeOperator(spec)
 t1 = time.time()
 y = op.matvec(np.asarray(X[:, 0]))
 t_matvec = time.time() - t1
@@ -63,7 +84,7 @@ cert = ce.certify(claim, spec, opts)
 t_cert = time.time() - t2
 st = {s["id"]: {"status": s["status"], "seconds": s["seconds"], "summary": s["summary"][:300],
                 "reason_code": s.get("reason_code")} for s in cert.statements}
-out = {"N": N, "dim": n, "mu": mu, "t_vector": t_vec, "t_matvec": t_matvec, "t_adapter_norm": t_adapter,
+out = {"N": N, "dim": n, "vector": cfg["vector"], "solver": solver, "mu": mu, "t_vector": t_vec, "t_matvec": t_matvec, "t_adapter_norm": t_adapter,
        "t_certify": t_cert, "statements": st, "radius": float(cert.arrays["radius"][0]),
        "W": int(op.W), "terms_per_row": int(op.terms_per_row), "width_used": int(ad.width),
        "norm_bound_spec": float(op.norm_bound()), "norm_upper_adapter": float(ad.norm_upper()),
@@ -76,9 +97,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-N", type=int, default=24)
     ap.add_argument("--min-N", type=int, default=16)
-    ap.add_argument("--out", default=os.path.join(ROOT, "results", "d02_matrixfree_scale.json"))
+    ap.add_argument("--vector", choices=("eigsh", "magnon"), default="eigsh")
+    ap.add_argument("--out", help="also write the rows to this JSON file")
     args = ap.parse_args()
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    if args.out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    with Run("e11_matrixfree_solver") as run:
+        measure(args, run)
+
+
+def measure(args, run):
     rows = []
     env = dict(os.environ)
     env.pop("PYTHONSAFEPATH", None)
@@ -89,7 +117,7 @@ def main():
         if N > args.max_N:
             break
         with tempfile.TemporaryDirectory() as d:
-            cfg = {"N": N, "vec": os.path.join(d, f"magnon_{N}.npy").replace("\\", "/")}
+            cfg = {"N": N, "vector": args.vector, "vec": os.path.join(d, f"magnon_{N}.npy").replace("\\", "/")}
             t = time.time()
             p = subprocess.run([sys.executable, "-c", CHILD, json.dumps(cfg)], capture_output=True, text=True, env=env)
             wall = time.time() - t
@@ -97,15 +125,17 @@ def main():
             if line:
                 res = json.loads(line[0][6:])
                 res["wall"] = wall
-                print(f"N={N} d=2^{N} S2={res['statements']['S2.eigenpairs']['status']} radius {res['radius']:.3e} "
+                run.log(f"N={N} d=2^{N} S2={res['statements']['S2.eigenpairs']['status']} radius {res['radius']:.3e} "
                       f"matvec {res['t_matvec']:.1f}s certify {res['t_certify']:.1f}s (S2 {res['statements']['S2.eigenpairs']['seconds']:.1f}s) "
                       f"W={res['W']} width={res['width_used']} norm {res['norm_upper_adapter']:.4g} mem {res['maxrss_mb']:.0f}MB")
             else:
                 res = {"N": N, "error": (p.stderr or p.stdout)[-1200:], "wall": wall}
-                print(f"N={N}: error {res['error'][-400:]}")
+                run.log(f"N={N}: error {res['error'][-400:]}")
             rows.append(res)
-            with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
-                json.dump({"rows": rows}, fh, indent=1)
+            run.record("rows", rows)
+            if args.out:
+                with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
+                    json.dump({"rows": rows}, fh, indent=1)
 
 
 if __name__ == "__main__":

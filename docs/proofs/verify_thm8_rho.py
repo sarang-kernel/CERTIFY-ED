@@ -209,12 +209,19 @@ def main():
         dup = SectorResult(s3.label, s3.V, s3.H, s3.eigenvalues, X)
         out = certify_low_energy(spec, secs[:3] + [dup] + secs[4:], E_cut, H_full=H)
         counters["N"].add(True, out["status"] != "CERTIFIED", "duplicated eigenvector")
-    out = certify_low_energy(spec, secs, float(wf[3]), H_full=H)       # cut on an eigenvalue
+    # a cut directly above the highest claimed value of the first excited level: the value lies below the cut and its
+    # enclosure does not (a cut on the computed level itself can leave every value of the level above it, and then the
+    # statement for the lower levels is true and may be CERTIFIED)
+    level = max(float(e) for s in secs for e in s.eigenvalues if abs(float(e) - wf[1]) < 1e-9)
+    out = certify_low_energy(spec, secs, float(np.nextafter(level, np.inf)), H_full=H)
     counters["N"].add(True, out["status"] != "CERTIFIED", "cut inside a claimed enclosure")
     ok = True
     for key, nm in (("T", "Theorem 8 statement against the exact spectrum"), ("S", "Steps 2-3 inequalities in mp"),
                     ("N", "negative controls not CERTIFIED")):
         ok &= counters[key].report(nm)
+    refused = counters["N"].adversarial - len(counters["N"].violations)
+    print(f"negative control: planted decomposition errors not CERTIFIED: detected {refused}/{counters['N'].adversarial}")
+    ok = ok and refused == counters["N"].adversarial > 0
     print("RESULT:", "0 violations" if ok else "VIOLATIONS FOUND")
     sys.exit(0 if ok else 1)
 

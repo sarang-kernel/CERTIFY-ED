@@ -50,19 +50,23 @@ EXPERIMENTS = {
     "E4": ("e4_workflows.py", None, ["W1", "W2", "W3", "W4", "N=20"], (0, 6),
            "workflows: global spectra from sectors, multiplets, matrix-free, benchmark values"),
     "E5": ("e5_arpack_multiplet.py", None, ["12"], (0, 38), "unplanted error: ARPACK misses a multiplet member"),
-    "E6": ("e6_mutation.py", None, ["64", "2"], (0, 19), "mutation analysis of the certifier (opt-in)"),
+    "E6": ("e6_mutation.py", None, ["400", "16"], (0, 1500), "mutation analysis of the certifier (opt-in)"),
     "E7": ("e7_exact_benchmarks.py", ["square_J2=0"], [], (2, 11),
            "benchmark E0 values re-derived with no floating-point assumption"),
     "E8": ("e8_symveig_comparison.py", [], [], (3, 3), "symveig 1.0.0 vs certify_ed.spectrum on symveig's benchmarks"),
     "E9": ("e9_pyrochlore.py", ["quick"], ["full"], (1, 17), "pyrochlore crown: certified S=1/2 bound; S=1 findings"),
     "E10": ("e10_aklt.py", ["quick"], ["full"], (2, 40), "Pomata-Wei AKLT gap criteria in exact arithmetic"),
+    "E11": ("d02_matrixfree_scale.py", None, [], (0, 90),
+            "matrix-free certificates of ARPACK's ground states up to dimension 2^24"),
+    "E12": ("e12_practices.py", ["2"], ["20"], (2, 15),
+            "four checking practices on five models with random faults"),
 }
 OPT_IN = {"E6"}
 # timing or memory is part of what these measure: never run them next to another experiment
 EXCLUSIVE = {"E2", "E6", "E8"}
 # experiments whose result depends on the test suite (the mutation score): --resume also needs equal tests
 TEST_DEPENDENT = {"E6"}
-NEEDS = {"E0": ["flint", "quspin"], "E1": ["quspin"], "E3": ["flint", "quspin"], "E4": ["quspin"], "E5": ["quspin"],
+NEEDS = {"E0": ["flint", "quspin"], "E1": ["quspin"], "E12": ["quspin"], "E3": ["flint", "quspin"], "E4": ["quspin"], "E5": ["quspin"],
          "E7": ["flint"], "E9": ["flint"], "E10": ["flint"]}   # E3 part (d) imports quspin (SS-04)
 
 

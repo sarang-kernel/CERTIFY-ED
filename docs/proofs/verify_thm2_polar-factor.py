@@ -221,6 +221,19 @@ def main():
                     ("T2", "Theorem 2 radius rho"), ("KG", "Kahan, random Hermitian block"),
                     ("C", "implemented bounds >= exact")):
         ok &= counters[k].report(name)
+    # negative controls: rho without the term of the Gram defect, and half of Kahan's bound
+    hit = half = 0
+    for _ in range(100):
+        e = float(rng.uniform(0.05, 0.4))
+        X = to_mp((1 - e) * np.eye(3)[:, :2])                                       # orthogonal columns of length 1 - e
+        A, L = mp.diag([0, 0, 5]), mp.diag([-10, 10])
+        Q = X * func_herm(herm(X) * X, lambda v: 1 / mp.sqrt(v))
+        hit += norm2(A * Q - Q * L) > norm2(A * X - X * L)
+        x = mp.matrix([[1], [0], [0]])                                               # an exact vector, value off by e
+        half += mp.mpf(e) > norm2(A * x - x * mp.mpf(e)) / 2
+    print(f"negative control: rho without (||A|| + ||Lambda||) delta: detected in {hit}/100 cases")
+    print(f"negative control: half of the bound of Kahan's theorem: detected in {half}/100 cases")
+    ok = ok and hit > 0 and half > 0
     print("RESULT:", "0 violations" if ok else "VIOLATIONS FOUND")
     sys.exit(0 if ok else 1)
 

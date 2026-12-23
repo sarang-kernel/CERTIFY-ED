@@ -132,6 +132,22 @@ def main():
     for k, name in (("E", "steps (i)-(ii) inequalities E1-E3"), ("T", "Theorem 2' radius eps*"),
                     ("C", "implemented eps* >= exact, radius >= matching distance")):
         ok &= counters[k].report(name)
+    # negative controls: eps* without tau (a value off by e on an exact invariant pair), and tau without the spread term
+    hit = spread = 0
+    for _ in range(100):
+        e = float(rng.uniform(0.05, 0.4))
+        X = to_mp(np.array([[1.0, e], [0.0, np.sqrt(1 - e * e)], [0.0, 0.0]]))
+        G = herm(X) * X
+        A, L = mp.diag([0, 0, 5]), mp.diag([-10, 10])
+        Mi = func_herm(G, lambda v: 1 / mp.sqrt(v))
+        eta = norm2(G - mp.eye(2))
+        R = A * X - X * L
+        # the part of eps* that does not contain Lambda - Hp, scaled to an invariant subspace: R_perp = 0
+        hit += norm2(herm(X * Mi) * A * (X * Mi) - L) > norm2((mp.eye(3) - X * Mi * Mi * herm(X)) * R) / mp.sqrt(1 - eta)
+        spread += norm2(func_herm(G, mp.sqrt) * L * Mi - L) > 0
+    print(f"negative control: tau left out, block Hp - Lambda not covered: detected in {hit}/100 cases")
+    print(f"negative control: spread term left out, commutator with M not zero: detected in {spread}/100 cases")
+    ok = ok and hit > 0 and spread > 0
     print("RESULT:", "0 violations" if ok else "VIOLATIONS FOUND")
     sys.exit(0 if ok else 1)
 

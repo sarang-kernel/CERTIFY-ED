@@ -242,6 +242,19 @@ def run(n_random: int = 3000, seed: int = 0) -> dict:
     return out
 
 
+def negative_controls(rng: random.Random, n: int = 3000) -> dict:
+    """The count difference read for the interval between the shifts, without the backward errors beta."""
+    low = high = 0
+    for _ in range(n):
+        lam = sorted(Fraction(rng.randrange(-40, 41), 20) for _ in range(rng.randrange(2, 9)))
+        beta = Fraction(rng.randrange(1, 10), 40)
+        s_lo, s_hi = Fraction(-1, 2) + Fraction(rng.randrange(20), 100), Fraction(1, 2) + Fraction(rng.randrange(20), 100)
+        diff = (_count_below(_perturb(rng, lam, beta, s_hi), s_hi) - _count_below(_perturb(rng, lam, beta, s_lo), s_lo))
+        low += _in_open(lam, s_lo, s_hi) > diff
+        high += diff > _in_closed(lam, s_lo, s_hi)
+    return {"inner interval not shrunk by beta": (low, n), "outer interval not widened by beta": (high, n)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--random", type=int, default=3000)
@@ -250,7 +263,11 @@ def main(argv=None):
     r = run(a.random, a.seed)
     for k, v in r.items():
         print(f"{k}: {v}")
-    return 0 if r["violations"] == 0 else 1
+    missed = 0
+    for name, (hit, tot) in negative_controls(random.Random(a.seed + 1)).items():
+        print(f"negative control: {name}: detected in {hit}/{tot} cases")
+        missed += hit == 0
+    return 0 if r["violations"] == 0 and missed == 0 else 1
 
 
 if __name__ == "__main__":

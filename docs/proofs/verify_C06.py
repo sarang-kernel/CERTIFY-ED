@@ -163,6 +163,8 @@ def main(argv=None):
     r = run(a.random, a.seed)
     for k, v in r.items():
         print(f"{k}: {v}")
+    held = sum(1 for _, ok in r["negative_controls"] if ok)
+    print(f"negative controls: detected {held}/{len(r['negative_controls'])}")
     return 0 if r["violations"] == 0 else 1
 
 

@@ -414,7 +414,7 @@ def finish(counters, controls, keys):
     for key in keys:
         ok &= counters[key].report(NAMES[key])
     for name, k in controls.items():
-        print(f"negative control U: {name}: {'detected' if k > 0 else 'NOT DETECTED'} ({k})")
+        print(f"negative control U: {name}: {'detected' if k > 0 else 'NOT DETECTED'} in {k} cases")
         ok &= k > 0
     print("RESULT:", "0 violations" if ok else "VIOLATIONS FOUND")
     sys.exit(0 if ok else 1)

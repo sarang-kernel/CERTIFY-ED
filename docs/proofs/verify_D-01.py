@@ -237,6 +237,21 @@ def main():
         check_case(S, ctr, True, f"dense-pattern n=12 seed={seed}")
     check_scalar_inequalities(ctr)
     ok = ctr.report("D-01 sparse residual")
+    hit = tot = 0
+    for seed in range(20):                                 # negative control: a factor that is not the one bounded
+        S = random_sparse_hermitian(np.random.default_rng(100 + seed), 8, bool(seed % 2), 0.4, 1.0, 3.0)
+        res = inertia_sparse(S, 0.0)
+        if not res.conclusive:
+            continue
+        f = factor(S)
+        D = f.U.diagonal().copy()
+        D[3] *= 1 + 1e-9
+        ip = np.argsort(f.perm_c)
+        E, _, _ = exact_residual(f.L.tocsr(), D, sp.csr_matrix(S)[ip][:, ip])
+        tot += 1
+        hit += max(sum(sqrt_upper(e[0] ** 2 + e[1] ** 2) for e in row) for row in E) > Fraction(res.beta)
+    print(f"negative control: one pivot changed by 1e-9, residual above the bound: detected in {hit}/{tot} cases")
+    ok = ok and hit == tot > 0
     sys.exit(0 if ok else 1)
 
 

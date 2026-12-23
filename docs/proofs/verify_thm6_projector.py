@@ -290,9 +290,9 @@ def main():
     ctl = controls(rng)
     bad = 0
     for k, (h, t) in ctl.items():
-        print(f"  control detected {h}/{t}: {k}")
+        print(f"  negative control: {k}: detected in {h}/{t} cases")
         bad += h != t
-    print("TOTAL checks:", sum(COUNT.values()), "violations:", len(VIOL), "controls not detected:", bad)
+    print(f"TOTAL: {sum(COUNT.values())} checks, {len(VIOL)} violations, controls missed: {bad}")
     for v in VIOL[:10]:
         print("  VIOLATION", v)
     sys.exit(1 if VIOL or bad else 0)

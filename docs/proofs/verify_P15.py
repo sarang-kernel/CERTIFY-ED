@@ -72,7 +72,7 @@ def _to_complex(q: Q2) -> complex:
     return complex(float(q.re), float(q.im))
 
 
-def case_A(rng: random.Random, m: int, kind: str, saturate: bool):
+def case_A(rng: random.Random, m: int, kind: str, saturate: bool, factor=1):
     a = [_rand_coeff(rng, kind) for _ in range(m)]
     v = [Q2(Fraction(rng.uniform(-3, 3)), Fraction(rng.uniform(-3, 3)) if rng.random() < 0.5 else 0) for _ in range(m)]
     b = [Fraction(abs(rng.gauss(0, 1)) * 10.0 ** rng.randrange(-16, 0)) for _ in range(m)]
@@ -99,7 +99,7 @@ def case_A(rng: random.Random, m: int, kind: str, saturate: bool):
     for ak, vk, dk in zip(a, v, d):
         exact = exact + ak * (vk + dk)
     delta = exact - Q2.of(val)
-    return delta.abs2() <= Fraction(bound) ** 2
+    return delta.abs2() <= (factor * Fraction(bound)) ** 2
 
 
 def check_A(rng: random.Random, n: int):
@@ -203,6 +203,17 @@ def run(n_random: int = 500, seed: int = 0) -> dict:
     return out
 
 
+def negative_controls(rng: random.Random, n: int = 200) -> dict:
+    """The bound reduced by a tenth, for one coefficient of rational modulus and a saturated deviation; and the
+    larger component used for the modulus."""
+    hit = sum(not case_A(rng, 1, "pythagorean", True, factor=Fraction(9, 10)) for _ in range(n))
+    comp = 0
+    for _ in range(n):
+        z = complex(rng.uniform(0.1, 1), rng.uniform(0.1, 1))
+        comp += Fraction(max(z.real, z.imag)) ** 2 < Fraction(z.real) ** 2 + Fraction(z.imag) ** 2
+    return {"bound reduced by a tenth": (hit, n), "largest component in place of the modulus": (comp, n)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--random", type=int, default=500)
@@ -211,7 +222,11 @@ def main(argv=None):
     r = run(a.random, a.seed)
     for k, v in r.items():
         print(f"{k}: {v}")
-    return 0 if r["violations"] == 0 else 1
+    missed = 0
+    for name, (hit, tot) in negative_controls(random.Random(a.seed + 1)).items():
+        print(f"negative control: {name}: detected in {hit}/{tot} cases")
+        missed += hit == 0
+    return 0 if r["violations"] == 0 and missed == 0 else 1
 
 
 if __name__ == "__main__":
