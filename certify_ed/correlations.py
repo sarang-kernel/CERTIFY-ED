@@ -394,7 +394,7 @@ def compress_operator(V, O):
     Standard-model analysis (docs/proofs/C-04_correlation_lift.md, Lemma 1): entrywise
     |fl(V^H fl(O V)) - V^H O V| <= gamma_{w_O + w_V} (|V|^T |O| |V|), w_O the row width of O and w_V the column width
     of V; the Hermitian part of an approximation to the Hermitian V^H O V is at least as close; forming it in
-    floating point adds at most u |Otilde_fl| entrywise. ||.||_2 <= ||.||_F closes the bound.
+    floating point adds at most u |Otilde_fl| entrywise; a term covers products that underflow. ||.||_2 <= ||.||_F closes the bound.
     Returns (Otilde_h (csr, exactly Hermitian), rnd, norm_upper) with norm_upper >= ||Otilde_h||_2. Data in a narrower
     format than binary64 are converted exactly first (precision.py)."""
     V = sp.csr_matrix(summed(binary64(V, "sector isometry"), "sector isometry"))   # widened before the conversion,
@@ -412,6 +412,9 @@ def compress_operator(V, O):
     Oh = ((Ot + Ot.conj().T) * 0.5).tocsr()
     Oh.eliminate_zeros()
     rnd = up(rnd + U * fro_upper(Ot) * (1 + 4 * U))
+    # products that underflow (Lemma 1, term T): entrywise 3 w_V 2^-1073 (1 + w_O max|V|), over s^2 entries
+    vmax = float(aV.max()) if aV.nnz else 0.0
+    rnd = up(rnd + 8.0 * V.shape[1] * w_V * (1.0 + w_O * vmax) * ULP_MIN)
     return Oh, float(rnd), float(inf_norm_upper(Oh))
 
 

@@ -198,6 +198,9 @@ Result (seed 0, current code): 6000 random + 140 adversarial cases, 0 violations
 enclosure 6.9e−58 (about 2^−190, i.e. the enclosures are tight to a few grid units); largest ln enclosure
 width 8.7e−54 (for z ≈ 2^600 the k·ln 2 term scales the width of L2).
 
+Negative controls: the exp and the ln enclosure without the upper margin, both series cut after 6 terms without a remainder, and the ln with
+its lower terms rounded up; each is detected.
+
 ## 5. Analytic cross-check
 
 Closed-form special cases, all reproduced by the enclosures (part of the adversarial list):

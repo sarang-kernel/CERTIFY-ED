@@ -149,6 +149,8 @@ run *before* the INT-05 fix had found 2 violations in the C counter, both in the
 code returned radius 0 for a residual of 7 × 10⁻¹⁶⁷ because the squares in its norms underflowed — the INT-05
 defect (`docs/proofs/int05_underflow.md`); the final run passes that family.
 
+Negative controls: ρ without the term (‖A‖ + ‖Λ‖)δ, and half of the bound of Kahan's theorem; each is detected.
+
 ## 5 Analytic cross-check
 
 (i) *Reduction to Theorem 1.* g = 1: X = x, η = |‖x‖² − 1|, M = ‖x‖, Q̂ = x/‖x‖, and (d) reads

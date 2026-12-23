@@ -100,6 +100,8 @@ generated random cases (17 094 met η < 1 − 10⁻²⁰) and 800 adversarial ca
 "spread", 100 "ritz"); per counter: E1–E3 51 282 random + 1 863 adversarial checks (3 085 skipped), E4 17 094 + 621,
 C 15 337 + 547 (1 831 skipped where the code's guarded η reached 1); 0 violations.
 
+Negative controls: τ left out, and the spread term left out when the commutator with M is not zero; each is detected.
+
 ## 5 Analytic cross-check
 
 (i) *Exact eigenvectors of a degenerate level.* Let AV = λ₀V with VᴴV = I, X = VC for an invertible C,

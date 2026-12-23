@@ -118,7 +118,8 @@ def kernel_check(g: Graph, region, log=print, p=PRIME):
     require(max(abs(int(x)) for x in Ur.ravel()) < 2 ** 40)
     Ui = Ur.astype(np.int64)
     H, den, digits = hamiltonian_region(g, region)
-    require(np.abs(H.data).max() * H.getnnz(axis=1).max() * np.abs(Ui).max() < 2 ** 62)   # no int64 overflow
+    # no int64 overflow in H U; the test itself in Python integers, which cannot wrap
+    require(max(abs(int(v)) for v in H.data) * int(H.getnnz(axis=1).max()) * int(np.abs(Ui).max()) < 2 ** 62)
     HU_zero = bool(np.all((H @ Ui) == 0))
     require(HU_zero, "VBS states are not annihilated by H_Gamma")
     G = flint.fmpz_mat(Ui.T.tolist()) * flint.fmpz_mat(Ui.tolist())

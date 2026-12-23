@@ -25,6 +25,7 @@ import numpy as np
 import scipy.sparse as sp
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+from certify_ed import correlations  # noqa: E402
 from certify_ed.correlations import certify_observable_lifted, compress_operator  # noqa: E402
 from certify_ed.eigenspace import EigenspaceCertificate  # noqa: E402
 
@@ -331,10 +332,63 @@ def part_E():
     return cases, viol
 
 
+def part_F(n=300):
+    """Lemma 1 with products that underflow (term T), and two controls: the bound without T, and the interval for Pi_Q
+    without the isometry term."""
+    cases = viol = hit = 0
+    for k in range(n):
+        N, s = int(rng.integers(2, 7)), int(rng.integers(1, 4))
+        s = min(s, N)
+        cplx = bool(k % 2)
+
+        def draw(r, c, lo, hi):
+            M = rng.standard_normal((r, c)) + (1j * rng.standard_normal((r, c)) if cplx else 0)
+            return M * 2.0 ** rng.integers(lo, hi, (r, c))
+        V = draw(N, s, -560, -520)
+        O = draw(N, N, -40, 1)
+        O = (O + O.conj().T) / 2
+        if k % 4 >= 2:                      # large and small rows of V, coupled by subnormal entries of O
+            big = np.arange(N) % 2 == 0
+            V = draw(N, s, -3, 1) * np.where(big, 2.0 ** 500, 1.0)[:, None]
+            O = draw(N, N, -1070, -1060)
+            O = np.where(big[:, None] & ~big[None, :], O, 0)
+            O = O + O.conj().T
+        Oh, rnd, _ = correlations.compress_operator(sp.csr_matrix(V), sp.csr_matrix(O))
+        e2 = exact_err2(sp.csr_matrix(V), sp.csr_matrix(O), Oh)
+        cases += 1
+        if e2 > Fraction(rnd) ** 2:
+            viol += 1
+            print("  VIOLATION F underflow, case", k)
+        saved = correlations.ULP_MIN
+        correlations.ULP_MIN = 0.0
+        try:
+            r0 = correlations.compress_operator(sp.csr_matrix(V), sp.csr_matrix(O))[1]
+        finally:
+            correlations.ULP_MIN = saved
+        hit += e2 > Fraction(r0) ** 2
+    iso = 0
+    for k in range(20):                     # V = (1 + t) Q, O = 1: tr(Pi_V) - tr(Pi_Q) = g (2t + t^2), exactly
+        t, g = Fraction(int(rng.integers(1, 100)), 10 ** 4), int(rng.integers(1, 4))
+        iota = float(2 * t + t * t) * (1 + 1e-12)
+        term = Fraction(correlations._isometry_term(g, 1.0, iota))
+        cases += 1
+        if g * (2 * t + t * t) > term:
+            viol += 1
+            print("  VIOLATION F isometry term, case", k)
+        iso += g * (2 * t + t * t) > 0      # the interval without the term has radius 0 here
+    print(f"F  Lemma 1 with underflow and Proposition 1 on scaled isometries: {cases} cases, {viol} violations")
+    print(f"negative control: the bound without the underflow term T: detected in {hit}/{n} cases")
+    print(f"negative control: the interval for Pi_Q without the isometry term: detected in {iso}/20 cases")
+    if not hit or not iso:
+        print("  NEGATIVE CONTROL NOT DETECTED")
+        viol += 1
+    return cases, viol
+
+
 if __name__ == "__main__":
     print(f"verify_C-04: seed {SEED}, mpmath dps {mp.mp.dps}")
     tot_c = tot_v = 0
-    for part in (part_A, part_B, part_C, part_D, part_E):
+    for part in (part_A, part_B, part_C, part_D, part_E, part_F):
         c, v = part()
         tot_c += c
         tot_v += v

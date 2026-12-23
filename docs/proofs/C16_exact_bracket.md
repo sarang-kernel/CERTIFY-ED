@@ -160,6 +160,9 @@ says `equal = False` with multiplicities {1: 3} (negative control for "degenerat
 triplet with g = 2 is FAILED (negative control for the count); the planted-multiplicity integer matrix; and the
 k = 0 sectors of the periodic N = 8 chain, whose counts add up to the k = 0 block.
 
+Negative controls: every record read as a claim of exactly g eigenvalues, the number of distinct roots read as the count with multiplicity,
+and a bracket that leaves out the lowest level; each is detected.
+
 ## 5. Analytic cross-check
 
 *Diagonal matrices.* For K = diag(d_i) the characteristic polynomial is ∏ (x − den d_i), the squarefree parts

@@ -118,6 +118,8 @@ closed computed interval is in any case inside the exact open I_in).
 
 Result (seed 0): 3060 random + 1006 adversarial cases, 0 violations.
 
+Negative controls: the inner interval not shrunk by β, and the outer interval not widened by β; each is detected.
+
 ## 5. Analytic cross-check
 
 *Exact counts (β = 0).* With β_lo = β_hi = 0 Lemma 4 is an equality, ν(σ) = #{λ < σ}, and (a)–(b) collapse

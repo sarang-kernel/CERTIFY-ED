@@ -38,7 +38,7 @@ def from_fraction(q: Fraction) -> "Interval":
 
 
 def from_float(x: float) -> "Interval":
-    """The binary64 x as an exact dyadic (x is a dyadic rational)."""
+    """An enclosure of the binary64 x on the grid 2^-PREC: the point x when x lies on the grid, else its two neighbours."""
     if not math.isfinite(x):
         raise ValueError("non-finite float")
     return from_fraction(Fraction(x))

@@ -26,9 +26,10 @@ projector of H onto the eigenvalues of the cluster *within the invariant subspac
 
 **Lemma 1 (compression rounding).** Let Õ := VᴴOV (exact, Hermitian) and Õ_h the Hermitian part of
 fl(Vᴴ fl(OV)) formed in binary64, with w_O the largest number of nonzeros in a row of O and w_V the largest
-number of nonzeros in a column of V. Under the standard model (`docs/theory.md` §1, no underflow),
+number of nonzeros in a column of V. Under the standard model with gradual underflow,
 
-    ‖Õ_h − Õ‖₂ ≤ ‖Õ_h − Õ‖_F ≤ r_c := γ̇_{w_O + w_V} ‖ |V|ᵀ|O||V| ‖_F + u ‖Õ_fl‖_F (1 + u),
+    ‖Õ_h − Õ‖₂ ≤ ‖Õ_h − Õ‖_F ≤ r_c := γ̇_{w_O + w_V} ‖ |V|ᵀ|O||V| ‖_F + u ‖Õ_fl‖_F (1 + u) + T,
+    T := 8 s w_V (1 + w_O max|V_ij|) 2⁻¹⁰⁷⁴,   s the number of columns of V,
 
 where γ̇ is `fp.gamma_dot` (γ_m for real data, 2γ_{m+4} for complex data).
 
@@ -82,7 +83,17 @@ against 2γ₆ ≈ 12u), as the independent re-derivation found (corrected on 20
 product of the absolute values, bounded above by `fp.fro_upper`; the computed product underestimates the exact
 one by at most a relative γ̇_{w_O+w_V} entrywise (inner products of non-negative terms), so the exact norm is at
 most fro_upper(computed)/(1 − γ̇_{w_O+w_V}), and the factor 1/(1 − γ̇) is applied (rounded up). u‖Õ_fl‖_F is bounded
-by u·fro_upper(Õ_fl)(1 + 4u). ∎
+by u·fro_upper(Õ_fl)(1 + 4u).
+
+Underflow. Sums and differences are exact when they are subnormal; a real product errs by at most 2⁻¹⁰⁷⁵ more, a
+complex one (four real products) by at most √2·2⁻¹⁰⁷⁴ < e := 2⁻¹⁰⁷³ in modulus. The later additions enlarge such an
+error by a factor below 1 + 2⁻²⁰ (their number times u is far below that). So an entry of W carries at most w_O e more, which Vᴴ
+multiplies by at most w_V max|V_ij|, and an entry of Õ_fl at most (1 + 2⁻²⁰) w_V e (1 + w_O max|V_ij|). The computed |V|ᵀ|O||V| can
+be too small by as much, and enters multiplied by γ̇/(1 − γ̇) < 1/2; the halving in the Hermitian part errs by at most
+√2·2⁻¹⁰⁷⁵, and the products γ̇·‖·‖_F·(…) and u·‖·‖_F of the code by at most 3·2⁻¹⁰⁷⁵ in all. The entrywise terms are below
+2 w_V e (1 + w_O max|V_ij|), over the s² entries of Õ_h at most s times that in the Frobenius norm, i.e. 4 s w_V (1 + w_O max|V_ij|)
+2⁻¹⁰⁷⁴; the remaining 4 s w_V(…) 2⁻¹⁰⁷⁴ of T cover the errors of the code's own products and the rounding of T (at most half a
+unit 2⁻¹⁰⁷⁴). ∎
 
 **Proposition 1.** Π_V − Π_Q = Q(M P_s M − P_s)Qᴴ since V = QM. Because Q is an isometry, the singular values of
 Q Z Qᴴ are those of Z (for any d_s × d_s matrix Z), hence ‖Π_V − Π_Q‖₁ = ‖M P_s M − P_s‖₁. Write
@@ -112,7 +123,7 @@ i tr(Π K) by linearity, and |tr(Π O) − (v_H + i v_K)| ≤ b_H + b_K is Propo
 
 * Lemma 1: `compress_operator`. W = O @ V and Õ_fl = Vᴴ @ W in sparse binary64; `absprod` =
   |V|ᵀ|O||V|; r_c = γ̇_{w_O + w_V} · fro_upper(absprod) · up(1/(1 − γ̇_{w_O+w_V})) (the last factor covers the rounding
-  of the absolute product); then the Hermitian part (exactly Hermitian by construction: the two roundings of
+  of the absolute product); the term T with the largest upper modulus of V; then the Hermitian part (exactly Hermitian by construction: the two roundings of
   conjugate entries are conjugate); the term u·fro_upper(Õ_fl)(1 + 4u) is added and the sum guarded with `fp.up`.
   Returns Õ_h, r_c and `inf_norm_upper(Õ_h)`.
 * Proposition 1: `_isometry_term`: δ = up(1 − √(1−ι)) + 4u (the same expression as
@@ -158,6 +169,7 @@ polar factors, spectral norms and traces of parts B and D; comparison margin 10�
 | C | Lemma 1: exact ‖Õ_h − VᴴOV‖_F (rational) against r_c of `compress_operator`; random sparse real and complex V, O with scales 10⁻³…10³ | 40 random + 4 adversarial (entries spanning 10⁻⁸…10⁸, dense O, one nonzero per column of V, ±1 entries with cancellation) | 0 |
 | D | end to end: planted block decomposition V = Q_f[:, :d] M (ι ∈ [10⁻¹⁰, 10⁻²]), H_s random Hermitian, X its binary64 eigenvector, s and η the exact sin θ and normalisation defect (50 digits); the record's `bound` contains the exact tr(Π_Q O) | 40 | 0 |
 | E | Lemma 1's constants (2026-12-03): √2γ₂ ≤ γ₃, c_m ≤ γ_{m+2} for 144 widths m ≤ 2²⁶, the composition (1 + c_a)(1 + c_b) − 1 ≤ γ_{a+b+4} ≤ γ̇_{a+b} (complex) and (1 + γ_a)(1 + γ_b) − 1 ≤ γ_{a+b} (real) for 1 392 pairs, in exact rationals; negative control: the shortcut with γ̇ fails in 1 392 of 1 392 pairs | 2 929 | 0 |
+| F | Lemma 1 with entries whose products underflow, against exact rationals; Proposition 1 on V = (1 + t)Q; negative controls: the bound without T, the interval without the isometry term | 300 + 20 | 0 |
 
 Total: 3 183 cases (254 in parts A to D, 2 929 in part E), 0 violations. Tests `tests/test_correlation_lift.py` (7):
 on the 8-site Heisenberg ring the lifted ⟨S^z_iS^z_j⟩ (36 pairs), S(0), S(π) and ⟨S⁺_iS⁻_j⟩ in the k = 0 and

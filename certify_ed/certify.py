@@ -1982,8 +1982,11 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                         # C-04: an observable given in the full space is lifted through the sector isometry
                         certify_observable_lifted(ec, X, claim.sector_isometry, O, name, audit.isometry_defect,
                                                   audit.invariance_defect)
+                        ec.observables[name]["operator_basis"] = "full space, lifted through the sector isometry"
                         continue
                     r_obs = certify_observable_general(ec, X, O, name)
+                    if claim.sector_isometry is not None:      # square V: the dimensions do not tell the bases apart
+                        ec.observables[name]["operator_basis"] = "columns of the sector isometry (the basis of the vectors)"
                     O_spread = O if r_obs.get("hermitian", True) else (sp.csr_matrix(O) + sp.csr_matrix(O).conj().T) / 2
                     ec.observables[name]["per_vector_spread_under_rotation"] = rotation_spread(X, C, O_spread)
                 corr_recs = _correlations(ec, X, spec, claim, correlations, rec, audit=audit)

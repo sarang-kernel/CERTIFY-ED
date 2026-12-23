@@ -136,6 +136,8 @@ Two findings of the verification that changed the code: (a) a temperature 10^−
 exception is caught by `certify()`; (b) β·e beyond ~10^4 made `exp_interval` attempt 2^190 squarings: the
 underflow shortcut and the argument limit of Lemma 17 (iii) (`_EXP_ARG_UNDER`, `_EXP_ARG_MAX`) were added.
 
+Negative controls: a wrong multiplicity, and enclosures without their width; each is detected.
+
 ## 5. Analytic cross-check
 
 *Two-level system.* E ∈ {0, Δ}: Z = 1 + e^{−βΔ}, F = −T ln(1 + e^{−βΔ}), U = Δ e^{−βΔ}/(1 + e^{−βΔ}),

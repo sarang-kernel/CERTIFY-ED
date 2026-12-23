@@ -55,6 +55,14 @@ A third reading, at 968ffa9, found the following. Tests are in the same file.
 | `variational.state_from_mps` | tensors whose products underflow: the recorded contraction error was too small | a proved underflow term (Lemma 4) |
 | `sectors.audit_label` | the recorded isometry defect was 0 when the computed difference had no stored entry | the rounding term is always added |
 
+A fourth reading, at 8ba080c, found the following. Tests are in the same file; the last row is part F of `verify_C-04.py`.
+
+| Where | Input that showed the fault | Correction |
+|---|---|---|
+| `certify`, total spin | an operator of the caller that is not the declared model, S1 FAILED or skipped: S was CERTIFIED for a vector that mixes S = 0 and S = 2 | total spin needs S1 CERTIFIED |
+| `certify`, default positions | an unordered list of all sites and no positions, after the correction of the third reading | the default positions go by site number and are recorded |
+| `correlations.compress_operator` | subnormal entries of the operator between large and small rows of the isometry: the rounding bound was too small | an underflow term (Lemma 1 of `C-04_correlation_lift.md`) |
+
 Every published result has S1 CERTIFIED and uses Hermitian specs, claims of consistent shape, adjoint letters, sites in order,
 entries of ordinary size and builds of CERTIFY-ED, so these faults do not reach it; the evidence run of the corrected code repeats them.
 

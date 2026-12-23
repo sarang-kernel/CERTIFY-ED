@@ -210,6 +210,8 @@ and G1_i ≥ (G 1)_i(1 − γ_{2n}). The constants γ_{m+2} and γ_{2n+6} are ke
   the count at 12870: 1.48 GB (8 threads), 0.88 GB (1 thread), against 1.06 GB for the 3.1 factorization alone. See
   `experiments/e2_s3_reach.py` and RESULT_scale.md for the E2 points.
 
+Negative control: one pivot of the factor changed by 10⁻⁹, whose residual then exceeds the recorded bound; detected in every case.
+
 ## 5 Analytic cross-check
 
 (i) *Exact factors.* If L and D are the exact factors of S_P (e.g. S diagonal: L = I, D = diag(S), or any S whose
