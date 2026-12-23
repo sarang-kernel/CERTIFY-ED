@@ -9,10 +9,10 @@ experiment exists, how it is designed, how its instrument is checked, and what e
 
 ## Why there are eleven experiments
 
-Each experiment answers one question that an earlier result, a referee report or a cost argument made necessary. E0
+Each experiment answers one question that an earlier result, an open question or a cost argument made necessary. E0
 asks whether the bounds hold, using references that share no code with certify-ed (ball arithmetic, exact counts, an
-independent builder and QuSpin). E1 answers the second SciPost report, which said that the gap between ordinary
-practice and certification was not demonstrated: it applies three practices to the same erroneous results. E2 measures
+independent builder and QuSpin). E1 answers the question whether there is a gap between ordinary
+practice and certification: it applies three practices to the same erroneous results. E2 measures
 the cost of S1 to S3 up to the point where they fail, because a certificate that costs more than a user will pay is
 not used, and the failure points are part of the claim. E3 asks whether the bounds are tight enough to be useful,
 since a true bound that is orders of magnitude too loose says little. E4 runs four workflows of the kind researchers

@@ -4,7 +4,7 @@
 members), SHA-256 `a0aaea142448f396db5adbefd602b7000641441cb1f9bdbbb3616bdea7d1b056`. It is not part of this
 repository: it contains a complete git clone of the code repository (`archive_v5/code/certify-ed/`, branch `dev/3.2` at
 `a814d28`, tags `v3.1.0`, `v3.2.0`, `v3.2.1`) with its run records, and material that is not for publication (draft
-manuscripts and referee reports). It is kept next to the clone, in `../archive/archive_v5` seen from the repository
+manuscripts). It is kept next to the clone, in `../archive/archive_v5` seen from the repository
 root; the generators in `tools/`, `lean/` and `docs/blog/` look for it there, or at the path in the environment variable
 `CERTIFYED_ARCHIVE`. Every path cited in `docs/project/` and `docs/blog/` that does not start with a folder of this
 repository is relative to `archive_v5/`.
@@ -38,7 +38,7 @@ certify-ed-project. The 3.2.1 run `results/run_full_20261105` is in `archive_v5/
 The history of certify-ed-project was rewritten before the import, so its commit ids here differ from those of the
 original repository. Besides the moved paths, the rewrite left out the two code bundles and the two run tarballs and
 changed five things in every commit that held them: the path of the local Lean toolchain in `docs/lean/README.md` and
-the name of another local project folder in `docs/lean/CORE.md` became generic; two sentences quoted from a referee
+the name of another local project folder in `docs/lean/CORE.md` became generic; two sentences quoted from a private
 report in `docs/blog/BLOG.md`, `docs/project/CHANGELOG_PROJECT.md` and `tools/changelog/entries.tsv` became a
 paraphrase; `tools/changelog/decisions.tsv` took the neutral titles of `docs/project/decisions/README.md` in place of
 the headlines of the decision log; and `tools/lint_docs.py` recognises the author's private address by its SHA-256

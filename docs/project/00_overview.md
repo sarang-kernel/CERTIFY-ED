@@ -27,7 +27,7 @@ manuscript cites is still 3.1.0 until Sarang decides whether 3.2.1 replaces it.
 
 | Version | Date | What it was |
 |---|---|---|
-| 1.0.0 | May 2026 | the first CERTIFY-ED: a validator for small dense LAPACK results, preprint arXiv:2605.11787, submitted to SciPost Physics Codebases and rejected by three referee reports (decisions D-04, D-05, D-15) |
+| 1.0.0 | May 2026 | the first CERTIFY-ED: a validator for small dense LAPACK results, preprint arXiv:2605.11787 (decision D-05) |
 | symveig 1.0.0 | June 2026 | a separate package and preprint (arXiv:2606.16217) for sector-resolved whole-spectrum enclosures, later found to have correctness problems and merged (decisions D-33, D-42, D-53) |
 | 2.0.0.dev0 | 4 October 2026 | the version 2 core: certificates with the statements S1 to S5, sector assembly, importers, the experiments E0 to E5 (decisions D-17 to D-31) |
 | 3.0.0 | 18 October 2026 | one codebase: the version 2 core, the whole-spectrum enclosure that replaced symveig's engine, the exact layer (S6), the two applications, one reproduction driver, and provenance by computational source (decisions D-42 to D-44); evidence run `run_full_20261021` on Linux after the soundness fixes of 21 October (decision D-46) |

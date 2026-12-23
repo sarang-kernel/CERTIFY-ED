@@ -24,7 +24,7 @@ orphan the run's commit fields).
 certify-ed accepts by default everything an ED run of a laboratory produces, lets the user narrow the work with
 presets, `--only`, `--skip` and time budgets, and declares in every certificate what was in scope, what was narrowed
 and what is out of scope, with a reason. The log compares this to tools such as ffmpeg and dd, which accept any input
-and report what they did. The trigger was the referee history (the community already tests; the gap was not
+and report what they did. The trigger was the weakness of v1 (the community already tests; the gap was not
 demonstrated) and the finding that the paper's claims about practice had no sourced basis. The content of the decision
 is a scope matrix (`docs/SCOPE_MATRIX.md`) with one row per quantity laboratories report, a mandatory scope block in
 every certificate (a narrowed statement is NOT_CHECKED with the reason, never silently absent, and the schema check
@@ -32,7 +32,7 @@ fails on a silently absent statement), a universal producer import (the producer
 the eigenvalues and the specification is optional), and new statements: S7 (thermodynamics from a complete
 whole-spectrum enclosure), extensions of S4 (correlations and structure factors) and degeneracy counts. Each new
 statement gets its proof written against the code before its tests and run (D-46) and is marked `UNVERIFIED` (D-12).
-Rejected were keeping the narrower 3.0.0 scope (a referee reads a narrow default as the tool's reach), narrowing
+Rejected were keeping the narrower 3.0.0 scope (a reader takes a narrow default as the tool's reach), narrowing
 silently by preset (a certificate must never be quieter than the run that produced it), and one importer per producer
 (one bundle layout covers every code).
 

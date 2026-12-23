@@ -166,9 +166,9 @@ to the writing rules of `docs/project/STYLE.md`.
 | H-06 | Deterministic environment capture in every certificate (library versions, FP probe, CPU model, cap mechanism) and a `certify-ed env --check` command | 8 | 3.3 | S | 5 | no | now | done on `feat/wave8-small` (record `certify-ed/environment/1.0`; optional fields of schema 2.1, design record `docs/rfcs/0002-environment-capture.md`) |
 | B-10 | Invite an external soundness audit (two groups, written report) and publish it with the responses | community | Sarang | S | 6 | no |  |  |
 | G-01 | Public release of 3.1.0: GitHub push (D-56), Zenodo version under the concept DOI, release notes (blocked) | community | Sarang | S | 6 | no |  |  |
-| G-02 | Software paper (JOSS or SciPost Codebases) for the package, separate from the physics paper | community | Sarang | M | 7 | no |  |  |
+| G-02 | Software paper for the package, separate from the physics paper | community | Sarang | M | 7 | no |  |  |
 | G-04 | Tutorial notebooks and a 20-minute recorded walkthrough; a module for a summer school | community | after 3.3 | M | 5 | no |  |  |
-| G-06 | Journal engagement: a short proposal to SciPost/PRB editors for a 'certificate attached' statement in methods, backed by the practice survey | community | Sarang | S | 6 | no |  |  |
+| G-06 | Journal engagement: a short proposal to journal editors for a 'certificate attached' statement in methods, backed by the practice survey | community | Sarang | S | 6 | no |  |  |
 | G-07 | Opt-in certificate deposit: a Zenodo community for certificates and bundles, with the hash in the paper | community | after 3.3 | M | 5 | no |  |  |
 | G-09 | Code the practice survey by hand (agreement below 80 % on 9 of 13 fields today) and publish it as a short preprint | community | Sarang | M | 6 | no |  |  |
 | G-11 | Pilot users: three external groups certify one published result each, with a write-up of what blocked them | community | Sarang | M | 7 | no |  |  |

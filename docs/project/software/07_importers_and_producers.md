@@ -14,7 +14,7 @@ docstrings of `certify_ed/importers.py`, `certify_ed/io/*.py`, `certify_ed/integ
 | QuSpin objects | `importers.claim_from_quspin` | a `hamiltonian`, its basis, the static list, the eigenpairs | full bases, U(1) bases and symmetry-adapted bases (momentum, parity, spin inversion) through the basis projector |
 | QuSpin in one call | `integrations.quspin.certify_hamiltonian` | a `hamiltonian` and its eigensolver output | takes the basis and the operator strings from the object, refuses time-dependent Hamiltonians, sorts the eigenvalues with their vectors |
 | arrays and NPZ | `importers.claim_from_npz`, `export_npz` | a matrix (or none) and eigenpairs | the route for XDiag and for in-house C++, Fortran or Julia codes |
-| HDF5 | `importers.claim_from_hdf5` | datasets `eigenvalues`, optional `eigenvectors`, optional CSR triplet under `H/` | the layout a referee of v1 proposed for publishing residual data |
+| HDF5 | `importers.claim_from_hdf5` | datasets `eigenvalues`, optional `eigenvectors`, optional CSR triplet under `H/` | a layout for publishing residual data |
 | matrix-free | `Claim` with a `LinearOperator` | a matrix-vector product | S1 by random probes, marked probabilistic; S3 needs a stored matrix |
 | any file, or a bundle | `io.claim_from_file`, `io.claim_from_bundle` | the formats of `06_formats_and_schema.md` | the universal route |
 | HΦ | `io/hphi.py` | `##_energy.dat` (Lanczos and LOBCG, and the older one-line form), `Eigenvalue.dat` (full diagonalization), the binary eigenvector files | layouts taken from the HΦ manual, version 3.5 |

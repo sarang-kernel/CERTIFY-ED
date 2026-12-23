@@ -7,7 +7,7 @@ number below is from that file unless another file is named.
 
 ## D-32 (15 October 2026): no target venue; a survey of neighbouring practice
 
-SciPost Physics Codebases was dropped as the target, so no venue constrains the scope any longer. Sarang asked for a
+No venue constrains the scope any longer. Sarang asked for a
 wider view of laboratory practice and of the caveats the project had missed. The answer was a sourced survey in five
 strands (ED practice in laboratories, neighbouring methods, certified computation, software testing, and
 reproducibility and reporting), summarised in a report with 64 unranked directions (D1 to D64, unranked because of
@@ -157,7 +157,7 @@ generated from the run; red boxes mark decisions only Sarang can take; and the p
 `UNVERIFIED`. The plain `article` class is used because no venue is chosen. The same step sharpened the application
 bounds (the crown S = 1/2 bound became −0.550158299), gave the test suite its own fingerprint (`tests_hash`, on which
 E6 depends), classified E6 survivors automatically after the run, and made the number scripts print bounds rounded in
-the safe direction. Rejected were drafting full prose (contrary to D-16), the SciPost class, and waiting for Sarang's
+the safe direction. Rejected were drafting full prose (contrary to D-16), a journal class, and waiting for Sarang's
 prose before assembling the evidence.
 
 ## D-46 (21 October 2026): writing the proofs against the code found two soundness gaps

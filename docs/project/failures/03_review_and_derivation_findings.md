@@ -61,7 +61,7 @@ implied. MS-N03: the E6 post-run files had no provenance stamp, and the E6 class
 although it had been made automatically (RA-25); stamps became mandatory and the classification is now labelled as
 suggestions. SS-03: QuSpin was not available on the second stack, which left E0, E1, E3 (part d), E4 and E5 without a
 two-stack check until the Windows environment of decision D-54. The remaining major findings (MS-H02, MS-H06, MS-H07,
-MS-A01 to MS-A05, MS-M01, MS-M11, MS-R07, B3-5) concern how the manuscript answers the referees, its novelty claims,
+MS-A01 to MS-A05, MS-M01, MS-M11, MS-R07, B3-5) concern the manuscript, its novelty claims,
 its related work and its appendix hypotheses, and were addressed in the ms_v4 scaffold, whose prose remains Sarang's
 (decision D-16).
 

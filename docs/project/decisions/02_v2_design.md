@@ -9,7 +9,7 @@ Every date and number below is from that file unless another file is named. The 
 
 Sarang asked for a substantially revised manuscript rather than a patch, and the v2 core was implemented together with
 a complete draft. This bypassed D-10, which wanted the engineering plan derived from the signed-off enumeration: the
-v2 core is a subset of the enumeration (`SCOPE_ENUMERATION` v0.1) chosen to answer the referee reports with evidence,
+v2 core is a subset of the enumeration (`SCOPE_ENUMERATION` v0.1) chosen to answer the known weaknesses of v1 with evidence,
 namely the statements S1 to S5, the assembly of sectors and the importers. It was also in tension with D-16, because
 the draft contained load-bearing prose. The resolution recorded, pending Sarang, was that the draft is a scaffold of
 arguments and evidence and that he re-drafts or edits the sections that carry the argument before any submission.

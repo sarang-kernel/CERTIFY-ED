@@ -2,8 +2,8 @@
 
 ## Why this experiment
 
-The second SciPost report on v1 said that the gap between what practitioners already do and what certification adds
-was not demonstrated (the referee history recorded under decision D-49). E1 answers that objection directly: it
+Version 1 left open whether the gap between what practitioners already do and what certification adds
+is real. E1 answers that question directly: it
 applies three practices to the same set of erroneous results and records which practice detects which error. If
 ordinary practice had caught every error, the certificate would have added nothing, and the paper's case would have
 had to rest on other grounds.

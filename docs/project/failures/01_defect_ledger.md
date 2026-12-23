@@ -37,7 +37,7 @@ against measured data or a re-derivation finds that.
 | CM1 to CM13 | no model tag, a builder for spin 1/2 only, inconsistent tolerances, an unshifted partition function, a wrong README badge, a Zenodo DOI off by one (20066565 against 20066566), a single author in `setup.py`, no precision regime, no threat model, hard-coded thresholds, no introspection interface | addressed by the redesign (ModelSpec, two builders, documented tolerances, the floating-point probe, both authors); still open: the threat model and the question of which Zenodo DOI is the concept DOI |
 | CL1 to CL10 | minor items in comments, docstrings and boundary semantics, and silent symmetrisation in the builders | v1 code retired; silent symmetrisation is never done |
 
-These defects were found by reading: two SciPost referees and the project's own audits of the manuscript and the code.
+These defects were found by reading: the project's own audits of the manuscript and the code.
 Their common cause is the one decision D-05 diagnosed, a paper that claimed more than its code covered.
 
 ## May 2026: the C1 pilot

@@ -28,7 +28,7 @@ the derivation documents, D-44 fixes what counts as one evidence run, and D-61 r
 | D-01 | May 2026 | direction C2 is stopped | [01_before_v2.md](01_before_v2.md) |
 | D-02 | May to June 2026 | the target of direction C1 | [01_before_v2.md](01_before_v2.md) |
 | D-03 | 13 July 2026 | C1 is put aside | [01_before_v2.md](01_before_v2.md) |
-| D-04 | June to July 2026 | no rebuttal to the SciPost referees | [01_before_v2.md](01_before_v2.md) |
+| D-04 | June to July 2026 | correspondence, not part of the public record | [01_before_v2.md](01_before_v2.md) |
 | D-05 | 13 July 2026 | the failure of v1 was a mismatch of scope and claim | [01_before_v2.md](01_before_v2.md) |
 | D-06 | 13 July 2026 | broaden to a general checking layer | [01_before_v2.md](01_before_v2.md) |
 | D-07 | 13 July 2026 | enumerate everything first | [01_before_v2.md](01_before_v2.md) |
@@ -39,7 +39,7 @@ the derivation documents, D-44 fixes what counts as one evidence run, and D-61 r
 | D-12 | 13 July 2026 | new mathematics needs a person who re-derives it (changed by D-62) | [01_before_v2.md](01_before_v2.md) |
 | D-13 | 13 July 2026 | documentation is mandatory | [01_before_v2.md](01_before_v2.md) |
 | D-14 | 13 July 2026 | one idea taken from an unsolicited e-mail | [01_before_v2.md](01_before_v2.md) |
-| D-15 | 21 July 2026 | no response to the third rejecting report | [01_before_v2.md](01_before_v2.md) |
+| D-15 | 21 July 2026 | correspondence, not part of the public record | [01_before_v2.md](01_before_v2.md) |
 | D-16 | 21 July 2026 | Sarang drafts the prose of every manuscript | [01_before_v2.md](01_before_v2.md) |
 | D-17 | 25 September to 4 October 2026 | a revised manuscript and a v2 core, as an exception to D-10 | [02_v2_design.md](02_v2_design.md) |
 | D-18 | September 2026 | five statements, four statuses and a not-checked list | [02_v2_design.md](02_v2_design.md) |
