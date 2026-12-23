@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from fractions import Fraction
 
 import mpmath as mp
 import numpy as np
@@ -25,10 +26,11 @@ sys.path.insert(0, os.getcwd())
 from _common import Counter, TOL, bottleneck_sorted, eigh, func_herm, herm, norm2, to_mp  # noqa: E402
 
 import certify_ed as ce  # noqa: E402
-from certify_ed.basis import cyclic_isometry, translation  # noqa: E402
+from certify_ed.basis import cyclic_isometry, reflection, translation  # noqa: E402
 from certify_ed.checker import exact_matrix  # noqa: E402
 from certify_ed.compose import SectorResult, certify_low_energy  # noqa: E402
 from certify_ed.construct import full_state_set, hermitian_part  # noqa: E402
+from certify_ed.sectors import audit_label  # noqa: E402
 
 
 def exact_spectrum(spec):
@@ -233,7 +235,32 @@ def main():
     terms = [[t.op, [[c, *st] for c, st in t.couplings]] for t in spec.terms] + [["+-", [[1.0, 0, 1]]]]
     out = certify_low_energy(ce.ModelSpec.from_static(spec.n_sites, spec.local, terms), secs, E_cut)
     counters["N"].add(True, out["status"] != "CERTIFIED", "a declared model that is not Hermitian")
-    ok = True
+    # Lemma L: one vector of a sector with a planted component outside it, exact rational arithmetic
+    half = 0
+    lem = Counter()
+    for i in range(max(20, args.cases // 3)):
+        name, spec, H, lam, Hm = models[i % len(models)]
+        G = reflection(spec)
+        s_ = full_state_set(spec).states_in_order()
+        s1, ph = G.apply(s_)
+        idx = full_state_set(spec).index_of(s1)[0]
+        y = rng.standard_normal(s_.size)
+        gy = np.zeros_like(y)
+        gy[idx] = np.real(ph) * y
+        v = (y + gy) + float(rng.choice([0.0, 1e-12, 1e-6, 1e-2, 0.2])) * (y - gy)
+        v /= np.linalg.norm(v)
+        lab = audit_label(spec, sp.csr_matrix(v[:, None]), "reflection")
+        f = [Fraction(float(t)) for t in v]
+        g = [None] * len(f)
+        for k in range(len(f)):
+            g[int(idx[k])] = int(round(float(np.real(ph[k])))) * f[k]
+        sign = round(lab["eigenvalue"][0])
+        out2, nrm2 = sum(((p - sign * q) / 2) ** 2 for p, q in zip(f, g)), sum(p * p for p in f)
+        lem.add(False, out2 <= Fraction(lab["leakage_bound"]) ** 2 * nrm2, f"Lemma L {i}: leakage bound too small")
+        lem.add(False, abs(nrm2 - 1) <= Fraction(lab["isometry_defect_upper"]), f"Lemma L {i}: isometry defect too small")
+        half += out2 > (Fraction(lab["leakage_bound"]) / 2) ** 2 * nrm2
+    print(f"negative control: the leakage bound halved: detected in {half} cases")
+    ok = lem.report("Lemma L: leakage and isometry defect against exact values") and half > 0
     for key, nm in (("T", "Theorem 8 statement against the exact spectrum"), ("S", "Steps 2-3 inequalities in mp"),
                     ("N", "negative controls not CERTIFIED")):
         ok &= counters[key].report(nm)

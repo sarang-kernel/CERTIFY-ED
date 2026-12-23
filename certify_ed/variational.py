@@ -39,7 +39,7 @@ import scipy.sparse as sp
 
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
 from .enclosure import OperatorAdapter, rayleigh_interval
-from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, add_up, div_up, gamma, modulus_up, mul_down, mul_up, norm2_upper,
+from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, add_up, div_up, gamma, gamma_dot, modulus_up, mul_down, mul_up, norm2_upper,
                  probe_float_environment, sub_down, underflow_scan, up, upper_float)
 from .outward import text_interval, text_up
 from .precision import _stored_values, binary64, summed, widening_record
@@ -108,7 +108,7 @@ def state_from_mps(tensors: Sequence[Any], max_dim: int = MPS_MAX_DIM, widened: 
     """Contract an open-boundary MPS (tensors A^(j) of shape (D_{j-1}, d_j, D_j), D_0 = D_L = 1; a 2-D first or
     last tensor is accepted) to the dense vector psi[s_1 ... s_L] = A^(1)[s_1] ... A^(L)[s_L] (site 1 is the most
     significant index). The contraction runs left to right in floating point; the entrywise bound
-    |psi_hat - psi| <= c_L |A^(1)| ... |A^(L)| with c_L = prod_j (1 + g_j) - 1, g_j = gamma_dot(D_{j-1}) the inner-product
+    |psi_hat - psi| <= c_L |A^(1)| ... |A^(L)| + Z_L with Z_L for products that underflow and c_L = prod_j (1 + g_j) - 1, g_j = gamma_dot(D_{j-1}) the inner-product
     constant of step j (docs/proofs/E-05_variational.md, Lemma 4), gives `contraction_error` >= ||psi_hat - psi||_2.
     Refused (vector None, reason_code SIZE_LIMIT) when prod d_j > max_dim. Tensors in a narrower format are converted
     exactly to binary64 first (precision.binary64): the contraction bound counts binary64 arithmetic."""
@@ -139,18 +139,21 @@ def state_from_mps(tensors: Sequence[Any], max_dim: int = MPS_MAX_DIM, widened: 
                           reason=f"the contracted vector has dimension {n} > max_dim = {max_dim}")
     T = As[0][0].astype(complex if cplx else float)            # (d_1, D_1)
     P = modulus_up(As[0][0]).astype(float)                       # |A^(1)| rounded up (fp.modulus_up), same shape
+    Z = np.zeros_like(P)                                         # what underflow can add (Lemma 4)
     m_total = 0                                                 # M = sum_j m_j, c_L = prod (1 + g_j) - 1 <= gamma_M
     for A in As[1:]:
         D = int(A.shape[0])
         T = np.tensordot(T, A, axes=([1], [0])).reshape(-1, A.shape[2])
-        P = np.tensordot(P, modulus_up(A).astype(float), axes=([1], [0])).reshape(-1, A.shape[2])
+        A_up = modulus_up(A).astype(float)
+        P = np.tensordot(P, A_up, axes=([1], [0])).reshape(-1, A.shape[2])
+        Z = np.tensordot(Z, A_up, axes=([1], [0])).reshape(-1, A.shape[2]) * (1 + 4 * gamma_dot(D, cplx)) + 8 * D * ULP_MIN
         m_total += (2 * (D + 4)) if cplx else D                  # 1 + 2 gamma_{D+4} <= 1 + gamma_{2(D+4)}
     psi = T[:, 0]
     # |psi_hat - psi| <= c_L |A^(1)|...|A^(L)| <= gamma_M |A^(1)|...|A^(L)| entrywise (Higham Lemma 3.3); the computed
     # absolute product underestimates the exact one by at most a relative gamma_M (non-negative inner products),
     # undone by the division; the guard of up() covers the roundings of gamma_M, 1 - gamma_M, the division and the product
     gM = gamma(max(m_total, 1))
-    err_entry = up(gM) * (P[:, 0] / (1 - gM))
+    err_entry = up(gM) * (P[:, 0] / (1 - gM)) + 2 * Z[:, 0]
     e = float(norm2_upper(err_entry)) if len(As) > 1 else 0.0
     rec["contraction_constant"] = float(up(gM)) if len(As) > 1 else 0.0
     return TrialState(psi, "mps", rec, contraction_error=e)

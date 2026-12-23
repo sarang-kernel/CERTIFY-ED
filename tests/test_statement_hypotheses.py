@@ -488,3 +488,81 @@ def test_pencil_radius_near_the_subnormal_range():
     out = pencil_residual_radii(np.eye(2), np.eye(2), np.array([0.5]), x, b)
     r, s2 = float(out["radius"][0]), sum((Fraction(float(v)) / 2) ** 2 for v in x[:, 0])
     assert not math.isfinite(r) or Fraction(r) ** 2 * Fraction(b) * 4 * s2 >= s2
+
+
+# ---------------------------------------------------------------- third reading (968ffa9)
+def test_pencil_radius_with_a_subnormal_value_and_a_large_b():
+    from certify_ed.generalized import pencil_residual_radii
+    r, g = 1 - 2.0 ** -30, 2.0 ** 600
+    B = g * np.array([[1.0, r], [r, 1.0]])
+    x, mu = np.array([1.0003456977585392, -1.000345698606816]), 1.0e-313
+    A = np.diag(mu * (B @ x) / x)
+    S = float(pencil_residual_radii(A, B, np.array([mu]), x[:, None], g * (1 - r) / 2)["residual_upper"][0])
+    f = lambda v: Fraction(float(v))
+    s = [sum((f(A[i, j]) - f(mu) * f(B[i, j])) * f(x[j]) for j in range(2)) for i in range(2)]
+    assert f(S) ** 2 >= s[0] ** 2 + s[1] ** 2
+
+
+def test_generalized_scans_small_entries():
+    from certify_ed.generalized import certify_generalized
+    A = np.diag([1.0, 2.0 ** -950])
+    rec = certify_generalized(A, np.eye(2), np.array([2.0 ** -950]), np.eye(2)[:, 1:])
+    assert {s["status"] for s in rec["statements"]} == {"INCONCLUSIVE"}
+
+
+@pytest.mark.parametrize("fmt", ["csr", "csc", "coo", "lil", "dok", "dia", "bsr"])
+def test_the_underflow_scan_reads_every_sparse_format(fmt):
+    from certify_ed.fp import tiny_nonzero
+    assert tiny_nonzero(sp.identity(4, format=fmt) * 2.0 ** -1000 if fmt == "csr" else
+                        (sp.identity(4, format="csr") * 2.0 ** -1000).asformat(fmt))["count"] >= 1
+
+
+def test_label_audit_reports_the_exact_isometry_defect():
+    from certify_ed.sectors import audit_label
+    v = np.array([0.0, 0.6, 0.8, 0.0])
+    exact = abs(sum(Fraction(float(t)) ** 2 for t in v) - 1)
+    assert exact > 0
+    lab = audit_label(heisenberg_chain(2), sp.csr_matrix(v[:, None]), "translation")
+    assert Fraction(lab["isometry_defect_upper"]) >= exact
+
+
+def test_structure_factor_positions_belong_to_site_numbers():
+    from certify_ed.correlations import structure_factor
+    pairs = [{"i": i, "j": j, "value": 0.1 * (i + 2 * j), "bound": 0.0} for i in range(3) for j in range(3)]
+    rec = lambda sites: {"sites": sites, "cluster_size": 1, "pairs": pairs, "conjugate_symmetry": "none"}
+    pos = [[0.0], [1.0], [2.0]]
+    a, b = (structure_factor(rec(s), pos, [[1.0]])[0] for s in ([0, 1, 2], [2, 0, 1]))
+    assert abs(a["value"] - b["value"]) <= a["bound"] + b["bound"]
+    for kw, p, q in (({"n_sites": 4}, pos, [[1.0]]), ({}, [[0.0], [math.inf], [2.0]], [[1.0]]), ({}, pos, [[1.0, 2.0]]),
+                     ({}, pos[:2], [[1.0]])):
+        with pytest.raises(ValueError):
+            structure_factor(rec([0, 1, 2]), p, q, **kw)
+
+
+def test_moments_refuse_a_certificate_without_a_matrix_hash():
+    from certify_ed.moments import moments_from_certificate
+    spec = ModelSpec.from_static(3, HALF, [["z", [[1.0, 0], [0.7, 1], [0.4, 2]]]])
+    H = build_bitwise(spec)
+    w, V = np.linalg.eigh(H.toarray())
+    cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
+                   Options(matrix_free=True, store_eigenvectors=True, eigenspaces="all"))
+    with pytest.raises(ValueError):
+        moments_from_certificate(cert, H + sp.identity(8), sp.identity(8, format="csr"), K=1)
+
+
+def test_mps_contraction_error_covers_products_that_underflow():
+    from certify_ed.variational import state_from_mps
+    t = 2.0 ** -600
+    a = np.zeros((1, 2, 2)); a[0, 0, 0] = 1; a[0, 1, 1] = t
+    b = np.diag([1.0, t])[:, None, :]
+    c = np.diag([1.0, 1 / t])[:, None, :]
+    d = np.array([[[1.0]], [[1 / t]]])
+    st = state_from_mps([a, b, c, d])                          # exact: (1, 1)
+    assert st.contraction_error >= np.linalg.norm(st.vector - np.array([1.0, 1.0]))
+
+
+def test_total_spin_bound_contains_the_error_of_the_built_casimir_operator():
+    from certify_ed.eigenspace import quantum_number_bound
+    b0 = quantum_number_bound(1e-9, 1e-12, 2.0, 1, 9, 3, False)
+    assert quantum_number_bound(1e-9, 1e-12, 2.0, 1, 9, 3, False, S_error=1e-10) >= b0 + 1e-10
+    assert quantum_number_bound(1e-9, 1e-12, 2.0, 1, 9, 3, False, S_error=float("nan")) == math.inf

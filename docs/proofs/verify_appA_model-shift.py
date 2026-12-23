@@ -11,7 +11,7 @@ U   the correction of 2026-12-08 (any range): U1 ||H_ref - H_spec||_2 and ||herm
     _builder_shift for specs scaled by 2^-k down to the subnormal range, on full spaces and S^z sectors, and with mixed
     scales (Lemma A3'); U2 the value of 3.3.1 kept bit for bit where the first evaluation applies (normal range);
     U3 Lemma A1' entrywise (with p_ij <= m); U4 Hypothesis H (specs that are not Hermitian make S1 FAILED, exactly and
-    through the necessary condition; Hermitian specs do not); U5 the leak (a leaving contribution that underflows);
+    through the terms of the spec, Lemma H1; Hermitian specs do not); U5 the leak (a leaving contribution that underflows);
     U6 Theorem A4 at a scale where r c is subnormal. Controls NU, each to be detected: the 3.3.1 expression in the
     underflow range, the new value without E, the leak of 3.3.1, the Hermiticity test removed.
 Ground truth: H_spec from checker.exact_matrix (exact rationals times sqrt of integer weights, mpmath 60 digits). The

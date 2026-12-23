@@ -1076,7 +1076,7 @@ def _edge_count_exact(A, e, opts, eps_shift, counts, scale):
 
     Returns (status, record): status 'EXACT' with record {'nu', ...}, or 'NOT_CHECKED' / 'INCONCLUSIVE' with a
     reason. Every count is appended to `counts`."""
-    r = inertia_count(A, e, method=opts.inertia_method)
+    r = inertia_count(A, e, method=opts.inertia_method, budget_mb=opts.budget_mb)
     counts.append(r.to_dict())
     rec = {"edge": float(e)}
     if r.resource_failure:
@@ -1090,11 +1090,11 @@ def _edge_count_exact(A, e, opts, eps_shift, counts, scale):
     delta = max(8.0 * beta_e, 32.0 * U * scale)
     for _ in range(4):
         s1, s2 = float(e - delta), float(e + delta)
-        r1 = inertia_count(A, s1, method=opts.inertia_method)
+        r1 = inertia_count(A, s1, method=opts.inertia_method, budget_mb=opts.budget_mb)
         counts.append(r1.to_dict())
         if r1.resource_failure:
             return "NOT_CHECKED", dict(rec, reason=f"inertia count not attempted to completion: {r1.note}")
-        r2 = inertia_count(A, s2, method=opts.inertia_method)
+        r2 = inertia_count(A, s2, method=opts.inertia_method, budget_mb=opts.budget_mb)
         counts.append(r2.to_dict())
         if r2.resource_failure:
             return "NOT_CHECKED", dict(rec, reason=f"inertia count not attempted to completion: {r2.note}")
@@ -2396,7 +2396,7 @@ def _total_spin(ec, X, name, spec, claim, rec, underflow_check=True):
     S2 = build_bitwise(casimir_spec(spec), states)
     av = allowed_casimir_values(spec)
     r = certify_quantum_numbers(ec, X, S2, name, commutation_certified=True, allowed_values=av,
-                                underflow_check=underflow_check)
+                                underflow_check=underflow_check, S_error=_builder_shift(casimir_spec(spec), states))
     r["commutation_checked_on"] = "structural SU(2) invariance of the specification: " + why
     if "certified_values" in r:
         r["total_spin"] = [float((-1 + np.sqrt(1 + 4 * v)) / 2) for v in r["certified_values"]]

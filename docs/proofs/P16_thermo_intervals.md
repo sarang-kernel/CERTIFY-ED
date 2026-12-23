@@ -53,7 +53,7 @@ interval k contribute Σ_{i∈k} e^{−βe_i} ∈ c_k · exp(−β̂·[a_k, b_k]
 interval lies in c_k times the interval; `scale_int` is exact). Summing over k (exact):
 Z e^{βE_0} = Σ_i e^{−βe_i} ∈ Σ_k W_k = Z̃. The exact value Z e^{βE_0} is positive; the lower end of Z̃ is
 positive unless the lower end of every W_k rounds to 0 on the grid (an exp argument −βb_k below about −133
-gives a lower end of 0 or 1 unit), which happens when the ground interval, for which a_k = 0, has βb_k that large,
+gives a lower end of 0 or 1 unit), which can happen only when the ground interval, for which a_k = 0, has βb_k that large,
 i.e. when its enclosure is far too wide for the temperature. In that case `ln_interval` raises ValueError and
 `certify()` reports INCONCLUSIVE; otherwise ln Z̃ is defined.
 

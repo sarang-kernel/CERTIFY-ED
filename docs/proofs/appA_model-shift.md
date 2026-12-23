@@ -46,7 +46,8 @@ When the producer supplies no matrix (H_h := fl(Ĥ) or the matrix-free spec oper
 rounding of the terms, records Δ = 0); for a
 sector claim Δ_builder of the audit space is used.
 
-**Theorem A5 (Weyl transfer).** H_h and H_spec are Hermitian with ‖H_h − H_spec‖₂ ≤ Δ, so |λ_j(H_spec) − λ_j(H_h)| ≤ Δ
+**Theorem A5 (Weyl transfer).** (The operator applied term by term above `reference_max_dim` is not exactly Hermitian; S2 needs no symmetry of
+it, since ‖(H_spec − μ)x‖ ≤ ‖(H_h − μ)x‖ + Δ‖x‖ and Theorem 1 is applied to H_spec.) H_h and H_spec are Hermitian with ‖H_h − H_spec‖₂ ≤ Δ, so |λ_j(H_spec) − λ_j(H_h)| ≤ Δ
 for every j. Hence: (S2) an enclosure "some eigenvalue of H_h within r of μ" becomes "some eigenvalue of H_spec
 within r + Δ of μ", and a matching of claimed values to distinct eigenvalues of H_h within r becomes one to
 distinct eigenvalues of H_spec within r + Δ (compose with the sorted bijection j ↦ j); (S3) a count
@@ -262,7 +263,7 @@ have η = 0, so the sum is Σ_k t̂_k (1 + θ_k) with |θ_k| ≤ γ_{p−1} (Lem
                            ≤ γ_a (|H|_abs)_{ij} + (1 + γ_{m−1}) p ê.
 
 `abs_matvec(ones)` sums upper moduli (`fp.modulus_up`) of the computed amplitudes, non-negative numbers added with η =
-0, so its entry i is at least (1 − γ_{p−1}) Σ_k |t̂_k| ≥ (1 − γ_{p−1})((1 − γ_{2L}) Σ_k |t_k| − p ê) ≥ (1 − γ_a) r_i −
+0, so its entry i, a sum of at most m terms, is at least (1 − γ_{m−1}) Σ_k |t̂_k| ≥ (1 − γ_{m−1})((1 − γ_{2L}) Σ_k |t_k| − m ê) ≥ (1 − γ_a) r_i −
 p ê, where r_i is the exact row sum of |H|_abs. Taking the largest row, r ≤ (r̂ + mê)/(1 − γ_a); columns
 (`abs_rmatvec`) likewise. ∎
 
@@ -434,8 +435,8 @@ Counts (run of 2026-11-03, `--cases 400 --seed 5`, 235 min wall on the Windows w
 (mpmath, 60 digits, from the exact rationals of `checker.exact_matrix`) are at most `_builder_shift` for random specs
 scaled by 2⁻ᵏ with k from 0 to 1074, for specs whose monomials all underflow, for mixed scales and on S^z sectors
 (Lemma A3′); U2: where the first evaluation applies, the value is the expression of 3.3.1 bit for bit; U3: Lemma A1′
-entrywise, with p_{ij} ≤ m; U4: Hypothesis H (specs that are not Hermitian make S1 FAILED, exactly and through the
-necessary condition; Hermitian ones do not); U5: a leaving contribution that underflows makes S1 FAILED; U6: Theorem
+entrywise, with p_{ij} ≤ m; U4: Hypothesis H (specs that are not Hermitian make S1 FAILED, through the
+terms of the spec, Lemma H1; Hermitian ones do not); U5: a leaving contribution that underflows makes S1 FAILED; U6: Theorem
 A4 at a scale where r̂ĉ is subnormal. The negative controls, each to be detected: the expression of 3.3.1 in the
 underflow range (the gap of round 15b), the second evaluation without E, the leak of 3.3.1 (the square root of the sum
 of the squares of the nonzero computed amplitudes) and the test of Hypothesis H removed. X, which enters inside the

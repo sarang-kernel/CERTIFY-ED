@@ -339,3 +339,4 @@ if __name__ == "__main__":
         tot_c += c
         tot_v += v
     print(f"TOTAL: {tot_c} cases, {tot_v} violations")
+    sys.exit(1 if tot_v else 0)

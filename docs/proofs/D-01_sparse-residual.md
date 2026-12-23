@@ -23,8 +23,7 @@ product as a sum of the exact products in some order, each operation rounded onc
 k terms holds for any order and with FMA; Higham §3.1). Nothing is assumed about the magnitude of the entries of S, L and
 D: the terms η are bounded by Lemma U, and an overflow gives a factor or a bound that is not finite, hence no count.
 
-**Hypotheses.** (H1) S finite and Hermitian as stored; (H2) L finite with unit diagonal (checked) and stored as a
-lower triangle (SuperLU's construction), D finite real with no zero entry (checked in `inertia_sparse`); (H3) n ≤ 2²⁶ and w ≤ 2²⁶ (second-order terms (nu)², (wu)² ≤ u/2, as in `thm1_fp-accounting.md`).
+**Hypotheses.** (H1) S finite and Hermitian as stored; (H2) L finite with unit diagonal and zero strict upper triangle (checked), D finite real with no zero entry (checked in `inertia_sparse`); (H3) n ≤ 2²⁶ and w ≤ 2²⁶ (second-order terms (nu)², (wu)² ≤ u/2, as in `thm1_fp-accounting.md`).
 
 **Theorem D-01 (a-posteriori backward error).** Under (H1)–(H3), with t_ij := #{k : L_ik ≠ 0 and L_jk ≠ 0} ≤
 min(c_i, c_j),

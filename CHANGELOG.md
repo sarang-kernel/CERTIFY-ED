@@ -19,12 +19,13 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
 - New derivation documents with verification scripts: `thm6_projector.md` (Theorem 6, Proposition 7), `exact_layer.md`
   (Lemmas 10 to 12, Proposition 13) and `aklt_kernel.md` (the kernel lemma). Three steps of `E-03_generalized.md` are corrected
   (a factor order, the rounding of the denominator, a strict inequality); no constant changes.
-- Twelve faults that could make a statement CERTIFIED for an input outside its hypotheses are corrected: claims of
+- Faults that could make a statement CERTIFIED for an input outside its hypotheses are corrected (all are listed in
+  `docs/project/failures/09_found_by_the_review_of_december_23.md`): claims of
   inconsistent shape in the exact re-check, observables that are not Hermitian, specs that are not Hermitian or that
   leave the basis on the matrix-free paths and in `compose`, sweeps over grid points without S1, a full matrix of the caller in `compose`, correlators of
   letters that are not adjoint, the shift reported by S8, two bounds of the non-Hermitian and generalized
-  records at the ends of the exponent range, and entanglement records of vectors with a wrong number of rows
-  (`docs/project/failures/09_found_by_the_review_of_december_23.md`). `check_model_fidelity` no longer takes
+  records at the ends of the exponent range, structure factors for a permuted list of sites, and entanglement records
+  of vectors with a wrong number of rows. `check_model_fidelity` no longer takes
   `H_full_ref`.
 - New modules: `certify_ed/declared.py` (is the declared model Hermitian, does it leave the basis, from the terms of the
   spec) and `certify_ed/outward.py` (printed intervals rounded outward).

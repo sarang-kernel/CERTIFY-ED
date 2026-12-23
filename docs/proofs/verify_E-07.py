@@ -502,4 +502,8 @@ if __name__ == "__main__":
         res = part()
         tot_c += res[0]
         tot_v += res[1]
+        if len(res) > 2 and res[2] == 0:
+            tot_v += 1
+            print(f"  NEGATIVE CONTROL NOT DETECTED in {part.__name__}")
     print(f"TOTAL: {tot_c} cases, {tot_v} violations")
+    sys.exit(1 if tot_v else 0)

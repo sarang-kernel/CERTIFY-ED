@@ -98,7 +98,7 @@ Status rules: θ ≥ 1, a non-finite W or a V̂ singular in floating point gives
 NOT_CHECKED (`NEEDS_WHOLE_SPECTRUM`); a stored nonzero magnitude below 2⁻⁹⁰⁰ in A, μ̂, V̂ or the left vectors gives every
 statement INCONCLUSIVE (`UNDERFLOW_RISK`) unless `underflow_check=False`; n > `max_dim` (2000) gives NOT_CHECKED
 (`SIZE_LIMIT`); a vector norm that cannot be bounded away from zero, or an overflowing bound, gives N1 INCONCLUSIVE
-(`NOT_APPLICABLE`). For a complete claim N3 and N4 account for all n eigenvalues, so no separate completeness statement
+(`UNRESOLVED_VECTOR_NORM`, `NONFINITE_BOUND`). For a complete claim N3 and N4 account for all n eigenvalues, so no separate completeness statement
 is needed; for a partial claim no inclusion statement is made, because for a non-normal A the residuals of some pairs say
 nothing about where the eigenvalues are (Lemma 1, last sentence). Not implemented: per-disc radii, pseudospectral
 portraits, Lindbladian structure, sparse or matrix-free operators.
@@ -198,8 +198,8 @@ sum of w non-negative terms), and (1 + γ_{w+1})(1 − γ_{w−1}) ≥ (1 − 2w
 roundings of the product (1 + γ_{w+1})(1 + 8u)(1 − u)²(1 − 3u)(1 − γ_{w−1}) ≥ (1 + 2u − 4w(w + 1)u²)(1 + 3u − 40u²) ≥ 1 for
 w ≤ 2²⁶. (For entries in the subnormal range sums are exact.) The code takes the roots first, c = `mul_up`(√̂a, √̂b) with
 a = `inf_norm_upper(Mᵀ)`, b = `inf_norm_upper(M)` and √̂ = `safe_sqrt_upper`: the root of a positive binary64 number lies in
-[2⁻⁵³⁷, 2⁵¹²], so each root has one relative rounding, which its guard covers, the product of two roots neither underflows
-nor overflows, and `mul_up` steps it up; for a = 0 or b = 0, M = 0. (Until 23 December 2026 the product ab was formed under
+[2⁻⁵³⁷, 2⁵¹²], so each root has one relative rounding, which its guard covers, and `mul_up` bounds the product of two roots also when it is subnormal; it does not become 0 and does
+not overflow; for a = 0 or b = 0, M = 0. (Until 23 December 2026 the product ab was formed under
 the root; it underflows for ‖M‖ below about 10⁻¹⁶² and gave c = 0 for M ≠ 0.)
 (iv) Lemma 3 with ‖W‖ ≤ c(W) and θ < 1; `sub_down(1, θ)` ≤ 1 − θ; the quotient and its rounding as ε in Proposition 5 (iv).
 κ₂(V̂) = ‖V̂‖‖V̂⁻¹‖ ≤ c(V̂)β, rounded up by `up`. ∎
@@ -216,15 +216,15 @@ disjoint. (iii) Indices in different components are not joined, so δᵢⱼ > 2�
 
 `certify_ed/nonhermitian.py` (branch `track/non-hermitian`):
 
-* Proposition 5: `residual_bounds` (114–145): ŝ at 126, â at 128, the quotient by 1 − g at 129
-  (g, G from `_bound_constants`, 107), p̂(1 + 8u) at 131, the products with G and 1 + 12u at 132–133, T from
-  `additive_term` (96), S at 143, ε at 145. The left residuals call the same function on Aᴴ, μ̄ and the left vectors (344).
-* Lemma 3 and Proposition 6: `inverse_bound` (163–218): W at 180, P̂ at 191, Ĝ at 192, B at 194–198, T_G at 199,
-  θ at 200, the refusal θ ≥ 1 at 208 (reason code `ILL_CONDITIONED_EIGENVECTORS` in the driver, 383), β at 214,
-  κ at 218; `matrix_norm2_upper` (154) for c(W) and c(V̂).
-* Proposition 7: ρ_R and ρ at 399–400; `disc_groups` (224): δ at 238–240, the test δ > 2ρ at 241, the components at 243.
-* The driver `certify_nonhermitian` (284): size limit 323, the no-underflow scan 330, N1 358, the partial claim 374,
-  N2 392, N3 408, N4 427 (groups from `disc_groups` at 413).
+* Proposition 5: `residual_bounds`: ŝ, â, the quotient by 1 − g
+  (g, G from `_bound_constants`), p̂(1 + 8u), the products with G and 1 + 12u, T from
+  `additive_term`, S, ε. The left residuals call the same function on Aᴴ, μ̄ and the left vectors.
+* Lemma 3 and Proposition 6: `inverse_bound`: W, P̂, Ĝ, B, T_G,
+  θ, the refusal θ ≥ 1 (reason code `ILL_CONDITIONED_EIGENVECTORS` in the driver), β,
+  κ; `matrix_norm2_upper` for c(W) and c(V̂).
+* Proposition 7: ρ_R and ρ; `disc_groups`: δ, the test δ > 2ρ, the components.
+* The driver `certify_nonhermitian`: size limit, the no-underflow scan, N1, the partial claim,
+  N2, N3, N4 (groups from `disc_groups`).
 
 Rounding directions: residual, bounds, norms of W and V̂, θ, β, ρ and κ upward (`up`, `norm2_upper`, guards); ‖x‖ and 1 − θ
 downward (`norm2_lower`, `sub_down`); the separations δᵢⱼ downward. Every statement summary names this derivation

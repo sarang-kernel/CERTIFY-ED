@@ -337,7 +337,7 @@ def part_E(n_random=200):
                 break
     # end to end: random Hermitian H with a planted isolated eigenvector; the claimed vector is rotated by a known
     # angle; the record (fed s = exact sin theta rounded up) must contain the exact eigenvector's entropy
-    e2e = e2e_viol = 0
+    e2e = e2e_viol = weak = 0
     for _ in range(40):
         dA, dB = int(rng.integers(2, 5)), int(rng.integers(2, 5))
         n = dA * dB
@@ -361,6 +361,7 @@ def part_E(n_random=200):
                 e2e_viol += 1
                 print("  VIOLATION E2E: range refused inside the range")
             continue
+        weak += not frac_mp(Fraction(S_hat.lo, ivl.ONE)) - MARGIN <= S_exact <= frac_mp(Fraction(S_hat.hi, ivl.ONE)) + MARGIN
         lo = frac_mp(Fraction(S_hat.lo - fa, ivl.ONE))
         hi = frac_mp(Fraction(S_hat.hi + fa, ivl.ONE))
         if not (lo - MARGIN <= S_exact <= hi + MARGIN):
@@ -368,7 +369,8 @@ def part_E(n_random=200):
             print("  VIOLATION E2E", dA, dB, ang, mp.nstr(S_exact, 15), mp.nstr(lo, 15), mp.nstr(hi, 15))
     print(f"E  interval functions: {cases} cases, {viol} violations; end to end (exact sin theta fed in): {e2e} cases, "
           f"{e2e_viol} violations")
-    return cases + e2e, viol + e2e_viol
+    print(f"negative control: the entropy interval of the claimed vector without the bound of Proposition 2: detected in {weak} cases")
+    return cases + e2e, viol + e2e_viol + (weak == 0)
 
 
 if __name__ == "__main__":
@@ -379,3 +381,4 @@ if __name__ == "__main__":
         tot_c += res[0]
         tot_v += res[1]
     print(f"TOTAL: {tot_c} cases, {tot_v} violations")
+    sys.exit(1 if tot_v else 0)

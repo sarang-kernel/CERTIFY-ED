@@ -32,7 +32,7 @@ import scipy.sparse as sp
 
 from .certificate_v2 import _jsonable, array_sha256, matrix_sha256
 from .fp import (U, ULP_MIN, abs_up, add_up, exact_dot, gamma, gamma_dot, inf_norm_upper, modulus_up, norm2_upper,
-                 sub_down, up)
+                 sub_down, underflow_scan, up)
 from .outward import text_up
 from .inertia import inertia_dense
 from .precision import binary64, check_values, claimed_reals, dropped_imaginary_parts, summed, widening_record
@@ -146,7 +146,7 @@ def pencil_residual_radii(A: np.ndarray, B: np.ndarray, mu: np.ndarray, X: np.nd
     for i in range(k):
         c = mu[i] * BX[:, i]
         s = AX[:, i] - c
-        E = gd * absAX[:, i] + abs(mu[i]) * gd1 * absBX[:, i] + U * (1 + 2 * U) * modulus_up(s)
+        E = gd * absAX[:, i] + abs(mu[i]) * (gd1 * absBX[:, i]) + U * (1 + 2 * U) * modulus_up(s)
         s_fl[i] = float(np.linalg.norm(s))
         # Lemma 4: what underflow can take from the residual, its bound and x^H B x
         t_s = math.ldexp((1.0 + abs(mu[i])) * 12 * n * n, -1074)
@@ -184,10 +184,10 @@ def pencil_count_below(A: np.ndarray, B: np.ndarray, sigma: float, beta_c: float
     A, B = binary64(np.asarray(A), "A"), binary64(np.asarray(B), "B")    # exact (precision.py)
     M = A - sigma * B
     res = inertia_dense(M, 0.0)
-    form = inf_norm_upper(U * abs(sigma) * abs_up(B) + U * abs_up(M))
+    form = inf_norm_upper(U * (abs(sigma) * abs_up(B)) + U * abs_up(M))
     form = float(up(form + 4 * M.shape[0] * ULP_MIN))        # products of the two bounds that underflow
     b_tot = float(up(res.beta + form)) if math.isfinite(res.beta) else float("inf")
-    collar = float(up(b_tot / beta_c)) if (math.isfinite(b_tot) and beta_c > 0) else float("inf")
+    collar = float(up(b_tot / beta_c) + ULP_MIN) if (math.isfinite(b_tot) and beta_c > 0) else float("inf")
     return {"sigma": float(sigma), "inertia": res.to_dict(), "nu": res.negative, "conclusive": bool(res.conclusive),
             "backward_error_total": b_tot, "forming_error": float(form), "collar": collar,
             "lower_shift": float(sub_down(sigma, collar)) if math.isfinite(collar) else None,
@@ -203,13 +203,15 @@ def _record_hash(rec: dict) -> str:
 
 def certify_generalized(A, B, eigenvalues, eigenvectors, kind: str = "lowest", *, lambda_min_B: Optional[float] = None,
                         lambda_min_B_source: str = "", max_dim: int = DEFAULT_MAX_DIM, gap_fractions=(0.9, 0.5, 0.2),
-                        description: str = "") -> Dict[str, Any]:
+                        description: str = "", underflow_check: bool = True) -> Dict[str, Any]:
     """Statements about the claimed eigenpairs (mu_i, x_i) of the pencil A x = lambda B x (E-03).
 
     kind: 'lowest' (the claimed eigenvalues are the k lowest of the pencil; G3 checks it by inertia) or 'subset' (no
     completeness claim). lambda_min_B: a DECLARED lower bound on lambda_min(B) with its source text, used only when the
     inertia of B - beta I is inconclusive; everything that rests on it is CERTIFIED_UNDER_HYPOTHESIS
-    (`declared_lambda_min_B`). Returns a JSON-able record (schema GENERALIZED_SCHEMA)."""
+    (`declared_lambda_min_B`). The factorizations behind G1 and G3 need nonzero entries of A and B of magnitude at least
+    2^-900; with underflow_check (default) a smaller one makes every statement INCONCLUSIVE (UNDERFLOW_RISK). G2 needs no
+    such hypothesis for its vectors and values (Lemma 4). Returns a JSON-able record (schema GENERALIZED_SCHEMA)."""
     from .diagnostics import annotate_record
     if kind not in ("lowest", "subset"):
         raise ValueError("kind must be 'lowest' or 'subset' ('window' and 'all' pencils are not implemented)")
@@ -252,6 +254,22 @@ def certify_generalized(A, B, eigenvalues, eigenvectors, kind: str = "lowest", *
         annotate_record(rec)
         rec["record_sha256"] = _record_hash(rec)
         return rec
+
+    if underflow_check:
+        hits = underflow_scan([("A", A), ("B", B)])
+        if hits:
+            rec["underflow_scan"] = hits
+            for sid in GENERALIZED_STATEMENT_IDS:
+                statements.append(_vstmt(sid, "INCONCLUSIVE", "a nonzero stored magnitude is below 2^-900 ("
+                                         + ", ".join(h["where"] for h in hits) + "): the no-underflow hypothesis of the "
+                                         "factorizations is not established", {"underflow_scan": hits},
+                                         reason_code="UNDERFLOW_RISK", assumptions=assume))
+            rec["statements"] = statements
+            annotate_record(rec)
+            rec["record_sha256"] = _record_hash(rec)
+            return rec
+    else:
+        assume.append("no-underflow scan switched off by the caller (underflow_check=False)")
 
     # ---- G1
     pd = certify_B_positive_definite(B)

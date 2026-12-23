@@ -191,7 +191,7 @@ def inertia_sparse(A: sp.spmatrix, sigma: float, residual: str = "posteriori", b
                              time.time() - t0, False, "row pivoting occurred (perm_r != perm_c)")
     L = f.L.tocsr()
     Uf = f.U.tocsr()
-    if not np.all(L.diagonal() == 1.0):
+    if not np.all(L.diagonal() == 1.0) or sp.triu(L, 1).nnz:
         return InertiaResult(float(sigma), None, float("inf"), "sparse-superlu-symmetric",
                              time.time() - t0, False, "L lacks unit diagonal")
     dU = Uf.diagonal()

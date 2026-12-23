@@ -248,6 +248,31 @@ def main():
             cD.add(True, abs(th_src - th_hat) <= mp.mpf(dth), f"mps {case}: Lemma 5 |dtheta| = {float(abs(th_src - th_hat))} > {dth}")
             del psi_e
 
+    # ---- D, underflow: the contraction against the exact one when products of tensor entries underflow
+    miss = 0
+    for case in range(max(30, a.cases)):
+        L, D = int(rng.integers(2, 6)), int(rng.integers(1, 4))
+        tens = [np.ldexp(rng.standard_normal((1 if j == 0 else D, 2, 1 if j == L - 1 else D)),
+                         rng.integers(-620, 300, (1 if j == 0 else D, 2, 1 if j == L - 1 else D))) for j in range(L)]
+        with np.errstate(all="ignore"):
+            st = state_from_mps(tens)
+            gm = st.record["contraction_constant"]
+            P = np.abs(tens[0][0])
+            for A in tens[1:]:
+                P = np.tensordot(P, np.abs(A), axes=([1], [0])).reshape(-1, A.shape[2])
+        T = [[Fraction(float(v)) for v in row] for row in tens[0][0]]
+        for A in tens[1:]:
+            T = [[sum(row[k] * Fraction(float(A[k, s, b])) for k in range(A.shape[0])) for b in range(A.shape[2])]
+                 for row in T for s in range(2)]
+        if not np.all(np.isfinite(st.vector)) or not np.isfinite(st.contraction_error):
+            continue
+        err2 = sum((Fraction(float(v)) - row[0]) ** 2 for v, row in zip(st.vector, T))
+        cD.add(True, err2 <= Fraction(st.contraction_error) ** 2, f"mps underflow {case}")
+        old = float(np.linalg.norm(P[:, 0])) * gm * (1 + 1e-9)                  # the bound without Z_L
+        miss += np.isfinite(old) and err2 > Fraction(old) ** 2
+    print(f"   negative control (contraction bound without the underflow term): bound broken in {miss} cases")
+    ok_mps = miss > 0
+
     # ---- E: tiny norms
     for case in range(10):
         n = 4
@@ -379,7 +404,7 @@ def main():
     ok &= cC.report("C Temple lower bound (hypothesis true, equality case, orthogonal state, false hypothesis named)")
     print(f"   negative control (rho = lambda_3 > lambda_2 declared): bound broken in {neg_control_broken}/{neg_control_total} two-level cases")
     ok &= neg_control_broken == neg_control_total
-    ok &= cD.report("D MPS contraction bound and Lemma 5")
+    ok &= cD.report("D MPS contraction bound and Lemma 5") and ok_mps
     ok &= cE.report("E tiny norms")
     ok &= cF.report("F model shift with a stored operator that is not Hermitian (V1, V2, V3 for H_spec)")
     for name, (hit, tot) in ncF.items():

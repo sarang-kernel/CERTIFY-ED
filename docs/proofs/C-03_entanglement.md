@@ -15,7 +15,9 @@ the record converts to another base by dividing by the enclosure of ln(base)). h
 `eigenspace.certify_eigenspace`, s = `ec.sin_theta`, η = `ec.eta`). (H2) The claim is in the computational
 basis (full space or a U(1) block given by `Claim.states`), row p of X belonging to the p-th state (the code compares the
 number of rows with the number of states and states nothing when they differ); site 0 is the most significant base-q digit of the
-integer encoding (`ModelSpec.site_order = "site0_msb"`).
+integer encoding (`ModelSpec.site_order = "site0_msb"`). The partial trace is over these digits. For fermions they are the occupation
+numbers in the Jordan–Wigner order: for a contiguous set of sites that starts at either end, and a state of definite particle parity, ρ_A is the reduced state of the modes; for other
+sets it is the reduced state of the qubits, which the record says (`subsystem`).
 
 **Definitions.** ρ_A := tr_B(P)/g (the normalised projector of the certified eigenspace; for g = 1 the reduced
 state of the eigenvector), ρ̂_A := tr_B(XXᴴ)/t with t := tr(XᴴX) = ‖X‖_F² (the reduced state of the stored

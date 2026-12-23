@@ -309,15 +309,28 @@ def structure_factor(corr: dict, positions: Sequence[Sequence[float]], q_list: S
 
     `corr` is the record of certify_correlations: its pairs, and the rule in `conjugate_symmetry` that gives C_ji from
     C_ij (when there is none, both orders must be among the pairs). ValueError when a pair of sites is missing, since
-    the partial sum is not S(q). positions[i] is r_i for site i (any dimension); N = len(sites) unless n_sites is
-    given. q and r are taken exactly; the phases are enclosed (_phase_coefficient), so the bound covers them. Reports
+    the partial sum is not S(q). positions[i] is r_i for site i (any dimension) when there is one for every site
+    number up to the largest of the sites; a shorter list of the length of `sites` is taken in their order. N is
+    len(sites); another n_sites is refused, since the sum is over the sites given. q and r are taken exactly; the phases are enclosed (_phase_coefficient), so the bound covers them. Reports
     the real part of S(q) per state (tr(P .)/g) with the bound (1/N) sum |a| b / g; INCONCLUSIVE pairs make the entry
     INCONCLUSIVE."""
     sites = corr["sites"]
-    N = int(n_sites or len(sites))
+    N = len(sites)
+    if n_sites is not None and int(n_sites) != N:
+        raise ValueError(f"n_sites = {n_sites} is not the number of sites of the record ({N}): S(q) is defined by the sum "
+                         "over all pairs of its sites")
     g = corr["cluster_size"]
-    at = {int(i): positions[k] for k, i in enumerate(sites)} if len(positions) == len(sites) \
-        else {int(i): positions[int(i)] for i in sites}
+    if len(positions) > max(int(i) for i in sites):
+        at = {int(i): positions[int(i)] for i in sites}
+    elif len(positions) == N:
+        at = {int(i): positions[k] for k, i in enumerate(sites)}
+    else:
+        raise ValueError(f"{len(positions)} positions for the sites {list(sites)}")
+    if not all(np.isfinite(np.asarray(r, dtype=float)).all() for r in at.values()):
+        raise ValueError("a position is not finite")
+    dims = {len(r) for r in at.values()} | {len(np.atleast_1d(q)) for q in q_list}
+    if len(dims) > 1:
+        raise ValueError(f"the positions and wave vectors have different dimensions: {sorted(dims)}")
     pos = {i: [Fraction(float(x)) for x in r] for i, r in at.items()}
     rule = corr.get("conjugate_symmetry", "C_ji = C_ij")
     table = {}

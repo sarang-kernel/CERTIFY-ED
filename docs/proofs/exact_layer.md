@@ -32,7 +32,7 @@ the matrix V_χᴴ W(den K) V_χ is Hermitian with Gaussian-integer entries and 
 N_χ = diag(‖Dv_s‖) ≥ I and Q_χ = DV_χN_χ⁻¹ has orthonormal columns that span the χ-isotypic subspace. The isotypic
 subspaces of different characters are orthogonal and invariant under H. Hence Lemma 11 holds for H restricted to the
 subspace of χ, with N_χ in place of D; a complex block is counted through [[Re, −Im], [Im, Re]], in which every eigenvalue
-of the block appears twice, and ν is halved when it is even. For characters χ₁, …, χ_p whose dimensions add up to the
+of the block appears twice, and ν is halved when it is even. For pairwise distinct characters χ₁, …, χ_p whose dimensions add up to the
 dimension of a subspace 𝓕 that is invariant under H and contains their isotypic subspaces, Σν_χ and max δ_χ satisfy the inequality of Lemma 11 for H
 restricted to 𝓕.
 

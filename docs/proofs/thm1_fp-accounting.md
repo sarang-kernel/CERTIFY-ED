@@ -26,7 +26,7 @@ then ≤ u/2; every quantity the code forms is a normal number or zero, or else 
 
 **Theorem 1-fl (what `enclosure.residuals` returns).** With `rel` the value of `rel_bound` for the pair (μ, x),
 
-    rel ≥ ‖Ax − μx‖ / ‖x‖      (the exact Theorem 1 radius for the stored numbers; rel = ∞ iff `xl` = 0),
+    rel ≥ ‖Ax − μx‖ / ‖x‖      (the exact Theorem 1 radius for the stored numbers; rel = ∞ when `xl` = 0 or an intermediate overflows),
 
 and, stage by stage: (S2) `absHX_up_i` ≥ a_i; (S3) E_i ≥ |Rc_i − r_i|; (S4) `norm2_upper(v)` ≥ ‖v‖(1 + 3u) and
 `norm2_lower(v)` ≤ ‖v‖(1 − 3u) for any stored v with 1 ≤ n ≤ 2²⁶ entries; (S5) `upper` ≥ ‖Rc‖ + ‖E‖ (plus the
@@ -59,6 +59,7 @@ checked exactly over n, w ∈ {1, …, 2·10⁴} ∪ {2^j : 15 ≤ j ≤ 26} by 
 - (Λ5′, the same guard with a larger division index) for 1 ≤ w ≤ 2²⁶ and every k ≥ w + 1 with ku ≤ 1/2:
   (1 − γ_w)(1 − u)³(1 + 4u)/(1 − γ_k(1 − u)²) ≥ 1 + u. The left side increases with k, because γ_k does and the
   denominator stays positive, so (Λ5′) follows from (Λ5); it is used with k = w + 3 for complex data.
+  (A sparse zero matrix has w = 0; then |A||x| = 0 is exact and Rc = −fl(μx), and the steps hold with the constants of w = 1.)
 - (Λ6, E guard) for 1 ≤ w ≤ 2²⁶: (1 − u)⁶(1 + 4u)·(1 + u/γ_{w+2}) ≥ 1, since (1 − u)⁶(1 + 4u) ≥ 1 − 2u − 16u² and
   u/γ_{w+2} = (1 − (w+2)u)/(w + 2) ≥ 2u·(1 + 16u)/(1 − 2u − 16u²) whenever (w + 2)·2u(1 + …) ≤ 1 − (w + 2)u, i.e. for
   (w + 2)u ≤ 1/3.

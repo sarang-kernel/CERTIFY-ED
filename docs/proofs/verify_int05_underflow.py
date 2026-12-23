@@ -455,7 +455,8 @@ def check_monotone(rng, counters):
     xl_new = float(res.xnorm_lower[0])
     D = 2 * _GUARD * ((2 * T + A_) / xl_new + (R_old + E_old) * T / (xl_new * xl_old)) + 4 * ULP_MIN
     ok = rel_old <= rel_new <= rel_old + D
-    if rel_old > 1e-145:
+    small = 2.0 ** 54 * (T + A_)                                     # the condition of Theorem U6 for equal bits
+    if min(float(np.linalg.norm(Rc)), float(np.linalg.norm(Ec)), float(np.linalg.norm(x))) > small and rel_old > 2.0 ** -1018:
         ok &= rel_new == rel_old
     counters["U6"].add(False, ok, f"monotone scale {scale}: old={rel_old} new={rel_new} D={D}")
 

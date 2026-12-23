@@ -136,7 +136,7 @@ immediately below f, f⁻ = nextafter(f, −∞), satisfies f⁻ ≤ q: otherwis
 closer to q than f. So `to_float_down` returns the largest binary64 ≤ q: it is ≤ q, and the next one up is
 f (if f ≤ q, f itself is returned and the next one up exceeds q, else f would not be nearest). Symmetric
 for `to_float_up`. `from_float`: a finite binary64 is m·2^e with integers m, e, a dyadic rational, which
-`Fraction(float)` represents exactly, and `from_fraction` encloses it by Lemma 17 (ii) with the divisor's
+`Fraction(float)` represents exactly, and `from_fraction` encloses it by Lemma 17 (i) with the divisor's
 integer floor and ceiling, which agree when f·2^P is an integer. ∎
 
 *Classical results cited.* Taylor series of exp and atanh with nonnegative terms (any calculus text;

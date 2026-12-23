@@ -18,6 +18,7 @@ Usage: python docs/proofs/verify_P15.py [--random N] [--seed S]
 from __future__ import annotations
 
 import argparse
+import inspect
 import math
 import os
 import random
@@ -309,13 +310,24 @@ def negative_controls(rng: random.Random, n: int = 200) -> dict:
             comp += Fraction(h, 64) * b > Fraction(bound)
     finally:
         corr.modulus_upper = saved
+    # Lemma D with 24 terms of the series and with the first term rounded up: the error must exceed 2^-200
+    short = 0
+    src = inspect.getsource(corr._unit_phase)
+    assert src.count("range(48)") == 1
+    env = dict(corr.__dict__)
+    exec(src.replace("range(48)", "range(24)"), env)
+    for _ in range(50):
+        th = Fraction(rng.randrange(1 << 59, 1 << 60), 1 << 60)
+        c, s = env["_unit_phase"](th)
+        x = mp.mpf(th.numerator) / th.denominator
+        short += max(abs(mp.mpf(c) / mp.mpf(2) ** 256 - mp.cos(x)), abs(mp.mpf(s) / mp.mpf(2) ** 256 - mp.sin(x))) > mp.mpf(2) ** -200
     wrong = cases = 0
     for letter, kind in (("zx", "spin"), ("+z", "spin"), ("xy", "spin"), ("+n", "fermion")) * 3:
         c, v = structure_case(rng, letter, kind, rule="C_ji = conj(C_ij)")
         if c:
             cases += 1
             wrong += v > 0
-    return {"bound reduced by a tenth": (hit, n), "largest component in place of the modulus": (comp, tot),
+    return {"bound reduced by a tenth": (hit, n), "phases from 24 terms": (short, 50), "largest component in place of the modulus": (comp, tot),
             "C_ji = conj(C_ij) for letters that are not adjoint": (wrong, cases)}
 
 

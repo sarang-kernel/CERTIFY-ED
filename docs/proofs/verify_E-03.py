@@ -71,6 +71,7 @@ def main():
     ap.add_argument("--cases", type=int, default=60)
     ap.add_argument("--seed", type=int, default=20261030)
     a = ap.parse_args()
+    n_cases = a.cases
     rng = np.random.default_rng(a.seed)
     cA, cB, cC = Counter(), Counter(), Counter()
     g3_certified = 0
@@ -201,7 +202,7 @@ def main():
     # part D: diagonal pencils of any magnitude in exact rational arithmetic (Proposition 2 with Lemma 4)
     F = Fraction
     cD, old_low = Counter(), 0
-    for case in range(20 * a.cases):
+    for case in range(20 * n_cases):
         n = int(rng.integers(1, 5))
         mag = lambda lo, hi: float(np.ldexp(1 + rng.random(), int(rng.integers(lo, hi))))
         a = np.array([mag(-1074, 200) * rng.choice([-1, 1]) for _ in range(n)])
@@ -222,7 +223,37 @@ def main():
         cD.add(True, not np.isfinite(lo) or F(lo) <= xbx, f"D{case}: lower bound of x^H B x above the exact value")
         cD.add(True, not np.isfinite(rad) or F(rad) ** 2 * F(float(b.min())) * xbx >= s2, f"D{case}: radius below the exact one")
         old_low += bool(np.isfinite(old) and F(old) ** 2 * F(float(b.min())) * xbx < s2)
-    ok &= cD.report("D  diagonal pencils of any magnitude (exact)")
+    # small mu and large B, where |mu| gamma underflows, and small shifts, where u |sigma| does (order of the products)
+    lost = lost3 = 0
+    for case in range(10 * n_cases):
+        g = float(np.ldexp(1.0, int(rng.integers(300, 900))))
+        off = float(1 - 2.0 ** -int(rng.integers(10, 40)))
+        B2 = g * np.array([[1.0, off], [off, 1.0]])
+        x = np.array([1.0, -1.0]) * (1 + 1e-6 * rng.random(2))
+        mu = float(np.ldexp(1 + rng.random(), int(rng.integers(-1060, -900))))
+        A2 = np.diag(mu * (B2 @ x) / x)
+        out = G.pencil_residual_radii(A2, B2, np.array([mu]), x[:, None], g * (1 - off) / 2)
+        fx = [F(float(v)) for v in x]
+        s = [sum((F(float(A2[i, j])) - F(mu) * F(float(B2[i, j]))) * fx[j] for j in range(2)) for i in range(2)]
+        s2 = s[0] ** 2 + s[1] ** 2
+        cD.add(True, F(float(out["residual_upper"][0])) ** 2 >= s2, f"D2 {case}: residual bound below the exact norm")
+        gd = G.gamma_dot(3, False)
+        E_old = abs(mu) * gd * (np.abs(B2) @ np.abs(x)) + G.gamma_dot(2, False) * (np.abs(A2) @ np.abs(x))
+        lost += (F(float(np.linalg.norm(A2 @ x - mu * (B2 @ x)))) + F(float(np.linalg.norm(E_old))) * (1 + F(1, 10 ** 6))) ** 2 < s2
+        sig = float(np.ldexp(1 + rng.random(), int(rng.integers(-1060, -1000))))
+        k0 = int(rng.integers(2 ** 15, 2 ** 22))
+        Ms = sig * B2
+        A3 = Ms + np.array([[k0 + 1.0, k0], [k0, k0 - 1.0]]) * np.spacing(Ms[0, 0])
+        res = G.pencil_count_below(A3, B2, sig, g * (1 - off) / 2)
+        M = [[F(float(A3[i, j])) - F(sig) * F(float(B2[i, j])) for j in range(2)] for i in range(2)]
+        Mh = A3 - sig * B2
+        dM = max(sum(abs(F(float(Mh[i, j])) - M[i][j]) for j in range(2)) for i in range(2))
+        cD.add(True, F(float(res["forming_error"])) >= dM, f"D3 {case}: forming error of A - sigma B too small")
+        lost3 += F(float(np.max(np.sum(G.U * abs(sig) * np.abs(B2) + G.U * np.abs(Mh), axis=1)))) * (1 + F(1, 10 ** 6)) < dM
+    ok &= cD.report("D  pencils of any magnitude (exact)")
+    print(f"   negative control (|mu| gamma formed first): residual bound below the exact norm in {lost} cases")
+    print(f"   negative control (u |sigma| formed first): forming error below the exact one in {lost3} cases")
+    ok &= lost > 0 and lost3 > 0
     print(f"   negative control (one root of the product beta_c D_lo): radius below the exact one in {old_low} cases")
     ok &= old_low > 0
     print(f"   negative control (declared lambda_min(B) = 10 x true, inertia disabled): radius below the exact B^-1-norm residual in "

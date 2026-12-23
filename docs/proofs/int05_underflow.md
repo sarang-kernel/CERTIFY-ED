@@ -86,8 +86,7 @@ overflows) or when `upper` is not finite, and otherwise `rel` is formed as
     upper = fl(fl(R_up + E_up) + A_{n,w}),  A_{n,w} := `residual_additive_term(n, w, cplx)` ≥ √n c_w u_min,
     rel = fl(fl(upper / xl)(1 + 4u)) + 2 ULP_MIN.
 
-**Theorem U6 (radii never shrink).** Let rel_old be the value of the same evaluation without T_N, A_{n,w} and ULP_MIN, which is the 3.2.0.dev0 code (its text is frozen in
-`tests/_enclosure_reference.py`) returns for the same input and rel_new the value of this branch. Then
+**Theorem U6 (radii never shrink).** Let rel_old be the value of the same evaluation without T_N, A_{n,w} and ULP_MIN, and rel_new the value of this branch. Then
 rel_new ≥ rel_old, and rel_new − rel_old ≤ D with
 
     D := 2(1 + 8u)[(2T_N + A_{n,w})/xl_new + (R_up + E_up) T_N/(xl_new · xl_old)] + 4 ULP_MIN
@@ -350,8 +349,8 @@ subnormals included, exactly; square roots bracketed with `decimal` at 120 digit
 - U5: `residuals` on operators scaled to 10⁻¹⁵⁰ … 10⁻³⁰⁰ and on LAPACK-like vectors with entries 10⁻²⁶⁵ (the INT-05
   observation): `rel_bound` ≥ exact ‖Ax − μx‖/‖x‖ and `upper` ≥ exact ‖Ax − μx‖ (Fractions), E_i + c_w u_min ≥ |Rc_i − r_i|
   entrywise;
-- U6: on random normal-sized cases, the pre-branch formula (recomputed from the frozen constants) against the new
-  one: rel_new ≥ rel_old and rel_new − rel_old ≤ D, and bit identity for data of ordinary size;
+- U6: on random normal-sized cases, the formula without T_N, A_{n,w} and ULP_MIN against the new
+  one: rel_new ≥ rel_old and rel_new − rel_old ≤ D, and bit identity under the condition of the theorem;
 - adversarial: a zero residual with tiny x (rel = ‖E‖/xl), x with one subnormal entry among normal ones, A with
   subnormal entries, μ subnormal, the 2⁻⁹⁶⁷ threshold of Lemma U2 approached from both sides, a vector of 10⁴
   entries of 2⁻⁵⁴⁰ (every square flushes to 0; the norm bound must still exceed 10²·2⁻⁵⁴⁰).

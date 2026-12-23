@@ -55,10 +55,11 @@ MPS (A⁽ʲ⁾ of shape D_{j−1} × d_j × D_j, D₀ = D_L = 1), ψ the exact v
 left-to-right floating-point contraction T̂₁ = A⁽¹⁾[0], T̂_j = fl(T̂_{j−1} A⁽ʲ⁾) (each entry an inner product of
 length D_{j−1}). Then, entrywise,
 
-    |ψ̂ − ψ| ≤ c_L · |A⁽¹⁾|⋯|A⁽ᴸ⁾|,   c_L = ∏_{j=2}^{L} (1 + g_j) − 1 ≤ γ_M,   g_j = γ̇_{D_{j−1}},
+    |ψ̂ − ψ| ≤ c_L · |A⁽¹⁾|⋯|A⁽ᴸ⁾| + Z_L,   c_L = ∏_{j=2}^{L} (1 + g_j) − 1 ≤ γ_M,   g_j = γ̇_{D_{j−1}},
 
+where Z₁ = 0 and Z_j = Z_{j−1}|A⁽ʲ⁾|(1 + g_j) + 2.1 D_{j−1}·2⁻¹⁰⁷⁴ is what products that underflow can add (0 when none does),
 with M = Σ_{j≥2} D_{j−1} for real data and Σ_{j≥2} 2(D_{j−1} + 4) for complex data, so
-‖ψ̂ − ψ‖ ≤ e := `norm2_upper`(up(γ_M) · P̂/(1 − γ_M)), where P̂ = fl(|A⁽¹⁾|⋯|A⁽ᴸ⁾|).
+‖ψ̂ − ψ‖ ≤ e := `norm2_upper`(up(γ_M) · P̂/(1 − γ_M) + 2Ẑ), where P̂ = fl(|A⁽¹⁾|⋯|A⁽ᴸ⁾|) and Ẑ_j = fl(Ẑ_{j−1}|A⁽ʲ⁾|)(1 + 4g_j) + 8D_{j−1}·2⁻¹⁰⁷⁴.
 
 **Lemma 5 (Rayleigh quotient of the source state).** If ‖ψ − ψ̂‖ ≤ e < ‖ψ̂‖ then
 
@@ -153,7 +154,13 @@ stored numbers, so fl(T̂_{j−1}A⁽ʲ⁾) = T̂_{j−1}A⁽ʲ⁾ + F with |F| 
 2(D_{j−1} + 4); the real P̂ needs only the real constants, so M overstates there). γ_M = Mu/(1 − Mu) is computed with
 two roundings (Mu is exact), 1 − γ_M with one, the division and the product with one each: five roundings, covered by
 the guard (1 + 8u) of `fp.up` applied to γ_M together with the (1 + 8u) guard inside `norm2_upper` ((1 + u)⁵ ≤ (1 +
-8u)). Hence ‖ψ̂ − ψ‖₂ ≤ ‖γ_M P_L[:, 0]‖₂ ≤ `norm2_upper`(computed entrywise bound). ∎
+8u)). Hence ‖ψ̂ − ψ‖₂ ≤ ‖γ_M P_L[:, 0]‖₂ ≤ `norm2_upper`(computed entrywise bound) when no product underflows.
+*Underflow.* A real product that underflows has an absolute error of at most 2⁻¹⁰⁷⁵, additions have none, and an entry of step j has at most
+4D_{j−1} real products, so F gains at most 2D_{j−1}(1 + γ)·2⁻¹⁰⁷⁴ per entry; the induction with the additional part Z_j gives Z_j ≤
+Z_{j−1}|A⁽ʲ⁾|(1 + g_j) + 2.1D_{j−1}·2⁻¹⁰⁷⁴. The computed P̂ can be low by W_j ≤ W_{j−1}|A⁽ʲ⁾| + 0.6D_{j−1}·2⁻¹⁰⁷⁴, which enters multiplied by
+γ_M/(1 − γ_M) ≤ 1. So Z_L + W_L obeys the recursion with 2.7D_{j−1} units. The computed Ẑ satisfies fl(Ẑ|A|)(1 + 4g_j)(1 − u)² ≥ (Ẑ|A|)(1 −
+γ_{D_{j−1}})(1 + 4g_j)(1 − u)² − D_{j−1}·2⁻¹⁰⁷⁴ ≥ (Ẑ|A|)(1 + g_j) − D_{j−1}·2⁻¹⁰⁷⁴, and its constant 8D_{j−1} exceeds 2.7D_{j−1} + D_{j−1} and the
+rounding of the constant to the grid. Hence Ẑ_L ≥ Z_L + W_L; the factor 2 covers the last two sums. An overflow makes e = +∞. ∎
 
 Hypothesis H-cdot (Lemmas 3 and 4). For complex data the inner products rest on the model of Higham 2002 §3.6
 (hypothesis H-cdot on the sparse and BLAS kernels): each complex product is formed and rounded before it is added, with

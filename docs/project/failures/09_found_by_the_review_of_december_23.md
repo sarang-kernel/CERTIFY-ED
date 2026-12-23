@@ -44,8 +44,19 @@ Proposition 2 and Lemma 4, which removes a hypothesis on underflow that the docu
 Proposition 6 of E-02, and controls that could not fail or did not run (`verify_L17.py`, `verify_exact_layer.py`,
 `verify_aklt_kernel.py`). `tools/run_record.py run` returned 0 when the recorded script had failed; it returns 1 now.
 
-Every published result has S1 CERTIFIED and uses Hermitian specs, claims of consistent shape, adjoint letters and builds of CERTIFY-ED, so
-the first group does not reach it; the evidence run of the corrected code repeats them.
+A third reading, at 968ffa9, found the following. Tests are in the same file.
+
+| Where | Input that showed the fault | Correction |
+|---|---|---|
+| `generalized`, residual radius and count | a subnormal value or shift with a large B: a product of two small numbers was formed first | the product with the small factor is formed last; A and B are scanned for entries below 2^-900 |
+| `fp.tiny_nonzero` | a sparse matrix in the `lil` format was not scanned, and a label could be CERTIFIED | every sparse format is scanned |
+| `correlations.structure_factor` | a permuted list of all sites: the positions were taken in the order of the list | the position with the number of a site belongs to it; another number of sites or dimension is refused |
+| `moments.moments_from_certificate` | a certificate without a matrix hash accepted any matrix | refused |
+| `variational.state_from_mps` | tensors whose products underflow: the recorded contraction error was too small | a proved underflow term (Lemma 4) |
+| `sectors.audit_label` | the recorded isometry defect was 0 when the computed difference had no stored entry | the rounding term is always added |
+
+Every published result has S1 CERTIFIED and uses Hermitian specs, claims of consistent shape, adjoint letters, sites in order,
+entries of ordinary size and builds of CERTIFY-ED, so these faults do not reach it; the evidence run of the corrected code repeats them.
 
 A mutation sample of 400 (seed 777, not the sample of E6) on the same commit left 117 survivors. All were read. Most
 change a budget, a time, a text, a heuristic or nothing that can be observed. The rest showed missing tests, which

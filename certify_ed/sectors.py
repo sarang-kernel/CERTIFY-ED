@@ -89,8 +89,9 @@ def audit_orthogonality(Vs: List[sp.spmatrix]) -> float:
     for a in range(len(Vs)):
         for b in range(a + 1, len(Vs)):
             M = (Vs[a].conj().T @ Vs[b]).tocsr()
-            if M.nnz:
-                worst = max(worst, fro_upper(M))
+            m = max(1, int(np.diff(Vs[a].tocsc().indptr).max(initial=0)))      # terms of an inner product
+            rnd = up(gamma_dot(m, True) * up(fro_upper(Vs[a]) * fro_upper(Vs[b])))
+            worst = max(worst, float(up(fro_upper(M) + rnd)))
     return up(worst)
 
 
@@ -298,7 +299,7 @@ def audit_label(spec, V, symmetry: str = "translation", cache=None) -> dict:
     delta = up(defects[k] + rnd + root_dev * vf)
     gram = (Vd.conj().T @ Vd - sp.identity(Vd.shape[1])).tocsr()
     iso = up(fro_upper(gram.data) + gamma_dot(int(np.diff(Vd.tocsc().indptr).max()) + 1, True)
-             * (vf * vf)) if gram.nnz else 0.0                         # a product, not a library power (3.3.1.dev0)
+             * (vf * vf))                                # also when no entry of the computed difference is stored
     leak = float(div_up(delta, mul_down(sub_down(1.0, iso), sep))) if iso < 1 and np.isfinite(sep) else \
         (0.0 if iso < 1 else np.inf)
     # QuSpin's block index q: eigenvalue exp(-2 pi i q/n) of its translation, which maps site i to

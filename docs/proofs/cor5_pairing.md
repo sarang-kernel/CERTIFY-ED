@@ -113,10 +113,9 @@ reach down to s_low + β_low. So ν_low above that number refutes the claim (`_m
   CERTIFIED, the conclusion is checked against the eigenvalues of A + E computed with mpmath (30 digits) for
   a planted Hermitian E with ‖E‖₂ ≤ Δ (E = 0 when Δ = 0): λ_j(A + E) ∈ [μ_j − r_j − Δ, μ_j + r_j + Δ] for j ≤ k,
   exactly k eigenvalues below `next_eigenvalue_lower_bound`, λ_{k+1} ≥ that bound, the gap bound. Negative
-  controls (adversarial): a missing eigenvalue (the claim skips λ_j, j ≤ k), a duplicated vector, a claimed
-  value moved by more than its radius, a shift Δ smaller than the planted ‖E‖ (then the check is against the
+  controls (adversarial): a missing eigenvalue (the claim skips λ_j, j ≤ k), a duplicated vector, a shift Δ smaller than the planted ‖E‖ (then the check is against the
   model the code was told about, and a CERTIFIED result for the wrong Δ is *not* a violation of the corollary
-  but is counted separately) — the first three must not be CERTIFIED.
+  but is counted separately) — the first two must not be CERTIFIED. Part L: windows without vectors.
 
 Counts (run of 2026-10-30, `--cases 20000 --seed 3`, output in `docs/proofs/runs/cor5_pairing.txt`): P 20 000
 random + 500 adversarial (ties); C 400 code cases of which 347 were CERTIFIED and checked (53 skipped: the code

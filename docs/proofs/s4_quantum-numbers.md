@@ -98,6 +98,10 @@ nonzero entry below 2⁻⁹⁰⁰ makes the record INCONCLUSIVE with reason code
 assumes it) and by the finiteness of M̂ (INCONCLUSIVE otherwise), records a bound that is not finite as INCONCLUSIVE,
 and decides the labels in exact rational arithmetic (Lemma X there).
 
+*A rounded build of S.* When the statement is about a Hermitian S₀ and S is a stored build of it with ‖S − S₀‖₂ ≤ ε_S (total spin: the Casimir
+operator, whose build has the bound `certify._builder_shift`), `quantum_number_bound` takes ‖S‖ + ε_S for ‖S₀‖ and adds (1 + η)ε_S, since
+‖Xᴴ(S − S₀)X‖ ≤ ‖X‖²ε_S ≤ (1 + η)ε_S and Weyl's inequality moves the sorted eigenvalues by at most that.
+
 **Lemma V (the Lemma 5 term).** Let r, x̄, x̲, e, H̄ and M be finite binary64 numbers with r, x̄, H̄, M ≥ 0 and e > 0
 (an infinite or nan one gives +∞ or nan, which the record stores as +∞). e is the binary64 number that
 `_contraction_error_upper` makes of the given contraction error ε by Lemma C with the sign test, so that e ≥ ε (e = ε

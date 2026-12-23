@@ -302,10 +302,10 @@ class SpecOperator:
                     if transpose:          # (|H|_abs)^T x: gather at the target, scatter to the source
                         src, rr = rr, src
                     if absolute:          # upper moduli of complex amplitudes and entries (fp.modulus_up)
-                        contrib = modulus_up(a)[:, None] * modulus_up(x[src]).reshape(len(src), -1) if x.ndim > 1 \
+                        contrib = modulus_up(a)[:, None] * modulus_up(x[src]).reshape(len(src), int(np.prod(x.shape[1:]))) if x.ndim > 1 \
                             else modulus_up(a) * modulus_up(x[src])
                     else:
-                        contrib = (a[:, None] * x[src].reshape(len(src), -1)) if x.ndim > 1 else a * x[src]
+                        contrib = (a[:, None] * x[src].reshape(len(src), int(np.prod(x.shape[1:])))) if x.ndim > 1 else a * x[src]
                         if out_dtype == np.float64:
                             contrib = contrib.real
                     np.add.at(y, rr, contrib)

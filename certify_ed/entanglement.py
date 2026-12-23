@@ -416,6 +416,9 @@ def entanglement_records(ec: EigenspaceCertificate, X, spec, claim, requests: Di
                 rec = certify_entanglement(ec, X, states.states_in_order(), spec.n_sites, spec.q, req.get("sites", ()),
                                            name=name, log_base=req.get("log_base", "e"),
                                            max_dim_a=int(req.get("max_dim_a", DEFAULT_MAX_DIM_A)))
+                if spec.local.is_fermionic:
+                    rec["subsystem"] = ("occupation numbers of the listed sites in the Jordan-Wigner order (qubits); for sites "
+                                        "that do not form one end of the order this is not the reduced state of the modes")
             except (ValueError, TypeError) as e:
                 rec = {"name": name, "status": "NOT_CHECKED", "reason_code": "NOT_APPLICABLE", "reason": str(e)}
         if rec.get("status") != "CERTIFIED":

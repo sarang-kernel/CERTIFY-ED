@@ -92,7 +92,7 @@ means one eigenvalue of multiplicity g; the count equals g with several distinct
 not all equal. Theorem 2 gives g distinct eigenvalue indices in J ⊂ (a, b) ⊂ [α, β], so a count below g contradicts it.
 Let the record of Proposition 14 be CERTIFIED: then exactly g eigenvalues lie in the exact open I_in, whose computed ends
 a, b are rounded inward, so [a, b] ⊂ I_in and the exact count in [a, b] is at most g. A count above g in [α, β] then has to
-come from [α, β] \ [a, b], within 64·2⁻²⁰⁰/den of an end that is itself an eigenvalue of H; that eigenvalue lies in
+come from [α, β] \ [a, b], within 64·2⁻²⁰⁰/den of an end. The ends are moved only when at least one of them is itself an eigenvalue of H; that eigenvalue lies in
 [a, b] and outside J (J is inside the open bracket), so with the g eigenvalues in J the count in [a, b] is already above
 g, which contradicts the record. If the record is not CERTIFIED, Proposition 14 asserts at most that #I_in ≥ g, and a
 larger count agrees with it. ∎

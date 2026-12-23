@@ -131,7 +131,7 @@ subtractions add u(|S₁| + |C|) entrywise, with (1 + 4u) for their own rounding
 * Proposition 2: the three products, C and E_C, `devC`, the ‖C‖ bound `Cn`, Theorem 6, the right-hand interval `loC`,
   `hiC`, the product interval, the left-hand interval, the overlap.
 * `moments_from_certificate`: reads X, (s, η) of the CERTIFIED S4 cluster and the level interval (union of the
-  members' outward-rounded enclosures) from a certificate; warns when H's hash differs from the certificate's.
+  members' outward-rounded enclosures) from a certificate; refuses H when the certificate records no matrix hash or another one.
 * The no-underflow scan of X, H and O (INCONCLUSIVE / UNDERFLOW_RISK before any bound); M4 in `_m4`.
 
 Rounding directions: every error term up (`norm2_upper`, `up`, `add_up`), interval endpoints outward (`sub_down`,

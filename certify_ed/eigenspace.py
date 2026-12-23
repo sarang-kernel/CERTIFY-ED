@@ -186,7 +186,7 @@ def certify_observable(ec: EigenspaceCertificate, X: np.ndarray, O, name: str,
 
 
 def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, width: int, cplx: bool,
-                         S_round: Optional[float] = None) -> float:
+                         S_round: Optional[float] = None, S_error: float = 0.0) -> float:
     """The bound of certify_quantum_numbers, 2 s^2 ||S|| + (2 kappa + kappa^2)(1 + eta)||S|| + rnd with
     kappa = 1/sqrt(1 - eta) - 1 and rnd = gamma ||S||_r (1 + eta) g + 10 g^2 u ||S||_r (1 + eta) (the rounding of
     M = X^* S X, and the eigensolver allowance of the small matrix M), gamma = gamma_{w+n+4} for real arithmetic and
@@ -195,7 +195,8 @@ def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, wi
     cancellation of 1/sqrt(1 - eta) - 1 (which rounds to 0 for eta below 2^-54), and every product, sum, quotient and
     constant is bounded by one step (fp.mul_up, add_up, div_up, sub_down, gamma_dot_up), so that the result is at least
     the exact value of the expression at the given bounds; the arguments are converted to binary64 upward first
-    (fp.upper_float). The final up() is a guard that the account does not use. inf when s, S_norm or S_round is
+    (fp.upper_float). S_error, a bound on the distance of S from the operator the statement is about, enters as
+    ||S|| + S_error and as the term (1 + eta) S_error. The final up() is a guard that the account does not use. inf when s, S_norm or S_round is
     negative or not a number, when eta is not in [0, 1), or when a term is not finite."""
     s, ok_s = upper_float(s, nonnegative=True)
     eta, ok_e = upper_float(eta, nonnegative=True)
@@ -203,6 +204,11 @@ def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, wi
     S_round, ok_r = (S_norm, True) if S_round is None else upper_float(S_round, nonnegative=True)
     if not (ok_s and ok_e and ok_n and ok_r and s >= 0.0 and S_norm >= 0.0 and S_round >= 0.0 and 0.0 <= eta < 1.0):
         return math.inf
+    S_error, ok_x = upper_float(S_error, nonnegative=True)
+    if not (ok_x and S_error >= 0.0):
+        return math.inf
+    if S_error > 0.0:
+        S_norm = float(add_up(S_norm, S_error))
     q = div_up(eta, sub_down(1.0, eta))                                     # 2 kappa + kappa^2 = eta / (1 - eta)
     one_eta = float(add_up(1.0, eta))
     t_s = mul_up(2.0 * float(mul_up(s, s)), S_norm)                         # 2 s^2 ||S||
@@ -210,6 +216,8 @@ def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, wi
     rnd = mul_up(mul_up(mul_up(gamma_dot_up(width + n + 4, cplx), S_round), one_eta), float(g))
     # eigvalsh of the small matrix M: backward stable, error <= p(g) u ||M||; use generous 10 g^2 u (10 g g u is exact)
     rnd = add_up(rnd, mul_up(mul_up(10.0 * g * g * U, S_round), one_eta))
+    if S_error > 0.0:
+        rnd = add_up(rnd, mul_up(one_eta, S_error))                         # X^H (S - S_exact) X
     bound = float(up(float(add_up(add_up(t_s, t_k), rnd))))
     return bound if math.isfinite(bound) else math.inf
 
@@ -331,7 +339,7 @@ def _record_labels(rec: dict, decision: dict) -> None:
 def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: str,
                             lattice: Optional[float] = None, S_norm: Optional[float] = None,
                             commutation_certified: bool = False, allowed_values=None,
-                            underflow_check: bool = True) -> dict:
+                            underflow_check: bool = True, S_error: float = 0.0) -> dict:
     """Certified multiset of S-eigenvalues on the cluster (requires exact [A,S]=0 and S Hermitian). Data in a narrower
     format than binary64 are converted exactly first (precision.py). S must equal its conjugate transpose exactly
     (checked; otherwise NOT-CERTIFIED). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused
@@ -341,7 +349,8 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     (docs/proofs/labels_underflow.md, Lemma F): with underflow_check (default) a nonzero part below 2^-900
     (fp.underflow_scan, which scans the components) makes the record INCONCLUSIVE with reason code UNDERFLOW_RISK;
     False assumes it. The decision on a lattice or on allowed values is
-    exact (_label_decision)."""
+    exact (_label_decision). `S_error` >= ||S - S_exact||_2 makes the record one about the Hermitian S_exact, of which S
+    is a rounded build (Corollary S4)."""
     X = binary64(X, "eigenvectors", stream=True)
     S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)   # repeated entries summed first
     Xg = X[:, ec.members]
@@ -365,7 +374,7 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     gr = [] if refused else guard_range_findings(n=n, where="certify_quantum_numbers")    # Lemma F: n <= 2^26
     uf = underflow_scan([(name, S)]) if underflow_check and not (refused or gr) else []     # Lemma F needs S only
     bound = math.inf if refused or gr or uf else quantum_number_bound(ec.sin_theta, ec.eta, S_2, len(ec.members), n,
-                                                                      width, cplx, S_round=S_inf)
+                                                                      width, cplx, S_round=S_inf, S_error=S_error)
     rec = {"estimates": est.tolist() if finite_M else None, "bound": float(bound),
            "commutation_certified": bool(commutation_certified),
            "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),

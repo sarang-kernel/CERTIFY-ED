@@ -558,7 +558,7 @@ def tiny_nonzero(a, threshold: float = UNDERFLOW_THRESHOLD, max_indices: int = 8
     if a is None:
         return None
     if sp.issparse(a):
-        a = a.data
+        a = (a if a.format in ("csr", "csc", "coo", "bsr", "dia") else a.tocsr()).data      # lil and dok store objects
     shape = tuple(int(d) for d in getattr(a, "shape", ()))
     dtype = np.dtype(getattr(a, "dtype", None) or np.asarray(a).dtype)
     if dtype.kind not in "fc" or int(np.prod(shape, dtype=np.int64)) == 0:
