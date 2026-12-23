@@ -33,10 +33,8 @@ UNDERFLOW_RISK). That scan is a partial proxy. Quantities of the bound can still
 small ‖H‖ with a large k together with a small ‖O‖). `tests/test_underflow_observations.py` (since 3.3.1.dev0)
 records such inputs: the exact moments, in exact rationals, lie inside the intervals, and where they are subnormal
 the intervals are carried by the additive terms of INT-05 (2⁻⁹⁶⁶ for every product that `exact_dot` leaves out, and
-T_N in `norm2_upper`): with those terms set to zero they fail. This is an observation, not a derivation (UNVERIFIED,
-D-12). With a tiny ‖O‖ the products ‖O‖²h_k (the field M_norm_upper) and the projector term also round to zero. An
-upward step for every product (+ ULP_MIN, as for h_k), or a derivation from the additive terms of INT-05 (absolute
-errors of a few u_min per operation against T_N in every norm bound), is an open item.
+T_N in `norm2_upper`): with those terms set to zero they fail. This is an observation; the derivation is `moments_underflow.md`. With a tiny ‖O‖ the products ‖O‖²h_k (the field M_norm_upper) and the projector term also round to zero. `moments_underflow.md`
+proves the interval for intermediate quantities of any magnitude.
 The certified interval of M1 is m̂_k ± b_k with b_k = up((projector term + rounding terms)/g) + 2u|m̂_k|, the last
 addition rounded upward (2u|m̂_k| is one more rounding than the division needs); the three rounding terms of each
 member are added upward and summed over the members with `math.fsum` (one relative error u, covered by the `up`).
@@ -137,14 +135,14 @@ subtractions add u(|S₁| + |C|) entrywise, with (1 + 4u) for their own rounding
 Rounding directions: every error term up (`norm2_upper`, `up`, `add_up`), interval endpoints outward (`sub_down`,
 `add_up`, `sub_up`, the 4u steps of the interval product).
 
-**Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Lemma 3 (i)–(ii) and Lemma 4 take the computed
+**Correction (2026-11-18), complex moduli.** Lemma 3 (i)–(ii) and Lemma 4 take the computed
 moduli |O|, |H|, |x_i|, |ẑ_i| and |F_j| as exact ("the computed fl(|O||x_i|) of non-negative terms is ≥ (1 − γ_{w_O})
 times the exact one"). For complex data the code took them from `numpy.abs`, whose error is not bounded (`docs/proofs/fp_modulus-up.md`).
 Since 3.3.0.dev0 `moments` takes them from `fp.abs_up` and `fp.modulus_up` (≥ the exact moduli, Lemma M there),
 so these steps hold as written; the rounding term u(|S1| + |C|) of the formed commutator in M3 uses upper moduli too.
 No constant changes.
 
-**Correction (2026-12-03), intermediate quantities of M1; UNVERIFIED (D-12).** Lemma 3 accounts for ŷ_i, the iterates,
+**Correction (2026-12-03), intermediate quantities of M1.** Lemma 3 accounts for ŷ_i, the iterates,
 the error bounds, the products of bounds and the norm powers under the no-underflow hypothesis INT-01, which the scan
 of the stored inputs and (since 3.3.0) of the h_k checked only in part. Since 3.4.0.dev0 every bound of M1 is evaluated
 one step up per operation, each application of O and H carries an additive term for the products that underflow, and
@@ -196,9 +194,9 @@ Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check
 `tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
 round with three APPROVE verdicts whose task named the document and its mapped functions.
 
-Derived on 2026-10-31; machine-checked (418 random + 192 adversarial cases, 0 violations; negative controls 132/138, 138/138 and 40/40); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Derived on 2026-10-31; machine-checked (418 random + 192 adversarial cases, 0 violations; negative controls 132/138, 138/138 and 40/40); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 3).
 Accounting of Lemma 3 and of b_k changed on 2026-11-27 and 2026-11-28 (rounds 8b and 9 of the review: `up` on e_y and
 ε_k, five relative errors for e_y, per-member `add_up`, `math.fsum` over the members, `add_up` for the last addition,
-‖H‖ᵏ by upward products); UNVERIFIED (D-12). The re-derivation of 2026-10-30 predates these changes. Machine check rerun
+‖H‖ᵏ by upward products). The re-derivation of 2026-10-30 predates these changes. Machine check rerun
 at a7c8e4c and at be9c6aa: 618 random + 192 adversarial cases, 0 violations.

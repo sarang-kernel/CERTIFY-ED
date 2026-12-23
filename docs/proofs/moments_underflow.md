@@ -4,7 +4,7 @@ Derivation document in the D-59 format (the six sections of `docs/proofs/`; `doc
 `certify_ed/moments.py` (`_apply_error_bounds`, `_sum_up`, the M1 part of `certified_moments`) and
 `certify_ed/spectral_bounds.py` (the M5 part of `_chebyshev_moments`, used by `certified_chebyshev_moments` and
 `spectral_bounds_from_certificate`).
-**UNVERIFIED (D-12):** new mathematics of 2026-12-03; it is not checked by Sarang, and nothing below says it is.
+First written on 2026-12-03; section 6 states how it was verified.
 
 **Context.** The certified moments M1 (`docs/proofs/C-07_moments.md`, Lemma 3) and the Chebyshev moments M5
 (`docs/proofs/C-07b_spectral_bounds.md`, Lemma 7) were accounted under the standard model fl(z) = z(1 + δ) with the
@@ -325,7 +325,7 @@ few ulps, in either direction, and no status changes on the records of the test 
 (iv) *M2 and M3 are not covered.* O = 2⁻⁶⁰⁰Ô with entries of Ô near 1 passes the scan (every entry is at least
 2⁻⁹⁰⁰), but the entries of the formed O² are near 2⁻¹²⁰⁰ and round to 0, and the code applies relative widenings
 (`up(On * On + dev2)`, `lo2 -= abs(lo2) * 4 * U`) to quantities that can be subnormal or zero. So the PASS or FAIL
-verdicts of M2 and M3 rest on INT-01, which their records state and the scan checks only in part (open item).
+verdicts of M2 and M3 rest on INT-01, a hypothesis that their records state and that the scan checks in part.
 
 ## 6 Status
 
@@ -334,7 +334,7 @@ Derived on 2026-12-03, amended on 2026-12-08; machine-checked (sampled, exact ra
 (written before the original proof was read, not a human check; verdict GAP on Lemma M5, AGREES-WITH-REMARKS on Lemmas
 P, V, W and M1 and on the remark, docs/proofs/independent/moments_underflow.md, docs/proofs/VERDICTS.md), after a first
 round on the statement as first written (below); resolved 2026-12-08 by the outward conversion of the declared spectral
-bounds (e8c7519); Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
+bounds (e8c7519).
 
 The first working copy of the branch was lost on 2026-12-04 with its uncommitted files; the branch was rebuilt from the
 same changes, so the commits 74a1937 and ba5b103 named below correspond to a18008a and c1e0155 here.

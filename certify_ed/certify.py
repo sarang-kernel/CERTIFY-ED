@@ -33,6 +33,7 @@ certificate's `scope` block lists the decision (scope.py, docs/presets.md, docs/
 from __future__ import annotations
 
 import math
+import operator
 from fractions import Fraction
 import sys
 import time
@@ -2456,7 +2457,7 @@ def _correlations(ec, X, spec, claim, requests, rec, audit=None):
             if unknown:
                 raise ValueError(f"unknown keys {unknown} in the correlation request (letter, sites, q, positions, n_sites)")
             letter = req.get("letter", "z")
-            sites = [int(s) for s in req.get("sites", range(spec.n_sites))]
+            sites = [operator.index(s) for s in req.get("sites", range(spec.n_sites))]
             if not sites or min(sites) < 0 or max(sites) >= spec.n_sites:
                 raise ValueError(f"the sites {sites} are not site numbers 0 to {spec.n_sites - 1} of the model")
             if lifted:
@@ -2475,7 +2476,7 @@ def _correlations(ec, X, spec, claim, requests, rec, audit=None):
                 cr["positions"] = [[float(x) for x in np.atleast_1d(r)] for r in pos]
                 cr["structure_factor"] = structure_factor(cr, pos, req["q"], n_sites=req.get("n_sites"))
             out[name] = cr
-        except ValueError as e:
-            out[name] = {"status": "INCONCLUSIVE", "reason": str(e)}
+        except (ValueError, TypeError, KeyError, IndexError) as e:            # a request that cannot be read
+            out[name] = {"status": "INCONCLUSIVE", "reason": f"{type(e).__name__}: {e}" if not isinstance(e, ValueError) else str(e)}
     return out
 

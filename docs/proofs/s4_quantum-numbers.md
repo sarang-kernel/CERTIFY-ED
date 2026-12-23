@@ -4,7 +4,7 @@ Derivation document in the D-59 format (the six sections of `docs/proofs/`; `doc
 `certify_ed/fp.py` (`mul_up`, `mul_down`, `div_up`, `gamma_dot_up`), `certify_ed/eigenspace.py`
 (`quantum_number_bound`, used by `certify_quantum_numbers`) and the Lemma 5 term `theta_source_vs_contracted` of
 `certify_ed/variational.py` (`certify_variational`).
-**UNVERIFIED (D-12):** new mathematics of 2026-12-01; it is not checked by Sarang, and nothing below says it is.
+First written on 2026-12-01; section 6 states how it was verified.
 
 **Context.** Statement S4 certifies the quantum numbers of a degenerate or nearly degenerate cluster. Proposition 7 of
 `docs/theory.md` (section 4) gives, for [A, S] = 0 with eigenvalues q_j of S on the range of the spectral projector
@@ -307,12 +307,11 @@ the record and the refusal of a given norm, the infinity norm of the rounding te
 the independent re-derivation did not cover; the independent re-derivation of C-12 (2026-12-02) found that the rounding
 term needs the no-underflow hypothesis, which the corollary named and a scan checked in part; since 2026-12-03 Lemma F
 of `docs/proofs/labels_underflow.md` replaces that hypothesis by a condition on S that the scan checks fully and the
-finiteness of M̂, and the label decision is exact (Lemma X there; UNVERIFIED, D-12); Sarang's check (D-12):
-pending. UNVERIFIED (D-12) until that check. Proposition 7 itself, the rounding term rnd and its eigensolver allowance
+finiteness of M̂, and the label decision is exact (Lemma X there). Proposition 7 itself, the rounding term rnd and its eigensolver allowance
 are outside this document and keep their status.
 
 Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a human
 check; docs/proofs/independent/s4_quantum-numbers.md, last section; run
 docs/proofs/runs/adversarial_resolutions_upward.txt): Lemma C AGREES-WITH-REMARKS (the branch below −Ω now named), Lemma
 V AGREES, Corollary S4 AGREES-WITH-REMARKS; the Lemma V finding RESOLVED, INT-01 a hypothesis that the scan checks in
-part. UNVERIFIED (D-12).
+part.

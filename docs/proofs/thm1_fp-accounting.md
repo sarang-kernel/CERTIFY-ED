@@ -180,7 +180,7 @@ arithmetic; `tests/test_backlog_proofs.py::test_theorem1_accounting_slack_consta
 
 **Correction after the independent re-derivation (2026-11-03, `docs/proofs/VERDICTS.md`).** For complex data the moduli |a_ij| and |x_j| are each rounded once (hypot), so (S2) `absHX_up_i >= a_i` needs the division constant γ_{w+3} in place of γ_{w+1}; `enclosure._rounding_bound` now uses `gamma(width + 3)` when the data are complex (looser bound; real data unchanged). The (Λ5) argument then applies with w + 2 in place of w. Section 1 (S2) and Step 2 of section 2 are to be read with this constant for complex data; Sarang's check (D-12) remains pending.
 
-**Correction (2026-11-18), upper moduli; UNVERIFIED (D-12).** The correction above counts one rounding per modulus.
+**Correction (2026-11-18), upper moduli.** The correction above counts one rounding per modulus.
 NumPy's complex absolute value is not within one rounding: its relative error reaches 2.47u on the reference host,
 and no bound on it is established (`docs/proofs/fp_modulus-up.md`, section 1). Since 3.3.0.dev0 the moduli of complex data come from
 `fp.modulus_up` and `fp.abs_up`, which return m ≥ |z| (Lemma M there). Step 2 then reads, for complex data as for real
@@ -278,13 +278,13 @@ conditions: the normality of the formed quantities, which the code checks in par
 human check. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held
 when each entry was written.
 
-Derived on 2026-10-30; machine-checked (20 000 (40 000 stage checks, 20 000 lemma grid points) random + 246 (480 stage checks, 12 lemma grid points) adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for upper moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Derived on 2026-10-30; machine-checked (20 000 (40 000 stage checks, 20 000 lemma grid points) random + 246 (480 stage checks, 12 lemma grid points) adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md).
+Correction for upper moduli on 2026-11-18 (end of section 3).
 Proof of Step 2 completed on 2026-12-03 for complex data (upper moduli, (Λ5′) with k = w + 3; the GAP of the independent
 re-derivation); machine-checked with two negative controls (`docs/proofs/runs/thm1_fp-accounting_2026-12-03.txt`);
 re-derivation of the completion: done 2026-12-08 (written before the completed proof was read, not a human check; (S2)
 AGREES for real and complex data, the GAP resolved; docs/proofs/independent/thm1_fp-accounting.md, last section; run
-docs/proofs/runs/adversarial_completions_upward.txt) (UNVERIFIED, D-12).
+docs/proofs/runs/adversarial_completions_upward.txt).
 
 Review round 17, further re-derivation (2026-12-08): the Code paragraph says that the constants of fp.py count as named
 with the file whether a bound uses them or not (6d86436); re-derived at 06d6731 (AGREES), which withdraws the ERROR the

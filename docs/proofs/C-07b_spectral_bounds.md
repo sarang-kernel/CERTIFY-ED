@@ -251,7 +251,7 @@ Inputs that pass the scan and make products subnormal (‖O‖ near 1e-160 or 1e
 `tests/test_underflow_observations.py`; they are instances of Lemma M5 (until review round 17b this paragraph recorded
 the open item that the correction below closes).
 
-**Correction (2026-12-03), intermediate quantities of M5; UNVERIFIED (D-12).** The open item that the last paragraph
+**Correction (2026-12-03), intermediate quantities of M5.** The open item that the last paragraph
 recorded until review round 17b (an upward step for every product, or a derivation from the additive terms of INT-05)
 is addressed by `docs/proofs/moments_underflow.md`: since 3.4.0.dev0 every bound of M5 is evaluated one step up per
 operation, each step of the recurrence carries an additive term for the products that underflow (Lemma W, which

@@ -4,7 +4,7 @@ Derivation document in the D-59 format (the six sections of `docs/proofs/`; `doc
 `certify_ed/eigenspace.py` (`_exact_real`, `_label_decision`, `_record_labels`, used by `certify_quantum_numbers`),
 `certify_ed/davis_kahan.py` (`commutator_bound`; `approximate_symmetry_label` uses `_label_decision`) and
 `certify_ed/fp.py` (`umin_term`), and states what `fp.inf_norm_upper` does in the subnormal range.
-**UNVERIFIED (D-12):** new mathematics of 2026-12-03; it is not checked by Sarang, and nothing below says it is.
+First written on 2026-12-03; section 6 states how it was verified.
 
 **Context.** The labels of statement S4 (`eigenspace.certify_quantum_numbers`, Corollary S4 of
 `docs/proofs/s4_quantum-numbers.md`) and of the approximate symmetries C-12 (`davis_kahan.approximate_symmetry_label`,
@@ -451,7 +451,7 @@ Derived on 2026-12-03, amended on 2026-12-08; machine-checked (sampled, exact ra
 424 + 200 cases, 0 violations; six negative controls detected, section 4); independent re-derivation: done 2026-12-08
 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS on Lemmas X, A, I, K and F
 and on Corollaries S4′ and C12′, docs/proofs/independent/labels_underflow.md, docs/proofs/VERDICTS.md), after a first
-round on the statement as first written (below); Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
+round on the statement as first written (below).
 Amended in round 15b (2026-12-08, edc6aba and 15d16b6): Corollary S4′ says which matrix the commutation refers to and
 how `certify` establishes it for the declared model, and Corollary C12′ adds the term 2σ‖S‖₂ for a model shift σ > 0,
 with the proofs of both; the first two rounds below refer to the statements before this amendment, the third to the

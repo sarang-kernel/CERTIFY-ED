@@ -1,8 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [3.5.0] - 2026-12-24
 
-Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date of 3.4.1 until the next release.
+This release corrects faults that could make a statement CERTIFIED for an input outside its hypotheses, adds the missing derivation
+documents, and repeats the evidence run with the corrected code.
 
 - A FAILED verdict of S3 for a `window` claim now rests on counts at two shifts strictly inside the window. The counts
   at the edges include the collars of width beta, so an eigenvalue outside an edge could make a correct claim FAILED (3 of
@@ -30,6 +31,14 @@ Version 3.5.0.dev0. `CITATION.cff` and `.zenodo.json` keep the version and date 
 - New modules: `certify_ed/declared.py` (is the declared model Hermitian, does it leave the basis, from the terms of the
   spec) and `certify_ed/outward.py` (printed intervals rounded outward).
 - `moments_from_certificate` refuses a matrix that is not the certificate's.
+- Total spin is stated only when S1 is CERTIFIED and the state set is closed under S^2, and SU(2) invariance is decided on exact sums
+  of the couplings. The exact count of S8 is made only when S1 is CERTIFIED or no matrix is stored.
+- Correlations: pairs are recorded under the name `C[i,j]` (it was `C_ij`), requests with unknown keys or with sites outside the model are
+  refused, and positions belong to site numbers.
+- The lift of an operator through a sector isometry has an underflow term, so it needs no hypothesis on the size of the entries.
+- `precision.summed` returns the CSR form of matrices in the `lil` and `dok` formats.
+- The derivation documents carry the status of decision D-62: a machine check from a clean checkout, an independent re-derivation and a review round with
+  three approvals for each of the 33 documents.
 - A certificate whose arithmetic probe fails no longer keeps the records formed before the failure.
 - E0 compares every matrix with an enclosure from ball arithmetic (`experiments/ball_counts.py`); E11 runs a solver at
   dimension 2^24 (`experiments/d02_matrixfree_scale.py`); the new experiment E12 injects random faults into five models

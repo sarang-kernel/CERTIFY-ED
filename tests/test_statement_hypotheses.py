@@ -689,7 +689,7 @@ def test_every_entry_point_reads_object_formats_as_their_csr_form(fmt):
     assert cert.statement("S3.completeness")["status"] == "CERTIFIED"
 
 
-@pytest.mark.parametrize("sites", [[0, -1], [-1], [0, 4], []])
+@pytest.mark.parametrize("sites", [[0, -1], [-1], [0, 4], [], [0, 1.7], None])
 def test_site_numbers_outside_the_model_are_refused(sites):
     spec = _bonds([(0, 1), (1, 2), (2, 3)], 4)
     w, V = np.linalg.eigh(build_bitwise(spec).toarray())
@@ -747,3 +747,22 @@ def test_a_sum_that_cancels_only_as_an_operator_is_hermitian():
     assert len(declared._formal_difference(good, monomials, matrix)) == 3 and declared.spec_hermitian(good)
     assert not declared.spec_hermitian(ModelSpec.from_static(25, half, [*zero[:2], ["x" * 25, [[1.0, *range(25)]]]]))
     assert not declared.spec_hermitian(ModelSpec.from_static(25, half, [["x" * 25, [[1j, *range(25)]]]]))
+
+
+@pytest.mark.parametrize("letter", ["q", "xyz", ""])
+def test_a_letter_that_cannot_be_read_gives_a_record(letter):
+    spec = _bonds([(0, 1)], 2)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
+                   Options(eigenspaces="all", correlations={"C": {"letter": letter}}))
+    assert cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["correlations"]["C"]["status"] == "INCONCLUSIVE"
+
+
+def test_the_parts_of_an_observable_do_not_replace_a_record_of_the_caller():
+    spec = _bonds([(0, 1)], 2)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    A, T = sp.identity(4, format="csr"), sp.csr_matrix(np.triu(np.ones((4, 4))))
+    cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
+                   Options(eigenspaces="all", observables={"T.hermitian_part": A, "T": T}))
+    obs = cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["observables"]
+    assert set(obs) == {"T.hermitian_part", "T"} and abs(obs["T.hermitian_part"]["value"] - 1) < 1e-12

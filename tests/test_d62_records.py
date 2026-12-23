@@ -243,8 +243,9 @@ def test_the_content_is_sections_1_to_3_up_to_wrapping_line_numbers_dates_and_la
     assert RR.content_fingerprint(head + sep + "\n\nAnything.\n") == base
     k = text.index("\n", text.index("**Lemma 1"))
     assert RR.content_fingerprint(text[:k] + " " + text[k + 1:]) == base
-    assert "UNVERIFIED (D-12)" in head and "2026-11-18" in head
-    assert RR.content_fingerprint(text.replace("UNVERIFIED (D-12)", "Verified under D-62", 1)) == base
+    assert "2026-11-18" in head
+    labelled = text.replace("**Correction (2026-11-18), complex moduli.**", "**Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).**", 1)
+    assert labelled != text and RR.content_fingerprint(labelled) == RR.content_fingerprint(labelled.replace("UNVERIFIED (D-12)", "Verified under D-62"))
     assert RR.content_fingerprint(text.replace("2026-11-18", "2026-12-24", 1)) == base
     assert RR.content_fingerprint(text.replace("Frobenius form", "spectral form", 1)) != base
 

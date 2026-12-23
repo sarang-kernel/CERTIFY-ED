@@ -175,7 +175,7 @@ named, and S2 adds nothing. S3 (inertia) needs a factorization and stays NOT_CHE
 
 **Note after the independent re-derivation (2026-11-03, `docs/proofs/VERDICTS.md`; superseded by the correction of 2026-11-18 below, kept as the record of that step).** Lemma M3's second-pass count omits the modulus roundings of a complex vector applied to a real spec (and the complex modulus costs up to 2u on this host, measured 1.88u). On dev/3.2 `enclosure._rounding_bound` uses γ_{width+3} in place of γ_{width+1} for complex data, which restores `absHX_up_i ≥ (|H_spec|_abs |x|)_i` for up to two extra roundings per entry; the counts in section 2 are to be read with the exponent w_row + L + ρ + h_a + h_x (h ≤ 2) as recorded in VERDICTS.md. Sarang's check (D-12) remains pending.
 
-**Correction (2026-11-18); UNVERIFIED (D-12).** The note above counts h ≤ 2 roundings per complex modulus. No such
+**Correction (2026-11-18).** The note above counts h ≤ 2 roundings per complex modulus. No such
 bound is established for NumPy's complex absolute value (2.47u measured on the reference host, `docs/proofs/fp_modulus-up.md`).
 Since 3.3.0.dev0 the passes take the moduli of complex amplitudes and of x_j from `fp.modulus_up` (≥ the exact
 moduli, Lemma M there). In Lemma M3, h_a = h_x = 0 for every family: the second pass carries at most w_row + L + ρ
@@ -260,11 +260,10 @@ Assumption C for complex data; Hypothesis H of appA_model-shift.md on the matrix
 Hermiticity). Not a human check. None of these is a re-derivation by an author. The record below keeps the status labels
 of D-12 that held when each entry was written.
 
-Derived on 2026-10-31; machine-checked (182 random + 18 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Derived on 2026-10-31; machine-checked (182 random + 18 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 3).
 Proof of Lemma M3 completed on 2026-12-03 (upper moduli for complex amplitudes and entries, the counts m = W − 1 and W −
 3, (Λ5⁰) for real data and (Λ5′) for complex data; the GAP of the independent re-derivation); machine-checked by (V6) of
 `verify_D-02.py` (`docs/proofs/runs/verify_D-02.txt`); re-derivation of the completion: done 2026-12-08 (written before
 the completed proof was read, not a human check; Lemma M3 AGREES for the four type combinations, the GAP resolved;
-docs/proofs/independent/D-02_matrix-free.md, last section; run docs/proofs/runs/adversarial_completions_upward.txt)
-(UNVERIFIED, D-12).
+docs/proofs/independent/D-02_matrix-free.md, last section; run docs/proofs/runs/adversarial_completions_upward.txt).

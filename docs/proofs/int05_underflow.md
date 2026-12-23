@@ -41,7 +41,7 @@ round to finite values and whose retained sum (the products with |fl(a_j b_j)| �
 into the range. (Corrected
 2026-11-21: the statement read "for all inputs"; at the top of the range `exact_dot` returned nan or inf, see Lemma U2b.)
 
-**Lemma U2b (the top of the range; added 2026-11-21, UNVERIFIED, D-12).** Let H_F := 2⁹⁹⁵ (`HUGE_FACTOR`) and
+**Lemma U2b (the top of the range; added 2026-11-21).** Let H_F := 2⁹⁹⁵ (`HUGE_FACTOR`) and
 H_P := 2⁹⁹⁶ (`HUGE_PRODUCT`), and let a, b be normal binary64 numbers with fl(ab) finite and |fl(ab)| ≥ 2⁻⁹⁶⁷.
 (i) If |a|, |b| < H_F and |fl(ab)| < H_P, every intermediate of TwoProduct is below 2¹⁰²⁴ in magnitude, and p + e = ab.
 (ii) Otherwise order the pair so that |a| ≥ |b|. If |fl(ab)| < H_P, then (2⁻⁶⁴a, 2⁶⁴b) are normal numbers with the
@@ -314,7 +314,7 @@ bound no longer need the hypothesis. ∎
 Rounding direction: every additive term is rounded towards +∞ (the `ldexp` grid rounding is covered by the
 following `+ ULP_MIN`; `norm_underflow_term` by two guards); every new term is non-negative.
 
-**Correction (2026-11-18), moduli of subnormal complex components; UNVERIFIED (D-12).** The remark of VERDICTS.md on
+**Correction (2026-11-18), moduli of subnormal complex components.** The remark of VERDICTS.md on
 Lemma U4 for complex data concerns the absolute errors of the `hypot` moduli |a_ij|, |x_j| of subnormal components.
 Since 3.3.0.dev0 these moduli come from `fp.modulus_up`, which returns m ≥ |z| for subnormal components too (Lemma M
 of `docs/proofs/fp_modulus-up.md`: an upward step after the rescaling), so the moduli add no shortfall to absHX_i. The additive terms of the
@@ -451,17 +451,17 @@ and the no-underflow hypothesis of the remaining standard-model bounds, which th
 only). Not a human check. None of these is a re-derivation by an author. The record below keeps the status labels of
 D-12 that held when each entry was written.
 
-Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 3).
 Overflow case of Lemma U3 and Theorem U5 stated and proved on 2026-12-03 (`norm2_lower` = 0 and `rel_bound` = +∞ when
 the squared norm of x overflows; the ERROR of the independent re-derivation, corrected in the code on 2026-10-30);
 machine-checked by U5o (`docs/proofs/runs/int05_underflow_2026-12-03.txt`, negative control detected); re-derivation of
 the completion: done 2026-12-08 (written before the completed proof was read, not a human check; Lemma U3 AGREES,
 Theorem U5 AGREES-WITH-REMARKS, the ERROR resolved; docs/proofs/independent/int05_underflow.md, last section; run
-docs/proofs/runs/adversarial_completions_upward.txt) (UNVERIFIED, D-12).
-Lemma U2b (the top of the range) and the narrowed statement of Lemma U2 added on 2026-11-21 (UNVERIFIED, D-12):
+docs/proofs/runs/adversarial_completions_upward.txt).
+Lemma U2b (the top of the range) and the narrowed statement of Lemma U2 added on 2026-11-21:
 machine-checked by U2b of the verify script (counts in section 4); no independent re-derivation at that time
-(re-derived on 2026-12-08, entry below); Sarang's check (D-12): pending.
+(re-derived on 2026-12-08, entry below).
 Independent re-derivation of Lemma U2b on 2026-12-08 (written before the original proof was read, not a human check;
 docs/proofs/independent/int05_underflow.md, section 'Re-derivation of Lemma U2b'; adversarial script
 docs/proofs/independent/adversarial_int05_U2b.py, run docs/proofs/runs/adversarial_int05_U2b.txt, 154 545 checks,

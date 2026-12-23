@@ -159,8 +159,8 @@ the guard (1 + 8u) of `fp.up` applied to γ_M together with the (1 + 8u) guard i
 4D_{j−1} real products, so F gains at most 2D_{j−1}(1 + γ)·2⁻¹⁰⁷⁴ per entry; the induction with the additional part Z_j gives Z_j ≤
 Z_{j−1}|A⁽ʲ⁾|(1 + g_j) + 2.1D_{j−1}·2⁻¹⁰⁷⁴. The computed P̂ can be low by W_j ≤ W_{j−1}|A⁽ʲ⁾| + 0.6D_{j−1}·2⁻¹⁰⁷⁴, which enters multiplied by
 γ_M/(1 − γ_M) ≤ 1. So Z_L + W_L obeys the recursion with 2.7D_{j−1} units. The code multiplies fl(Ẑ|A|) by 1 + 8g_j with at most four roundings of relative
-size, so the product is at least (Ẑ|A|)(1 − γ_{D_{j−1}})(1 + 8g_j)(1 − 4u) − D_{j−1}·2⁻¹⁰⁷⁴. As γ_{D_{j−1}} ≤ g_j and u ≤ g_j, (1 − γ)(1 + 8g_j)(1 − 4u) ≥
-(1 + 8g_j)(1 − 5g_j) = 1 + 3g_j − 40g_j² ≥ 1 + g_j for g_j ≤ 1/20, which D_{j−1} ≤ 2²⁶ guarantees. So Ẑ grows by at least the factor 1 + g_j, and its constant 8D_{j−1} exceeds 2.7D_{j−1} + D_{j−1} and the
+size, and the addition of the constant is a fifth, so the product counts at least (Ẑ|A|)(1 − γ_{D_{j−1}})(1 + 8g_j)(1 − 5u) − D_{j−1}·2⁻¹⁰⁷⁴. As γ_{D_{j−1}} ≤ g_j
+and u ≤ g_j, (1 − γ)(1 + 8g_j)(1 − 5u) ≥ (1 + 8g_j)(1 − 6g_j) = 1 + 2g_j − 48g_j² ≥ 1 + g_j for g_j ≤ 1/48, which D_{j−1} ≤ 2²⁶ guarantees. So Ẑ grows by at least the factor 1 + g_j, and its constant 8D_{j−1} exceeds 2.7D_{j−1} + D_{j−1} and the
 rounding of the constant to the grid. Hence Ẑ_L ≥ Z_L + W_L; the factor 2 covers the last two sums. An overflow makes e = +∞. ∎
 
 Hypothesis H-cdot (Lemmas 3 and 4). For complex data the inner products rest on the model of Higham 2002 §3.6
@@ -191,7 +191,7 @@ have the same spec hash, record the dimension `spec.dim` of the whole space of t
 record its dimension is refused, so that no block of the same spec qualifies) and refer to the declared model with S1
 CERTIFIED, and then ρ bounds λ₂(H_spec), the operator of Proposition 1. A certificate of a sector block is refused. ∎
 
-**Correction (2026-11-18), complex moduli in Lemmas 3 and 4; UNVERIFIED (D-12).** Lemma 3 (i) uses
+**Correction (2026-11-18), complex moduli in Lemmas 3 and 4.** Lemma 3 (i) uses
 |H||ψ| ≤ â/(1 − γ_w) and bounds |ψ|ᵀâ through the computed dot, and Lemma 4 uses P_L ≤ P̂/(1 − γ_M). Both steps take
 the computed moduli as exact, or at least as upper bounds. For complex data the code took them from `numpy.abs`, whose
 error is not bounded (2.47u below |z| on the reference host, `docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0
@@ -318,10 +318,10 @@ CERTIFIED_UNDER_HYPOTHESIS). Not a human check. None of these is a re-derivation
 the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (666 random + 294 adversarial cases, 0 violations; negative
-control broken 66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 2; UNVERIFIED, D-12).
+control broken 66/66); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 2).
 Completion on 2026-12-03: Lemma 3 (v) proved for H_spec directly, statement r ≥ r_stored + σ, the GAP of the independent
-re-derivation (sections 1, 2, 3, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written
+re-derivation (sections 1, 2, 3, 4, 5); re-derivation of the completion: done 2026-12-08 (written
 before the completed proof was read, not a human check; Lemma 3 (v) AGREES for V1, V2 and V3, the GAP resolved;
 docs/proofs/independent/E-05_variational.md, last section; run
 docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).

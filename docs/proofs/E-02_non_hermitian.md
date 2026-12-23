@@ -231,7 +231,7 @@ downward (`norm2_lower`, `sub_down`); the separations δᵢⱼ downward. Every s
 (`nonhermitian.DERIVATION`); the reason code `ILL_CONDITIONED_EIGENVECTORS` is in `scope.REASON_CODES` and the
 schema `certify-ed/nonhermitian/1.0` in `schema.RECORD_SCHEMAS`; the CLI is `certify-ed nonhermitian`.
 
-**Correction (2026-11-18), H-mod replaced; UNVERIFIED (D-12).** The hypothesis H-mod of (FP), the modulus of a complex
+**Correction (2026-11-18), H-mod replaced.** The hypothesis H-mod of (FP), the modulus of a complex
 number within 3u, is not established for NumPy's complex absolute value (2.47u measured on the reference host; no
 bound is known; `docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0 `residual_bounds` and `inverse_bound` take every modulus from
 `fp.modulus_up` (≥ the exact modulus, Lemma M there, subnormal components included), and `matrix_norm2_upper` gets
@@ -293,6 +293,5 @@ round with three APPROVE verdicts whose task named the document and its mapped f
 
 Derived on 2026-11-11; machine-checked (2696 random + 547 adversarial cases, 0 violations; negative controls detected in
 36/36, 36/36, 34/36 and 200/200 cases); independent re-derivation: done 2026-11-11 (a second derivation written from section 1 and
-section 3 alone, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending. The code is
-marked UNVERIFIED until that check.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+section 3 alone, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 3).

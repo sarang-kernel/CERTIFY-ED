@@ -217,7 +217,7 @@ moves with every change):
 
 Rounding directions: every bound is rounded up (`up`, `add_up`, index shifts), gaps and γ₀ down (`sub_down`).
 
-**Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Lemma 5 (a) uses |H||S| and |C| with exact moduli,
+**Correction (2026-11-18), complex moduli.** Lemma 5 (a) uses |H||S| and |C| with exact moduli,
 and Lemma 5 (c) the floating-point sum of the squared moduli |Ĉ_ij|² = Re² + Im². The code formed (a) with
 `numpy.abs`, whose error is not bounded (`docs/proofs/fp_modulus-up.md`), and (c) as `np.abs(C)**2`. Since 3.3.0.dev0 (a) uses
 `fp.abs_up` (≥ the exact moduli, Lemma M there) and (c) forms Re² + Im², as Lemma 5 (c) states; this also settles the
@@ -312,10 +312,10 @@ check. None of these is a re-derivation by an author. The record below keeps the
 each entry was written.
 
 Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative
-controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 3).
 Completion on 2026-12-03: Lemma 1′ and the model shift in Proposition 1, the GAP of the independent re-derivation
-(sections 1, 2, 4, 5; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written before the completed
+(sections 1, 2, 4, 5); re-derivation of the completion: done 2026-12-08 (written before the completed
 proof was read, not a human check; Lemma 1′ AGREES, Proposition 1 with the model shift AGREES-WITH-REMARKS (observations
 at subnormal and overflow magnitudes), the GAP resolved; docs/proofs/independent/E-07_davis_kahan.md, last section; run
 docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).

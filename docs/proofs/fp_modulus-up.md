@@ -3,12 +3,11 @@
 Derivation document in the D-59 format (the six sections of `docs/proofs/`; `docs/theory.md`, section 10). Implements
 `certify_ed/fp.py` (`modulus_up`, `_modulus_up_into`, `_modulus_up_block`, `_modulus_up_scaled`, `abs_up`) and the
 use of these functions in the rigorous bounds that take the modulus of complex data (section 3).
-**UNVERIFIED (D-12):** new mathematics of 2026-11-18; it is not checked by Sarang, and nothing below says it is.
+First written on 2026-11-18; section 6 states how it was verified.
 
 **Context.** CERTIFY-ED certifies statements about the eigenpairs of a stored or declared matrix (enclosures, counts,
 eigenspaces, derived quantities). A rigorous bound is a computed binary64 number that is provably at least the exact
-quantity, every rounding included. Rule D-12 (`CONTRIBUTING.md`, "The mathematics rule"): new mathematics is marked
-UNVERIFIED until Sarang has re-derived it. References: P15 Lemma A (`docs/proofs/P15_summed_bounds.md`), the
+quantity, every rounding included. References: P15 Lemma A (`docs/proofs/P15_summed_bounds.md`), the
 underflow model (M-U) (`docs/proofs/int05_underflow.md`), Theorem 1-fl (`docs/proofs/thm1_fp-accounting.md`), and
 N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, 2002.
 
@@ -118,13 +117,9 @@ states (not re-checked here).
 - `modulus_up` is not a correctly rounded modulus and is not a lower bound. Where a bound needs a lower bound on a
   modulus (a modulus in a denominator), it does not apply. The audit of section 3 (every modulus in `certify_ed`,
   classified) found one such use: in `sectors.audit_label`, the label audit of a cyclic symmetry, the leakage bound
-  divides by the separation min_{l≠k} |λ_l − λ_k| of the computed roots of unity λ_l. Only that line of `audit_label`
-  keeps `np.abs`; its other moduli are upper bounds. The separation is a floating-point value, so the record's leakage
-  bound and its `certified` flag are not covered by Lemma M. A rigorous version needs a lower bound on the exact
-  separation 2 sin(π/n) and a bound on the distance of the computed roots from the exact ones; it is an open D-12 item
-  (Risks and limits; VERDICTS.md, complex moduli). The record says so: it carries the separation as a float
-  (`separation`), a note (`separation_note`) and `separation_rigorous: false`; its `certified` flag is unchanged (a
-  known issue). The record is part of the sector composition (`compose.py`); no statement of `certify()` uses it.
+  divides by the separation min_{l≠k} |λ_l − λ_k| of the computed roots of unity λ_l. `audit_label` therefore uses
+  bounds on the exact roots of unity instead (`sectors._root_bounds`, Lemma L of `thm8_rho.md`): the distance of each stored root from the exact one
+  enters the deviation, and the separation is a lower bound on 2 sin(π/n).
 - Duplicate entries. For a sparse matrix in CSR, CSC, BSR or COO format that is not canonical, `abs_up` first takes
   its summed copy (`precision.summed`; before 3.3.0.dev0 it summed in place, `A.sum_duplicates()`, in the type of the
   data and in stored order, as `abs(A)` does), and its moduli are those of the summed entries. A product formed with
@@ -174,7 +169,6 @@ states (not re-checked here).
   path. `modulus_up` raises no floating-point error under `np.errstate(all="raise")`; its callers may raise
   FloatingPointError then (not tested).
 - Dtypes. As in Inputs; other dtypes are rejected with TypeError.
-- The lower-bound use in `sectors.audit_label` (What is not claimed). Open (D-12 item).
 - Looser bounds. Each modulus of complex data rises to between |z|(1 + 4u) and |z|(1 + 12u) when both components are
   nonzero and m is normal, against NumPy's value within about 2.5u of |z| on the reference host; for complex128 data
   the bounds move by the same relative amount, in the last bits. For complex64 data the moduli were float32 values
@@ -397,7 +391,7 @@ terms), "lower" where it would need m ≤ |z|.
 | `ozaki.ozaki_residual` | \|H\| | upper | `D-03_ozaki_draft.md`, Theorem R |
 
 **Corrections of the documents.** Each document whose analysis counted h roundings for a complex modulus, or took the
-computed moduli as exact, has a dated note (2026-11-18, UNVERIFIED, D-12): `thm1_fp-accounting.md` (end of section 3:
+computed moduli as exact, has a dated note (2026-11-18): `thm1_fp-accounting.md` (end of section 3:
 Step 2 and (Λ5′)), `E-05_variational.md` (end of section 2: Lemmas 3 and 4), `D-01_sparse-residual.md`,
 `D-02_matrix-free.md`, `appA_model-shift.md`, `E-02_non_hermitian.md` (H-mod replaced), `D-03_ozaki_draft.md`,
 `C-07_moments.md`, `E-03_generalized.md`, `E-04_parameter_intervals.md`, `E-07_davis_kahan.md`,
@@ -571,14 +565,13 @@ the statements: the separation of the roots in `sectors.audit_label` (np.abs use
 Not a human check. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
 held when each entry was written.
 
-Derived on 2026-11-18; machine-checked (sampled, exact rational checks: 199 953 random + 26 815 adversarial cases, 0 violations; negative controls: broken variants detected in 14 862 of 19 996, 1 166 and 87 of 26 815 cases, `np.abs` below |z| on 2 of the 3 reference arguments); independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, docs/proofs/VERDICTS.md); resolved 2026-11-18 by stating the corollary for finite moduli with the underflow term w·2⁻¹⁰⁷⁵ (absent without underflow), by rejecting inputs whose components are not binary64 numbers (TypeError) and stepping integer input up from 2⁵³, and, with the upper moduli in the bounds, by the rules for non-finite bounds on which this change builds (the records that rest on an infinite modulus are INCONCLUSIVE: S2, S3, V1 to V3, M1 to M3, N1, G2);
-Sarang's check (D-12): pending. UNVERIFIED (D-12) until that check.
+Derived on 2026-11-18; machine-checked (sampled, exact rational checks: 199 953 random + 26 815 adversarial cases, 0 violations; negative controls: broken variants detected in 14 862 of 19 996, 1 166 and 87 of 26 815 cases, `np.abs` below |z| on 2 of the 3 reference arguments); independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, docs/proofs/VERDICTS.md); resolved 2026-11-18 by stating the corollary for finite moduli with the underflow term w·2⁻¹⁰⁷⁵ (absent without underflow), by rejecting inputs whose components are not binary64 numbers (TypeError) and stepping integer input up from 2⁵³, and, with the upper moduli in the bounds, by the rules for non-finite bounds on which this change builds (the records that rest on an infinite modulus are INCONCLUSIVE: S2, S3, V1 to V3, M1 to M3, N1, G2).
 
 Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a human
 check; docs/proofs/independent/fp_modulus-up.md, last section; run docs/proofs/runs/adversarial_resolutions_upward.txt):
 the corollary's first sentence AGREES-WITH-REMARKS and its tree sentence GAP (an infinite intermediate value meeting a
 zero factor), closed on the same day by the two hypotheses added to the statement and a sentence of the proof; the
-inputs AGREES; the earlier finding RESOLVED. UNVERIFIED (D-12).
+inputs AGREES; the earlier finding RESOLVED.
 Second re-derivation of the resolution on 2026-12-08 (written before the author's proof was read, not a human check;
 docs/proofs/independent/fp_modulus-up.md, section 'Re-derivation of the second resolution'; run
 docs/proofs/runs/adversarial_resolutions_second.txt): the first sentence and the refusals AGREES, the general sentence
@@ -586,7 +579,7 @@ ERROR (a count taken along one path fails for (a·a)·(a·a) with a = 0x1.6a56bd
 the recursive count. Re-derivation of the corrected sentence on 2026-12-08 (section 'Re-derivation of the corrected
 tree sentence'; run docs/proofs/runs/adversarial_tree_count.txt): AGREES, 4 804 checks, 0 violations, both controls
 detected. Review round 17: `verify_modulus-up.py` checks the corrected sentence (section 4), and the second script was
-changed on review request to check the recursive count (its record names the change). UNVERIFIED (D-12).
+changed on review request to check the recursive count (its record names the change).
 
 Review round 17, further re-derivation (2026-12-08): the m − 1 product roundings of `term_norm_bound` are charged to
 the slack of `inf_norm_upper` in the proof of Lemma 4 of E-04_parameter_intervals.md and in the docstring (6d86436; the

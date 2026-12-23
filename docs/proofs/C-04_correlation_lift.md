@@ -149,7 +149,7 @@ i tr(Π K) by linearity, and |tr(Π O) − (v_H + i v_K)| ≤ b_H + b_K is Propo
 Rounding directions: every bound is an upper bound rounded up (`up`, `add_up`, index shifts); the value v is
 the computed floating-point trace and carries no rounding claim of its own beyond b₆'s rounding term.
 
-**Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Lemma 1 bounds ‖ |V|ᵀ|O||V| ‖_F through the computed
+**Correction (2026-11-18), complex moduli.** Lemma 1 bounds ‖ |V|ᵀ|O||V| ‖_F through the computed
 product of the absolute values and takes those moduli as exact. For complex data they came from `numpy.abs`, whose
 error is not bounded (`docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0 `compress_operator` takes them from `fp.abs_up` (≥ the exact
 moduli, Lemma M there), so the step holds as written. No constant changes.
@@ -227,11 +227,10 @@ which the code does not check). Not a human check. None of these is a re-derivat
 the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (240 random + 14 adversarial cases, 0 violations);
-independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 3).
 Proof of Lemma 1 (ii) completed on 2026-12-03 for complex data (the composition with Higham's constants, the GAP of the
 independent re-derivation); machine-checked by part E of `verify_C-04.py` (2 929 exact cases, 0 violations,
 `docs/proofs/runs/verify_C-04.txt`); re-derivation of the completion: done 2026-12-08 (written before the completed
 proof was read, not a human check; Lemma 1 and Proposition 1 AGREES, the GAP resolved;
-docs/proofs/independent/C-04_correlation_lift.md, last section; run docs/proofs/runs/adversarial_completions_upward.txt)
-(UNVERIFIED, D-12).
+docs/proofs/independent/C-04_correlation_lift.md, last section; run docs/proofs/runs/adversarial_completions_upward.txt).

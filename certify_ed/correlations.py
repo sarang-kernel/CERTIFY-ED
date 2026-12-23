@@ -90,6 +90,18 @@ def hermitian_parts(O, name: str = "O"):
     return Hp, Kp, bool(exact)
 
 
+def _part(ec: EigenspaceCertificate, key: str, certify_part) -> dict:
+    """The record of a part, without a trace among the observables of the cluster: a record that the caller requested
+    under the name `key` stays."""
+    kept = ec.observables.get(key)
+    rec = certify_part(key)
+    if kept is None:
+        ec.observables.pop(key, None)
+    else:
+        ec.observables[key] = kept
+    return rec
+
+
 def certify_observable_general(ec: EigenspaceCertificate, X: np.ndarray, O, name: str) -> dict:
     """Theorem 6 for a Hermitian O; for a non-Hermitian O (C-05) the Hermitian decomposition O = H + iK:
     tr(P H) and tr(P K) are certified separately (Theorem 6 each) and recombined as tr(P O) = tr(P H) + i tr(P K)
@@ -103,10 +115,8 @@ def certify_observable_general(ec: EigenspaceCertificate, X: np.ndarray, O, name
         rec["hermitian"] = True
         return rec
     Hp, Kp, exact = hermitian_parts(Oc, name)
-    rh = certify_observable(ec, X, Hp, f"{name}.hermitian_part")
-    rk = certify_observable(ec, X, Kp, f"{name}.anti_hermitian_part")
-    for k in (f"{name}.hermitian_part", f"{name}.anti_hermitian_part"):
-        ec.observables.pop(k, None)
+    rh = _part(ec, f"{name}.hermitian_part", lambda key: certify_observable(ec, X, Hp, key))
+    rk = _part(ec, f"{name}.anti_hermitian_part", lambda key: certify_observable(ec, X, Kp, key))
     bound = float(add_up(rh["bound"], rk["bound"]))
     rec = {"hermitian": False, "hermitian_decomposition": True, "max_asymmetry": float(dev),
            "definition": "O = H + iK with H = (O + O^H)/2 and K = (O - O^H)/(2i), both Hermitian",
@@ -454,8 +464,7 @@ def certify_observable_lifted(ec: EigenspaceCertificate, X: np.ndarray, V, O, na
     dev = abs(Oc - Oc.conj().T).max() if Oc.nnz else 0.0
     if dev == 0:
         Oh, rnd, Oh_norm = compress_operator(V, Oc)
-        r6 = certify_observable(ec, X, Oh, f"{name}.compressed", O_norm=Oh_norm)
-        ec.observables.pop(f"{name}.compressed", None)
+        r6 = _part(ec, f"{name}.compressed", lambda key: certify_observable(ec, X, Oh, key, O_norm=Oh_norm))
         O_norm = float(inf_norm_upper(Oc))
         bound_V = float(add_up(r6["bound"], up(g * rnd)))
         iso_term = _isometry_term(g, O_norm, iota)
@@ -468,10 +477,8 @@ def certify_observable_lifted(ec: EigenspaceCertificate, X: np.ndarray, V, O, na
                              f"tr(Pi_V {name}) in {_iv(r6['value'], bound_V)}")}
     else:
         Hp, Kp, exact = hermitian_parts(Oc, name)
-        rh = certify_observable_lifted(ec, X, V, Hp, f"{name}.hermitian_part", iota, invariance_defect)
-        rk = certify_observable_lifted(ec, X, V, Kp, f"{name}.anti_hermitian_part", iota, invariance_defect)
-        for k in (f"{name}.hermitian_part", f"{name}.anti_hermitian_part"):
-            ec.observables.pop(k, None)
+        rh = _part(ec, f"{name}.hermitian_part", lambda key: certify_observable_lifted(ec, X, V, Hp, key, iota, invariance_defect))
+        rk = _part(ec, f"{name}.anti_hermitian_part", lambda key: certify_observable_lifted(ec, X, V, Kp, key, iota, invariance_defect))
         rec = {"hermitian": False, "lifted": True, "hermitian_decomposition": True, "max_asymmetry": float(dev),
                "definition": "O = H + iK with H = (O + O^H)/2 and K = (O - O^H)/(2i), both Hermitian",
                "parts": {"hermitian": rh, "anti_hermitian": rk}, "parts_formed_exactly": bool(exact),

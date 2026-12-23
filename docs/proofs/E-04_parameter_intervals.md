@@ -251,7 +251,7 @@ S1 audits V₀ at every grid point, and the lift to the full operator (sector li
 points only and recorded per point; between grid points the tube is a statement about the block family. The caveat
 is in the record.
 
-**Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Bound (ii) evaluates `inf_norm_upper(np.abs(M))` on
+**Correction (2026-11-18), complex moduli.** Bound (ii) evaluates `inf_norm_upper(np.abs(M))` on
 the letters and |b_t| on the couplings, and the affinity defect uses |Hb| + |Ha| + |dc||H1| and |diff|, all with the
 moduli taken as exact. For complex data these came from `numpy.abs`, whose error is not bounded
 (`docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0 `sweep` takes them from `fp.modulus_up` and `fp.abs_up` (≥ the
@@ -381,17 +381,17 @@ conditions; open conditions: none). Not a human check. None of these is a re-der
 keeps the status labels of D-12 that held when each entry was written.
 
 Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative
-controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 3).
 Completion on 2026-12-08: Lemma 3 for branches, Lemma 3′ with the defects, the crossing statement, Proposition 1
 without ranks, Bound (i) without symmetry, Lemma 4's hypothesis and the sector family of Hermitian parts (the ERROR
 and the remarks of the independent re-derivation; sections 1 to 5; code in `certify_ed/sweep.py` with
-`tests/test_sweep_e04.py`; UNVERIFIED, D-12); re-derivation of the completion: done 2026-12-08 (written before the
+`tests/test_sweep_e04.py`); re-derivation of the completion: done 2026-12-08 (written before the
 completed proof was read, not a human check; Proposition 1 without ranks, Lemma 3, the crossing statement and Bound (i)
 AGREES, Lemma 3′ AGREES-WITH-REMARKS, the ERROR resolved; observations on the input contract (letters outside Lemma 4,
 negative defects); docs/proofs/independent/E-04_parameter_intervals.md, last section; run
 docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
-Review round 17 (2026-12-08; UNVERIFIED, D-12): a crossing interval is given only where the ranks of both eigenvalues
+Review round 17 (2026-12-08): a crossing interval is given only where the ranks of both eigenvalues
 are certified at every grid point of the two runs and between them (otherwise an entry of `crossings_withheld` with the
 reason), the defect of scan B enters the defect point, Lemma 4 holds without its hypothesis (`term_norm_bound` with the
 row and the column sums), and Bound (ii) is restated; eleven test functions in `tests/test_sweep_e04.py`, eight

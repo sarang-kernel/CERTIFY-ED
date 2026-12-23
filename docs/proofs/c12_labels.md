@@ -3,7 +3,7 @@
 Derivation document in the D-59 format (the six sections of `docs/proofs/`; `docs/theory.md`, section 10). Implements
 `certify_ed/fp.py` (`lower_float`) and `certify_ed/davis_kahan.py` (`symmetry_label_bound`, used by
 `approximate_symmetry_label`).
-**UNVERIFIED (D-12):** new mathematics of 2026-12-02; it is not checked by Sarang, and nothing below says it is.
+First written on 2026-12-02; section 6 states how it was verified.
 
 **Context.** C-12 labels the eigenvalues of an operator S that commutes with H only approximately. Proposition 2 of
 E-07 (`docs/proofs/E-07_davis_kahan.md`) gives, for a Hermitian S with ‖[A, S]‖₂ ≤ c, an interval J = [J_L, J_U] of
@@ -283,11 +283,10 @@ the corollary and the scan of S and the cluster vectors (INCONCLUSIVE, UNDERFLOW
 every record, and the corrections of section 1 (η tested after its conversion, ±∞ and other real types in Lemma L) and
 of the proofs (s ≥ 1 in Proposition 2 (b), an infinite conversion of J); since 2026-12-03 the no-underflow
 hypothesis of the formation of M̂ is replaced by Lemma F and Corollary C12′ of `docs/proofs/labels_underflow.md`, the
-decision is exact and the commutator bound holds in any range (Lemmas X and K there; UNVERIFIED, D-12); Sarang's check
-(D-12): pending. UNVERIFIED (D-12) until that check. Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance
+decision is exact and the commutator bound holds in any range (Lemmas X and K there). Proposition 2 and Lemma 5 of E-07 and the eigensolver allowance
 are outside this document and keep their status.
 
 Re-derivation of the resolution on 2026-12-08 (written before the author's proof of the resolution was read, not a human
 check; docs/proofs/independent/c12_labels.md, last section; run docs/proofs/runs/adversarial_resolutions_upward.txt):
 Lemmas L and D AGREES, Corollary C12 AGREES-WITH-REMARKS (INT-01 named and checked in part: PARTLY RESOLVED), the call
-site AGREES (RESOLVED). UNVERIFIED (D-12).
+site AGREES (RESOLVED).

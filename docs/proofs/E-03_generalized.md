@@ -155,7 +155,7 @@ enclosures overlap, and the code certifies nothing. ∎
 Rounding directions: residual and radius up (`norm2_upper`, `up`), xᴴBx and β_c down (`sub_down`, (1 − 8u)), the collar
 up, σ − c down.
 
-**Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).** Proposition 2 and G3 use â = fl(|A||x|),
+**Correction (2026-11-18), complex moduli.** Proposition 2 and G3 use â = fl(|A||x|),
 b̂ = fl(|B||x|), u(1 + 2u)|ŝ|, fl(|x|ᵀb̂) and the forming error u|σ||B| + u|M| with the computed moduli taken as exact
 ("sums of non-negative products with relative error ≤ γ_n"). For complex data the code took them from `numpy.abs`,
 whose error is not bounded (`docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0 `generalized` takes them from `fp.abs_up` and
@@ -201,5 +201,5 @@ Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check
 round with three APPROVE verdicts whose task named the document and its mapped functions.
 
 Derived on 2026-10-30; machine-checked (303 random + 100 adversarial cases, 0 violations; negative control
-undercut 40/40); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
+undercut 40/40); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 3).

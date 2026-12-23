@@ -225,12 +225,13 @@ def non_hermitian_part(spec: ModelSpec) -> Optional[dict]:
     The formal difference decides every spec whose terms come with their adjoints, in a time linear in the number of
     letters. Otherwise the expansion of _coefficients decides and names an operator; when it would have more than
     EXPANSION_MAX products (a string of many letters), the elimination of _formal_sum_is_zero decides, and `operator`
-    is the text of a term."""
+    names the sites of a product that is left over (its coefficients are None)."""
     monomials, matrix = _site_factors(spec)
     R = _formal_difference(spec, monomials, matrix)
     if not R:
         return None
-    if sum(math.prod(len(matrix(w)) + 1 for w in words.values()) for _, words in monomials) > EXPANSION_MAX:
+    size = {w: len(matrix(w)) + spec.q for _, words in monomials for w in words.values()}      # at least len(_expand(...))
+    if sum(math.prod(size[w] for w in words.values()) for _, words in monomials) > EXPANSION_MAX:
         if _formal_sum_is_zero(R, spec.q):
             return None
         key, x = next(iter(R.items()))

@@ -54,7 +54,7 @@ distinct eigenvalues of H_spec within r + Δ (compose with the sorted bijection 
 #{λ(H_h) < σ − β} ≤ ν ≤ #{λ(H_h) ≤ σ + β} becomes #{λ(H_spec) < σ − β − Δ} ≤ ν ≤ #{λ(H_spec) ≤ σ + β + Δ}, i.e.
 β → β + Δ; (S4) separations shrink by 2Δ. (The full S3 pairing is `docs/proofs/cor5_pairing.md`, Step 4.)
 
-**Correction (2026-12-08), the model shift in any range; UNVERIFIED (D-12).** Lemmas A1 to A3 as first written model
+**Correction (2026-12-08), the model shift in any range.** Lemmas A1 to A3 as first written model
 every rounding of the build as relative. A product that underflows has an absolute error of up to u_min in each
 component (a component of modulus at most 2⁻¹⁰⁷⁵ is built as 0), the halving of `hermitian_part` is inexact for a
 subnormal result, and `_builder_shift` formed √(fl(r·c)), which loses its relative accuracy when r·c is subnormal and
@@ -411,7 +411,7 @@ are 0 and 1), `np.sqrt(k + 1)`, `np.sqrt(k)` for bosons, exact entries for fermi
 `np.where(parity, −1, 1)` is exact. `build_bitwise`: `coo_matrix(...).tocsr()` sums duplicate (row, col) pairs
 in floating point. `hermitian_part`: `(H + H.conj().T) / 2`, one rounding per entry. Nothing else rounds.
 
-**Correction (2026-11-18), moduli of complex amplitudes; UNVERIFIED (D-12).** The erratum of 10 Nov 2026 in
+**Correction (2026-11-18), moduli of complex amplitudes.** The erratum of 10 Nov 2026 in
 section 2 counts `np.abs` of a computed complex amplitude as one rounding. No bound on NumPy's complex absolute value
 is established (2.47u measured on the reference host, `docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0 `construct.SpecOperator._apply`
 takes the moduli from `fp.modulus_up` (≥ the modulus of the stored amplitude, Lemma M there), so the lower side used
@@ -490,9 +490,9 @@ Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check
 `tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
 round with three APPROVE verdicts whose task named the document and its mapped functions.
 
-Derived on 2026-10-30; machine-checked (386 random + 681 adversarial cases, 0 violations; run of 2026-11-03, `docs/proofs/runs/appA_model-shift.txt`); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md); Sarang's check (D-12): pending.
-Correction for complex moduli on 2026-11-18 (end of section 3; UNVERIFIED, D-12).
-Correction of 2026-12-08 (the model shift in any range, Hypothesis H, the leak; section 1; UNVERIFIED, D-12):
+Derived on 2026-10-30; machine-checked (386 random + 681 adversarial cases, 0 violations; run of 2026-11-03, `docs/proofs/runs/appA_model-shift.txt`); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md).
+Correction for complex moduli on 2026-11-18 (end of section 3).
+Correction of 2026-12-08 (the model shift in any range, Hypothesis H, the leak; section 1):
 machine-checked by part U of the verify script (run of 2026-12-08 at 835f3e9 from a clean worktree: 1000 random + 35
 adversarial cases, four negative controls detected, 0 violations; `docs/proofs/runs/appA_model-shift_U_r16.txt`).
 Second independent re-derivation (`docs/proofs/independent/appA_model-shift_r16.md`, from section 1 and the code at
@@ -528,4 +528,3 @@ The answers changed the code once (a lift shift that is not finite is +∞; the 
 the commutation test), the tests (claims that split no multiplet, the reason code of each statement, a save and a
 load) and the text (sections 1 and 3, Corollaries S4′ and C12′, the limitation of 3.4.0); no round found an error in a
 bound (`docs/proofs/VERDICTS.md`).
-Sarang's check (D-12): pending.

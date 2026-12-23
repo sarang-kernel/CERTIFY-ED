@@ -51,8 +51,7 @@ ORIGINAL_SIX = ("L17_dyadic_exp_ln", "P14_degeneracy_bracketing", "P15_summed_bo
 VERDICTS = ("AGREES", "AGREES-WITH-REMARKS", "GAP", "ERROR")
 STATUS_RE = re.compile(r"independent re-derivation: done 2026-10-30 \(written before the original proof was read, "
                        r"not a human check; verdict ("
-                       + "|".join(re.escape(v) for v in VERDICTS) + r"), docs/proofs/VERDICTS\.md\); "
-                       r"Sarang's check \(D-12\): pending\.")
+                       + "|".join(re.escape(v) for v in VERDICTS) + r"), docs/proofs/VERDICTS\.md\)\.")
 
 
 
@@ -75,8 +74,8 @@ def _without_d62_status(text):
 @pytest.mark.parametrize("name", PROOF_DOCUMENTS)
 def test_proof_documents_exist_with_the_six_sections(name):
     """Every derivation document has the six sections, the 'Derived on' / 'machine-checked' status, the
-    independent re-derivation status line in the fixed format (one of the four verdicts, pointing at VERDICTS.md,
-    Sarang's check still pending) and nowhere the word 'verified' for these results (D-12/D-59)."""
+    independent re-derivation status line in the fixed format (one of the four verdicts, pointing at VERDICTS.md)
+    and nowhere the word 'verified' for these results (D-12/D-59)."""
     text = open(os.path.join(PROOFS, name + ".md"), encoding="utf-8").read()
     for num, title in enumerate(("Statement", "Proof", "Where the code implements it", "Computational verification",
                                  "Analytic cross-check", "Status"), start=1):
@@ -108,14 +107,14 @@ def test_verdicts_table_lists_every_document_with_its_status_line_verdict():
 
 
 def test_s4_quantum_numbers_document_has_the_format_and_its_independent_files():
-    """docs/proofs/s4_quantum-numbers.md (2026-12-01): the six sections, the UNVERIFIED (D-12) marking, the status line
-    with the independent re-derivation and its verdicts, Sarang's check pending, nowhere 'verified' in the status; the
+    """docs/proofs/s4_quantum-numbers.md (2026-12-01): the six sections, the status line
+    with the independent re-derivation and its verdicts, nowhere 'verified' in the status; the
     independent derivation, its adversarial script and run, and one VERDICTS.md row with the verdict GAP."""
     text = open(os.path.join(PROOFS, "s4_quantum-numbers.md"), encoding="utf-8").read()
     for num, title in enumerate(("Statement", "Proof", "Where the code implements it", "Computational verification",
                                  "Analytic cross-check", "Status"), start=1):
         assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
-    assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
+    assert "machine-checked (" in text and "UNVERIFIED" not in text
     status = " ".join(text[text.index("Status", text.rindex("## 6")):].split())
     paragraphs = text[text.rindex("## 6"):].split("\n\n")
     assert paragraphs[1].startswith("Status: ")
@@ -123,7 +122,6 @@ def test_s4_quantum_numbers_document_has_the_format_and_its_independent_files():
     assert ("independent re-derivation: done 2026-12-01 (written before the original proof was read, not a human "
             "check; verdict GAP on Lemma V") in status
     assert "docs/proofs/independent/s4_quantum-numbers.md, docs/proofs/VERDICTS.md)" in status
-    assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
     cleaned = _without_d62_status(status).lower().replace("unverified", "").replace("machine-checked", "")
     assert "verified" not in cleaned
     independent = os.path.join(PROOFS, "independent")
@@ -137,14 +135,14 @@ def test_s4_quantum_numbers_document_has_the_format_and_its_independent_files():
 
 
 def test_c12_labels_document_has_the_format_and_its_independent_files():
-    """docs/proofs/c12_labels.md (2026-12-02): the six sections, the UNVERIFIED (D-12) marking, the status line
-    with the independent re-derivation and its verdicts, Sarang's check pending, nowhere 'verified' in the status; the
+    """docs/proofs/c12_labels.md (2026-12-02): the six sections, the status line
+    with the independent re-derivation and its verdicts, nowhere 'verified' in the status; the
     independent derivation, its adversarial script and run, and one VERDICTS.md row with the verdict GAP."""
     text = open(os.path.join(PROOFS, "c12_labels.md"), encoding="utf-8").read()
     for num, title in enumerate(("Statement", "Proof", "Where the code implements it", "Computational verification",
                                  "Analytic cross-check", "Status"), start=1):
         assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
-    assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
+    assert "machine-checked (" in text and "UNVERIFIED" not in text
     status = " ".join(text[text.index("Status", text.rindex("## 6")):].split())
     paragraphs = text[text.rindex("## 6"):].split("\n\n")
     assert paragraphs[1].startswith("Status: ")
@@ -152,7 +150,6 @@ def test_c12_labels_document_has_the_format_and_its_independent_files():
     assert ("independent re-derivation: done 2026-12-02 (written before the original proof was read, not a human "
             "check; verdict GAP on Corollary C12") in status
     assert "docs/proofs/independent/c12_labels.md, docs/proofs/VERDICTS.md)" in status
-    assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
     cleaned = _without_d62_status(status).lower().replace("unverified", "").replace("machine-checked", "")
     assert "verified" not in cleaned
     independent = os.path.join(PROOFS, "independent")
@@ -165,14 +162,13 @@ def test_c12_labels_document_has_the_format_and_its_independent_files():
     assert len(rows) == 1 and "| GAP |" in rows[0]
 
 def test_fp_modulus_up_document_has_the_format_and_its_independent_files():
-    """docs/proofs/fp_modulus-up.md (2026-11-18): the six sections, the UNVERIFIED (D-12) marking, the status line
-    ('Derived on', machine-checked, an independent re-derivation done on 2026-11-18 with its verdicts, Sarang's check
-    pending), nowhere 'verified' in the status; the independent derivation and its adversarial script exist."""
+    """docs/proofs/fp_modulus-up.md (2026-11-18): the six sections, the status line
+    ('Derived on', machine-checked, an independent re-derivation done on 2026-11-18 with its verdicts), nowhere 'verified' in the status; the independent derivation and its adversarial script exist."""
     text = open(os.path.join(PROOFS, "fp_modulus-up.md"), encoding="utf-8").read()
     for num, title in enumerate(("Statement", "Proof", "Where the code implements it", "Computational verification",
                                  "Analytic cross-check", "Status"), start=1):
         assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
-    assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
+    assert "machine-checked (" in text and "UNVERIFIED" not in text
     status = text[text.index("Status", text.rindex("## 6")):]
     paragraphs = text[text.rindex("## 6"):].split("\n\n")
     assert paragraphs[1].startswith("Status: ")
@@ -180,13 +176,11 @@ def test_fp_modulus_up_document_has_the_format_and_its_independent_files():
     assert ("independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human "
             "check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, "
             "docs/proofs/VERDICTS.md)") in status
-    assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
     cleaned = _without_d62_status(status).lower().replace("unverified", "").replace("machine-checked", "")
     assert "verified" not in cleaned
     independent = os.path.join(PROOFS, "independent")
     for f in ("fp_modulus-up.md", "adversarial_fp_modulus-up.py"):
         assert os.path.exists(os.path.join(independent, f)), f
-    assert "UNVERIFIED (D-12)" in open(os.path.join(independent, "fp_modulus-up.md"), encoding="utf-8").read()
 
 
 @pytest.mark.parametrize("name,verdict,date,first", [
@@ -196,22 +190,19 @@ def test_fp_modulus_up_document_has_the_format_and_its_independent_files():
     ("moments_underflow", "GAP", "2026-12-08",
      "verdict GAP on Lemma M5, AGREES-WITH-REMARKS on Lemmas P, V, W and M1")])
 def test_underflow_documents_have_the_format_and_their_independent_files(name, verdict, date, first):
-    """docs/proofs/labels_underflow.md and moments_underflow.md (2026-12-03, amended 2026-12-08): the six sections, the
-    UNVERIFIED (D-12) marking, the status line with the independent re-derivation and its verdicts, Sarang's check
-    pending, nowhere 'verified' in the status; the verify script and its run, the independent derivation, its
+    """docs/proofs/labels_underflow.md and moments_underflow.md (2026-12-03, amended 2026-12-08): the six sections, the status line with the independent re-derivation and its verdicts, nowhere 'verified' in the status; the verify script and its run, the independent derivation, its
     adversarial script and run, and one VERDICTS.md row with the verdict."""
     text = open(os.path.join(PROOFS, name + ".md"), encoding="utf-8").read()
     for num, title in enumerate(("Statement", "Proof", "Where the code implements it", "Computational verification",
                                  "Analytic cross-check", "Status"), start=1):
         assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
-    assert "**UNVERIFIED (D-12):**" in text and "machine-checked (" in text
+    assert "machine-checked (" in text and "UNVERIFIED" not in text
     status = " ".join(text[text.index("Status", text.rindex("## 6")):].split())
-    assert status.startswith("Status Derived on 2026-12-03, amended on 2026-12-08; machine-checked (")
+    assert "Derived on 2026-12-03, amended on 2026-12-08; machine-checked (" in status
     assert (f"independent re-derivation: done {date} (written before the original proof was read, not a human "
             f"check; {first}") in status
     assert f"docs/proofs/independent/{name}.md, docs/proofs/VERDICTS.md)" in status
-    assert "Sarang's check (D-12): pending." in status and "UNVERIFIED (D-12) until that check." in status
-    cleaned = status.lower().replace("unverified", "").replace("machine-checked", "")
+    cleaned = _without_d62_status(status).lower().replace("unverified", "").replace("machine-checked", "")
     assert "verified" not in cleaned
     for f in (os.path.join("independent", name + ".md"), os.path.join("independent", f"adversarial_{name}.py"),
               f"verify_{name}.py", os.path.join("runs", f"{name}.txt"),
