@@ -7,7 +7,7 @@ Supported producers
   * Plain arrays / NPZ files: any code that can write its matrix (or not) and
     its eigenpairs; this is the route for XDiag, HPhi, custom C++/Fortran/Julia
     codes. A spec can be attached if the encoding of basis states is known.
-  * HDF5 (the format Referee 1 proposed for publishing residual data):
+  * HDF5 (a format for publishing residual data):
     datasets 'eigenvalues', optional 'eigenvectors', optional CSR triplet
     'H/data', 'H/indices', 'H/indptr', 'H/shape'.
   * scipy LinearOperator / callable matvec: matrix-free producers.

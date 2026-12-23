@@ -8,7 +8,7 @@ Each data point runs two fresh processes:
               the result is written to an .npz file
   certifier : loads the result and runs certify() (S1-S4); reports per-statement times
               and peak resident memory
-Recomputing the result with a second code (the practice Referee 1 recommends) costs
+Recomputing the result with a second code (a common practice) costs
 about as much as the producer run.
 """
 

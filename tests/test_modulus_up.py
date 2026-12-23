@@ -647,6 +647,7 @@ def test_the_tripwire_scope_without_co_qualname():
     import types
     allowed = _tripwire_allowed()
     line = "".join("sep = min(abs(lam - roots[j]) for j in range(n) if j != k) if n > 1 else np.inf".split())
+    allowed = {**allowed, ("certify_ed/sectors.py", "audit_label"): ["abs(lam-roots[j])"]}   # the entry 3.4.1 had
     rel = "certify_ed/sectors.py"
     new = types.SimpleNamespace(co_name="<genexpr>", co_qualname="audit_label.<locals>.<genexpr>")
     old = types.SimpleNamespace(co_name="<genexpr>")

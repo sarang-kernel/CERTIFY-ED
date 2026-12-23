@@ -8,7 +8,7 @@ of the spectrum with an unrelated algorithm is the best available evidence of
 completeness, or (b) a user wants to see agreement across implementations.
 
 Each oracle declares the components it shares with the others, so a reader can
-see what a disagreement could and could not reveal (Referee 1's point about the
+see what a disagreement could and could not reveal (for example the
 shared Householder tridiagonalisation DSYTRD in LAPACK's ?SYEVD and ?SYEVR).
 """
 
