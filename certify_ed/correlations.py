@@ -34,6 +34,8 @@ def site_operator(spec: ModelSpec, letters: str, sites: Sequence[int], coeff: co
     Built from the spec's local space by the bitwise builder, restricted to `states` (the producer's U(1)
     block) when given. Operators that leave the state set are an error (the statement would refer to a
     truncated operator)."""
+    if any(not 0 <= int(s) < spec.n_sites for s in sites):
+        raise ValueError(f"the sites {tuple(sites)} are not site numbers 0 to {spec.n_sites - 1} of the model")
     sub = ModelSpec(spec.n_sites, spec.local, [Term(letters, [(complex(coeff), tuple(int(s) for s in sites))])],
                     state_order=spec.state_order)
     st = states if states is not None else full_state_set(spec)
@@ -197,6 +199,15 @@ def _pair_rule(letter: str, sites: Sequence[int], pairs):
     return pairs, rule
 
 
+def _pair_key(ec: EigenspaceCertificate, name: str, i: int, j: int) -> str:
+    """The name of the record of a pair among the observables of the cluster: 'C[1,12]', with a prime added while the
+    name is taken, so that no record of another operator (one requested by the caller included) is replaced."""
+    key = f"{name}[{i},{j}]"
+    while key in ec.observables:
+        key += "'"
+    return key
+
+
 def _per_state(value: float, bound: float, g: int):
     """(value / g rounded, a bound that covers the rounding of the quotient)."""
     v = value / g
@@ -234,7 +245,7 @@ def certify_correlations(ec: EigenspaceCertificate, X: np.ndarray, spec: ModelSp
     for i, j in pairs:
         if two:
             O = site_operator(spec, letter, (i, j), 1.0, states)
-            r = certify_observable_general(ec, X, O, f"{name}_{i}{j}")
+            r = certify_observable_general(ec, X, O, _pair_key(ec, name, i, j))
             if r.get("hermitian_decomposition"):
                 val, imag = r["value"]
                 pr = {"i": i, "j": j, "value": float(val), "imag_value": float(imag), "bound": r["bound"],
@@ -247,7 +258,7 @@ def certify_correlations(ec: EigenspaceCertificate, X: np.ndarray, spec: ModelSp
         else:
             O = (ops[i] @ ops[j]).tocsr()
             O = ((O + O.conj().T) / 2).tocsr() if i != j else O            # exact for commuting Hermitian factors
-            r = certify_observable(ec, X, O, f"{name}_{i}{j}")
+            r = certify_observable(ec, X, O, _pair_key(ec, name, i, j))
             pr = {"i": i, "j": j, "value": r["value"], "bound": r["bound"]}
         pr["per_state_value"], pr["per_state_bound"] = _per_state(pr["value"], pr["bound"], g)
         rec["pairs"].append(pr)
@@ -412,7 +423,7 @@ def compress_operator(V, O):
     Oh = ((Ot + Ot.conj().T) * 0.5).tocsr()
     Oh.eliminate_zeros()
     rnd = up(rnd + U * fro_upper(Ot) * (1 + 4 * U))
-    # products that underflow (Lemma 1, term T): entrywise 3 w_V 2^-1073 (1 + w_O max|V|), over s^2 entries
+    # products that underflow (Lemma 1, term T): entrywise below w_V 2^-1072 (1 + w_O max|V|), over s^2 entries
     vmax = float(aV.max()) if aV.nnz else 0.0
     rnd = up(rnd + 8.0 * V.shape[1] * w_V * (1.0 + w_O * vmax) * ULP_MIN)
     return Oh, float(rnd), float(inf_norm_upper(Oh))
@@ -506,7 +517,7 @@ def certify_correlations_lifted(ec: EigenspaceCertificate, X: np.ndarray, spec: 
         else:
             O = (ops[i] @ ops[j]).tocsr()
             O = ((O + O.conj().T) / 2).tocsr() if i != j else O            # exact for commuting Hermitian factors
-        r = certify_observable_lifted(ec, X, V, O, f"{name}_{i}{j}", isometry_defect, invariance_defect)
+        r = certify_observable_lifted(ec, X, V, O, _pair_key(ec, name, i, j), isometry_defect, invariance_defect)
         if r.get("hermitian_decomposition"):
             val, imag = r["value"]
             pr = {"i": i, "j": j, "value": float(val), "imag_value": float(imag), "bound": r["bound"], "bound_V": r["bound_V"],

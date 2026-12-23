@@ -2,14 +2,15 @@
 
 A spin specification is SU(2) invariant if, for every pair of sites, the two-site bilinear part is
 a multiple of S_i . S_j, there are no one-site terms other than the identity, and there are no terms
-on three or more sites. The test reads the stored couplings and decides exactly (equalities between
-the stored binary floating-point numbers); it is conservative: an invariant Hamiltonian written in
+on three or more sites. The test reads the stored couplings and decides exactly (the couplings of a pair
+are summed as rational numbers); it is conservative: an invariant Hamiltonian written in
 another form (for example a biquadratic (S_i.S_j)^2 term or a three-site scalar chirality written
 in components) is reported as not established.
 
 If the test passes, [H, S_tot^2] = 0 and [H, S_tot^z] = 0 hold exactly for the declared model, so
 Proposition 1 of the paper applies to S_tot^2 without a numerical commutation check.
 """
+import math
 from collections import defaultdict
 from fractions import Fraction
 from typing import Tuple
@@ -30,12 +31,17 @@ def _letter_scales(convention: str):
     raise ValueError(convention)
 
 
+def _text(c) -> str:
+    """A coefficient for a message."""
+    return repr(float(c[0])) if c[1] == 0 else repr(complex(float(c[0]), float(c[1])))
+
+
 def su2_structural(spec: ModelSpec) -> Tuple[bool, str]:
     loc = spec.local
     if loc.kind != "spin":
         return False, "local space is not a spin"
     fxyz, fpm = _letter_scales(loc.convention or "spin")
-    pair = defaultdict(lambda: defaultdict(complex))
+    pair = defaultdict(lambda: defaultdict(lambda: (Fraction(0), Fraction(0))))   # (real, imaginary) parts, exact
     for t in spec.terms:
         op = t.op
         if set(op) <= {"I"}:
@@ -53,22 +59,27 @@ def su2_structural(spec: ModelSpec) -> Tuple[bool, str]:
             g = (fxyz if b in "xyz" else fpm if b in "+-" else None)
             if f is None or g is None:
                 return False, f"letter in '{op}' is not a spin component"
-            pair[(i, j)][a + b] += complex(c) * f * g   # coefficient of the product in S-units
+            c, fg = complex(c), Fraction(f) * Fraction(g)
+            if not (math.isfinite(c.real) and math.isfinite(c.imag)):
+                return False, f"a coupling of '{op}' is not finite"
+            re, im = pair[(i, j)][a + b]            # coefficient of the product in S-units, summed exactly
+            pair[(i, j)][a + b] = (re + Fraction(c.real) * fg, im + Fraction(c.imag) * fg)
     for (i, j), co in pair.items():
         allowed = {"xx", "yy", "zz", "+-", "-+"}
-        bad = set(k for k, v in co.items() if v != 0) - allowed
+        bad = set(k for k, v in co.items() if any(v)) - allowed
         if bad:
             return False, f"pair ({i},{j}) has non-invariant components {sorted(bad)}"
-        pm, mp = co.get("+-", 0), co.get("-+", 0)
+        zero = (Fraction(0), Fraction(0))
+        pm, mp = co.get("+-", zero), co.get("-+", zero)
         if pm != mp:
             return False, f"pair ({i},{j}): S+S- and S-S+ coefficients differ (antisymmetric exchange)"
         # S+_i S-_j + S-_i S+_j = 2 (SxSx + SySy)
-        cxx = co.get("xx", 0) + 2 * pm
-        cyy = co.get("yy", 0) + 2 * pm
-        czz = co.get("zz", 0)
+        cxx = tuple(a + 2 * b for a, b in zip(co.get("xx", zero), pm))
+        cyy = tuple(a + 2 * b for a, b in zip(co.get("yy", zero), pm))
+        czz = co.get("zz", zero)
         if not (cxx == cyy == czz):
-            return False, f"pair ({i},{j}): xx, yy, zz coefficients {cxx}, {cyy}, {czz} are not equal"
-        if czz.imag != 0:
+            return False, f"pair ({i},{j}): xx, yy, zz coefficients {_text(cxx)}, {_text(cyy)}, {_text(czz)} are not equal"
+        if czz[1] != 0:
             return False, f"pair ({i},{j}): complex exchange coupling"
     return True, "every two-site term is a real multiple of S_i.S_j; no one-site or longer terms"
 

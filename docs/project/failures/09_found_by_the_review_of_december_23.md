@@ -63,6 +63,17 @@ A fourth reading, at 8ba080c, found the following. Tests are in the same file; t
 | `certify`, default positions | an unordered list of all sites and no positions, after the correction of the third reading | the default positions go by site number and are recorded |
 | `correlations.compress_operator` | subnormal entries of the operator between large and small rows of the isometry: the rounding bound was too small | an underflow term (Lemma 1 of `C-04_correlation_lift.md`) |
 
+A fifth reading, at 9941aa8, by three readers of the changes only. Tests are in the same file.
+
+| Where | Input that showed the fault | Correction |
+|---|---|---|
+| `certify`, total spin | a state set that the Hamiltonian preserves and S^2 does not: S was CERTIFIED for a vector that mixes several S | the state set must be closed under S^2 |
+| `su2.su2_structural` | a coupling written as three numbers whose binary64 sum is not their sum | the couplings of a pair are summed as rational numbers |
+| S8 with the exact bracket | a stored matrix that is not the declared model: a correct count was FAILED | the exact count is made only when S1 is CERTIFIED or no matrix is stored |
+| `correlations`, names of pairs | an observable of the caller named like a pair was replaced | the name `C[i,j]`, never one that is taken |
+| `certify`, sites of a correlation | site numbers outside the model were read as another operator | refused, like unknown keys |
+| `davis_kahan.approximate_symmetry_label` | a complex matrix in the `lil` format was read as real | `precision.summed` returns the CSR form of such matrices for every entry point |
+
 Every published result has S1 CERTIFIED and uses Hermitian specs, claims of consistent shape, adjoint letters, sites in order,
 entries of ordinary size and builds of CERTIFY-ED, so these faults do not reach it; the evidence run of the corrected code repeats them.
 

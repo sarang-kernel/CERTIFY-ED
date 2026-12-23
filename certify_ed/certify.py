@@ -2224,7 +2224,11 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 # (Options.exact_recheck, spec declared, python-flint, plain or U(1)-block claims)
                 exact_note = None
                 if opts.exact_recheck and spec is not None and claim.sector_isometry is None and any("bracket_inner" in r for r in recs):
-                    if not _have_flint():
+                    if claim.operator is not None and s1_status != "CERTIFIED":
+                        exact_note = {"status": "NOT_CHECKED", "reason_code": "DEPENDENCY_NARROWED",
+                                      "reason": "S1 is not CERTIFIED: the brackets belong to the stored operator, the exact count to "
+                                                "the declared model"}
+                    elif not _have_flint():
                         exact_note = {"status": "NOT_CHECKED", "reason": "python-flint not installed", "reason_code": "MISSING_DEPENDENCY"}
                     else:
                         from .checker import exact_matrix, is_hermitian_exact
@@ -2386,7 +2390,8 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
 def _total_spin(ec, X, name, spec, claim, rec, declared, underflow_check=True):
     """Certified total-spin content of a cluster: eigenvalues of X^+ S^2 X snapped to S(S+1).
     [H, S^2] = 0 for the declared model is established structurally (certify_ed.su2); the cluster belongs to that model only
-    when S1 is CERTIFIED (`declared`), else to the stored operator, for which nothing is known about the commutator."""
+    when S1 is CERTIFIED (`declared`), else to the stored operator, for which nothing is known about the commutator. The state
+    set must be closed under S^2 (declared.contributions_leave), or the restricted matrix has other eigenvalues than S(S + 1)."""
     from .su2 import allowed_casimir_values, casimir_spec, su2_structural
     if spec is None or claim.sector_isometry is not None:
         ec.quantum_numbers[name] = {"status": "NOT-CHECKED",
@@ -2397,6 +2402,12 @@ def _total_spin(ec, X, name, spec, claim, rec, declared, underflow_check=True):
         ec.quantum_numbers[name] = {"status": "NOT-CHECKED", "reason": "SU(2) invariance not established: " + why}
         return
     states = claim.states if claim.states is not None else full_state_set(spec)
+    from .declared import contributions_leave
+    if contributions_leave(casimir_spec(spec), states):
+        ec.quantum_numbers[name] = {"status": "NOT-CHECKED",
+                                    "reason": "the state set is not closed under S^2, so the eigenvalues of the restricted "
+                                              "matrix are not of the form S(S + 1)"}
+        return
     S2 = build_bitwise(casimir_spec(spec), states)
     av = allowed_casimir_values(spec)
     r = certify_quantum_numbers(ec, X, S2, name, commutation_certified=bool(declared), allowed_values=av,
@@ -2441,8 +2452,13 @@ def _correlations(ec, X, spec, claim, requests, rec, audit=None):
     from .correlations import certify_correlations, certify_correlations_lifted, structure_factor
     for name, req in requests.items():
         try:
+            unknown = sorted(set(req) - {"letter", "sites", "q", "positions", "n_sites"})
+            if unknown:
+                raise ValueError(f"unknown keys {unknown} in the correlation request (letter, sites, q, positions, n_sites)")
             letter = req.get("letter", "z")
-            sites = list(req.get("sites", range(spec.n_sites)))
+            sites = [int(s) for s in req.get("sites", range(spec.n_sites))]
+            if not sites or min(sites) < 0 or max(sites) >= spec.n_sites:
+                raise ValueError(f"the sites {sites} are not site numbers 0 to {spec.n_sites - 1} of the model")
             if lifted:
                 cr = certify_correlations_lifted(ec, X, spec, claim.sector_isometry, letter, sites,
                                                  audit.isometry_defect, audit.invariance_defect, name=name)
@@ -2454,7 +2470,8 @@ def _correlations(ec, X, spec, claim, requests, rec, audit=None):
                 cr["reason"] = (f"{len(open_)} pair(s) are not certified (e.g. {open_[0]}): " +
                                 next(p["reason"] for p in cr["pairs"] if p.get("status") == "INCONCLUSIVE"))
             if req.get("q") is not None:
-                pos = req.get("positions") or [[float(i)] for i in range(max(int(s) for s in sites) + 1)]
+                pos = req.get("positions")
+                pos = [[float(i)] for i in range(max(sites) + 1)] if pos is None else pos
                 cr["positions"] = [[float(x) for x in np.atleast_1d(r)] for r in pos]
                 cr["structure_factor"] = structure_factor(cr, pos, req["q"], n_sites=req.get("n_sites"))
             out[name] = cr

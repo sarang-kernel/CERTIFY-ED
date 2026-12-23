@@ -169,9 +169,9 @@ polar factors, spectral norms and traces of parts B and D; comparison margin 10�
 | C | Lemma 1: exact ‖Õ_h − VᴴOV‖_F (rational) against r_c of `compress_operator`; random sparse real and complex V, O with scales 10⁻³…10³ | 40 random + 4 adversarial (entries spanning 10⁻⁸…10⁸, dense O, one nonzero per column of V, ±1 entries with cancellation) | 0 |
 | D | end to end: planted block decomposition V = Q_f[:, :d] M (ι ∈ [10⁻¹⁰, 10⁻²]), H_s random Hermitian, X its binary64 eigenvector, s and η the exact sin θ and normalisation defect (50 digits); the record's `bound` contains the exact tr(Π_Q O) | 40 | 0 |
 | E | Lemma 1's constants (2026-12-03): √2γ₂ ≤ γ₃, c_m ≤ γ_{m+2} for 144 widths m ≤ 2²⁶, the composition (1 + c_a)(1 + c_b) − 1 ≤ γ_{a+b+4} ≤ γ̇_{a+b} (complex) and (1 + γ_a)(1 + γ_b) − 1 ≤ γ_{a+b} (real) for 1 392 pairs, in exact rationals; negative control: the shortcut with γ̇ fails in 1 392 of 1 392 pairs | 2 929 | 0 |
-| F | Lemma 1 with entries whose products underflow, against exact rationals; Proposition 1 on V = (1 + t)Q; negative controls: the bound without T, the interval without the isometry term | 300 + 20 | 0 |
+| F | Lemma 1 with entries whose products underflow, against exact rationals; the record for V = v·1, O = 1 against tr Π_V = gv² and tr Π_Q = g; negative controls: the bound without T, the interval of the record without the isometry term | 300 + 20 | 0 |
 
-Total: 3 183 cases (254 in parts A to D, 2 929 in part E), 0 violations. Tests `tests/test_correlation_lift.py` (7):
+Total: 3 503 cases (254 in parts A to D, 2 929 in part E, 320 in part F), 0 violations. Tests `tests/test_correlation_lift.py` (7):
 on the 8-site Heisenberg ring the lifted ⟨S^z_iS^z_j⟩ (36 pairs), S(0), S(π) and ⟨S⁺_iS⁻_j⟩ in the k = 0 and
 even-parity sectors agree with the full-space ground-state values within the bounds (bounds < 10⁻¹¹); a full-space
 matrix observable is lifted; a planted 0.1 % stretch of one basis vector fails S1 and makes the records INCONCLUSIVE

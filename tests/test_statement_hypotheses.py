@@ -575,7 +575,7 @@ def test_default_positions_do_not_depend_on_the_order_of_the_sites():
     got = []
     for sites in ([0, 1, 2, 3], [1, 0, 2, 3], [2, 0, 3, 1]):
         cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
-                       Options(eigenspaces="all", correlations={"C": {"op": "z", "sites": sites, "q": [[1.3]]}}))
+                       Options(eigenspaces="all", correlations={"C": {"letter": "z", "sites": sites, "q": [[1.3]]}}))
         rec = cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["correlations"]["C"]
         got.append((rec["structure_factor"][0]["value"], rec["structure_factor"][0]["bound"]))
         assert rec["positions"] == [[0.0], [1.0], [2.0], [3.0]]
@@ -604,3 +604,104 @@ def test_object_formats_are_converted_before_the_bounds(fmt):
     S = sp.identity(3, format="csr").asformat(fmt)
     assert certify_quantum_numbers(ec, x, S, "S", 1.0, commutation_certified=True)["status"] == "CERTIFIED"
     assert abs(certify_observable(ec, x, S, "O")["value"] - 1.0) < 1e-9
+
+
+# ---------------------------------------------------------------- fifth reading (9941aa8)
+def _bonds(bonds, n, terms=None):
+    st = terms or [["zz", [[1.0, *b] for b in bonds]], ["+-", [[0.5, *b] for b in bonds]], ["-+", [[0.5, *b] for b in bonds]]]
+    return ModelSpec.from_static(n, LocalSpace.spin_space("1/2", "spin"), st)
+
+
+def test_total_spin_needs_a_state_set_closed_under_the_casimir_operator():
+    """A chain on sites 0-3, idle sites 4-7 fixed to 1100: S1 is CERTIFIED and the ground state mixes S = 0, 1 and 2."""
+    spec = _bonds([(0, 1), (1, 2), (2, 3)], 8)
+    full = np.arange(256)
+    bits = (full[:, None] >> np.arange(7, -1, -1)) & 1             # site 0 is the leading bit
+    keep = full[(bits[:, :4].sum(axis=1) == 2) & (bits[:, 4] == 1) & (bits[:, 5] == 1) & (bits[:, 6] == 0) & (bits[:, 7] == 0)]
+    H = build_bitwise(spec, StateSet(keep, "ascending")).toarray()
+    w, V = np.linalg.eigh(H)
+    cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest", operator=sp.csr_matrix(H), states=StateSet(keep, "ascending")), spec,
+                   Options(eigenspaces="all", symmetries={"S2": ("su2", None)}))
+    assert cert.statement("S1.model_fidelity")["status"] == "CERTIFIED"
+    rec = cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["quantum_numbers"]["S2"]
+    assert rec["status"] == "NOT-CHECKED" and "not closed" in rec["reason"]
+
+
+def test_su2_invariance_is_decided_on_exact_sums():
+    from certify_ed.su2 import su2_structural
+    b = [(0, 1), (1, 2), (2, 3)]
+    one = [[1.0, *x] for x in b]
+    split = [[2.0 ** 25, 0, 1], [1 + 2.0 ** -30, 0, 1], [-2.0 ** 25, 0, 1], *one[1:]]
+    assert su2_structural(_bonds(b, 4, [["xx", one], ["yy", one], ["zz", one]]))[0]
+    assert not su2_structural(_bonds(b, 4, [["xx", split], ["yy", one], ["zz", one]]))[0]
+
+
+@pytest.mark.parametrize("skip", [(), ("S1",)])
+def test_the_exact_bracket_is_not_used_against_another_matrix(skip):
+    pytest.importorskip("flint")
+    spec = _bonds([(0, 1), (1, 2), (2, 3)], 4)
+    field = 0.05 * np.diag([bin(i).count("1") - 2.0 for i in range(16)])
+    A = build_bitwise(spec).toarray() + field
+    w, V = np.linalg.eigh(A)
+    cert = certify(Claim(eigenvalues=w[:4], eigenvectors=V[:, :4], kind="lowest", operator=A), spec,
+                   Options(eigenspaces="all", exact_recheck=True, degeneracy=True, skip=skip))
+    s8 = next(s for s in cert.body["statements"] if s["id"].startswith("S8"))
+    assert s8["status"] == "CERTIFIED"
+    assert s8["evidence"]["exact_bracket"]["status"] == "NOT_CHECKED"
+
+
+def test_a_correlation_does_not_replace_an_observable_of_the_caller():
+    spec = _bonds([(0, 1), (1, 2), (2, 3)], 4)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    O = sp.diags(np.arange(16.0)).tocsr()
+    names = {"C_01": O, "C[0,1]": O}
+    cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
+                   Options(eigenspaces="all", observables=names, correlations={"C": {"letter": "z", "sites": [0, 1]}}))
+    obs = cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["observables"]
+    for k in names:
+        assert abs(obs[k]["value"] - 7.5) < 1e-9
+    assert "C[0,1]'" in obs
+
+
+def test_an_unknown_key_of_a_correlation_request_is_refused():
+    spec = _bonds([(0, 1)], 2)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
+                   Options(eigenspaces="all", correlations={"C": {"op": "x"}}))
+    assert cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["correlations"]["C"]["status"] == "INCONCLUSIVE"
+
+
+@pytest.mark.parametrize("fmt", ["lil", "dok"])
+def test_every_entry_point_reads_object_formats_as_their_csr_form(fmt):
+    from certify_ed.davis_kahan import approximate_symmetry_label
+    rng = np.random.default_rng(3)
+    B = rng.standard_normal((6, 6)) + 1j * rng.standard_normal((6, 6))
+    S = sp.csr_matrix(B + B.conj().T)
+    w, V = np.linalg.eigh(S.toarray())
+    ec = certify_eigenspace(V[:, :1].astype(complex), [0], w[:1], 1e-13, 1e-14, 0.5)
+    a = approximate_symmetry_label(ec, V[:, :1], S, "S", 1e-9, [w[0] - 1e-9, w[0] + 1e-9])
+    b = approximate_symmetry_label(ec, V[:, :1], S.asformat(fmt), "S", 1e-9, [w[0] - 1e-9, w[0] + 1e-9])
+    assert a["bound"] == b["bound"]
+    spec = heisenberg_chain(4)
+    H = build_bitwise(spec)
+    e, U = np.linalg.eigh(H.toarray())
+    cert = certify(Claim(eigenvalues=e[:1], eigenvectors=U[:, :1], kind="lowest", operator=H.asformat(fmt)), spec)
+    assert cert.statement("S3.completeness")["status"] == "CERTIFIED"
+
+
+@pytest.mark.parametrize("sites", [[0, -1], [-1], [0, 4], []])
+def test_site_numbers_outside_the_model_are_refused(sites):
+    spec = _bonds([(0, 1), (1, 2), (2, 3)], 4)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
+                   Options(eigenspaces="all", correlations={"C": {"letter": "z", "sites": sites, "q": [[1.0]]}}))
+    assert cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["correlations"]["C"]["status"] == "INCONCLUSIVE"
+
+
+def test_a_list_of_positions_that_misses_a_site_is_refused():
+    spec = _bonds([(0, 1), (1, 2), (2, 3)], 4)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    for pos in ([], [[0.0]], np.zeros((0, 1))):
+        cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
+                       Options(eigenspaces="all", correlations={"C": {"sites": [0, 1, 2], "q": [[1.0]], "positions": pos}}))
+        assert cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["correlations"]["C"]["status"] == "INCONCLUSIVE"

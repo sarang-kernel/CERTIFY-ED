@@ -107,7 +107,7 @@ the same bounds, which is why the verification can draw random spectra consisten
 * Conversion: `.floats()` on every reported interval (Lemma 17 (v)).
 
 Rounding direction: every operation is the outward-rounded operation of `ivl.py`; no floating-point
-arithmetic occurs between the exact reading of the inputs (`from_float`) and the final conversion.
+arithmetic occurs between the outward reading of the inputs (`from_float`) and the final conversion.
 
 ## 4. Computational verification
 

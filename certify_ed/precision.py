@@ -475,8 +475,8 @@ def needs_summing(a) -> bool:
 def summed(a, what: str = "matrix"):
     """`a` with its repeated entries summed, `a` itself unchanged. The same object when `a` is not a sparse matrix,
     when it is a CSR, CSC, BSR or COO matrix flagged canonical (sorted indices, no repeated entries; the flag is
-    trusted, as scipy trusts it), a LIL or DOK matrix, or a DIA matrix with distinct offsets; else a canonical copy of
-    the same format, class and index dtypes in which each position holds the sum of its stored entries. A matrix whose
+    trusted, as scipy trusts it), or a DIA matrix with distinct offsets; a CSR matrix for a LIL or DOK matrix, whose
+    storage holds Python objects; else a canonical copy of the same format, class and index dtypes in which each position holds the sum of its stored entries. A matrix whose
     positions are distinct but whose indices are unsorted is copied too, so that every later step sees one stored
     order and none sorts the caller's arrays in place (scipy's abs and sum_duplicates do).
 
@@ -495,6 +495,8 @@ def summed(a, what: str = "matrix"):
     (docs/proofs/fp_modulus-up.md, section 1). Cost: a copy of the stored arrays, a sort of the positions (scipy's sort
     within rows for CSR and CSC), and the sums of _exact_real_sums, whose memory is a small multiple of the stored
     values."""
+    if sp.issparse(a) and a.format in ("lil", "dok"):       # arrays of Python objects, which no bound can read: CSR
+        a = a.tocsr()
     if not needs_summing(a):
         return a
     fmt = a.format

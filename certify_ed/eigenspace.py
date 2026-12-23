@@ -157,7 +157,7 @@ def certify_observable(ec: EigenspaceCertificate, X: np.ndarray, O, name: str,
     `O_norm`, when given, is a bound on ||O||_2 (ValueError when it is not a number or lies below the largest component
     of an entry). Data in a narrower format than binary64 are converted exactly first (precision.py)."""
     X = binary64(X, "eigenvectors", stream=True)
-    O = summed(binary64(_row_format(O) if sp.issparse(O) else np.asarray(O), name), name)   # repeated entries summed first
+    O = summed(binary64(O if sp.issparse(O) else np.asarray(O), name), name)   # repeated entries summed first
     finite_O = bool(np.all(np.isfinite(O.data if sp.issparse(O) else O)))     # inf or nan: no finite bound below
     if finite_O and not _is_hermitian(O):
         raise ValueError(f"{name}: operator is not Hermitian; Theorem 6 needs a Hermitian O "
@@ -220,11 +220,6 @@ def quantum_number_bound(s: float, eta: float, S_norm: float, g: int, n: int, wi
         rnd = add_up(rnd, mul_up(one_eta, S_error))                         # X^H (S - S_exact) X
     bound = float(up(float(add_up(add_up(t_s, t_k), rnd))))
     return bound if math.isfinite(bound) else math.inf
-
-
-def _row_format(S):
-    """CSR for the formats of Python objects (LIL, DOK), whose arrays the bounds cannot read; else S."""
-    return S.tocsr() if S.format in ("lil", "dok") else S
 
 
 def _is_hermitian(S) -> bool:
@@ -357,7 +352,7 @@ def certify_quantum_numbers(ec: EigenspaceCertificate, X: np.ndarray, S, name: s
     exact (_label_decision). `S_error` >= ||S - S_exact||_2 makes the record one about the Hermitian S_exact, of which S
     is a rounded build (Corollary S4)."""
     X = binary64(X, "eigenvectors", stream=True)
-    S = summed(binary64(_row_format(S) if sp.issparse(S) else np.asarray(S), name), name)   # repeated entries summed first
+    S = summed(binary64(S if sp.issparse(S) else np.asarray(S), name), name)   # repeated entries summed first
     Xg = X[:, ec.members]
     with np.errstate(over="ignore", invalid="ignore"):
         M = Xg.conj().T @ (S @ Xg)

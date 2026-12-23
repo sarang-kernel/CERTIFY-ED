@@ -22,6 +22,8 @@ factor_squarefree`, `gcd`, `divmod`, and evaluation are exact (the same trust as
 hypothesis anywhere in this statement).
 (H3) The bracket [a, b] is given by two rationals a < b (in the code: the binary64 ends of Proposition 14's inner
 bracket I_in, taken exactly).
+(H4) For the consequence about the g claimed pairs: the pairs are certified for H itself. In the code S1 is CERTIFIED or the claim has no
+stored operator; otherwise the brackets belong to the stored matrix, and the exact count is not made (NOT_CHECKED).
 
 **Definitions.** p ∈ Z[x] is the characteristic polynomial of den·K (real K), or of the real embedding
 [[Re, −Im], [Im, Re]] of den·K (complex K; then every root has even multiplicity and `factor` = 2); for a sector,

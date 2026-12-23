@@ -43,7 +43,7 @@ where |z|^↑ := `modulus_upper(z)` ≥ |z|, up(x) := fl(x (1 + 8u)) ≥ x for x
   (formed with `add_up`).
 * Static structure factor: S(q) = (1/N) Σ_{i,j} e^{iq·(r_i − r_j)} C_ij over all ordered pairs of the N sites of the record (another
   N is refused, and so are positions that are not finite or of another dimension than q; the position with the index of a site belongs to
-  it, and a list shorter than the site numbers is taken in the order of the sites), for the
+  it; a list that is too short for that must have N entries and is taken in the order of the sites; without positions r_i = i), for the
   binary64 vectors q and r_i taken exactly. The code uses stored coefficients a_ij with |a_ij − e^{iq·(r_i−r_j)}/N| ≤ e_ij
   (Lemma D) and values v_ij with |C_ij − v_ij| ≤ b_ij, C_ji from C_ij where Lemma C gives it and computed otherwise; then
   |S(q) − val| ≤ B + Σ_ij e_ij(|v_ij| + b_ij), with B of (2).

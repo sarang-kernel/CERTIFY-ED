@@ -73,7 +73,7 @@ checked exactly over n, w ∈ {1, …, 2·10⁴} ∪ {2^j : 15 ≤ j ≤ 26} by 
   call `fp.check_guard_range` and raise `GuardRangeError` outside it, which `certify` reports as FP_GUARD_RANGE (until
   review round 17b this sentence said that the range was not checked).
 
-**Step 1: the residual vector** (`enclosure.py` lines 343–346: `HX = adapter.matvec(Xb)`, `Rb = HX − Xb * mub`).
+**Step 1: the residual vector** (`enclosure.py`: `HX = adapter.matvec(Xb)`, `Rb = HX − Xb * mub`).
 Real data. fl(Ax)_i is a sum of at most w exact products a_{ij}x_j in some order with w products and ≤ w − 1
 additions (or ≤ w FMAs): each term carries a factor (1 + θ_w) (Λ1), so |fl(Ax)_i − (Ax)_i| ≤ γ_w a_i (Higham eq.
 (3.4)). fl(μx_i) = μx_i(1 + δ), |δ| ≤ u. The subtraction: Rc_i = (fl(Ax)_i − fl(μx_i))(1 + δ′). Hence
@@ -90,7 +90,7 @@ a relative error ≤ u in modulus. Each term of fl(Ax)_i therefore carries (1 + 
 |fl(Ax)_i − (Ax)_i| ≤ γ_{w+2} a_i; with the real μ the rest is as above: e_i ≤ (γ_{w+2}(1 + u) + u) a_i + γ₂ q_i ≤
 γ_{w+4}(a_i + q_i) ≤ 2γ_{w+6}(a_i + q_i) = g(a_i + q_i), slack ≥ γ_{w+6}(a_i + q_i) ≥ E*_i/2.
 
-**Step 2: the bound on |A||x|** (`_rounding_bound`, lines 414–423 at 8a60887: `E = adapter.abs_matvec(X, aX)`,
+**Step 2: the bound on |A||x|** (`_rounding_bound`: `E = adapter.abs_matvec(X, aX)`,
 `E /= (1.0 − gw)`, `E *= (1 + 4U)` with `gw = gamma(w + 1)` for real data and `gw = gamma(w + 3)` for complex data).
 `absHX_i` = fl(Σ_j m_{ij} m_j) is a sum of w non-negative products of upper bounds m_{ij} ≥ |a_{ij}| and m_j ≥ |x_j|:
 for real data the moduli are exact, for complex data they come from `fp.modulus_up` and `fp.abs_up` (Lemma M (i) of
@@ -116,7 +116,7 @@ roundings (the product |x_i||μ|, the addition, the product with g, the product 
 
 the last two by (Λ6) with E*_i ≥ e_i(1 + u/γ_{w+2}) (real data) or by the slack E*_i/2 (complex data).
 
-**Step 4: the norms** (`fp.norm2_upper`, `fp.norm2_lower`, lines 149–162; used at lines 351–352 and 356).
+**Step 4: the norms** (`fp.norm2_upper`, `fp.norm2_lower`).
 `np.linalg.norm(v)` = fl(√fl(Σ_j v_j²)) with the sum of N squares (N = n real entries, or 2n real components) as a
 BLAS dot product: S := fl(Σ v_j²) = Σ v_j²(1 + θ_N^{(j)}) ∈ ‖v‖²[1 − γ_N, 1 + γ_N] (non-negative terms, (Λ1)), and
 s := fl(√S) = √S(1 + δ) ∈ ‖v‖[(1 − γ_N)^{1/2}(1 − u), (1 + γ_N)^{1/2}(1 + u)]. `norm2_upper(v)` = fl(fl(fl(s·fl(1 + γ̂))·(1 + 8u))
@@ -130,9 +130,9 @@ each ≤ (1 + u) (the subtraction of T_n ≥ 0 only lowers the value, and fl is 
 
     norm2_lower(v) ≤ ‖v‖ (1 + γ_N)^{1/2}(1 + u)(1 − γ_{n+2}(1 + u)²)(1 + u)³/(1 + 8u) ≤ ‖v‖(1 − 3u)      by (Λ4),
 
-and norm2_lower(v) = 0 exactly when the formula is ≤ 0, in which case `rel` = ∞ (line 375), a valid bound.
+and norm2_lower(v) = 0 exactly when the formula is ≤ 0, in which case `rel` = ∞, a valid bound.
 
-**Step 5: the radius** (lines 368 and 375: `upper = (R_up + E_up) + A_{n,w}`, `rel = upper / xl · (1 + 4u) + 2 ULP_MIN`).
+**Step 5: the radius** (`upper = (R_up + E_up) + A_{n,w}`, `rel = upper / xl · (1 + 4u) + 2 ULP_MIN`).
 Two roundings in `upper`, two in `rel` (the final `+ 2 ULP_MIN` is exact or rounds up, and is ≥ 0):
 
     upper ≥ (R_up + E_up)(1 − u)² ≥ (‖Rc‖ + ‖E‖)(1 + 3u)(1 − u)² ≥ (‖Rc‖ + ‖E‖)(1 + u − 5u²),

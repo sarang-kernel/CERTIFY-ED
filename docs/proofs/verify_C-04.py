@@ -367,15 +367,19 @@ def part_F(n=300):
             correlations.ULP_MIN = saved
         hit += e2 > Fraction(r0) ** 2
     iso = 0
-    for k in range(20):                     # V = (1 + t) Q, O = 1: tr(Pi_V) - tr(Pi_Q) = g (2t + t^2), exactly
-        t, g = Fraction(int(rng.integers(1, 100)), 10 ** 4), int(rng.integers(1, 4))
-        iota = float(2 * t + t * t) * (1 + 1e-12)
-        term = Fraction(correlations._isometry_term(g, 1.0, iota))
+    for k in range(20):                     # V = v 1 with a stored number v, O = 1: Pi_V = v^2 1 and Pi_Q = 1
+        g = int(rng.integers(1, 4))
+        v = 1 + float(rng.integers(1, 100)) / 2 ** 14
+        iota = float(Fraction(v) ** 2 - 1) * (1 + 1e-12)
+        ec = EigenspaceCertificate(list(range(g)), [0.0] * g, 1.0, 0.0, 0.0, 0.0, 0.0)
+        one = sp.identity(g, format="csr")
+        rec = certify_observable_lifted(ec, np.eye(g), one * v, one, "one", iota)
+        miss = abs(Fraction(rec["value"]) - g)
         cases += 1
-        if g * (2 * t + t * t) > term:
+        if miss > Fraction(rec["bound"]) or abs(Fraction(rec["value"]) - g * Fraction(v) ** 2) > Fraction(rec["bound_V"]):
             viol += 1
             print("  VIOLATION F isometry term, case", k)
-        iso += g * (2 * t + t * t) > 0      # the interval without the term has radius 0 here
+        iso += miss > Fraction(rec["bound_V"])      # the interval of the record without the isometry term
     print(f"F  Lemma 1 with underflow and Proposition 1 on scaled isometries: {cases} cases, {viol} violations")
     print(f"negative control: the bound without the underflow term T: detected in {hit}/{n} cases")
     print(f"negative control: the interval for Pi_Q without the isometry term: detected in {iso}/20 cases")

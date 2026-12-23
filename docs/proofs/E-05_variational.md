@@ -59,7 +59,7 @@ length D_{j−1}). Then, entrywise,
 
 where Z₁ = 0 and Z_j = Z_{j−1}|A⁽ʲ⁾|(1 + g_j) + 2.1 D_{j−1}·2⁻¹⁰⁷⁴ is what products that underflow can add (0 when none does),
 with M = Σ_{j≥2} D_{j−1} for real data and Σ_{j≥2} 2(D_{j−1} + 4) for complex data, so
-‖ψ̂ − ψ‖ ≤ e := `norm2_upper`(up(γ_M) · P̂/(1 − γ_M) + 2Ẑ), where P̂ = fl(|A⁽¹⁾|⋯|A⁽ᴸ⁾|) and Ẑ_j = fl(Ẑ_{j−1}|A⁽ʲ⁾|)(1 + 5g_j) + 8D_{j−1}·2⁻¹⁰⁷⁴.
+‖ψ̂ − ψ‖ ≤ e := `norm2_upper`(up(γ_M) · P̂/(1 − γ_M) + 2Ẑ), where P̂ = fl(|A⁽¹⁾|⋯|A⁽ᴸ⁾|) and Ẑ_j = fl(Ẑ_{j−1}|A⁽ʲ⁾|)(1 + 8g_j) + 8D_{j−1}·2⁻¹⁰⁷⁴.
 
 **Lemma 5 (Rayleigh quotient of the source state).** If ‖ψ − ψ̂‖ ≤ e < ‖ψ̂‖ then
 
@@ -158,9 +158,9 @@ the guard (1 + 8u) of `fp.up` applied to γ_M together with the (1 + 8u) guard i
 *Underflow.* A real product that underflows has an absolute error of at most 2⁻¹⁰⁷⁵, additions have none, and an entry of step j has at most
 4D_{j−1} real products, so F gains at most 2D_{j−1}(1 + γ)·2⁻¹⁰⁷⁴ per entry; the induction with the additional part Z_j gives Z_j ≤
 Z_{j−1}|A⁽ʲ⁾|(1 + g_j) + 2.1D_{j−1}·2⁻¹⁰⁷⁴. The computed P̂ can be low by W_j ≤ W_{j−1}|A⁽ʲ⁾| + 0.6D_{j−1}·2⁻¹⁰⁷⁴, which enters multiplied by
-γ_M/(1 − γ_M) ≤ 1. So Z_L + W_L obeys the recursion with 2.7D_{j−1} units. The computed Ẑ satisfies fl(Ẑ|A|)(1 + 5g_j)(1 − u)² ≥ (Ẑ|A|)(1 −
-γ_{D_{j−1}})(1 + 5g_j)(1 − u)² − D_{j−1}·2⁻¹⁰⁷⁴ ≥ (Ẑ|A|)(1 + g_j) − D_{j−1}·2⁻¹⁰⁷⁴ (to first order 5g_j − γ_{D_{j−1}} − 2u − g_j ≥ 3g_j − 2u ≥ u, as
-u ≤ γ_{D_{j−1}} ≤ g_j, and the second-order terms are below 12g_j² ≤ u/2 for g_j ≤ 2⁻²⁷), and its constant 8D_{j−1} exceeds 2.7D_{j−1} + D_{j−1} and the
+γ_M/(1 − γ_M) ≤ 1. So Z_L + W_L obeys the recursion with 2.7D_{j−1} units. The code multiplies fl(Ẑ|A|) by 1 + 8g_j with at most four roundings of relative
+size, so the product is at least (Ẑ|A|)(1 − γ_{D_{j−1}})(1 + 8g_j)(1 − 4u) − D_{j−1}·2⁻¹⁰⁷⁴. As γ_{D_{j−1}} ≤ g_j and u ≤ g_j, (1 − γ)(1 + 8g_j)(1 − 4u) ≥
+(1 + 8g_j)(1 − 5g_j) = 1 + 3g_j − 40g_j² ≥ 1 + g_j for g_j ≤ 1/20, which D_{j−1} ≤ 2²⁶ guarantees. So Ẑ grows by at least the factor 1 + g_j, and its constant 8D_{j−1} exceeds 2.7D_{j−1} + D_{j−1} and the
 rounding of the constant to the grid. Hence Ẑ_L ≥ Z_L + W_L; the factor 2 covers the last two sums. An overflow makes e = +∞. ∎
 
 Hypothesis H-cdot (Lemmas 3 and 4). For complex data the inner products rest on the model of Higham 2002 §3.6
