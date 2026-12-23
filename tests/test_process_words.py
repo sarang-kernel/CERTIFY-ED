@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import lint_docs  # noqa: E402
 
 EXCLUDED = {"experiments/survey/survey_sample.json", "experiments/survey/survey_coded.csv",
-            "experiments/survey/survey_handcheck.csv"}
+            "experiments/survey/survey_handcheck.csv", "experiments/survey/survey_evidence.csv"}
 
 
 def _tracked():

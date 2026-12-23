@@ -4,8 +4,6 @@ Generated 2026-10-21 19:27 UTC by `survey/analyze.py` + `survey/make_result.py`.
 Pre-registration: PREREG_practice_survey.md (v0.1 written before any fetch; v0.2 changelog records every deviation).
 Wording revised 2026-11-19 (pre-registration v0.3: neutral terms for the coder and the check reading); the numbers are unchanged.
 `survey_handcheck.csv` holds the codes of the check reading (its name is the old one).
-Hand check: the coding of every paper was checked by hand by the maintainer; the per-paper record is
-`survey_handcheck_manual.csv`. Section 4 describes the earlier automatic check reading of 12 papers.
 Status: **full survey per the pre-registered stop rule (n_analysis >= 40)**.
 
 ## 1. Sample
@@ -138,6 +136,25 @@ Largest Hilbert-space / block dimension stated explicitly: 16/67.
 | no | 51 | 76 | [65, 85] |
 | partial | 10 | 15 | [8, 25] |
 | yes | 6 | 9 | [4, 18] |
+
+### Evidence, with the passage that supports each code (pre-registration v0.4, 23 December 2026)
+
+The table above counts the labels of the first coding. For the statements that the project makes about evidence and data, every
+article of the analysis set was read again in the passages of its LaTeX source that concern exact diagonalization, checks
+and availability, and a code was given only with a passage that shows it. `survey_evidence.csv` holds the six codes of each
+article with the quoted passages; `fetch_passages.py` fetches the sources, and `analyze_evidence.py --texts DIR` checks that
+every quote occurs in the source of its article. These counts replace those of the first coding where the two differ.
+
+| Evidence | k of 67 | % | 95 % interval |
+|---|---:|---:|---|
+| comparison with another code or method | 38 | 57 | [45, 68] |
+| comparison with an analytic result | 30 | 45 | [33, 57] |
+| comparison with published values | 14 | 21 | [13, 32] |
+| symmetry or sum-rule check | 6 | 9 | [4, 18] |
+| residual, tolerance or precision of the diagonalization | 4 | 6 | [2, 14] |
+| none of these | 10 | 15 | [8, 25] |
+| data or code public | 9 | 13 | [7, 24] |
+| data or code on request | 6 | 9 | [4, 18] |
 
 ## 4. Check reading (seed 20261022, n = 12 papers re-coded in a second automatic reading of the extracted text, not a human check)
 

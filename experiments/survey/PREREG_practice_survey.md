@@ -86,3 +86,11 @@ What do laboratories that publish exact-diagonalization (ED) results actually re
   and every number are unchanged; the file name `survey_handcheck.csv`, the key `handcheck_agreement` and the macro
   names keep their old names. The text of v0.2 as registered, which carries the text of v0.1, is in the history of this
   file (commit 2873773).
+- v0.4 (2026-12-23, evidence and availability): the agreement of the check reading was below the threshold on the fields
+  `evidence` and `data_available`, so these are coded again with a stricter rule: a code is positive only with a passage of
+  8 to 30 words that shows it, quoted in `survey_evidence.csv`. Codes: comparison of the ED numbers with another numerical
+  method or code, in either direction; comparison with an analytic result; comparison with published values; a symmetry,
+  conservation or sum-rule check; a residual, tolerance or precision of the diagonalization itself (convergence in system
+  size or bond dimension does not count); data or code public, on request, or neither. The sample, the exclusions and the
+  other fields are unchanged. The coding was automated, by readers other than those of v0.2; the disagreements with the first
+  coding were settled on the passages, and twelve of the 402 codes were changed in that step.
