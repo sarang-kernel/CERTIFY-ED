@@ -122,20 +122,20 @@ REFERENCE = {
     "verify_C06.py": "mpmath interval arithmetic at 200 digits",
     "verify_C16.py": "exact integers and rationals (python-flint, fractions.Fraction); mpmath at 60 digits for part D",
     "verify_D-01.py": "exact rationals (fractions.Fraction); mpmath at 60 digits for eigenvalues",
-    "verify_E-02.py": "exact rationals (fractions.Fraction); mpmath",
+    "verify_E-02.py": "exact rationals (fractions.Fraction); mpmath at 60 digits",
     "verify_E-03.py": "mpmath at 60 digits",
     "verify_L17.py": "exact rationals (fractions.Fraction); mpmath at 200 digits",
     "verify_P14.py": "exact rationals (fractions.Fraction)",
-    "verify_P15.py": "exact rationals (fractions.Fraction)",
+    "verify_P15.py": "exact rationals (fractions.Fraction); mpmath at 60 and 120 digits for phases and eigenvectors",
     "verify_P16.py": "mpmath interval arithmetic at 200 digits",
     "verify_aklt_kernel.py": "exact integers and rationals (python-flint, fractions.Fraction)",
     "verify_appA_model-shift.py": "exact rationals (fractions.Fraction); mpmath at 60 digits for eigenvalues",
-    "verify_cor5_pairing.py": "exact rationals (fractions.Fraction); mpmath for eigenvalues",
+    "verify_cor5_pairing.py": "exact rationals (fractions.Fraction); mpmath at 60 digits for eigenvalues",
     "verify_exact_layer.py": "exact rationals (fractions.Fraction); FLINT characteristic polynomials; mpmath at 60 digits",
     "verify_labels_underflow.py": "exact rationals (fractions.Fraction)",
     "verify_moments_underflow.py": "exact rationals (fractions.Fraction)",
-    "verify_thm2_polar-factor.py": "mpmath at 30 digits and more",
-    "verify_thm2prime_eps-star.py": "mpmath at 30 digits and more",
+    "verify_thm2_polar-factor.py": "mpmath at 60 digits, 120 for nearly dependent vectors",
+    "verify_thm2prime_eps-star.py": "mpmath at 60 digits, 120 for nearly dependent vectors",
     "verify_thm6_projector.py": "mpmath at 60 digits; exact rationals (fractions.Fraction) for the rounding",
     "verify_thm8_rho.py": "mpmath at 60 digits on the exact rational matrix",
 }
@@ -563,8 +563,9 @@ LABEL_DOCUMENTS = {"Theorem 1": "thm1_fp-accounting", "Theorem 2": "thm2_polar-f
                    "Theorem 2′": "thm2prime_eps-star", "Theorem 8": "thm8_rho", "Corollary 5": "cor5_pairing",
                    "Proposition 14": "P14_degeneracy_bracketing", "Proposition 15": "P15_summed_bounds",
                    "Proposition 16": "P16_thermo_intervals", "Proposition 16′": "C06_truncated_thermodynamics",
-                   "Lemma 17": "L17_dyadic_exp_ln"}
-THEORY_ONLY = ("Theorem 4", "Theorem 6", "Proposition 7")
+                   "Lemma 17": "L17_dyadic_exp_ln", "Theorem 6": "thm6_projector", "Proposition 7": "thm6_projector",
+                   "Proposition 13": "exact_layer"}
+THEORY_ONLY = ()
 # a prime is ′ or an apostrophe that no letter follows ("Theorem 2's" cites Theorem 2; review round 17c, reviewer C)
 _PRIME = r"(?:′|'(?![A-Za-z]))"
 _CITED = re.compile(r"\b(Theorem|Corollar|Proposition|Lemma)(?:s|y|ies)? (\d+" + _PRIME + r"?(?:(?:, and |, | and )\d+"

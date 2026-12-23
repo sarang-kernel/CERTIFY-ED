@@ -152,7 +152,7 @@ def test_approximate_symmetry_bound_contains_an_eigenvalue_of_S_and_fails_safely
 
 
 def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch):
-    """certify() hands labels_hook J = [a - eps, b + eps] of Theorem 4 with exact ends, the interval sep is measured
+    """certify() hands labels_hook J = [a - eps, b + eps] of Lemma S (thm6_projector.md) with exact ends, the interval sep is measured
     from, and records eps and J rounded outward; not the hull of the members' S2 intervals, nor ends rounded outward
     (then gamma_0 = sep + w/2 would exceed what the other enclosures support). The cluster bound eps is made smaller
     than the S2 radii here, so that the hull is wider (the bounds of this run are not valid; only the interval passed

@@ -392,7 +392,7 @@ def main():
             Mf = [[Fraction(float(x)) for x in row] for row in M]
             inf_n = max(sum(abs(x) for x in row) for row in Mf)
             one_n = max(sum(abs(Mf[r][c]) for r in range(n)) for c in range(n))
-            with mp.workdps(30):
+            with mp.workdps(60):
                 two = norm2(to_mp(M))
             ok = two ** 2 <= mp.mpf(inf_n.numerator) / inf_n.denominator * mp.mpf(one_n.numerator) / one_n.denominator * (1 + mp.mpf("1e-20"))
             ok &= Fraction(inf_norm_upper(M)) >= inf_n and Fraction(inf_norm_upper(sp.csr_matrix(M))) >= inf_n
@@ -401,7 +401,7 @@ def main():
             Mm = to_mp(M)
             inf_n = max(sum(abs(Mm[r, c]) for c in range(n)) for r in range(n))
             one_n = max(sum(abs(Mm[r, c]) for r in range(n)) for c in range(n))
-            with mp.workdps(30):
+            with mp.workdps(60):
                 ok = norm2(Mm) ** 2 <= inf_n * one_n * (1 + mp.mpf("1e-20"))
             ok &= mp.mpf(inf_norm_upper(M)) >= inf_n
         counters["N1"].add(False, ok, f"N1 case {i}")

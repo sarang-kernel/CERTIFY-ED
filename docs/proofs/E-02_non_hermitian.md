@@ -82,8 +82,8 @@ computed value of (γ̇ₙ·fl(|W||V̂|)/(1 − g) + 4u·|Ĝᵢᵢ|·[i = j])·(
 * (iii) The connected components of the graph on {1, …, n} that joins i and j unless δᵢⱼ > 2ρ satisfy the hypothesis of
   Theorem 4 (c).
 
-**Statements of the record** (`certify_ed.nonhermitian`, schema `certify-ed/nonhermitian/1.0`; every statement carries
-the marker UNVERIFIED):
+**Statements of the record** (`certify_ed.nonhermitian`, schema `certify-ed/nonhermitian/1.0`; every statement names
+this derivation):
 
 * **N1.backward_errors** (any claim): μ̂ᵢ ∈ Λ_{εᵢ}(A) for every pair (Lemma 1, Proposition 5); with left vectors also the
   left εᵢ′, and the record gives min(εᵢ, εᵢ′). This is the pseudospectral statement, not an enclosure of an eigenvalue.
@@ -227,8 +227,8 @@ disjoint. (iii) Indices in different components are not joined, so δᵢⱼ > 2�
   N2 392, N3 408, N4 427 (groups from `disc_groups` at 413).
 
 Rounding directions: residual, bounds, norms of W and V̂, θ, β, ρ and κ upward (`up`, `norm2_upper`, guards); ‖x‖ and 1 − θ
-downward (`norm2_lower`, `sub_down`); the separations δᵢⱼ downward. Every statement summary ends with the UNVERIFIED
-marker (`nonhermitian.UNVERIFIED`); the reason code `ILL_CONDITIONED_EIGENVECTORS` is in `scope.REASON_CODES` and the
+downward (`norm2_lower`, `sub_down`); the separations δᵢⱼ downward. Every statement summary names this derivation
+(`nonhermitian.DERIVATION`); the reason code `ILL_CONDITIONED_EIGENVECTORS` is in `scope.REASON_CODES` and the
 schema `certify-ed/nonhermitian/1.0` in `schema.RECORD_SCHEMAS`; the CLI is `certify-ed nonhermitian`.
 
 **Correction (2026-11-18), H-mod replaced; UNVERIFIED (D-12).** The hypothesis H-mod of (FP), the modulus of a complex

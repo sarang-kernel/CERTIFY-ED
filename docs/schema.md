@@ -157,7 +157,7 @@ so that a reader knows what to expect; it does not forbid additional ones. The i
   `exact`, `eigenvalue_free`), and `missing_at_least` or `spurious_at_least` when FAILED.
 * S4: `clusters` (projector error, observables, correlations, quantum numbers per cluster; since 3.3.1.dev0, for
   every cluster with a cluster bound, `eigenvalue_bound` ε and `eigenvalue_enclosure`, the interval [a − ε, b + ε] of
-  Theorem 4 that contains the cluster's eigenvalues, rounded outward; +∞ and [−∞, +∞] when ε is not finite). Since
+  Theorem 2′ and Lemma S that contains the cluster's eigenvalues, rounded outward; +∞ and [−∞, +∞] when ε is not finite). Since
   3.4.0.dev0 a label record of `quantum_numbers` holds `certified_values_exact` ('p/q' strings) when a certified label
   is not a binary64 number, and `guard_range` with reason code FP_GUARD_RANGE when n exceeds 2^26; the commutator
   record of an approximate symmetry (`hypothesis.record`) holds `underflow_term` (the additive term of Lemma K of

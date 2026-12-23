@@ -1926,7 +1926,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 if eps_s3 > 0:
                     rho, eps = shifted_cluster_bounds(rho, eps, eta, eps_s3)       # for the declared model (Lemma S)
                 rad_m = add_up(rad, eps_s3)
-                # Theorem 4: the cluster's eigenvalues lie in J_c = [a - eps, b + eps], with exact ends (Fractions), the
+                # Lemma S: the cluster's eigenvalues lie in J_c = [a - eps, b + eps], with exact ends (Fractions), the
                 # interval sep is measured from below; recorded rounded outward (fp.lower_float, upper_float)
                 J_c = ((Fraction(a_) - Fraction(eps), Fraction(b_) + Fraction(eps)) if math.isfinite(eps)
                        else (-math.inf, math.inf))                       # no finite bound (inf or nan): no finite end
@@ -1949,7 +1949,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     continue
                 U_below = max(float(hi_o[mu_o < a_].max()) if np.any(mu_o < a_) else -np.inf, window[0])
                 L_above = min(float(lo_o[mu_o > b_].min()) if np.any(mu_o > b_) else np.inf, window[1])
-                # Theorem 4 needs the distance from the Ritz values of range(X), which lie within w <= eps
+                # s needs the distance from the Ritz values of range(X), which lie within w <= eps
                 # of the claimed values, to the remaining eigenvalues
                 dist = float(min(sub_down(a_, U_below), sub_down(L_above, b_)))
                 sep = float(sub_down(dist, eps))
@@ -2004,7 +2004,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 if opts.approximate_symmetries:
                     # C-12: labels of approximately conserved operators, hypothesis ||[H, S]|| <= c recorded (davis_kahan.py)
                     from .davis_kahan import labels_hook
-                    # J = [a - eps, b + eps] with exact ends: it contains the cluster eigenvalues (Theorem 4) and sep is
+                    # J = [a - eps, b + eps] with exact ends: it contains the cluster eigenvalues (Lemma S) and sep is
                     # measured from it, as Proposition 2 of E-07 needs (the hull (JL, JU) may be wider, and ends rounded
                     # outward would make gamma_0 = sep + w/2 too large; docs/proofs/c12_labels.md)
                     # when `declared`, the clusters are those of the declared model, within eps_s3 of the Hermitian part

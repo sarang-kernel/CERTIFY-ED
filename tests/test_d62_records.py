@@ -384,7 +384,7 @@ CITED = [
     ("int05_underflow", "thm8_rho.md", "thm8_rho.md is named in the content (as Theorem 8)"),
     ("E-04_parameter_intervals", "cor5_pairing.md", "cor5_pairing.md is named in the content (as Corollary 5)"),
     ("E-05_variational", "cor5_pairing.md", "cor5_pairing.md is named in the content (as Corollary 5)"),
-    ("C-04_correlation_lift", "Theorem 6 of docs/theory.md", "Theorem 6 of docs/theory.md is cited in the content"),
+    ("C-04_correlation_lift", "thm6_projector.md", "thm6_projector.md is named in the content"),
 ]
 
 

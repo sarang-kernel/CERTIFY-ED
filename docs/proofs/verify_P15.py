@@ -244,7 +244,7 @@ def structure_case(rng: random.Random, letter: str, kind: str, rule=None):
     if not recs or recs[0]["status"] != "CERTIFIED":
         return 0, 0
     rec = recs[0]
-    with mp.workdps(40):
+    with mp.workdps(60):
         E, Q = mp.eighe(mp.matrix([[mp.mpc(complex(x)) for x in row] for row in H]))
         psi = Q[:, 0]
 
