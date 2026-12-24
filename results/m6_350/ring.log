@@ -1,0 +1,22 @@
+N=8 K=32: M5 0.0s M6 14.4s, violations 0, mean width 8.22e-07, lowest window [0.778046, 0.778046] vs ref 0.778046
+N=8 K=64: M5 0.0s M6 27.2s, violations 0, mean width 8.22e-07, lowest window [0.778046, 0.778046] vs ref 0.778046
+N=8 K=128: M5 0.1s M6 63.9s, violations 0, mean width 8.22e-07, lowest window [0.778046, 0.778046] vs ref 0.778046
+N=8 K=256: M5 0.1s M6 148.5s, violations 0, mean width 8.22e-07, lowest window [0.778046, 0.778046] vs ref 0.778046
+N=10 K=32: M5 0.0s M6 19.6s, violations 0, mean width 3.61e-04, lowest window [0.806540, 0.806540] vs ref 0.806540
+N=10 K=64: M5 0.0s M6 36.6s, violations 0, mean width 3.61e-04, lowest window [0.806540, 0.806540] vs ref 0.806540
+N=10 K=128: M5 0.1s M6 84.8s, violations 0, mean width 3.32e-04, lowest window [0.806540, 0.806540] vs ref 0.806540
+N=10 K=256: M5 0.2s M6 206.9s, violations 0, mean width 2.56e-04, lowest window [0.806540, 0.806540] vs ref 0.806540
+N=12 K=32: M5 0.0s M6 23.9s, violations 0, mean width 3.87e-03, lowest window [0.828139, 0.828139] vs ref 0.828139
+N=12 K=64: M5 0.1s M6 45.5s, violations 0, mean width 3.31e-03, lowest window [0.828139, 0.828139] vs ref 0.828139
+N=12 K=128: M5 0.1s M6 105.5s, violations 0, mean width 2.20e-03, lowest window [0.828139, 0.828139] vs ref 0.828139
+N=12 K=256: M5 0.2s M6 246.8s, violations 0, mean width 2.10e-03, lowest window [0.828139, 0.828139] vs ref 0.828139
+N=14 K=32: M5 0.0s M6 34.8s, violations 0, mean width 5.40e-03, lowest window [0.845466, 0.845467] vs ref 0.845466
+N=14 K=64: M5 0.1s M6 56.8s, violations 0, mean width 3.07e-03, lowest window [0.845466, 0.845466] vs ref 0.845466
+N=14 K=128: M5 0.1s M6 118.4s, violations 0, mean width 1.87e-03, lowest window [0.845466, 0.845466] vs ref 0.845466
+N=14 K=256: M5 0.2s M6 268.5s, violations 0, mean width 1.05e-03, lowest window [0.845466, 0.845466] vs ref 0.845466
+N=16 K=32: M5 0.1s M6 30.8s, violations 0, mean width 5.13e-02, lowest window [0.813427, 0.896245] vs ref 0.859904
+N=16 K=64: M5 0.2s M6 49.7s, violations 0, mean width 4.05e-02, lowest window [0.813427, 0.865160] vs ref 0.859904
+N=16 K=128: M5 0.2s M6 108.6s, violations 0, mean width 2.13e-02, lowest window [0.857563, 0.860390] vs ref 0.859904
+N=16 K=256: M5 0.7s M6 260.7s, violations 0, mean width 1.17e-02, lowest window [0.858447, 0.860061] vs ref 0.859904
+done
+ring exit 0
