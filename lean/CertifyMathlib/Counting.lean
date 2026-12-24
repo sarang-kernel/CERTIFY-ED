@@ -19,6 +19,7 @@ import CertifyMathlib.Counting.Sorted
 import CertifyMathlib.Counting.Labels
 import CertifyMathlib.Counting.D01Float
 import CertifyMathlib.Counting.P15Float
+import CertifyMathlib.Counting.Sharp
 
 /-!
 # Counting, assembly and eigenspace statements of CERTIFY-ED on Mathlib

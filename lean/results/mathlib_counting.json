@@ -25,13 +25,15 @@
   "CertifyMathlib.Counting.Labels",
   "CertifyMathlib.Counting.D01Float",
   "CertifyMathlib.Counting.P15Float",
+  "CertifyMathlib.Counting.Sharp",
   "CertifyMathlib.Counting"
  ],
  "toolchain": "leanprover/lean4:v4.35.0",
  "mathlib": "v4.35.0",
  "imports_from_other_parts": [
   "CertifyMathlib.Enclosure.Cluster (the polar factor polarQ and polarQ_residual_le; imported by Compose)",
-  "CertifyMathlib.Enclosure.FloatAccounting and, through it, CertifyMathlib.Enclosure.FloatModel (the floating-point model; imported by D01Float and P15Float)"
+  "CertifyMathlib.Enclosure.FloatAccounting and, through it, CertifyMathlib.Enclosure.FloatModel (the floating-point model; imported by D01Float and P15Float)",
+  "CertifyMathlib.Enclosure.ClusterSharp (the comparison of the spectra spectrum_sharp; imported by Sharp)"
  ],
  "build": {
   "command": "lake build CertifyMathlib.Counting",
@@ -60,34 +62,37 @@
    "Labels": 63.0,
    "P15Float": 90.0,
    "D01Float": 97.0,
-   "Compose": 69.0
+   "Compose": 69.0,
+   "Sharp": 3.0
   },
   "module_seconds_note": "elaboration times reported by lake, each module's last build after its last edit (10 November 2026); machine shared with other builds",
   "warnings": "QuadForm and Theorem6 import Mathlib modules designed for the module system (no `module` keyword); no other warning from the counting files",
-  "total_seconds_last_build": 176
+  "total_seconds_last_build": 176,
+  "note_24_december_2026": "Sharp was added; `lake build CertifyMathlib.Counting` on the Linux host built Sharp (3.0 s) and the root module (2.8 s), 2765 jobs, exit code 0"
  },
  "level_K_check": {
-  "files_searched": 22,
+  "files_searched": 23,
   "draft_files_searched": 4,
   "sorry": 0,
   "admit": 0,
   "native_decide": 0,
   "axiom_declarations": 0,
   "set_option": 0,
-  "method": "text search of the 22 library files (root and 21 modules) and of the four Lean files in Drafts/Counting"
+  "method": "text search of the 23 library files (root and 22 modules) and of the four Lean files in Drafts/Counting"
  },
  "axioms_check": {
   "script": "reverification_lean/Drafts/Counting/PrintAxioms.lean",
   "command": "lake env lean Drafts/Counting/PrintAxioms.lean",
   "output": "reverification_lean/Drafts/Counting/print_axioms_output.txt",
-  "theorems": 291,
+  "theorems": 297,
   "all_depend_on": [
    "Classical.choice",
    "Quot.sound",
    "propext"
   ],
   "sorryAx": 0,
-  "date": "10 November 2026"
+  "date": "10 November 2026",
+  "note": "the 6 theorems of Sharp by Drafts/Counting/PrintAxiomsSharp.lean, 24 December 2026"
  },
  "second_checker": [
   {
@@ -160,12 +165,23 @@
    "trust_level": "K+"
   },
   {
+   "tool": "leanchecker (toolchain lean-4.35.0, Linux)",
+   "command": "lake env leanchecker CertifyMathlib.Counting.Sharp",
+   "modules": [
+    "CertifyMathlib.Counting.Sharp"
+   ],
+   "exit_code": 0,
+   "seconds": 6.1,
+   "output": "none",
+   "date": "24 December 2026"
+  },
+  {
    "tool": "nanoda (nanoda_bin of toolchain lean-4.35.0-windows, input from leanexport)",
    "command": "leanexport <module> -- <theorem> > export.ndjson; nanoda_bin config.json (permitted_axioms propext, Classical.choice, Quot.sound; unpermitted_axiom_hard_error, nat_extension, string_extension true)",
    "driver": "reverification_lean/Drafts/Counting/nanoda_counting.py",
    "procedure": "one theorem per run; the export contains the theorem and every declaration it depends on, including the Lean core and Mathlib declarations; LEAN_PATH as given by lake env; a run is stopped when a process exceeds 4 GiB (4096 MiB) of private memory or 30 minutes; the export file is removed after each run",
-   "theorems": 71,
-   "accepted": 71,
+   "theorems": 73,
+   "accepted": 73,
    "rejected": 0,
    "not_run": 0,
    "seconds": 10318.8,
@@ -1023,17 +1039,39 @@
      "check_seconds": 84.3,
      "check_peak_private_mib": 207,
      "output": "Checked 35394 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+    },
+    {
+     "theorem": "CertifyMathlib.Counting.thm6_sharp",
+     "module": "CertifyMathlib.Counting.Sharp",
+     "export_seconds": 18.7,
+     "export_bytes": 204058941,
+     "result": "accepted",
+     "declarations": 35308,
+     "check_seconds": 35.2,
+     "output": "Checked 35308 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n",
+     "note": "Linux host, 24 December 2026"
+    },
+    {
+     "theorem": "CertifyMathlib.Counting.thm8_sharp",
+     "module": "CertifyMathlib.Counting.Sharp",
+     "export_seconds": 17.8,
+     "export_bytes": 207705536,
+     "result": "accepted",
+     "declarations": 35719,
+     "check_seconds": 43.9,
+     "output": "Checked 35719 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n",
+     "note": "Linux host, 24 December 2026"
     }
    ]
   }
  ],
  "status_counts": {
-  "proved": 18,
+  "proved": 20,
   "partial": 7,
   "not attempted": 2
  },
  "level_counts": {
-  "K2": 25
+  "K2": 27
  },
  "statements": [
   {
@@ -1353,8 +1391,38 @@
    "trust_level": "K2"
   },
   {
-   "id": "THM8",
+   "id": "THM8-sharp",
    "name": "Theorem 8, sector assembly",
+   "source": "docs/proofs/thm8_rho.md",
+   "lean": [
+    "CertifyMathlib.Counting.thm8_sharp",
+    "CertifyMathlib.Counting.cntLt_shift",
+    "CertifyMathlib.Counting.cntLe_shift",
+    "CertifyMathlib.Counting.cntLt_eq_sorted",
+    "CertifyMathlib.Counting.cntLe_eq_sorted",
+    "CertifyMathlib.Counting.thm8_blocks"
+   ],
+   "main": [
+    "CertifyMathlib.Counting.thm8_sharp"
+   ],
+   "file": "CertifyMathlib/Counting/Sharp.lean",
+   "status": "proved",
+   "missing": null,
+   "correspondence": "Document: rho = ||HW - WB||/sqrt(1 - eta), epsilon = rho + m. Lean: W = [V_1 ... V_m] square, D >= (sum_s ||H V_s - V_s H_s||_F^2)^(1/2), ||W^H W - 1|| <= eta < 1, ||H - H_spec|| <= m_b, and the sector hypotheses of thm8_blocks: at most K eigenvalues of H_spec lie below E_cut - max beta - (D/sqrt(1 - eta) + m_b), and the pooled claimed values are paired in counting form with the lowest K eigenvalues within r + D/sqrt(1 - eta) + m_b. The spectra of H and B are compared by Enclosure.spectrum_sharp; sorted_of_thm8_counts turns the counting form into the sorted one.",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "nanoda": {
+    "CertifyMathlib.Counting.thm8_sharp": "accepted"
+   },
+   "level": "K2",
+   "trust_level": "K2"
+  },
+  {
+   "id": "THM8",
+   "name": "Theorem 8 with the radius of the versions until 3.4.1",
    "source": "code/certify-ed/docs/proofs/thm8_rho.md; manuscript_v4/sections/s3_math.tex thm:compose; code/certify-ed/docs/proofs/thm2_polar-factor.md",
    "lean": [
     "CertifyMathlib.Counting.thm8_blocks",
@@ -1438,8 +1506,36 @@
    "trust_level": "K2"
   },
   {
+   "id": "THM6-sharp",
+   "name": "Theorem 6, first bound with s = rho/dist",
+   "source": "docs/proofs/thm6_projector.md",
+   "lean": [
+    "CertifyMathlib.Counting.thm6_sharp",
+    "CertifyMathlib.Counting.sinTheta",
+    "CertifyMathlib.Counting.proj_sub_le",
+    "CertifyMathlib.Counting.polarSqrtInv_le"
+   ],
+   "main": [
+    "CertifyMathlib.Counting.thm6_sharp"
+   ],
+   "file": "CertifyMathlib/Counting/Sharp.lean",
+   "status": "proved",
+   "missing": null,
+   "correspondence": "Document: ||Qhat Qhat^H - P|| <= s = rho/dist < 1 with rho = ||R||/sqrt(1 - eta) and dist the distance of the other eigenvalues from the interval [min mu, max mu]. Lean: the same, the interval written [c - w, c + w] with ||Lambda - c|| <= w, and nR >= 0 any upper bound on ||R||. The second and the third bound are thm6_X and thm6_trace, which take any s.",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "nanoda": {
+    "CertifyMathlib.Counting.thm6_sharp": "accepted"
+   },
+   "level": "K2",
+   "trust_level": "K2"
+  },
+  {
    "id": "THM6",
-   "name": "Theorem 6, projector bound",
+   "name": "Theorem 6, projector bound: the steps for any s, and the first bound with the radius of the versions until 3.4.1",
    "source": "code/certify-ed/docs/theory.md §4; manuscript_v4/sections/s3_math.tex thm:dk; notation of code/certify-ed/docs/proofs/E-07_davis_kahan.md",
    "lean": [
     "CertifyMathlib.Counting.sinTheta_core",
@@ -1484,7 +1580,7 @@
   },
   {
    "id": "E-07-L1",
-   "name": "E-07 Lemma 1, Frobenius sin Theta",
+   "name": "E-07 Lemma 1, Frobenius sin Theta (in the document until 3.4.1)",
    "source": "code/certify-ed/docs/proofs/E-07_davis_kahan.md §1",
    "lean": [
     "CertifyMathlib.Counting.frob_sylvester",
@@ -1513,7 +1609,7 @@
   },
   {
    "id": "E-07-L2",
-   "name": "E-07 Lemma 2, polar identities",
+   "name": "E-07 Lemma 2, polar identities (in the document until 3.4.1)",
    "source": "code/certify-ed/docs/proofs/E-07_davis_kahan.md §1",
    "lean": [
     "CertifyMathlib.Counting.polar_identity_i",
@@ -1543,7 +1639,7 @@
   },
   {
    "id": "E-07-P1",
-   "name": "E-07 Proposition 1, s_DK",
+   "name": "E-07 Proposition 1, s_DK (in the document until 3.4.1)",
    "source": "code/certify-ed/docs/proofs/E-07_davis_kahan.md §1",
    "lean": [
     "CertifyMathlib.Counting.e07_prop1",
@@ -5065,6 +5161,66 @@
   {
    "name": "CertifyMathlib.Counting.p15_fl_zero",
    "module": "CertifyMathlib.Counting.P15Float",
+   "kind": "theorem",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "CertifyMathlib.Counting.thm6_sharp",
+   "module": "CertifyMathlib.Counting.Sharp",
+   "kind": "theorem",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "CertifyMathlib.Counting.cntLt_eq_sorted",
+   "module": "CertifyMathlib.Counting.Sharp",
+   "kind": "theorem",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "CertifyMathlib.Counting.cntLe_eq_sorted",
+   "module": "CertifyMathlib.Counting.Sharp",
+   "kind": "theorem",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "CertifyMathlib.Counting.cntLt_shift",
+   "module": "CertifyMathlib.Counting.Sharp",
+   "kind": "theorem",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "CertifyMathlib.Counting.cntLe_shift",
+   "module": "CertifyMathlib.Counting.Sharp",
+   "kind": "theorem",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "CertifyMathlib.Counting.thm8_sharp",
+   "module": "CertifyMathlib.Counting.Sharp",
    "kind": "theorem",
    "axioms": [
     "Classical.choice",

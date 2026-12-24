@@ -34,6 +34,10 @@
    "sha256": "a0902e22cd1a3edd24ce02fb6ff9cb69ba3113d85463355eed95a26ac9c3af33"
   },
   {
+   "path": "reverification_lean/CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "sha256": "6975aaa54912c707766ce592a21ce9ea4d3da471a2b0d1bc0d7263ccd9418870"
+  },
+  {
    "path": "reverification_lean/CertifyMathlib/Enclosure/Variational.lean",
    "sha256": "777e20fe530c3df2677eb38ef2846a5d34911434470ac5bd5f7cd502a44c02c7"
   },
@@ -63,7 +67,7 @@
   },
   {
    "path": "reverification_lean/CertifyMathlib/Enclosure.lean",
-   "sha256": "c91d6afed5d5340e72f33c28eb341c0d292c39101d19a22712277c97ab073309"
+   "sha256": "8329f28809fbe83f9332123c93e1e54834b8715284f8b11bf1c24bee66e71b45"
   },
   {
    "path": "reverification_lean/Drafts/Enclosure/PrintAxioms.lean",
@@ -75,7 +79,7 @@
   "admit": 0,
   "native_decide": 0,
   "axiom": 0,
-  "checked": "word search in the fourteen module files and the root file"
+  "checked": "word search in the fifteen module files and the root file"
  },
  "build": {
   "command": "lake build CertifyMathlib.Enclosure",
@@ -97,15 +101,17 @@
    "MatrixFree": 195,
    "ExpLn": 123,
    "FloatUnderflow": 320,
-   "Enclosure (root)": 52
+   "Enclosure (root)": 52,
+   "ClusterSharp": 9.9
   },
-  "module_seconds_note": "per-module elaboration times reported by lake, each module built once after its last edit; unchanged modules keep the times of the round 2 builds"
+  "module_seconds_note": "per-module elaboration times reported by lake, each module built once after its last edit; unchanged modules keep the times of the round 2 builds",
+  "note_24_december_2026": "ClusterSharp was added; `lake build CertifyMathlib.Enclosure` on the Linux host built ClusterSharp (9.9 s) and the root module (3.2 s), 2783 jobs, exit code 0"
  },
  "axioms_check": {
   "script": "reverification_lean/Drafts/Enclosure/PrintAxioms.lean",
   "command": "lake env lean Drafts/Enclosure/PrintAxioms.lean",
   "seconds": 76.6,
-  "theorems": 355,
+  "theorems": 369,
   "all_depend_on": [
    "Classical.choice",
    "Quot.sound",
@@ -116,7 +122,7 @@
     "propext"
    ]
   },
-  "note": "354 theorems depend exactly on the three axioms; FP.STree.length_leaves depends on propext only",
+  "note": "368 theorems depend exactly on the three axioms; FP.STree.length_leaves depends on propext only; the 14 theorems of ClusterSharp by Drafts/Enclosure/PrintAxiomsSharp.lean",
   "sorryAx": 0
  },
  "second_checker": [
@@ -185,11 +191,23 @@
    "note": "round 3: the modules changed or added in this round, with the root module"
   },
   {
+   "tool": "leanchecker (toolchain lean-4.35.0, Linux)",
+   "command": "lake env leanchecker CertifyMathlib.Enclosure.ClusterSharp",
+   "modules": [
+    "CertifyMathlib.Enclosure.ClusterSharp"
+   ],
+   "exit_code": 0,
+   "seconds": 5.8,
+   "output": "none",
+   "trust_level": "K+",
+   "note": "24 December 2026"
+  },
+  {
    "tool": "nanoda (nanoda_bin of toolchain lean-4.35.0-windows, input from leanexport)",
    "command": "leanexport <module> -- <theorem> > export.ndjson; nanoda_bin config.json (permitted_axioms propext, Classical.choice, Quot.sound; unpermitted_axiom_hard_error, nat_extension, string_extension true)",
    "procedure": "one theorem per run; the export contains the theorem and every declaration it depends on, including the Lean core and Mathlib declarations; LEAN_PATH as given by lake env; a run is stopped when a process exceeds 4 GiB of private memory or 30 minutes; the export file is removed after each run; the round 2 runs used the round 2 build; the round 3 edits add declarations at the ends of the files, the import of CertifyMathlib.Counting.Inertia in Generalized and documentation, and leave the checked declarations as they were; leanchecker run 4 covers the current build",
-   "theorems": 63,
-   "accepted": 63,
+   "theorems": 69,
+   "accepted": 69,
    "rejected": 0,
    "not_run": 0,
    "runs": [
@@ -1012,6 +1030,78 @@
      "output": "Checked 34948 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n",
      "round": "integration",
      "note": "re-run on 11 November 2026 after the final build with a memory limit of 6 GiB (Audit/run_final_checks.py); the export needed 4099 MiB, just above the earlier limit of 4 GiB"
+    },
+    {
+     "theorem": "CertifyMathlib.Enclosure.sharp_interval_count",
+     "module": "CertifyMathlib.Enclosure.ClusterSharp",
+     "export_seconds": 19.4,
+     "export_bytes": 141451246,
+     "result": "accepted",
+     "declarations": 28125,
+     "check_seconds": 23.9,
+     "output": "Checked 28125 declarations with no typechecker errors, 1 pretty printer errors: [     \"Unable to print axioms\", ]",
+     "round": "24 December 2026",
+     "note": "Linux host"
+    },
+    {
+     "theorem": "CertifyMathlib.Enclosure.cluster_sharp",
+     "module": "CertifyMathlib.Enclosure.ClusterSharp",
+     "export_seconds": 14.0,
+     "export_bytes": 142718283,
+     "result": "accepted",
+     "declarations": 28291,
+     "check_seconds": 24.0,
+     "output": "Checked 28291 declarations with no typechecker errors, 1 pretty printer errors: [     \"Unable to print axioms\", ]",
+     "round": "24 December 2026",
+     "note": "Linux host"
+    },
+    {
+     "theorem": "CertifyMathlib.Enclosure.cluster_enclosure_sharp",
+     "module": "CertifyMathlib.Enclosure.ClusterSharp",
+     "export_seconds": 20.5,
+     "export_bytes": 199864107,
+     "result": "accepted",
+     "declarations": 34845,
+     "check_seconds": 40.2,
+     "output": "Checked 34845 declarations with no typechecker errors, 1 pretty printer errors: [     \"Unable to print axioms\", ]",
+     "round": "24 December 2026",
+     "note": "Linux host"
+    },
+    {
+     "theorem": "CertifyMathlib.Enclosure.outside_apply_le",
+     "module": "CertifyMathlib.Enclosure.ClusterSharp",
+     "export_seconds": 16.4,
+     "export_bytes": 138611970,
+     "result": "accepted",
+     "declarations": 27894,
+     "check_seconds": 15.6,
+     "output": "Checked 27894 declarations with no typechecker errors, 1 pretty printer errors: [     \"Unable to print axioms\", ]",
+     "round": "24 December 2026",
+     "note": "Linux host"
+    },
+    {
+     "theorem": "CertifyMathlib.Enclosure.outside_polarQ_le",
+     "module": "CertifyMathlib.Enclosure.ClusterSharp",
+     "export_seconds": 14.8,
+     "export_bytes": 139016739,
+     "result": "accepted",
+     "declarations": 27944,
+     "check_seconds": 17.0,
+     "output": "Checked 27944 declarations with no typechecker errors, 1 pretty printer errors: [     \"Unable to print axioms\", ]",
+     "round": "24 December 2026",
+     "note": "Linux host"
+    },
+    {
+     "theorem": "CertifyMathlib.Enclosure.spectrum_sharp",
+     "module": "CertifyMathlib.Enclosure.ClusterSharp",
+     "export_seconds": 21.8,
+     "export_bytes": 200097247,
+     "result": "accepted",
+     "declarations": 34901,
+     "check_seconds": 38.4,
+     "output": "Checked 34901 declarations with no typechecker errors, 1 pretty printer errors: [     \"Unable to print axioms\", ]",
+     "round": "24 December 2026",
+     "note": "Linux host"
     }
    ]
   }
@@ -1524,9 +1614,41 @@
    }
   },
   {
+   "id": "T2-sharp",
+   "name": "Theorem 2 (clusters, radius ||R||/sqrt(1 - eta))",
+   "source": "docs/theory.md §2; docs/proofs/thm2_polar-factor.md",
+   "lean": [
+    "CertifyMathlib.Enclosure.cluster_enclosure_sharp",
+    "CertifyMathlib.Enclosure.cluster_sharp",
+    "CertifyMathlib.Enclosure.cluster_sharp_monotone",
+    "CertifyMathlib.Enclosure.sharp_interval_count",
+    "CertifyMathlib.Enclosure.sqrt_mul_norm_le",
+    "CertifyMathlib.Enclosure.exists_strictMono_matching"
+   ],
+   "main": [
+    "CertifyMathlib.Enclosure.cluster_enclosure_sharp",
+    "CertifyMathlib.Enclosure.cluster_sharp",
+    "CertifyMathlib.Enclosure.sharp_interval_count"
+   ],
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "status": "proved",
+   "correspondence": "Document: X n x g with full column rank, Lambda Hermitian with eigenvalues mu_j, R = AX - X Lambda: g distinct indices with |lambda_{i_j} - mu_j| <= ||R||/sigma_min(X) <= ||R||/sqrt(1 - eta). Lean: cluster_sharp takes any sigma > 0 with sigma ||z|| <= ||Xz|| and any upper bound nR >= 0 on ||R|| and gives the radius nR/sigma; cluster_enclosure_sharp is the matrix form with sigma = sqrt(1 - eta) (sqrt_mul_norm_le). The conclusion is a strictly increasing index map. The proof is the document's: the interval lemma with the spectral projector outside the enlarged interval (sharp_interval_count), then the order-preserving matching.",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K2",
+   "nanoda": {
+    "CertifyMathlib.Enclosure.cluster_enclosure_sharp": "accepted",
+    "CertifyMathlib.Enclosure.cluster_sharp": "accepted",
+    "CertifyMathlib.Enclosure.sharp_interval_count": "accepted"
+   }
+  },
+  {
    "id": "T2",
-   "name": "Theorem 2 (clusters, radius rho)",
-   "source": "code/certify-ed/docs/theory.md §2; docs/proofs/thm2_polar-factor.md; manuscript_v4/sections/s3_math.tex thm:cluster",
+   "name": "Theorem 2, the radius with a term in ||A|| (until 3.4.1)",
+   "source": "docs/proofs/thm2_polar-factor.md, section 1, remark on the earlier radii",
    "lean": [
     "CertifyMathlib.Enclosure.cluster_enclosure",
     "CertifyMathlib.Enclosure.cluster_rho"
@@ -1536,7 +1658,7 @@
    ],
    "file": "CertifyMathlib/Enclosure/Cluster.lean",
    "status": "proved",
-   "correspondence": "Document: X n x g, eta = ||X^H X - I|| < 1, Lambda Hermitian with eigenvalues mu_j, R = AX - X Lambda, delta = 1 - sqrt(1 - eta), rho = ||R|| + (||A|| + ||Lambda||) delta: g distinct indices with |lambda_{i_j} - mu_j| <= rho. Lean (cluster_enclosure): X : Matrix n m, Lambda : Matrix m m Hermitian, the norm hypotheses pointwise with any upper bounds nR, nA >= 0, nLambda (as the manuscript allows), 0 <= eta added; the conclusion pairs Mathlib's sorted eigenvalues eigenvalues₀ of Lambda with those of A through a strictly increasing index map.",
+   "correspondence": "Radius of the versions until 3.4.1: X n x g, eta = ||X^H X - I|| < 1, Lambda Hermitian with eigenvalues mu_j, R = AX - X Lambda, delta = 1 - sqrt(1 - eta), rho = ||R|| + (||A|| + ||Lambda||) delta: g distinct indices with |lambda_{i_j} - mu_j| <= rho. Lean (cluster_enclosure): X : Matrix n m, Lambda : Matrix m m Hermitian, the norm hypotheses pointwise with any upper bounds nR, nA >= 0, nLambda (as the manuscript allows), 0 <= eta added; the conclusion pairs Mathlib's sorted eigenvalues eigenvalues₀ of Lambda with those of A through a strictly increasing index map.",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -1549,8 +1671,8 @@
   },
   {
    "id": "T2prime",
-   "name": "Theorem 2' (sharper radius eps*) and min(rho, eps*)",
-   "source": "code/certify-ed/docs/theory.md §2; docs/proofs/thm2prime_eps-star.md; manuscript_v4/sections/s3_math.tex lem:epsstar",
+   "name": "the radius eps* (until 3.4.1) and min(rho, eps*)",
+   "source": "docs/proofs/thm2_polar-factor.md, section 1, remark on the earlier radii",
    "lean": [
     "CertifyMathlib.Enclosure.cluster_enclosure_eps_star",
     "CertifyMathlib.Enclosure.cluster_eps_star",
@@ -1564,7 +1686,7 @@
    ],
    "file": "CertifyMathlib/Enclosure/ClusterPrime.lean",
    "status": "proved",
-   "correspondence": "Document: eps* = ||R||/sqrt(1 - eta) + ||X^H R||/(1 - eta) + delta spread(Lambda)/sqrt(1 - eta), g distinct indices within eps*; min(rho, eps*) is a valid common radius. Lean: the same with upper bounds nR >= 0 and nXR >= 0 on ||R|| and ||X^H R|| (X^H R written as the matrix Xᴴ * (A * X - X * Λ) or the adjoint of X applied to R), and spread(Lambda) replaced by hi - lo for any lo <= mu_j <= hi (equal to the document's for lo = mu_min, hi = mu_max). cluster_min takes the two matchings and returns one with radius min(rho, eps*).",
+   "correspondence": "Radius of the versions until 3.4.1: eps* = ||R||/sqrt(1 - eta) + ||X^H R||/(1 - eta) + delta spread(Lambda)/sqrt(1 - eta), g distinct indices within eps*; min(rho, eps*) is a valid common radius. Lean: the same with upper bounds nR >= 0 and nXR >= 0 on ||R|| and ||X^H R|| (X^H R written as the matrix Xᴴ * (A * X - X * Λ) or the adjoint of X applied to R), and spread(Lambda) replaced by hi - lo for any lo <= mu_j <= hi (equal to the document's for lo = mu_min, hi = mu_max). cluster_min takes the two matchings and returns one with radius min(rho, eps*).",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -1574,6 +1696,57 @@
    "nanoda": {
     "CertifyMathlib.Enclosure.cluster_enclosure_eps_star": "accepted",
     "CertifyMathlib.Enclosure.cluster_min": "accepted"
+   }
+  },
+  {
+   "id": "SIN-sharp",
+   "name": "Theorem 6, steps 1 and 2: the claimed vectors outside the cluster",
+   "source": "docs/proofs/thm6_projector.md",
+   "lean": [
+    "CertifyMathlib.Enclosure.outside_apply_le",
+    "CertifyMathlib.Enclosure.outside_polarQ_le"
+   ],
+   "main": [
+    "CertifyMathlib.Enclosure.outside_apply_le",
+    "CertifyMathlib.Enclosure.outside_polarQ_le"
+   ],
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "status": "proved",
+   "correspondence": "Document: Y0 = (I - P)X has ||Y0|| <= ||R||/dist and ||(I - P)Qhat|| <= rho/dist with rho = ||R||/sqrt(1 - eta). Lean: 1 - P is the projector `outside D s` in an eigenbasis D of A, s the indices of the cluster; the claimed values lie in [c - h, c + h] and every eigenvalue with index outside s has distance at least h + dist from c. The bound ||(1 - P)Qhat z|| <= s ||z|| is the hypothesis of proj_sub_le, thm6_X and thm6_trace (CertifyMathlib.Counting), which are the steps 3 to 5; thm6_sharp composes the first bound.",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K2",
+   "nanoda": {
+    "CertifyMathlib.Enclosure.outside_apply_le": "accepted",
+    "CertifyMathlib.Enclosure.outside_polarQ_le": "accepted"
+   }
+  },
+  {
+   "id": "T8-sharp",
+   "name": "Theorem 8, comparison of the spectra with rho = ||HW - WB||/sqrt(1 - eta)",
+   "source": "docs/proofs/thm8_rho.md",
+   "lean": [
+    "CertifyMathlib.Enclosure.spectrum_sharp",
+    "CertifyMathlib.Enclosure.strictMono_fin_val",
+    "CertifyMathlib.Enclosure.cluster_enclosure_sharp"
+   ],
+   "main": [
+    "CertifyMathlib.Enclosure.spectrum_sharp"
+   ],
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "status": "proved",
+   "correspondence": "Document: W square with ||W^H W - I|| <= eta < 1: |lambda_j(H) - lambda_j(B)| <= ||HW - WB||/sqrt(1 - eta) for every j. Lean: the same for A, X and Lambda with as many columns as rows, eigenvalues in Mathlib's decreasing order; a strictly increasing map between index sets of the same size keeps the indices. Theorem 8 itself with this radius is thm8_sharp (CertifyMathlib.Counting).",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K2",
+   "nanoda": {
+    "CertifyMathlib.Enclosure.spectrum_sharp": "accepted"
    }
   },
   {
@@ -5322,6 +5495,146 @@
   {
    "name": "CertifyMathlib.Enclosure.FP.residual_enclosure_int05",
    "file": "CertifyMathlib/Enclosure/FloatUnderflow.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K2"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.repr_outside",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K+"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.outside_norm_le",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K+"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.outside_comm",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K+"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.outside_eq_self",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K+"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.le_norm_outside",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K+"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.sharp_interval_count",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K2"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.cluster_sharp_monotone",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K+"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.cluster_sharp",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K2"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.sqrt_mul_norm_le",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K+"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.outside_apply_le",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K2"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.outside_polarQ_le",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K2"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.strictMono_fin_val",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K+"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.cluster_enclosure_sharp",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "trust_level": "K2"
+  },
+  {
+   "name": "CertifyMathlib.Enclosure.spectrum_sharp",
+   "file": "CertifyMathlib/Enclosure/ClusterSharp.lean",
    "axioms": [
     "Classical.choice",
     "Quot.sound",

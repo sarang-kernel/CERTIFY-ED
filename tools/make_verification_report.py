@@ -202,7 +202,7 @@ def main(check=False):
          f"{mapps['counts']['theorems']} theorems; nanoda accepted {mapps['nanoda']['accepted']} of "
          f"{mapps['nanoda']['main_theorems']} main theorems", "K2"],
         ["CertifyMathlib.NonHermitian", "Bauer-Fike, its residual form, and the disc inclusion of statements N2 and "
-         "N3 of E-02 (UNVERIFIED in the code)",
+         "N3 of E-02",
          f"{len(nh_st)} statements: {nh_n['proved']} complete, {nh_n['partial']} partial, {nh_n['not attempted']} not "
          f"formalized; {nh['axioms_check']['theorems']} theorems; nanoda accepted {nh_nanoda['accepted']} of "
          f"{nh_nanoda['theorems']} main theorems", "K2"],
@@ -312,8 +312,8 @@ def main(check=False):
     w("")
     w("### Non-Hermitian eigenpairs (`CertifyMathlib.NonHermitian`, `NONHERMITIAN.md`)")
     w("")
-    w("The statements are those of `docs/proofs/E-02_non_hermitian.md` on the code branch `dev/3.3`. The code marks "
-      "the claim kind UNVERIFIED, and the derivation document has the status of rule D-12 described below.")
+    w("The statements are those of `docs/proofs/E-02_non_hermitian.md` on the code branch `dev/3.3`. The "
+      "derivation document has the status of decision D-62.")
     w("")
     rows = [[s["id"], s["statement"], STATUS[s["status"]], s.get("level") or "none", names(s.get("theorems")),
              s.get("missing") or ""] for s in nh_st]
@@ -453,8 +453,8 @@ def main(check=False):
           + ", ".join(str(s["count"]) for s in n11e["sectors"]) + f"; {round(n11e['seconds_blocks'])} s of block counts) "
           f"and gives lambda_min >= {n11e['lower_bound']} with no floating-point assumption, "
           f"{float(Fraction(n11e['lower_bound_exact']) - Fraction(n11['lower_bound'])):.3g} above the floating-point "
-          "lower end (`n11_crown_nine_exact_8_blocks.json`); it rests on the lemmas of the exact layer, which are "
-          "marked UNVERIFIED. "))
+          "lower end (`n11_crown_nine_exact_8_blocks.json`); it rests on the lemmas of the exact layer "
+          "(`docs/proofs/exact_layer.md`). "))
       + f"The printed value {n11['published_bound']}, read as {n11['published_appended']}, lies "
       + ("above the whole interval, " if n11["published_appended"] > n11["upper_bound"] else "")
       + f"{-n11['lower_minus_published']:.3g} above its lower end, and the floating-point value "
