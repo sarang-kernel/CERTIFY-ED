@@ -186,6 +186,8 @@ each of which has this status; remarks: all resolved except the open conditions;
 allowance (LAPACK); the norm of S and a commutator bound, when the caller gives them; Assumption C for complex data
 (the order of evaluation of the sparse and BLAS kernels, which the library does not check)). Not a human check.
 
-Derived on 2026-10-30. Until version 3.4.1 the document also held Lemmas 1, 1′ and 2 and Proposition 1 (the Frobenius
+Derived on 2026-10-30; machine-checked (299 cases, 0 violations; both negative controls detected 20/20);
+independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md).
+Until version 3.4.1 the document also held Lemmas 1, 1′ and 2 and Proposition 1 (the Frobenius
 form of the sin Θ theorem), which Theorem 6 now covers; they were removed on 2026-12-24, and Proposition 2 (a) got the
 bound c/sep. The re-derivations until then (docs/proofs/VERDICTS.md) read the longer document.

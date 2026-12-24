@@ -32,6 +32,7 @@ NOT_RELIED_ON = {
     "_SCAN_CHUNK_BYTES": "chunk size of the underflow scan; the result does not depend on it",
     "EXACT_GRAM_BUDGET": "a work budget that decides whether a path runs, not what it computes",
     "DEFAULT_MAX_DIM": "a size limit that refuses large inputs, not a bound",
+    "DEFAULT_BLOCK_MB": "memory per block of columns; the bounds hold for every division into blocks",
     "MPS_MAX_DIM": "a size limit that refuses large inputs, not a bound",
     "DEFAULT_MAX_SLICES": "a default of an argument, passed explicitly where a bound depends on it",
     "NONHERMITIAN_KINDS": "the names of the accepted claim kinds",
