@@ -76,3 +76,75 @@ def _count(A, s, precisions, orders):
             if r is not None:
                 return r
     return None
+
+
+def count_below_block(A, s, block=32, tries=((256, 0), (2400, 0), (4800, 1))):
+    """The number of eigenvalues below s of a real symmetric sparse or dense matrix A of dimension 10^3 to 10^4, or None.
+
+    Haynsworth's additivity of the inertia: with A - s I = [[P, B^T], [B, C]] and P nonsingular, the number of negative
+    eigenvalues is that of P plus that of C - B P^(-1) B^T. The blocks are matrices of balls (flint.arb_mat); the inertia
+    of a pivot block P comes from _pivots, which also proves P nonsingular, and P^(-1) B^T from arb_mat.solve, which
+    raises when it cannot prove that. No floating-point result enters. `tries`: (precision in bits, seed);
+    without pivoting the balls widen from block to block, which more bits make up for, and a seed > 0 reorders the rows
+    at random, which removes a singular leading block that the given order has."""
+    import scipy.sparse as sp
+    A0 = sp.csr_matrix(A)
+    n = A0.shape[0]
+    cuts = list(range(0, n, block)) + [n]
+    m = len(cuts) - 1
+    for prec, seed in tries:
+        p = np.random.default_rng(seed).permutation(n) if seed else np.arange(n)
+        A = A0[p][:, p].tocsr()
+        old = flint.ctx.prec
+        flint.ctx.prec = prec
+        try:
+            G = {}
+            for i in range(m):
+                strip = A[cuts[i]:cuts[i + 1]]
+                for j in range(i + 1):
+                    b = strip[:, cuts[j]:cuts[j + 1]]
+                    if b.nnz or i == j:
+                        G[i, j] = flint.arb_mat([[flint.arb(float(x)) for x in row] for row in b.toarray()])
+                k = cuts[i + 1] - cuts[i]
+                G[i, i] = G[i, i] - flint.arb_mat([[flint.arb(float(s)) if a == b else flint.arb(0) for b in range(k)]
+                                                   for a in range(k)])
+            neg = 0
+            for k in range(m):
+                P = G[k, k]
+                c = _pivots_balls(P)
+                if c is None:
+                    break
+                neg += c
+                below = [i for i in range(k + 1, m) if (i, k) in G]
+                half = {i: P.solve(G[i, k].transpose()) for i in below}             # P^(-1) B_i^T
+                for a, j in enumerate(below):
+                    for i in below[a:]:
+                        U = G[i, k] * half[j]
+                        G[i, j] = G[i, j] - U if (i, j) in G else -U
+                for i in below:
+                    del G[i, k]
+                del G[k, k]
+            else:
+                return neg
+        except ZeroDivisionError:
+            pass
+        finally:
+            flint.ctx.prec = old
+    return None
+
+
+def _pivots_balls(P):
+    """The number of negative pivots of a symmetric arb_mat by L D L^T, or None when a pivot contains 0."""
+    n = P.nrows()
+    R = [[P[i, j] for j in range(i + 1)] for i in range(n)]
+    neg = 0
+    for k in range(n):
+        d = R[k][k]
+        if d.contains(0):
+            return None
+        neg += bool(d < 0)
+        for i in range(k + 1, n):
+            f = R[i][k] / d
+            for j in range(k + 1, i + 1):
+                R[i][j] = R[i][j] - f * R[j][k]
+    return neg

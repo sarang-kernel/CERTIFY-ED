@@ -1,26 +1,29 @@
 """E12: four practices of checking an eigenvalue result, compared on five models with random faults.
 
 E1 shows one instance of each failure on one spin chain. Here every fault is injected at random places and sizes into
-five models (spin-1/2 XXZ, frustrated spin-1/2 J1-J2, spin 1, spinless fermions, soft-core bosons), and besides the
-residual and a comparison of eigenvalues a third, stronger baseline is applied: the checks a careful user can make with a
-second code.
+five models (spin-1/2 XXZ, frustrated spin-1/2 J1-J2, spin 1, spinless fermions, soft-core bosons).
 
   P1  residual      max_i ||H_p x_i - l_i x_i|| / ||x_i|| <= tol * scale with the producer's own operator H_p
-  P2  eigenvalues   the same solver type (ARPACK, start vector of ones, as many scripts use for reproducibility) in an
-                    independent code (QuSpin) on the intended model; the eigenvalues agree to tol * scale
-  P2+ checklist     QuSpin's matrix of the intended model, full diagonalization with LAPACK, and four tests at tol * scale:
-                    the eigenvalues agree; the residual of the producer's vectors with QuSpin's matrix; orthonormality;
-                    the block dimension
-  P3  CERTIFY-ED    certify() with the accuracy target tol * scale; the result passes if no statement is FAILED,
-                    INCONCLUSIVE or above the target
+  P2  eigenvalues   ARPACK in an independent code (QuSpin) on the intended model, from a random start vector of its own;
+                    the eigenvalues agree to tol * scale
+  P2+ hand checks   what a careful user can do with QuSpin's matrix H_q of the intended model and no error bounds: the
+                    entries of H_p and H_q agree to 1e-12 * scale; the residual of the producer's vectors with H_q;
+                    orthonormality; and one count of the negative pivots of L D L^T of H_q - s I just above the highest
+                    reported value (scipy.linalg.ldl), which must equal the number of reported values
+  P3  CERTIFY-ED    certify() with the accuracy target tol * scale; the result passes if no statement is FAILED or
+                    INCONCLUSIVE; the two kinds of rejection are recorded apart
 
-tol = 1e-8. Faults: none; bond (one coupling changed by a relative amount between 1e-12 and 1); scale (one operator type
-multiplied by 2 or 1/2); skipped (one of the k lowest left out, the next one reported); duplicate (one pair reported
-twice, one left out); swapped (vectors of two different levels exchanged); loose (vectors with an error between 1e-10 and
-1e-2, Rayleigh quotients as values); start (ARPACK from the vector of ones, which misses levels of other symmetry).
-The size of a fault decides whether it matters: 'effect' is the largest error of the reported eigenvalues and vectors
-(eigenvalue difference and residual) against LAPACK on the intended model, and a fault with an effect below tol * scale is
-counted apart, because no practice with this tolerance has to report it.
+tol = 1e-8. Every reported list is cut at a gap of the producer's spectrum (more than 1e-6 above the last value), so that
+no correct list ends inside a level. Faults: none; bond (one coupling changed by a relative amount between 1e-12 and 1);
+scale (one operator type multiplied by 2 or 1/2); skipped (one of the k lowest left out, the next one reported);
+duplicate (one pair reported twice, one left out); swapped (vectors of two different levels exchanged); loose (vectors
+with an error between 1e-10 and 1e-2, Rayleigh quotients as values); start (the producer runs ARPACK from the vector of
+ones, which misses levels of other symmetry).
+
+The truth is the full diagonalization of the intended matrix with LAPACK: 'effect' is the largest of the eigenvalue
+error, the residual norm with that matrix and the defect of orthonormality. A practice that repeats the full
+diagonalization would agree with it by construction, so none of the four does. A fault with an effect below tol * scale
+is counted apart, because no practice with this tolerance has to report it.
 """
 import time
 import warnings
@@ -126,6 +129,12 @@ def residual(H, lam, X):
     return float(np.max(np.linalg.norm(H @ X - X * lam, axis=0) / np.linalg.norm(X, axis=0)))
 
 
+def negative_pivots(H, s):
+    """The number of negative eigenvalues of D in L D L^T = H - s I (Bunch-Kaufman, LAPACK), with no error bound."""
+    d = la.ldl(H.toarray() - s * np.eye(H.shape[0]))[1]
+    return int(np.sum(la.eigvalsh_tridiagonal(np.diag(d), np.diag(d, 1)) < 0))
+
+
 def case(name, spec, total, mk_basis, fault, rng):
     st = u1_state_set(spec, total)
     basis = mk_basis()
@@ -140,25 +149,32 @@ def case(name, spec, total, mk_basis, fault, rng):
     p1 = residual(Hp, lam, X) <= tol
     t["P1"] = time.perf_counter() - a
     a = time.perf_counter()
-    wa = np.sort(spla.eigsh(Hq, k=k, which="SA", v0=np.ones(Hq.shape[0]), tol=1e-12, return_eigenvectors=False))
+    wa = np.sort(spla.eigsh(Hq, k=k, which="SA", v0=rng.standard_normal(Hq.shape[0]), tol=1e-12, return_eigenvectors=False))
     p2 = bool(np.max(np.abs(wa - np.sort(lam))) <= tol)
     t["P2"] = time.perf_counter() - a
     a = time.perf_counter()
-    wd = la.eigvalsh(Hq.toarray())[:k]
-    dl = float(np.max(np.abs(wd - np.sort(lam))))
-    res = residual(Hq, lam, X)
-    orth = float(np.max(np.abs(X.T @ X - np.eye(k))))
-    p2p = bool(dl <= tol and res <= tol and orth <= TOL and basis.Ns == X.shape[0])
+    entries = bool(abs(Hp - Hq).max() <= 1e-12 * scale)
+    vectors = residual(Hq, lam, X) <= tol and float(np.max(np.abs(X.T @ X - np.eye(k)))) <= TOL
+    # with a cut at a gap of more than 1e-6 the shift lies in it when the list is right
+    count = negative_pivots(Hq, float(np.max(lam)) + 5e-7) == k
+    p2p = entries and vectors and count
     t["P2+"] = time.perf_counter() - a
+    # the truth, not timed: LAPACK on the intended matrix
+    dl = float(np.max(np.abs(w[:k] - np.sort(lam))))
+    Hs = ce.build_bitwise(spec, st)
+    res = residual(Hs, lam, X)
+    orth = float(np.max(np.abs(X.T @ X - np.eye(k))))
     a = time.perf_counter()
     cert = ce.certify(ce.Claim(lam, X, operator=Hp, kind="lowest", states=st, accuracy_target=tol), spec)
     t["P3"] = time.perf_counter() - a
-    bad = [s["id"] for s in cert.statements if s["status"] in ("FAILED", "INCONCLUSIVE")]
+    bad = {s["id"]: s["status"] for s in cert.statements if s["status"] in ("FAILED", "INCONCLUSIVE")}
     rad = [s for s in cert.statements if s["id"] == "S2.eigenpairs"][0]["evidence"].get("max_radius")
     return {"model": name, "dim": int(basis.Ns), "k": k, "fault": fault, "size": size, "tolerance": tol,
             "effect": max(dl, res, orth), "matters": bool(max(dl, res) > tol or orth > TOL),
             "basis_order_difference": float(abs(Hq - ce.build_bitwise(spec, st)).max()),
-            "pass": {"P1": bool(p1), "P2": p2, "P2+": p2p, "P3": not bad}, "P3_statements": bad, "P3_max_radius": rad,
+            "pass": {"P1": bool(p1), "P2": p2, "P2+": p2p, "P3": not bad},
+            "P2+_tests": {"entries": entries, "vectors": vectors, "count": count},
+            "P3_failed": "FAILED" in bad.values(), "P3_statements": bad, "P3_max_radius": rad,
             "seconds": t}
 
 
@@ -180,9 +196,12 @@ def main():
                 if sel:
                     rec = {"fault": f, "matters": matters, "n": len(sel)}
                     rec.update({"reported_by_" + p: sum(not r["pass"][p] for r in sel) for p in ("P1", "P2", "P2+", "P3")})
+                    rec["P3_failed"] = sum(r["P3_failed"] for r in sel)
+                    rec["P3_inconclusive"] = rec["reported_by_P3"] - rec["P3_failed"]
                     table.append(rec)
                     run.log(f"{f:10s} {'effect > tol' if matters else 'effect <= tol'}: n={len(sel):3d}  reported by "
-                            + "  ".join(f"{p} {rec['reported_by_' + p]}" for p in ("P1", "P2", "P2+", "P3")))
+                            + "  ".join(f"{p} {rec['reported_by_' + p]}" for p in ("P1", "P2", "P2+", "P3"))
+                            + f" (FAILED {rec['P3_failed']}, INCONCLUSIVE only {rec['P3_inconclusive']})")
         run.record("table", table)
         run.record("summary", {
             "cases": len(rows), "models": sorted({r["model"] for r in rows}), "repetitions": reps, "tolerance": TOL,

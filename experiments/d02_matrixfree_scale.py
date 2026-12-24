@@ -2,8 +2,11 @@
 
 Model: Heisenberg chain of N = 16, 20, 22, 24 sites (periodic, J = 1), full Hilbert space d = 2^N.
 
---vector eigsh (default): the claim is the output of a solver. ARPACK (scipy eigsh, k = 1, which = 'SA', tol = 1e-10, a
-random start vector) runs on the matrix-free operator, and its eigenvalue and vector are certified as they are.
+--vector eigsh (default): the claim is the output of a producer that shares no code with the certifier. ARPACK (scipy
+eigsh, k = 1, which = 'SA', tol = 1e-10, a random start vector) runs on QuSpin's matrix-free product
+(spin_basis_general.inplace_Op, the Hamiltonian applied term by term), and its eigenvalue and vector are certified as they
+are; S1 compares QuSpin's product with the declared operator on three random vectors, S2 is formed with the declared one.
+--producer own uses CERTIFY-ED's own matrix-free operator in ARPACK (no producer operator to compare).
 --vector magnon: the k = pi
 one-magnon state x_j = (-1)^j / sqrt(N) on the basis state with the spin at site j flipped from the fully polarised
 state (an exact eigenvector with eigenvalue J (N/4 - 2)); mu is set to the exact value. The vector is written to a
@@ -48,12 +51,23 @@ solver = None
 if cfg["vector"] == "eigsh":
     import scipy.sparse.linalg as spla
     calls = [0]
+    if cfg["producer"] == "quspin":
+        from quspin.basis import spin_basis_general
+        basis = spin_basis_general(N, pauli=0)
+        ops = [(o, list(c[1:]), c[0]) for o, cs in spec.to_quspin_static() for c in cs]
+        def apply(v):
+            y = np.zeros(n)
+            basis.inplace_Op(v, ops, np.float64, v_out=y)
+            return y
+    else:
+        apply = op.matvec
     def mv(v):
         calls[0] += 1
-        return op.matvec(np.asarray(v, dtype=np.float64).ravel())
+        return apply(np.asarray(v, dtype=np.float64).ravel())
+    A = spla.LinearOperator((n, n), matvec=mv, dtype=np.float64)
     v0 = np.random.default_rng(12345).standard_normal(n)
-    w, U = spla.eigsh(spla.LinearOperator((n, n), matvec=mv, dtype=np.float64), k=1, which="SA", tol=1e-10, v0=v0, ncv=20)
-    solver = {"name": "scipy.sparse.linalg.eigsh", "tol": 1e-10, "ncv": 20, "matvecs": calls[0], "seconds": time.time() - t0}
+    w, U = spla.eigsh(A, k=1, which="SA", tol=1e-10, v0=v0, ncv=20)
+    solver = {"name": "scipy.sparse.linalg.eigsh", "producer": cfg["producer"], "tol": 1e-10, "ncv": 20, "matvecs": calls[0], "seconds": time.time() - t0}
     mu = float(w[0])
 x = np.lib.format.open_memmap(path, mode="w+", dtype=np.float64, shape=(n, 1))
 if solver:
@@ -76,7 +90,7 @@ t_matvec = time.time() - t1
 ad = OperatorAdapter(op)
 t_adapter = time.time() - t1 - t_matvec
 del y
-claim = ce.Claim(np.array([mu]), X, kind="subset")
+claim = ce.Claim(np.array([mu]), X, kind="subset", operator=A if solver and cfg["producer"] == "quspin" else None)
 opts = ce.Options(matrix_free=True, only=("S1", "S2"), narrowing_reason="D-02 scale run: S1-S2 only",
                   block_mb=256.0)
 t2 = time.time()
@@ -84,7 +98,7 @@ cert = ce.certify(claim, spec, opts)
 t_cert = time.time() - t2
 st = {s["id"]: {"status": s["status"], "seconds": s["seconds"], "summary": s["summary"][:300],
                 "reason_code": s.get("reason_code")} for s in cert.statements}
-out = {"N": N, "dim": n, "vector": cfg["vector"], "solver": solver, "mu": mu, "t_vector": t_vec, "t_matvec": t_matvec, "t_adapter_norm": t_adapter,
+out = {"N": N, "dim": n, "vector": cfg["vector"], "S1_evidence": cert.statement("S1.model_fidelity")["evidence"].get("probe"), "solver": solver, "mu": mu, "t_vector": t_vec, "t_matvec": t_matvec, "t_adapter_norm": t_adapter,
        "t_certify": t_cert, "statements": st, "radius": float(cert.arrays["radius"][0]),
        "W": int(op.W), "terms_per_row": int(op.terms_per_row), "width_used": int(ad.width),
        "norm_bound_spec": float(op.norm_bound()), "norm_upper_adapter": float(ad.norm_upper()),
@@ -98,6 +112,7 @@ def main():
     ap.add_argument("--max-N", type=int, default=24)
     ap.add_argument("--min-N", type=int, default=16)
     ap.add_argument("--vector", choices=("eigsh", "magnon"), default="eigsh")
+    ap.add_argument("--producer", choices=("quspin", "own"), default="quspin")
     ap.add_argument("--out", help="also write the rows to this JSON file")
     args = ap.parse_args()
     if args.out:
@@ -117,7 +132,7 @@ def measure(args, run):
         if N > args.max_N:
             break
         with tempfile.TemporaryDirectory() as d:
-            cfg = {"N": N, "vector": args.vector, "vec": os.path.join(d, f"magnon_{N}.npy").replace("\\", "/")}
+            cfg = {"N": N, "vector": args.vector, "producer": args.producer, "vec": os.path.join(d, f"magnon_{N}.npy").replace("\\", "/")}
             t = time.time()
             p = subprocess.run([sys.executable, "-c", CHILD, json.dumps(cfg)], capture_output=True, text=True, env=env)
             wall = time.time() - t

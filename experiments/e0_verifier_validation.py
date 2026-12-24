@@ -4,11 +4,13 @@
     eigenvalues it holds (ball_counts.py: LDL^H in ball arithmetic and Sylvester's law, for every matrix); and the
     float64 residual bound vs the residual computed in ball arithmetic
 (b) inertia counts with backward-error bound (S3) against the same rigorous counts, dense and sparse factorizations
+(b') the same for the sparse factorization of many-body blocks of dimension 924 to 3432, with their fill
 (c) the two reference builders (S1) against each other and against QuSpin on random
     operator-string Hamiltonians for every supported local space
 """
 
 import os
+import sys
 import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor
@@ -18,7 +20,7 @@ import scipy.linalg as la
 import scipy.sparse as sp
 
 warnings.filterwarnings("ignore")
-from ball_counts import count_below
+from ball_counts import count_below, count_below_block
 from harness import Run
 
 from certify_ed.testing import LOCALS, random_spec  # noqa: E402
@@ -132,11 +134,13 @@ def part_a(run, rng):
     with ProcessPoolExecutor(workers()) as ex:
         res = list(ex.map(check_a, cases, chunksize=4))
     ratios = np.array([x for r in res for x in r["ratios"]])
+    dims = [c[1].shape[0] for c in cases]
     by_kind = {}
     for r in res:
         by_kind[r["source"]] = by_kind.get(r["source"], 0) + 1
     tot = {k: int(sum(r[k] for r in res)) for k in ("pairs", "undecided", "bad_interval", "groups", "bad_group", "bad_residual")}
     out = {"matrices": len(res), "eigenpairs": tot["pairs"], "groups": tot["groups"], "by_source": by_kind,
+           "dim_min": min(dims), "dim_max": max(dims),
            "reference": "eigenvalue counts by LDL^H in ball arithmetic (experiments/ball_counts.py)",
            "undecided_counts": tot["undecided"], "violations_interval": tot["bad_interval"],
            "violations_group_count": tot["bad_group"], "violations_residual_bound": tot["bad_residual"],
@@ -182,11 +186,68 @@ def part_b(run, rng):
         flat = [x for r in ex.map(check_b, cases, chunksize=4) for x in r]
     betas = [b for c, b, _ in flat if c]
     viol, und = sum(v is True for *_, v in flat), sum(v is None for *_, v in flat)
-    run.record("b_inertia", {"matrices": 300, "checks": len(flat), "conclusive": len(betas), "violations": viol,
+    run.record("b_inertia", {"matrices": 300, "dim_min": min(len(c[0]) for c in cases),
+                             "dim_max": max(len(c[0]) for c in cases), "checks": len(flat), "conclusive": len(betas), "violations": viol,
                              "undecided": und, "reference": "eigenvalue counts by LDL^H in ball arithmetic",
                              "beta_median": float(np.median(betas)), "beta_max": float(np.max(betas)),
                              "seconds": time.time() - t0})
     run.log(f"(b) {len(flat)} inertia checks, {len(betas)} conclusive, {viol} violations, {und} undecided")
+
+
+def blocks():
+    """Many-body blocks of the size range in which S3 is used: (name, sparse matrix)."""
+    import certify_ed as ce
+
+    def u1(spec, total):
+        return build_bitwise(spec, ce.u1_state_set(spec, total))
+    return [("Heisenberg chain N=12", u1(ce.heisenberg_chain(12), 6)),
+            ("J1-J2 chain N=12, J2=0.5", u1(ce.heisenberg_chain(12, J2=0.5), 6)),
+            ("spin-1 chain N=8", u1(ce.spin1_heisenberg_chain(8, D=0.3), 8)),
+            ("fermion chain N=13", u1(ce.spinless_fermion_chain(13, V=1.5, boundary="periodic"), 6)),
+            ("Bose-Hubbard chain N=7", u1(ce.bose_hubbard_chain(7, 3, U=2.0, boundary="periodic"), 7)),
+            ("square 4x3, J2=0.3", u1(ce.heisenberg_square(4, 3, J2=0.3), 6)),
+            ("Heisenberg chain N=14", u1(ce.heisenberg_chain(14), 7)),
+            ("J1-J2 chain N=14, J2=0.4", u1(ce.heisenberg_chain(14, J2=0.4), 7))]
+
+
+def check_block(case):
+    """One block and shift: the count of S3 (sparse factorization, measured backward error) and the rigorous one."""
+    name, H, s = case
+    r = inertia(H, s, method="sparse")
+    exact = count_below_block(H, s)
+    bad = None
+    if r.conclusive and exact is not None:
+        bad = False
+        if r.negative != exact:                                     # N(s - beta) <= N(s) <= N(s + beta)
+            lo, hi = count_below_block(H, s - r.beta), count_below_block(H, s + r.beta)
+            bad = None if lo is None or hi is None else not lo <= r.negative <= hi
+    return {"block": name, "dim": int(H.shape[0]), "nnz": int(H.nnz), "shift": float(s), "count": r.negative,
+            "reference": exact, "beta": r.beta, "fill_nnz": r.fill_nnz, "conclusive": bool(r.conclusive), "violation": bad}
+
+
+def part_b_blocks(run, rng, max_dim=10 ** 9):
+    t0 = time.time()
+    cases = []
+    for name, H in blocks():
+        if H.shape[0] > max_dim:
+            continue
+        w = la.eigvalsh(H.toarray())
+        gaps = np.flatnonzero(np.diff(w) > 1e-6)              # a completeness count is taken in a gap of the low levels
+        shifts = [(w[i] + w[i + 1]) / 2 for i in gaps[[0, 4, 19]]]
+        if H.shape[0] < 2000:                                   # inside the spectrum, and next to an eigenvalue
+            shifts += [*rng.uniform(w[0], w[-1], 2), w[len(w) // 3] + 1e-9]
+        cases += [(name, H, float(s)) for s in shifts]
+    with ProcessPoolExecutor(workers()) as ex:
+        rows = list(ex.map(check_block, cases))
+    viol, und = sum(r["violation"] is True for r in rows), sum(r["violation"] is None for r in rows)
+    betas = [r["beta"] for r in rows if r["conclusive"]]
+    dims = [r["dim"] for r in rows]
+    run.record("b_blocks", {"rows": rows, "blocks": len({r["block"] for r in rows}), "checks": len(rows),
+                            "conclusive": len(betas), "violations": viol, "undecided": und, "dim_min": min(dims),
+                            "dim_max": max(dims), "beta_max": float(np.max(betas)),
+                            "reference": "block LDL^T in ball arithmetic (Haynsworth)", "seconds": time.time() - t0})
+    run.log(f"(b') {len(rows)} counts on many-body blocks of dimension {min(dims)} to {max(dims)}: {len(betas)} conclusive, "
+            f"{viol} violations, {und} undecided, largest beta {max(betas):.1e}")
 
 
 def part_c(run, rng):
@@ -277,6 +338,7 @@ def main():
         part_b(run, rng)
         part_a(run, rng)
         part_d(run, run.seed + 3)
+        part_b_blocks(run, np.random.default_rng(run.seed + 4), 1000 if "quick" in sys.argv else 10 ** 9)
 
 
 if __name__ == "__main__":

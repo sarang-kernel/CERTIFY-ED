@@ -259,10 +259,10 @@ macro("LOCcore", thin(round(loc, -2)))
 macro("NcoreModules", str(len(core)))
 # MS-N11: size of the exact layer, code lines only (no blanks, comments or docstrings), counted from the
 # token stream of the repository that regenerates the numbers (a code fact, not a run record)
-_exact_files = ("checker.py", "exact_sectors.py")
+_exact_files = ("checker.py", "exact_sectors.py", "construct.py", "basis.py", "spec.py", "precision.py")
 _exact_lines = {f: code_lines(os.path.join(ROOT, "certify_ed", f)) for f in _exact_files}
 macro("ExactCheckerLines", thin(sum(_exact_lines.values())),
-      note="code lines of certify_ed/checker.py + exact_sectors.py (" + " + ".join(f"{f} {n}" for f, n in _exact_lines.items())
+      note="code lines of the modules that form the exact matrix, the sectors and the counts (" + " + ".join(f"{f} {n}" for f, n in _exact_lines.items())
       + "), counted by code_lines() in this repository checkout")
 macro("ExactCheckerLinesChecker", thin(_exact_lines["checker.py"]), note="code lines of certify_ed/checker.py")
 macro("ExactCheckerLinesSectors", thin(_exact_lines["exact_sectors.py"]), note="code lines of certify_ed/exact_sectors.py")
@@ -360,6 +360,19 @@ macro("VbViol", "no" if b["violations"] == 0 else str(b["violations"]))
 macro("VbBetaMedian", sci(b["beta_median"]))
 macro("VbBetaMax", sci(b["beta_max"]))
 check(b["violations"] == 0 and b["conclusive"] == b["checks"], "E0(b): all inertia counts conclusive and correct")
+macro("VaDimMin", str(a["dim_min"]), note="E0 a_enclosures: smallest dimension")
+macro("VaDimMax", str(a["dim_max"]), note="E0 a_enclosures: largest dimension")
+macro("VbDimMin", str(b["dim_min"]), note="E0 b_inertia: smallest dimension")
+macro("VbDimMax", str(b["dim_max"]), note="E0 b_inertia: largest dimension")
+bb = e0["b_blocks"]
+macro("VbbChecks", str(bb["checks"]), note="E0 b_blocks: counts on many-body blocks")
+macro("VbbBlocks", str(bb["blocks"]), note="E0 b_blocks: many-body blocks")
+macro("VbbDimMin", str(bb["dim_min"]), note="E0 b_blocks: smallest dimension")
+macro("VbbDimMax", thin(bb["dim_max"]), note="E0 b_blocks: largest dimension")
+macro("VbbFillMax", sci(max(r["fill_nnz"] for r in bb["rows"])), note="E0 b_blocks: largest number of stored entries of a factor")
+macro("VbbBetaMax", sci(bb["beta_max"]), note="E0 b_blocks: largest backward error")
+check(bb["violations"] == 0 and bb["undecided"] == 0 and bb["conclusive"] == bb["checks"],
+      "E0(b'): every count on the many-body blocks is conclusive and correct")
 rows_c = c["rows"]
 n_models = sum(r["models"] for r in rows_c)
 macro("VcModels", str(n_models))
@@ -536,7 +549,12 @@ kt = np.array([r["kt_halfwidth"] for r in sw], dtype=float)
 rad = np.array([r["radius"] for r in sw])
 check(all(r["kt_contains"] and r["radius_contains"] for r in sw), "E3(a): all intervals contain the true value")
 macro("TaKTDecades", str(int(math.floor(math.log10(errs.max() / errs.min())))))
-macro("TaKTRatioMax", f"{np.max(kt / errs):.0f}")
+macro("TaKTRatioMax", f"{max(r['kt_over_error'] for r in sw):.0f}", note="E3 a_tolerance_sweep: Kato-Temple half-width over error, S3 separator")
+_ro = [r["radius_over_error"] for r in sw]
+macro("TaRadiusRatioMin", f"{min(_ro):.0f}", note="E3 a_tolerance_sweep: Theorem 1 radius over error, smallest")
+macro("TaRadiusRatioMax", sci(max(_ro), 0), note="E3 a_tolerance_sweep: Theorem 1 radius over error, largest")
+check(e3["a_separator"]["S3"] == "CERTIFIED" and e3["a_separator"]["next_eigenvalue_lower_bound"] <= e3["a_separator"]["next_eigenvalue"],
+      "E3(a): the Kato-Temple separator is the certified lower bound of S3")
 bb = e3["b_float_vs_arb"]["ratio_bound_over_arb"]
 macro("TbN", str(len(bb)))                                   # MS-N13: the ratios come from n pairs
 macro("TbRatioMin", dec_dir(min(bb), 1, False))              # range rounded outward
@@ -598,7 +616,28 @@ plt.close(fig)
 _, e2, _ = runs["e2_cost"]
 settings = e2.get("settings", {})
 macro("CmemCap", f"{settings.get('memory_cap_GiB', 4.5):.1f}")
-rows2 = e2["rows"]
+rows2 = [r for r in e2["rows"] if not r["cfg"].get("large")]
+large = [r for r in e2["rows"] if r["cfg"].get("large")]
+if large:
+    _l = large[0]
+    _s3 = _l["certifier"].get("statements", {}).get("S3.completeness", {})
+    check(_s3.get("status") == "CERTIFIED", "E2: S3 is certified for the chain N = 18 with a cap of 64 GiB")
+    macro("ClargeDim", thin(_l["producer"]["dim"]), note="E2 rows: the point with the large memory cap")
+    macro("ClargeMinutes", f"{_s3.get('seconds', float('nan')) / 60:.0f}", note="E2 rows: time of its S3")
+    macro("ClargeGiB", f"{_l['certifier'].get('maxrss_mb', float('nan')) / 1024:.0f}", note="E2 rows: its peak memory")
+_full = {r["producer"]["dim"]: r for r in rows2 if "seconds" in (r.get("full_diagonalization") or {})}
+if _full:
+    _sq = next(r for r in rows2 if r["cfg"]["model"] == "square" and not r["cfg"].get("J2"))
+    _c16 = next(r for r in rows2 if r["cfg"]["model"] == "chain" and r["cfg"]["block"] == "u1" and r["cfg"]["N"] == 16)
+    for tag, r in (("Square", _sq), ("Chain", _c16)):
+        macro("CfullSeconds" + tag, f"{r['full_diagonalization']['seconds']:.0f}", note="E2 rows: LAPACK, all eigenvalues of the block")
+        macro("CfullGiB" + tag, f"{r['full_diagonalization']['maxrss_mb'] / 1024:.1f}", note="E2 rows: its peak memory")
+        st_ = r["certifier"]["statements"]
+        macro("CsThreeSeconds" + tag, f"{st_['S3.completeness']['seconds']:.0f}", note="E2 rows: S3")
+        macro("CsEightSeconds" + tag, f"{st_['S8.degeneracy']['seconds']:.0f}", note="E2 rows: S8")
+        macro("CtotalSeconds" + tag, f"{r['certifier']['total']:.0f}", note="E2 rows: certify() with the default statements")
+        macro("CcertGiB" + tag, f"{r['certifier']['maxrss_mb'] / 1024:.1f}", note="E2 rows: peak memory of the certifier")
+        macro("CsolveSeconds" + tag, f"{r['producer']['t_solve']:.1f}", note="E2 rows: the solve that is certified")
 fam = lambda r: ("chain-u1" if r["cfg"]["model"] == "chain" and r["cfg"]["block"] == "u1" else
                  "chain-k0" if r["cfg"]["model"] == "chain" else "square")
 
@@ -1041,6 +1080,10 @@ if "e11_matrixfree_solver" in runs:
     macro("ElevenMatvecs", big["solver"]["matvecs"], "E11 rows: products of the solver")
     macro("ElevenSolverMinutes", f"{big['solver']['seconds'] / 60:.0f}", "E11 rows: time of the solver")
     macro("ElevenCertifyMinutes", f"{big['t_certify'] / 60:.1f}", "E11 rows: time of certify()")
+    check(big["solver"]["producer"] == "quspin" and big["statements"]["S1.model_fidelity"]["status"] == "CERTIFIED",
+          "E11: the producer is QuSpin's matrix-free product, and it agrees with the declared operator on the random vectors")
+    macro("ElevenAgreement", sci(big["S1_evidence"]["max_relative_difference"]) if big["S1_evidence"]["max_relative_difference"] else "0",
+          "E11 rows: largest relative difference of the two products on three random vectors")
     macro("ElevenGiB", f"{big['maxrss_mb'] / 1024:.1f}", "E11 rows: peak memory of the process, solver included")
 if "e12_practices" in runs:
     e12 = runs["e12_practices"][1]
@@ -1057,12 +1100,21 @@ if "e12_practices" in runs:
         macro("Twelve" + tag, hit, "E12 rows: faults with an effect that the practice reports")
         macro("Twelve" + tag + "False", summ["false_alarms"][p], "E12 summary: correct results that the practice rejects")
         macro("Twelve" + tag + "Seconds", f"{summ['median_seconds'][p]:.2g}", "E12 summary: median time")
+    small = [r for r in e12["rows"] if not r["matters"] and r["fault"] != "none"]
+    macro("TwelveSmall", len(small), "E12 rows: faults with an effect below the tolerance")
+    for p, tag in zip(PR, ("Pone", "Ptwo", "Pplus", "Pthree")):
+        macro("Twelve" + tag + "Small", sum(not r["pass"][p] for r in small), "E12 rows: those that the practice reports")
+    eff = [r for r in e12["rows"] if r["matters"]]
+    macro("TwelvePthreeFailed", sum(r["P3_failed"] for r in eff), "E12 rows: faults with an effect and a FAILED statement")
+    macro("TwelvePthreeInconclusive", sum(not r["pass"]["P3"] and not r["P3_failed"] for r in eff),
+          "E12 rows: faults with an effect and INCONCLUSIVE statements only")
     check(all(not r["pass"]["P3"] for r in e12["rows"] if r["matters"]), "E12: P3 reports every fault with an effect")
     check(summ["false_alarms"]["P3"] == 0, "E12: P3 rejects no correct result")
     lines = []
     for f in names:
         sel = [r for r in e12["rows"] if r["fault"] == f and (r["matters"] or f == "none")]
-        lines.append(f"{names[f]} & {len(sel)} & " + " & ".join(str(sum(not r["pass"][p] for r in sel)) for p in PR) + r" \\")
+        lines.append(f"{names[f]} & {len(sel)} & " + " & ".join(str(sum(not r["pass"][p] for r in sel)) for p in PR[:3])
+                     + f" & {sum(r['P3_failed'] for r in sel)} & {sum(not r['pass']['P3'] and not r['P3_failed'] for r in sel)}" + r" \\")
     macro("TwelveTableRows", " ".join(lines), "E12 rows: results with an effect above the tolerance, and those without a fault")
 
 # ============================================================== write

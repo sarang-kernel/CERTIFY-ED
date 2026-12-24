@@ -3,7 +3,7 @@ model on a periodic Lx x Ly lattice from a certified ground state (statements M5
 docs/proofs/C-07b_spectral_bounds.md).
 
 H = sum_<ij> S_i.S_j + J2 sum_<<ij>> S_i.S_j (ce.heisenberg_square, sites y*Lx + x) and, for a wavevector q whose
-entries are 0 or pi, O_q = sqrt(2/N) sum_j cos(q.r_j) S^z_j; then cos(q.r_j) = exp(i q.r_j) = +-1, so O_q is the Fourier
+entries are 0 or pi, O_q = N^(-1/2) sum_j cos(q.r_j) S^z_j; then cos(q.r_j) = exp(i q.r_j) = +-1, so O_q is the Fourier
 component of S^z (Hermitian, normalized as in experiments/m6_spectral_bounds.py). The spectral measure of O_q on the
 ground state |0> is the structure factor at q: F(E) = sum_{E_n <= E} |<n|O_q|0>|^2, total weight S(q) = <0|O_q^2|0>.
 Everything is done in the S^z = 0 block (an exact submatrix: the script checks that no entry of H or O_q couples it to
@@ -73,7 +73,7 @@ def q_label(q, tex=False):
 def q_operator(spec, Lx, Ly, q):
     N = Lx * Ly
     signs = [(-1) ** (q[0] * (j % Lx) + q[1] * (j // Lx)) for j in range(N)]
-    return sp.csr_matrix(sum(s * site_operator(spec, "z", [j]) for j, s in enumerate(signs)) * np.sqrt(2.0 / N))
+    return sp.csr_matrix(sum(s * site_operator(spec, "z", [j]) for j, s in enumerate(signs)) / np.sqrt(N))
 
 
 def sz0_blocks(H, Os, N):

@@ -1,7 +1,7 @@
 """Experiment M6: certified bounds on the dynamical structure factor of the Heisenberg ring from a certified ground
 state (statements M5 and M6; docs/proofs/C-07b_spectral_bounds.md).
 
-For the antiferromagnetic Heisenberg ring of N sites (J = 1) and O = sqrt(2/N) sum_j cos(pi j) S^z_j, the spectral
+For the antiferromagnetic Heisenberg ring of N sites (J = 1) and O = N^(-1/2) sum_j cos(pi j) S^z_j, the spectral
 measure of O on the ground state |0> is the structure factor at q = pi: F(E) = sum_{E_n <= E} |<n|O|0>|^2, with total
 weight F(inf) = S(pi) = <0|O^2|0>. Everything is done in the S^z = 0 block of H (an exact submatrix: H and O conserve
 S^z, which the script checks), where the ground state lies and O|0> stays.
@@ -45,7 +45,7 @@ DENSE_MAX = 4000
 def sz0_block(N):
     spec = ce.heisenberg_chain(N)
     H = ce.build_bitwise(spec).tocsr()
-    O = sp.csr_matrix(sum(np.cos(np.pi * j) * site_operator(spec, "z", [j]) for j in range(N)) * np.sqrt(2.0 / N))
+    O = sp.csr_matrix(sum(np.cos(np.pi * j) * site_operator(spec, "z", [j]) for j in range(N)) / np.sqrt(N))
     pop = np.array([bin(i).count("1") for i in range(2 ** N)])
     idx = np.nonzero(pop == N // 2)[0]
     rest = np.nonzero(pop != N // 2)[0]

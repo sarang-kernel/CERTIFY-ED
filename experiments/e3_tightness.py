@@ -1,7 +1,8 @@
 """E3: how tight are the certified statements?
 
 (a) Certified radius (Theorem 1), Kato-Temple interval (Theorem 3) and the ACTUAL error of
-    the claimed eigenvalue, for eigsh results of decreasing tolerance.
+    the claimed eigenvalue, for eigsh results of decreasing tolerance. The separator of the Kato-Temple bound is the
+    lower bound that S3 gives for the next eigenvalue.
 (b) float64 residual bounds (standard floating-point model) vs interval-arithmetic (Arb)
     residuals computed without any model assumption.
 (c) certified lower bound on the next eigenvalue vs the true next eigenvalue.
@@ -39,29 +40,29 @@ def main():
         rows_a = []
         rng = np.random.default_rng(run.seed)
         v0 = rng.standard_normal(H.shape[0])
+        c1 = ce.certify(ce.Claim(w_ref[:1], V_ref[:, :1], operator=H, kind="lowest", states=st), spec)
+        separator = float(c1.statement("S3.completeness")["evidence"]["next_eigenvalue_lower_bound"])
+        run.record("a_separator", {"next_eigenvalue_lower_bound": separator, "next_eigenvalue": float(w_ref[1]),
+                                   "S3": c1.statement("S3.completeness")["status"]})
         for tol in [1e-1, 1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 1e-10, 1e-12, 0.0]:
             w, V = spla.eigsh(H, k=1, which="SA", tol=tol, v0=v0, maxiter=10 ** 6)
             x = V[:, 0] / np.linalg.norm(V[:, 0])
             theta = float(x @ (H @ x))
             E = enclose(ad, np.array([theta]), x[:, None])
-            kt = kato_temple(ad, x, -1e3, float(w_ref[1]) - 1e-9 * abs(w_ref[1]))
-            # the Kato-Temple separator beta must itself be certified: here w_ref[1] (dense LAPACK,
-            # certified separately below by inertia); for the figure we use it as the reference
+            kt = kato_temple(ad, x, -1e3, separator)
             rows_a.append({"tol": tol, "claimed": theta, "actual_error": abs(theta - w_ref[0]),
                            "radius": float(E.radius[0]),
                            "residual_computed": float(E.residual.computed[0]),
                            "kt_lower": kt[0] if kt else None, "kt_upper": kt[1] if kt else None,
                            "kt_halfwidth": (kt[1] - kt[0]) / 2 if kt else None,
                            "kt_contains": bool(kt[0] <= w_ref[0] <= kt[1]) if kt else None,
-                           "radius_contains": bool(abs(theta - w_ref[0]) <= E.radius[0])})
+                           "radius_contains": bool(abs(theta - w_ref[0]) <= E.radius[0]),
+                           "radius_over_error": float(E.radius[0]) / max(abs(theta - w_ref[0]), 2.0 ** -53 * abs(theta)),
+                           "kt_over_error": ((kt[1] - kt[0]) / 2 / max(abs(theta - w_ref[0]), 2.0 ** -53 * abs(theta))
+                                             if kt else None)})
             run.log(f"tol={tol:7.0e} err={abs(theta - w_ref[0]):.2e} radius={E.radius[0]:.2e} "
                     f"KT half-width={rows_a[-1]['kt_halfwidth'] if kt else float('nan'):.2e}")
         run.record("a_tolerance_sweep", rows_a)
-        # certify the separator used above
-        r = ce.inertia_count(H, float(w_ref[1]) - 1e-9 * abs(w_ref[1]), method="dense")
-        run.record("a_separator_check", {"sigma": r.sigma, "negative": r.negative, "beta": r.beta,
-                                         "note": "exactly one eigenvalue below the Kato-Temple separator"})
-
         # (b) float64 bound vs Arb residuals for converged eigenpairs
         k = 6
         X = V_ref[:, :k]

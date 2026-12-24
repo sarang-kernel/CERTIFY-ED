@@ -8,8 +8,10 @@ Each data point runs two fresh processes:
               the result is written to an .npz file
   certifier : loads the result and runs certify() (S1-S4); reports per-statement times
               and peak resident memory
-Recomputing the result with a second code (a common practice) costs
-about as much as the producer run.
+Up to dimension FULL_DIAG_MAX a third process computes all eigenvalues of the same block with LAPACK (scipy.linalg.eigvalsh,
+no vectors), the alternative that needs no certificate, under the same thread count and a memory cap of its own.
+One more point, the chain N = 18 (dimension 48,620), is certified for S1 to S3 with a larger memory cap and no time limit
+of note, to show where completeness ends when memory is available.
 """
 
 import json
@@ -95,7 +97,8 @@ if cfg["block"] == "k0":
 else:
     kw["states"] = StateSet(np.sort(z["states"]), "descending", "U(1)")
 claim = ce.Claim(w[:k], V[:, :k], operator=H, kind="lowest", **kw)
-opts = ce.Options(inertia_max_dim=cfg.get("inertia_max_dim", 10**7), inertia_method="sparse")
+only = {"only": tuple(cfg["only"]), "narrowing_reason": "E2: reach of S3"} if cfg.get("only") else {}
+opts = ce.Options(inertia_max_dim=cfg.get("inertia_max_dim", 10**7), inertia_method="sparse", **only)
 t0 = time.time()
 cert = ce.certify(claim, spec, opts)
 tot = time.time() - t0
@@ -110,17 +113,33 @@ print("RESULT" + json.dumps(out))
 '''.replace("ROOT", repr(ROOT))
 
 
+FULL = r'''
+import sys, json, time, os
+import numpy as np, scipy.sparse as sp, scipy.linalg as la
+sys.path.insert(0, os.path.join(ROOT, "experiments"))
+import portable
+cfg = json.loads(sys.argv[1])
+z = np.load(cfg["npz"])
+H = sp.csr_matrix((z["H_data"], z["H_indices"], z["H_indptr"]), shape=tuple(z["H_shape"])).toarray(order="F")
+t0 = time.time()
+w = la.eigvalsh(H, overwrite_a=True, check_finite=False)
+print("RESULT" + json.dumps({"seconds": time.time() - t0, "maxrss_mb": portable.peak_rss_mb(),
+                             "max_difference_to_claim": float(np.max(np.abs(w[:len(z["w"])] - np.sort(z["w"]))))}))
+'''.replace("ROOT", repr(ROOT))
+
+FULL_DIAG_MAX = 13000
+LARGE_CAP_BYTES = 64 * 2 ** 30
 MEM_CAP_BYTES = int(4.5 * 2 ** 30)   # each child process is capped; exceeding it raises MemoryError
 THREADS = "1"                         # single-threaded BLAS for producer and certifier alike
 
 
-def run_child(code, cfg, timeout):
+def run_child(code, cfg, timeout, cap=MEM_CAP_BYTES):
     t = time.time()
     env = dict(os.environ, OMP_NUM_THREADS=THREADS, OPENBLAS_NUM_THREADS=THREADS, MKL_NUM_THREADS=THREADS,
                NUMBA_NUM_THREADS=THREADS)
-    pre = portable.posix_preexec(MEM_CAP_BYTES)     # POSIX: RLIMIT_AS before exec, as before
+    pre = portable.posix_preexec(cap)     # POSIX: RLIMIT_AS before exec, as before
     if pre is None:                                  # Windows: the child caps itself (job object)
-        env["CERTIFY_ED_MEM_CAP"] = str(MEM_CAP_BYTES)
+        env["CERTIFY_ED_MEM_CAP"] = str(cap)
     try:
         p = subprocess.run([sys.executable, "-c", code, json.dumps(cfg)], capture_output=True, text=True,
                            timeout=timeout, env=env, preexec_fn=pre)
@@ -135,7 +154,8 @@ def run_child(code, cfg, timeout):
 def main():
     points = [dict(model="chain", block="u1", N=N) for N in (12, 14, 16, 18)] + \
              [dict(model="chain", block="k0", N=N) for N in (16, 18, 20, 22, 24)] + \
-             [dict(model="square", block="u1", Lx=4, Ly=4), dict(model="square", block="u1", Lx=4, Ly=4, J2=0.5)]
+             [dict(model="square", block="u1", Lx=4, Ly=4), dict(model="square", block="u1", Lx=4, Ly=4, J2=0.5)] + \
+             ([dict(model="chain", block="u1", N=18, large=True)] if "--large" in sys.argv else [])
     with Run("e2_cost") as run:
         run.record("settings", {"threads": int(THREADS), "memory_cap_GiB": MEM_CAP_BYTES / 2 ** 30,
                                 "producer_timeout_s": 1800, "certifier_timeout_s": 900})
@@ -149,6 +169,14 @@ def main():
                 run.log(f"{label}: producer failed: {prod['error'][-200:]}")
                 rows.append(dict(label=label, cfg=pt, producer=prod))
                 continue
+            if pt.get("large"):
+                cert, tc = run_child(CERTIFIER, dict(cfg, only=["S1", "S2", "S3"]), 6 * 3600, cap=LARGE_CAP_BYTES)
+                rows.append(dict(label=label + " (64 GiB)", cfg=pt, producer=prod, certifier=cert, memory_cap_GiB=64))
+                run.record("rows", rows)
+                run.log(f"{label} with a cap of 64 GiB: "
+                        + (cert["error"][-200:] if "error" in cert else f"S3 {cert['statements']['S3.completeness']['status']} in "
+                           f"{cert['statements']['S3.completeness']['seconds']:.0f}s, mem {cert['maxrss_mb']:.0f}MB"))
+                continue
             cert, tc = run_child(CERTIFIER, cfg, 900)
             rec = dict(label=label, cfg=pt, producer=prod, certifier=cert)
             s3_status = cert.get("statements", {}).get("S3.completeness", {}).get("status")
@@ -160,6 +188,9 @@ def main():
                 why = cert["error"][-120:] if "error" in cert else cert["statements"]["S3.completeness"]["summary"][:160]
                 run.log(f"{label}: S3 not completed ({why}); without S3: "
                         f"{cert2.get('total', float('nan')):.1f}s, mem {cert2.get('maxrss_mb', float('nan')):.0f}MB")
+            if prod["dim"] <= FULL_DIAG_MAX:
+                rec["full_diagonalization"], _ = run_child(FULL, cfg, 3600)
+                run.log(f"{label}: all eigenvalues with LAPACK: {rec['full_diagonalization']}")
             rows.append(rec)
             run.record("rows", rows)
             if "error" in cert:
