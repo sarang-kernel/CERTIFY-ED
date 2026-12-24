@@ -607,7 +607,7 @@ def _dk():
 def _labels(D):
     from certify_ed.davis_kahan import labels_hook
     ec = D.ec()
-    labels_hook(ec, D.X, {"s": (D.O, None), "d": (D.Sd, None)}, D.S, [1.0, 2.0])
+    labels_hook(ec, D.X, {"s": (D.O, None), "d": (D.Sd, None)}, D.S)
     return ec
 
 
@@ -736,7 +736,6 @@ EXEMPT = {
     "certify_ed.correlations.positions_chain": "an integer",
     "certify_ed.correlations.q_chain": "an integer",
     # davis_kahan
-    "certify_ed.davis_kahan.sin_theta_davis_kahan": "scalars",
     "certify_ed.davis_kahan.symmetry_label_bound": "scalars and integers (approximate_symmetry_label converts its data "
                                                   "to binary64 before)",
     "certify_ed.davis_kahan.fidelity_from_certificates": "takes certificates (stored vectors: binary64, or integers "
@@ -744,7 +743,7 @@ EXEMPT = {
     # eigenspace
     "certify_ed.eigenspace.EigenspaceCertificate": "record container",
     "certify_ed.eigenspace.trace_rounding": "receives the binary64 arrays of certify_observable",
-    "certify_ed.eigenspace.shifted_cluster_bounds": "scalars (the bounds of Theorems 2 and 2' and a shift)",
+    "certify_ed.eigenspace.shifted_cluster_bound": "scalars (the radius of Theorem 2 and a shift)",
     "certify_ed.eigenspace.trace_bound": "scalars (certify_observable converts its data to binary64)",
     "certify_ed.eigenspace.quantum_number_bound": "scalars and integers (certify_quantum_numbers converts its data to "
                                                   "binary64 before)",
@@ -791,6 +790,7 @@ EXEMPT = {
     "certify_ed.fp.residual_additive_term": "integers",
     "certify_ed.fp.gram_additive_term": "integers",
     "certify_ed.fp.umin_term": "a scalar count, converted upward with upper_float",
+    "certify_ed.fp.lifted_residual": "two scalars, converted with float() by Python arithmetic",
     "certify_ed.fp.is_complex": "a predicate",
     "certify_ed.fp.float_env_record": "no input",
     "certify_ed.fp.probe_float_environment": "no input",
@@ -855,7 +855,7 @@ EXEMPT = {
     # sectors
     "certify_ed.sectors.SectorAudit": "result container",
     "certify_ed.sectors.DecompositionAudit": "result container",
-    "certify_ed.sectors.decomposition_shift": "takes an audit and two norms",
+    "certify_ed.sectors.decomposition_shift": "takes an audit",
     "certify_ed.sectors.lift_radius": "scalars and an audit",
     "certify_ed.sectors.symmetry_matrix": "builder (signed permutation, exact)",
     # spectral_bounds

@@ -50,10 +50,9 @@ returns R̂ and E with |R̂_ic − R_ic| ≤ E_ic for every i, c, and `upper[c]`
 `upper[c]`/‖x_c‖₂ (the Theorem-1 radius of the pair, rounded upward as in `enclosure.residuals`). E has no term in
 |H||X| + |X||μ| of first order in u; its leading term is u|R̂_ic|.
 
-**Consequence.** `ozaki.residual_report` packs R̂, E and these bounds into an `enclosure.ResidualReport`; Theorems 1,
-2 and 2′ (`enclose`, `_cluster_bound`) use only `upper`, `rel_bound`, the stored residual columns and `E_norm` with
-the meaning "‖R̂_c − R_c‖₂ ≤ E_norm[c]", which Theorem R provides. The cluster bounds therefore hold unchanged with
-the D-03 report.
+**Consequence.** `ozaki.residual_report` packs R̂, E and these bounds into an `enclosure.ResidualReport`; Theorems 1
+and 2 (`enclose`, `_cluster_bound`) use only `upper` and `rel_bound`, upper bounds on ‖R_c‖₂ and ‖R_c‖₂/‖x_c‖₂, which
+Theorem R provides. The cluster bound therefore holds unchanged with the D-03 report.
 
 ## 2 Proof
 

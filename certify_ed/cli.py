@@ -43,9 +43,9 @@ import time
 # name: (script, quick args or None to skip in quick mode, full args, (minutes quick, minutes full) on one
 #        core, purpose)
 EXPERIMENTS = {
-    "E0": ("e0_verifier_validation.py", [], [], (4, 4), "verifier vs Arb balls, exact counts, QuSpin construction"),
+    "E0": ("e0_verifier_validation.py", ["quick"], [], (4, 40), "verifier vs Arb balls, exact counts, QuSpin construction"),
     "E1": ("e1_failure_matrix.py", [], [], (1, 1), "planted errors: which statement catches which failure"),
-    "E2": ("e2_cost.py", None, [], (0, 22), "cost and memory of S2/S3 against problem size"),
+    "E2": ("e2_cost.py", None, ["--large"], (0, 90), "cost and memory of S2/S3 against problem size"),
     "E3": ("e3_tightness.py", [], [], (1, 1), "radii against Arb reference enclosures"),
     "E4": ("e4_workflows.py", None, ["W1", "W2", "W3", "W4", "N=20"], (0, 6),
            "workflows: global spectra from sectors, multiplets, matrix-free, benchmark values"),
@@ -66,7 +66,7 @@ OPT_IN = {"E6"}
 EXCLUSIVE = {"E2", "E6", "E8"}
 # experiments whose result depends on the test suite (the mutation score): --resume also needs equal tests
 TEST_DEPENDENT = {"E6"}
-NEEDS = {"E0": ["flint", "quspin"], "E1": ["quspin"], "E12": ["quspin"], "E3": ["flint", "quspin"], "E4": ["quspin"], "E5": ["quspin"],
+NEEDS = {"E0": ["flint", "quspin"], "E11": ["quspin"], "E1": ["quspin"], "E12": ["quspin"], "E3": ["flint", "quspin"], "E4": ["quspin"], "E5": ["quspin"],
          "E7": ["flint"], "E9": ["flint"], "E10": ["flint"]}   # E3 part (d) imports quspin (SS-04)
 
 

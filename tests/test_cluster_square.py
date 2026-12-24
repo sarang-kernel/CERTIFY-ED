@@ -81,7 +81,7 @@ def test_the_blas_gram_branch_of_the_cluster_bound(monkeypatch, cplx):
     ad = OperatorAdapter(A)
     res = residuals(ad, mu, X)
     monkeypatch.setattr(enclosure, "EXACT_GRAM_BUDGET", 0)
-    out = _cluster_bound(ad, mu, X, res, list(range(g)))
+    out = _cluster_bound(X, res, list(range(g)))
     assert out is not None
     eta = out[1]
     xf = fro_upper(X)

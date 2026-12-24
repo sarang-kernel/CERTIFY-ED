@@ -5,23 +5,22 @@ Derivation document in the D-59 format. Notation as in `docs/theory.md`, section
 
 ## 1 Statement
 
-**Setting.** A is Hermitian, n × n. X is n × g with η := ‖XᴴX − I‖ < 1. Λ = diag(μ₁, …, μ_g) is real. M := (XᴴX)^{1/2}
-and Q̂ := XM⁻¹ is the polar factor of X. ρ ≥ 0 satisfies ‖AQ̂ − Q̂Λ‖ ≤ ρ (Theorem 2, polar-factor lemma,
-`docs/proofs/thm2_polar-factor.md`). θ₁ ≤ … ≤ θ_g are the Ritz values, the eigenvalues of H′ := Q̂ᴴAQ̂.
+**Setting.** A is Hermitian, n × n. X is n × g with η := ‖XᴴX − I‖ < 1. Λ = diag(μ₁, …, μ_g) is real, R := AX − XΛ and
+ρ := ‖R‖/√(1 − η), the radius of Theorem 2 (`docs/proofs/thm2_polar-factor.md`). M := (XᴴX)^{1/2} and Q̂ := XM⁻¹ is the
+polar factor of X, for which Q̂ᴴQ̂ = I and ‖M⁻¹‖ ≤ (1 − η)^{−1/2} (same document). a₋ := min μ_j and a₊ := max μ_j.
 
-**Hypotheses.**
+**Hypotheses.** P is the orthogonal projector onto the span of the eigenvectors of g eigenvalues of A, counted with
+multiplicity (the *cluster*), and
 
-- (H1) exactly g eigenvalues of A, counted with multiplicity, lie in an interval I, and P is the orthogonal projector onto
-  the span of their eigenvectors;
-- (H2) every Ritz value lies in I;
-- (H3) every eigenvalue of A outside I has distance at least sep > 0 from the interval [θ₁, θ_g];
-- (H4) s := ρ/sep < 1.
+- (H1) every other eigenvalue of A has distance at least dist > 0 from the interval [a₋, a₊];
+- (H2) s := ρ/dist < 1.
 
-**Theorem 6.** Under (H1) to (H4),
+**Theorem 6.** Under (H1) and (H2),
 
     ‖Q̂Q̂ᴴ − P‖ ≤ s,   ‖XXᴴ − P‖ ≤ s + η,   |tr(XᴴOX) − tr(PO)| ≤ 2g‖O‖(s + η) for every Hermitian O.
 
-The three bounds hold for every number s < 1 with ‖(I − P)Q̂‖ ≤ s in place of ρ/sep.
+The three bounds hold for every number s < 1 with ‖(I − P)Q̂‖ ≤ s in place of ρ/dist. (Nothing is assumed about the
+distance of the cluster's own eigenvalues from [a₋, a₊]; in the code they lie within ρ of it.)
 
 **Proposition 7.** Let in addition S be Hermitian with AS = SA, let q₁ ≤ … ≤ q_g be the eigenvalues of S on the range of P
 (of UᴴSU for a matrix U with orthonormal columns that span it), and let m₁ ≤ … ≤ m_g be the eigenvalues of XᴴSX. Then
@@ -30,10 +29,6 @@ The three bounds hold for every number s < 1 with ‖(I − P)Q̂‖ ≤ s in pl
 
 and η/(1 − η) = 2κ + κ² for κ = (1 − η)^{−1/2} − 1. If the q_j belong to a set of real numbers with smallest distance h
 and the right side is below h/2, then q_j is the element of the set nearest to m_j.
-
-**Lemma D (the separation from data).** Let b ≥ w := ‖Q̂ᴴ(AQ̂ − Q̂Λ)‖, let a₋ = min μ_j and a₊ = max μ_j, and let every
-eigenvalue of A outside I be at most a₋ − dist or at least a₊ + dist with dist > b. Then every Ritz value lies in
-[a₋ − b, a₊ + b], and (H3) holds with sep = dist − b.
 
 **Lemma R (rounding of the trace).** Let val be the real part of the trace of fl(Xᴴ fl(OX)) summed in any order, each
 entry of the two products formed as a floating-point inner product (for complex data under Assumption C of
@@ -46,27 +41,22 @@ additions), if |X_ij| ≤ 2 and |O| has row width w, and if w + n + g + 7 ≤ 2�
 where Ŝ is the computed value of S from upper moduli, γ_m = mu/(1 − mu), and γ̇_m = γ_m for real and 2γ_{m+4} for complex
 data.
 
-**Lemma S (a model shift).** Let H be Hermitian with ‖H − A‖ ≤ σ, let ρ = ‖R‖ + (‖A‖ + ‖Λ‖)δ, R = AX − XΛ, δ = 1 − √(1 − η),
-be the bound of Theorem 2 for A (or any upper bound formed with upper bounds of its parts), ε* that of Theorem 2′, ε =
-min(ρ, ε*), and l := √((1 + η)/(1 − η)) + (1 + η)/(1 − η). Then ρ + 2.5σ is an upper bound on ‖HQ̂ − Q̂Λ‖, ε + max(3.5, l)σ is
-an upper bound on w for H and on the matching distance of Theorems 2 and 2′ for H, and every eigenvalue of H is within σ
-of the eigenvalue of A of the same index.
+**Lemma S (a model shift).** Let H be Hermitian with ‖H − A‖ ≤ σ, and let ρ_A be an upper bound on ‖R‖/√(1 − η) for A.
+Then ρ_H := ρ_A + σ√((1 + η)/(1 − η)) is an upper bound on ‖HX − XΛ‖/√(1 − η), so Theorem 2 and Theorem 6 hold for H with
+ρ_H, and every eigenvalue of H is within σ of the eigenvalue of A of the same index.
 
 ## 2 Proof
 
-**Step 1 (minimal residual).** Put R′ := AQ̂ − Q̂H′. Since Q̂ᴴQ̂ = I, Q̂ᴴR′ = 0. For a g × g matrix K,
-AQ̂ − Q̂K = R′ + Q̂(H′ − K), and the two terms have orthogonal ranges, so ‖R′z‖ ≤ ‖(AQ̂ − Q̂K)z‖ for every vector z. With
-K = Λ, ‖R′‖ ≤ ρ.
+**Step 1 (the claimed vectors).** Let Y₀ := (I − P)X. P commutes with A, so AY₀ − Y₀Λ = (I − P)R. Let c be the midpoint and
+h the half-width of [a₋, a₊]; then ‖Λ − cI‖ = h. The eigenvalues of A on the range of I − P are those outside the cluster,
+and by (H1) they have distance at least h + dist from c. The columns of Y₀ lie in the range of I − P, hence
+‖(A − cI)Y₀z‖ ≥ (h + dist)‖Y₀z‖ for every z. From (A − cI)Y₀ = (I − P)R + Y₀(Λ − cI),
+(h + dist)‖Y₀‖ ≤ ‖R‖ + h‖Y₀‖, so ‖Y₀‖ ≤ ‖R‖/dist. (This is the sin Θ theorem of Davis and Kahan for a spectrum that
+surrounds an interval; its constant is 1. X need not be orthonormal.)
 
-**Step 2 (the angle).** Let Y := (I − P)Q̂. P commutes with A, so AY − YH′ = (I − P)R′. Let c be the midpoint and h the
-half-width of [θ₁, θ_g]; then ‖H′ − cI‖ = h. By (H1) the eigenvalues of A on the range of I − P are those outside I, and by
-(H3) they have distance at least h + sep from c. (By (H2) the interval [θ₁, θ_g] lies in I, so no such eigenvalue lies
-inside it, and the distance from the interval is the distance from its nearer end.) The columns of Y lie in the range of
-I − P, hence ‖(A − cI)Yz‖ ≥ (h + sep)‖Yz‖. From (A − cI)Y = (I − P)R′ + Y(H′ − cI),
-(h + sep)‖Y‖ ≤ ‖R′‖ + h‖Y‖, so ‖Y‖ ≤ ρ/sep = s. (This is the sin Θ theorem of Davis and Kahan for a spectrum that
-surrounds an interval; its constant is 1.)
+**Step 2 (the polar factor).** Y := (I − P)Q̂ = Y₀M⁻¹, so ‖Y‖ ≤ ‖Y₀‖‖M⁻¹‖ ≤ ‖R‖/(dist √(1 − η)) = ρ/dist = s.
 
-**Step 3 (projectors of equal rank).** Q̂Q̂ᴴ and P are orthogonal projectors of rank g, by (H1) and Q̂ᴴQ̂ = I. Let U have
+**Step 3 (projectors of equal rank).** Q̂Q̂ᴴ and P are orthogonal projectors of rank g, by the definition of P and Q̂ᴴQ̂ = I. Let U have
 orthonormal columns that span the range of P and C := UᴴQ̂, a g × g matrix. From ‖Q̂z‖² = ‖Cz‖² + ‖Yz‖² the singular
 values of C satisfy σ_min(C)² = 1 − ‖Y‖². Write E := Q̂Q̂ᴴ − P and split a vector z = Pz + (I − P)z. Since
 E = (I − P)Q̂Q̂ᴴ − P(I − Q̂Q̂ᴴ), and the two terms have orthogonal ranges,
@@ -94,17 +84,8 @@ The first is the larger, because t ↦ t^{−1/2} is convex; so ‖G‖ ≤ κ. 
 ‖Q̂ᴴSQ̂ − N‖ ≤ (2κ + κ²)(1 + η)‖S‖, and (1 + κ)² = 1/(1 − η) gives 2κ + κ² = η/(1 − η). Weyl's inequality and Step 6 give
 the bound. If it is below h/2, every element of the set other than q_j has distance above h/2 from m_j. ∎
 
-**Proof of Lemma D.** H′ − Λ = Q̂ᴴ(AQ̂ − Q̂Λ) is Hermitian of norm w ≤ b. By Weyl's inequality the sorted Ritz values lie
-within b of the sorted μ_j, so in [a₋ − b, a₊ + b]. An eigenvalue at most a₋ − dist has distance at least
-(a₋ − b) − (a₋ − dist) = dist − b from that interval, and the same holds above. ∎
-
-**Proof of Lemma S.** R_H := HX − XΛ = R + (H − A)X, ‖X‖ ≤ √(1 + η) and ‖H‖ ≤ ‖A‖ + σ, so the bound of Theorem 2 for H is at
-most ρ + (√(1 + η) + δ)σ. Both √(1 + η) and δ increase with η < 1, so √(1 + η) + δ < √2 + 1 < 2.5. For Theorem 2′,
-‖R_H‖ ≤ ‖R‖ + √(1 + η)σ and ‖XᴴR_H‖ ≤ ‖XᴴR‖ + ‖X‖²σ ≤ ‖XᴴR‖ + (1 + η)σ, so its bound for H is at most ε* + lσ. For numbers
-a, b ≥ 0, min(ρ + aσ, ε* + bσ) ≤ min(ρ, ε*) + max(a, b)σ, and 2.5 < 3.5. This bounds the matching distance. For w =
-‖Q̂ᴴ(HQ̂ − Q̂Λ)‖ = ‖Q̂ᴴHQ̂ − Λ‖: w ≤ ‖HQ̂ − Q̂Λ‖, which the first bound covers, and by step (ii) of the proof of Theorem 2′ w is at
-most the sum of the last two terms of its bound; so w is at most the smaller of the two bounds for H. The last statement
-is Weyl's inequality. ∎
+**Proof of Lemma S.** HX − XΛ = R + (H − A)X and ‖X‖ ≤ √(1 + η), so ‖HX − XΛ‖ ≤ ‖R‖ + σ√(1 + η); divide by √(1 − η). The
+last statement is Weyl's inequality. ∎
 
 **Proof of Lemma R.** *Real data.* Each entry of B := fl(OX) is an inner product of at most w terms:
 |B − OX| ≤ γ_w|O||X| + w(1 + γ_w)2⁻¹⁰⁷⁵. Each diagonal entry of fl(XᴴB) is an inner product of n terms, and the trace adds
@@ -125,10 +106,10 @@ and γ_{w+ng} ≤ γ_{w+1+ng}. ∎
 
 | quantity | code | direction |
 |---|---|---|
-| η, ρ, and b = ε ≥ w | `enclosure._cluster_bound` (Theorems 2 and 2′); with a model shift, `shifted_cluster_bounds` (Lemma S), whose at most six roundings `up` covers, and radii enlarged by the shift with `add_up` | ≥ exact |
-| (H1), (H2) | S3 is CERTIFIED on a window that holds the cluster interval [JL, JU] strictly inside and no other claimed enclosure meets [JL, JU]; [JL, JU] contains [a₋ − ε, a₊ + ε] and the enclosures of the members. The window holds as many eigenvalues as claimed pairs (S3) and the pairs are matched to distinct eigenvalues in their enclosures (S2), so the matching is a bijection; the g eigenvalues of the members lie in [JL, JU] and all others in enclosures that miss it | outward |
-| dist, sep = dist − ε | `dist = min(sub_down(a_, U_below), sub_down(L_above, b_))`, `sep = sub_down(dist, eps)` (Lemma D) | ≤ exact |
-| s | `certify_eigenspace`: `up(rho / separation)`, or the smaller bound of `docs/proofs/E-07_davis_kahan.md`, which bounds the same ‖(I − P)Q̂‖; no certificate when neither is below 1 | ≥ exact |
+| η, ρ | `enclosure._cluster_bound` (Theorem 2); with a model shift, `shifted_cluster_bound` (Lemma S), whose six roundings `up` covers, and radii enlarged by the shift with `add_up` | ≥ exact |
+| the cluster and (H1) | S3 is CERTIFIED on a window that holds the interval [JL, JU] strictly inside, and no other claimed enclosure meets [JL, JU]; [JL, JU] contains [a₋ − ρ, a₊ + ρ] and the enclosures of the members. The window holds as many eigenvalues as claimed pairs (S3) and the pairs are matched to distinct eigenvalues in their enclosures (S2), so the matching is a bijection; the g eigenvalues of the members lie in [JL, JU] and all others in enclosures that miss it, or outside the window | outward |
+| dist | `dist = min(sub_down(a_, U_below), sub_down(L_above, b_))` with `U_below` the largest upper end of the enclosures below and the lower window edge, `L_above` the smallest lower end above and the upper edge | ≤ exact |
+| s | `certify_eigenspace`: `up(rho / distance) + ULP_MIN`; no certificate when it is not below 1 | ≥ exact |
 | s + η | `projector_error = up(s + eta)` | ≥ exact |
 | Lemma R | `trace_rounding`: `gamma_dot(width + n + g + 2)` times `up(total / (1 - gamma(width + 1 + n * g)))` plus `16 (width + 1) n g ULP_MIN` | ≥ exact |
 | 2g‖O‖(s + η) + rounding | `trace_bound`, `certify_observable`, which refuses an O that is not equal to its adjoint, with ‖O‖ ≤ `inf_norm_upper(O)`, or a bound given by the caller that is not below the largest component of an entry; the printed interval is rounded outward in decimal (`outward.text_interval`) | ≥ exact |
@@ -145,26 +126,26 @@ does not leave the state set, `declared.contributions_leave`, so that the restri
 `docs/proofs/verify_thm6_projector.py` (mpmath at 60 digits; exact rationals for Lemma R):
 
 - T: random Hermitian A with a planted cluster (real and complex, n ≤ 8, g ≤ 4, also a cluster between two outer groups),
-  non-orthonormal X; the three bounds of Theorem 6 with s = ρ/sep, and Lemma D, against the exact projector. Adversarial:
-  an equality family in dimension 2, g = 1 and nearly dependent columns.
+  non-orthonormal X; the three bounds of Theorem 6 with s = ρ/dist against the exact projector, for perturbed claimed values.
+  Adversarial: the equality family of section 5 (ii), g = 1 and nearly dependent columns.
 - Q: Proposition 7 with S a polynomial in a matrix that shares the eigenvectors of A, degenerate levels included.
 - R: `certify_observable` on random and adversarial data (large g, cancelling entries, scales down to 2⁻¹⁰⁴⁹): the
   recorded value against the exact rational trace, and the recorded bound against the exact rounding error.
 - S: Lemma S for a random Hermitian H − A with ‖H − A‖ = σ, its largest direction aligned with the cluster in half of the
-  cases: ‖HQ̂ − Q̂Λ‖ and w against `shifted_cluster_bounds`.
-- Negative controls (each evaluates the weakened bound against the true value): the shift omitted; s halved in the equality family; the bound without η for non-orthonormal X; the constant of
-  Proposition 7 without its η term; sep measured from the claimed values without b (Lemma D); an O with a rounding error
-  that the count w + n + g − 1 allows and a hundredth of it does not.
+  cases: ‖HX − XΛ‖/√(1 − η) against `shifted_cluster_bound`.
+- Negative controls (each evaluates the weakened bound against the true value): the shift omitted; s halved in the equality family; ρ without the factor 1/√(1 − η) for a
+  short vector; the bound without η for non-orthonormal X; the constant of Proposition 7 without its η term; an O with a
+  rounding error that the count w + n + g − 1 allows and the count without g − 1 does not.
 
 ## 5 Analytic cross-check
 
 (i) *One vector.* For g = 1, η = 0 and a unit vector x with residual r = ‖Ax − μx‖, the theorem is the classical bound
 sin ∠(x, eigenvector) ≤ r/gap, and |⟨x|O|x⟩ − ⟨v|O|v⟩| ≤ 2‖O‖ sin ∠.
-(ii) *Equality.* For A = diag(0, d), x = (cos t, sin t), Q̂ = x and K = θ = d sin²t the residual is d sin t cos t, the
-distance of the second eigenvalue from θ is d cos²t, and the quotient is tan t ≥ sin t; it is attained to first order as
-t → 0.
+(ii) *Equality.* For A = diag(0, d), x = (cos t, sin t) and the claimed value μ = 0 the residual norm is d sin t, the
+distance of the second eigenvalue from μ is d, and the quotient is sin t, the true value. With r·x in place of x,
+0 < r < 1, ‖R‖ = r d sin t and 1 − η = r², so the factor 1/√(1 − η) is attained as well.
 (iii) *Exact eigenvectors in a rotated basis.* For X = Q̂V with a unitary V, ρ may be positive although s = 0 is the truth,
-when the μ_j differ; the bound E-07 removes this term. tr(XᴴOX) does not depend on V, which a single expectation value does.
+when the μ_j differ, since R = Q̂(V(VᴴΛ₀V) − VΛ) then need not vanish. tr(XᴴOX) does not depend on V, which a single expectation value does.
 (iv) *Quantum numbers.* The angle enters Proposition 7 in second order, because S has no matrix elements between the range
 of P and its complement; for S = I the exact answer q_j = 1 and m_j an eigenvalue of XᴴX show that the η term is needed.
 

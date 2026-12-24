@@ -82,7 +82,6 @@ certify_ed/eigenspace.py	_entry_bound_below	np.abs(d.imag)	real data only (compo
 certify_ed/eigenspace.py	_label_decision	abs(a - x)	real data only (exact Fractions)
 certify_ed/eigenspace.py	_label_decision	abs(v - x)	real data only (exact Fractions)
 certify_ed/enclosure.py	_rounding_bound	np.abs(mu)	real data only
-certify_ed/enclosure.py	_cluster_bound	np.abs(mu[idx])	real data only
 certify_ed/enclosure.py	rayleigh_interval	abs(lo)	real data only
 certify_ed/enclosure.py	rayleigh_interval	abs(hi)	real data only
 certify_ed/enclosure.py	kato_temple	abs(lower)	real data only
@@ -108,6 +107,8 @@ certify_ed/fp.py	exact_dot	abs(im)	real data only
 certify_ed/fp.py	exact_dot	abs(re)	real data only
 certify_ed/fp.py	exact_dot	abs(im)	real data only
 certify_ed/fp.py	exact_dot	abs(s)	real data only
+certify_ed/fp.py	_entries_obey_gamma	abs(Fraction(float(C[i, j])) - sum(terms))	real data only
+certify_ed/fp.py	_entries_obey_gamma	<reference> abs	real data only
 certify_ed/generalized.py	_dense_hermitian	np.abs(D)	not part of a bound
 certify_ed/generalized.py	_dense_hermitian	np.abs(D)	not part of a bound
 certify_ed/generalized.py	certify_B_positive_definite	abs(beta_c)	real data only

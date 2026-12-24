@@ -19,24 +19,11 @@ Theorem 1 (single pair; e.g. Parlett 1998, Thm 4.5.1). For Hermitian A, any
 nonzero x and any real mu, some eigenvalue lambda_j satisfies
     |lambda_j - mu| <= ||A x - mu x|| / ||x||.
 
-Theorem 2 (cluster; docs/proofs/thm2_polar-factor.md). Let X (n x g) satisfy
+Theorem 2 (cluster; Kahan 1967, Cao, Xie and Li 1996; docs/proofs/thm2_polar-factor.md). Let X (n x g) satisfy
 ||X^* X - I||_2 <= eta < 1, let Lambda = diag(mu_1..mu_g) be real, and let
-R = A X - X Lambda. Put delta = 1 - sqrt(1 - eta) and
-    rho = ||R||_2 + (||A||_2 + ||Lambda||_2) delta.
-Then there is an injective map i -> j(i) with |lambda_{j(i)} - mu_i| <= rho for
-i = 1..g. Proof: the polar factor Qhat = X (X^* X)^(-1/2) is an isometry with
-||X - Qhat|| <= delta, so ||A Qhat - Qhat Lambda|| <= rho (polar-factor lemma),
-and Kahan's inclusion theorem (any Hermitian g x g block, radius = residual
-norm) pairs the eigenvalues of Lambda with distinct eigenvalues of A. Before
-track/backlog-proofs the radius was eps = (w + sqrt(w^2 + 4 rho^2))/2 >= rho,
-from the Weyl-perturbation proof of the appendix; rho is the Kahan constant.
-
-Theorem 2' (sharper cluster radius; docs/proofs/thm2prime_eps-star.md).
-Under the same hypotheses, with spread(Lambda) = max(mu) - min(mu),
-    eps* = ||R||_2 / sqrt(1 - eta) + ||X^* R||_2 / (1 - eta) + delta spread(Lambda) / sqrt(1 - eta)
-also admits such an injection (Kahan's theorem for Qhat^* A Qhat, then Weyl for
-Qhat^* A Qhat - Lambda). The cluster radius used is min(rho, eps*); both are
-proven (D-59), so the min is sound.
+R = A X - X Lambda. Then there is an injective map i -> j(i) with
+    |lambda_{j(i)} - mu_i| <= rho := ||R||_2 / sqrt(1 - eta)   for i = 1..g.
+The constant is attained, so no radius formed from ||R|| and eta alone is smaller.
 
 Each cluster member keeps its Theorem-1 radius as its *existence radius*; the
 cluster radius is the one under which the members are matched to distinct
@@ -64,9 +51,9 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 import scipy.sparse as sp
 
-from .fp import (U, ULP_MIN, gamma, gamma_dot, up, norm2_upper, norm2_lower, fro_upper,
+from .fp import (U, ULP_MIN, gamma, gamma_dot, up, lifted_residual, norm2_upper, norm2_lower, fro_upper,
                  inf_norm_upper, max_nnz_per_row, exact_dot, exact_gram, residual_additive_term, gram_additive_term,
-                 sub_down, add_up, sub_up, check_guard_range, modulus_up, abs_up)
+                 sub_down, add_up, check_guard_range, modulus_up, abs_up)
 from .gpu import GPUUnavailable
 from .precision import binary64, claimed_reals, require_binary64, summed
 
@@ -535,9 +522,9 @@ class Group:
     distinct: bool               # True: members matched to distinct eigenvalues
     method: str                  # 'single' | 'cluster' | 'existence-only' | 'kato-temple'
     eta: Optional[float] = None  # orthonormality defect bound (cluster)
-    rho: Optional[float] = None  # ||Rhat||_2 bound (cluster)
+    rho: Optional[float] = None  # ||R||_F / sqrt(1 - eta) (cluster)
     note: str = ""
-    bound: Optional[dict] = None # cluster: {'rho' (= 'eps'): Theorem 2, 'eps_star': Theorem 2', 'used': the smaller}
+    bound: Optional[dict] = None # cluster: {'eps': the radius of Theorem 2 (= rho), 'R_fro': the bound on ||R||_F}
 
     @property
     def size(self):
@@ -603,20 +590,17 @@ def _exact_gram_cached(Xg: np.ndarray, idx: Sequence[int], cache: Optional[Dict[
     return G, E
 
 
-def _cluster_bound(adapter: OperatorAdapter, mu: np.ndarray, X, res: ResidualReport, idx: Sequence[int],
-                   cache: Optional[Dict[tuple, tuple]] = None):
-    """Cluster radius for the group idx: min of the Theorem 2 radius rho = ||R|| + (||A|| + ||Lambda||) delta
-    and the Theorem 2' radius eps* = ||R||/sqrt(1-eta) + ||X^H R||/(1-eta) + delta*spread(mu)/sqrt(1-eta)
-    (docs/proofs/thm2_polar-factor.md, docs/proofs/thm2prime_eps-star.md: section 3 of each lists the lines
-    below with their rounding counts; `up` = (1 + 8u) covers at most six round-to-nearest operations).
-    Returns (radius, eta, rho, {'eps', 'rho', 'eps_star', 'used'}) or None when eta >= 1 or ||A|| is
-    unknown ('eps' repeats 'rho': the key the certificate schema has carried since 3.1.0).
-    `cache` memoises the exact Gram inner products between calls (enclose passes one per call)."""
+def _cluster_bound(X, res: ResidualReport, idx: Sequence[int], cache: Optional[Dict[tuple, tuple]] = None):
+    """Cluster radius for the group idx: rho = ||R||_F / sqrt(1 - eta) with R = A X - X Lambda and
+    eta = ||X^H X - I|| (Theorem 2, the sharp form of Kahan's inclusion theorem; docs/proofs/thm2_polar-factor.md:
+    section 3 lists the lines below with their rounding counts; `up` = (1 + 8u) covers at most six
+    round-to-nearest operations). Returns (rho, eta, {'eps', 'R_fro'}) or None when eta >= 1 ('eps' repeats rho:
+    the key the certificate schema has carried since 3.1.0). `cache` memoises the exact Gram inner products
+    between calls (enclose passes one per call)."""
     idx = list(idx)
     Xg = read_columns(X, idx)
     n, g = Xg.shape
     cplx = np.iscomplexobj(Xg)
-    gd = gamma_dot(n, cplx)
     if n * g * (g + 1) // 2 <= EXACT_GRAM_BUDGET:
         # accurately rounded Gram entries: error <= Eg_ij each (error-free transformations, fp.exact_dot);
         # ||X^H X - I||_2 <= ||fl(G - I)||_F /(1 - u) + ||Eg||_F  (two additions inside up)
@@ -627,43 +611,16 @@ def _cluster_bound(adapter: OperatorAdapter, mu: np.ndarray, X, res: ResidualRep
         G = Xg.conj().T @ Xg
         xf = fro_upper(Xg)
         xf2 = xf * xf                    # a product (one rounding, covered by the slack of fro_upper), not a power
-        eta = up(fro_upper(G - np.eye(g)) + gd * xf2) + gram_additive_term(g, n, cplx) + 2 * ULP_MIN
+        eta = up(fro_upper(G - np.eye(g)) + gamma_dot(n, cplx) * xf2) + gram_additive_term(g, n, cplx) + 2 * ULP_MIN
     if not eta < 1.0:
         return None
-    # delta >= 1 - sqrt(1 - eta): three roundings (1 - eta, sqrt, 1 - .) cost at most 2.6u absolute, up()
-    # adds >= 6u relative and the final + 4u is absolute (docs/proofs/thm2_polar-factor.md, section 3)
-    delta = 1.0 - math.sqrt(1.0 - eta)
-    delta = up(delta) + 4 * U
     # ||R||_2 <= ||R||_F = ||(||r_1||, ..., ||r_g||)||_2 <= norm2_upper of the vector of Theorem-1 bounds
     Rg_fro = norm2_upper(np.asarray(res.upper[idx], dtype=float))
-    Hn = adapter.norm_upper()
-    if Hn is None or not np.isfinite(Hn):
-        return None
-    lam_n = float(np.max(np.abs(mu[idx])))              # = ||Lambda||_2 exactly
-    rho = up(Rg_fro + (Hn + lam_n) * delta) + ULP_MIN   # three roundings inside up; one product may be subnormal
-    # Theorem 2': ||X^H R||_2 <= ||fl(X^H Rc)||_F + gamma_dot(n) ||X||_F ||Rc||_F + ||X||_2 ||Rc - R||_F,
-    # with Rc the computed residual columns and ||Rc - R||_F <= norm2_upper of the per-column E bounds
-    Rc = res.residual_columns(idx, Xg)
-    XR = Xg.conj().T @ Rc
-    xnorm = up(math.sqrt(1.0 + eta))                    # >= ||X||_2 = sqrt(lambda_max(X^H X)); two roundings
-    Rerr = norm2_upper(np.asarray(res.E_norm[idx], dtype=float))
-    XR_bound = (up(fro_upper(XR) + fro_upper(Xg) * fro_upper(Rc) * gd + xnorm * Rerr)   # five roundings
-                + gram_additive_term(g, n, cplx) + 3 * ULP_MIN)      # underflow in the BLAS product; 3 products
-    inv_sqrt = up(1.0 / math.sqrt(1.0 - eta))          # >= (1 - eta)^(-1/2); three roundings
-    inv = up(1.0 / (1.0 - eta))                        # >= (1 - eta)^(-1);   two roundings
-    mu_g = mu[list(idx)]
-    spread = up(float(sub_up(float(np.max(mu_g)), float(np.min(mu_g)))))
-    eps_star = up(Rg_fro * inv_sqrt + XR_bound * inv + delta * spread * inv_sqrt) + 4 * ULP_MIN   # six roundings
-    used = "eps_star" if eps_star < rho else "rho"
-    radius = eps_star if eps_star < rho else rho       # never a nan eps_star (a comparison with nan is false)
+    rho = lifted_residual(Rg_fro, eta)
 
     def rec(v):                                         # no nan in the record: an overflowed term is stored as inf
         return math.inf if math.isnan(v) else float(v)
-    # the ingredients are exported for the Davis-Kahan sin(theta) alternative of S4 (E-07, davis_kahan.py): upper
-    # bounds on ||R||_F, ||X^H R||_2, delta = 1 - sqrt(1 - eta) and spread(mu) (3.2; additive, used nowhere else here)
-    return radius, eta, rho, {"eps": rec(rho), "rho": rec(rho), "eps_star": rec(eps_star),
-                              "used": used, "R_fro": rec(Rg_fro), "XR": rec(XR_bound),
-                              "delta": rec(delta), "spread": rec(spread)}
+    return rho, eta, {"eps": rec(rho), "R_fro": rec(Rg_fro)}
 
 
 def nonfinite_columns(X, block_mb: Optional[float] = None) -> List[int]:
@@ -730,7 +687,7 @@ def enclose(adapter: OperatorAdapter, mu: Sequence[float], X, block_mb: Optional
         for g, r, kd, me in zip(groups[1:], rad_of_group[1:], kinds[1:], meta[1:]):
             if overlaps(merged[-1], mr[-1], g, r):
                 newg = merged[-1] + g
-                cb = _cluster_bound(adapter, mu, X, res, newg, gram_cache) if res.rigorous else None
+                cb = _cluster_bound(X, res, newg, gram_cache) if res.rigorous else None
                 if cb is None:
                     # existence only: each member keeps its own Theorem-1 radius
                     merged[-1] = newg
@@ -738,9 +695,9 @@ def enclose(adapter: OperatorAdapter, mu: Sequence[float], X, block_mb: Optional
                     mk[-1] = "existence-only"
                     mm[-1] = None
                 else:
-                    eps, eta, rho, info = cb
+                    rho, eta, info = cb
                     merged[-1] = newg
-                    mr[-1] = eps
+                    mr[-1] = rho
                     mk[-1] = "cluster"
                     mm[-1] = (eta, rho, info)
                 changed = True

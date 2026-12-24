@@ -147,7 +147,7 @@ so that a reader knows what to expect; it does not forbid additional ones. The i
   `values`, what the two numbers are) and `next_action`; when the model shift is not finite, S1 is INCONCLUSIVE with
   `reason_code` NONFINITE_BOUND and `model_shift_bound` +∞.
 * S2: `n_pairs`, `max_radius`, `median_radius`, `max_existence_radius`, `model_shift`, `sector_lift_shift`,
-  `radius_refers_to`, `rigorous`, `accuracy_target`, `groups` (cluster records with `bound.eps`, `bound.eps_star`).
+  `radius_refers_to`, `rigorous`, `accuracy_target`, `groups` (cluster records with `bound.eps`, the radius of Theorem 2, and `bound.R_fro`; until 3.4.1 also `bound.rho`, `bound.eps_star`, `bound.used`, `bound.XR`, `bound.delta`, `bound.spread`).
 * S3: `dimension`, `count_from_inertia`, `claimed_certified_inside`, `missing_at_least`, `gap_lower_bound`,
   `next_eigenvalue_lower_bound`, `certified_window`, `window`, `beta_*` (backward-error bounds), `counts`;
   since 3.2 `gap_interval` (`[gap_lower_bound, "inf"]`: the gap above the highest claimed level of a 'lowest'
@@ -157,7 +157,9 @@ so that a reader knows what to expect; it does not forbid additional ones. The i
   `exact`, `eigenvalue_free`), and `missing_at_least` or `spurious_at_least` when FAILED.
 * S4: `clusters` (projector error, observables, correlations, quantum numbers per cluster; since 3.3.1.dev0, for
   every cluster with a cluster bound, `eigenvalue_bound` ε and `eigenvalue_enclosure`, the interval [a − ε, b + ε] of
-  Theorem 2′ and Lemma S that contains the cluster's eigenvalues, rounded outward; +∞ and [−∞, +∞] when ε is not finite). Since
+  Theorem 2 and Lemma S that contains the cluster's eigenvalues, rounded outward; +∞ and [−∞, +∞] when ε is not finite;
+  `distance_lower_bound`, from the claimed values to the other eigenvalues, and `separation_lower_bound`, from that
+  interval to them; until 3.4.1 `sin_theta_bounds` held two bounds of which the smaller was used). Since
   3.4.0.dev0 a label record of `quantum_numbers` holds `certified_values_exact` ('p/q' strings) when a certified label
   is not a binary64 number, and `guard_range` with reason code FP_GUARD_RANGE when n exceeds 2^26; the commutator
   record of an approximate symmetry (`hypothesis.record`) holds `underflow_term` (the additive term of Lemma K of
@@ -294,7 +296,7 @@ Reason codes (closed list, `scope.REASON_CODES`; `docs/SCOPE_MATRIX.md` says whi
 `UNSUPPORTED_CLAIM`, `UNSUPPORTED_MODEL`, `NOT_IMPLEMENTED`, `OUT_OF_SCOPE_DYNAMICS`,
 `OUT_OF_SCOPE_EXTRAPOLATION`, `NOT_APPLICABLE`; added within 2.1 by 3.2 and 3.3 (the 2.1 file lists them):
 `MISSING_DEPENDENCY`, `UNDERFLOW_RISK`, `FP_GUARD_RANGE`, `ILL_CONDITIONED_EIGENVECTORS`, `NONFINITE_BOUND`,
-`UNRESOLVED_VECTOR_NORM`, `DECLARED_ESTIMATE`.
+`UNRESOLVED_VECTOR_NORM`, `BOUND_ABOVE_TARGET`, `DECLARED_ESTIMATE`.
 
 ### `spectrum_enclosure`
 

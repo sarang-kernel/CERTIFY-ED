@@ -11,8 +11,7 @@ double-counted sector, Lanczos missing a state inside one block).
 
 Statement (proof in the paper's appendix). Let W = [V_1 ... V_m] (n x n),
 eta = ||W^*W - I||_2 < 1, D = ||H W - W B||_2 with B = diag(H_1..H_m), and
-eps = rho = D + (||H|| + ||B||)(1 - sqrt(1 - eta)) (Weyl for the square W; see
-docs/theory.md, Theorem 8 note). Suppose in every sector the claimed
+eps = rho = D / sqrt(1 - eta) (Theorem 2 with X = W; docs/proofs/thm8_rho.md). Suppose in every sector the claimed
 eigenvalues below the cut are certified distinct with radius <= r and inertia
 certifies that H_s has no further eigenvalue below E_cut - beta_s. Let
 c_(1) <= ... <= c_(K) be the pooled claimed values. Then the K lowest
@@ -33,7 +32,7 @@ import scipy.sparse as sp
 from .construct import build_bitwise, hermitian_part
 from .declared import spec_hermitian
 from .enclosure import OperatorAdapter, enclose
-from .fp import (U, ULP_MIN, add_up, fro_upper, gamma_dot, inf_norm_upper, norm2_upper, probe_float_environment,
+from .fp import (add_up, fro_upper, gamma_dot, inf_norm_upper, lifted_residual, norm2_upper, probe_float_environment,
                  sub_down, up)
 from .outward import text_down, text_up
 from .inertia import inertia as inertia_count
@@ -73,7 +72,7 @@ def _sector_record(spec: ModelSpec, s: SectorResult, E_cut: float, H, inertia_me
                    label_symmetries: Sequence[str], cache: dict, red=_UNSET):
     """Everything certify_low_energy computes for one sector: (record, contribution, H). `H` is the Hermitian part of
     the full matrix when it is known or had to be built (returned so that the next sector reuses it); the
-    contribution holds the numbers the assembly takes maxima over (Bn, Hn, m_build), the pooled values, the radius
+    contribution holds the numbers the assembly takes maxima over (m_build), the pooled values, the radius
     and beta of a COMPLETE sector, and whether the producer block was symmetrised. 3.3.0.dev0 (D-04): the body of
     the 3.2 loop, unchanged, so that sectors can run on separate workers. `red`: the U(1) restriction decided by the
     caller (a tuple, or None for the full matrix H); by default it is decided here as in the 3.2 loop."""
@@ -87,7 +86,6 @@ def _sector_record(spec: ModelSpec, s: SectorResult, E_cut: float, H, inertia_me
                      "note": "producer block not exactly Hermitian; the statement concerns its Hermitian part"}
         symmetrised = True
         Hs = ((Hs + Hs.conj().T) / 2).tocsr()
-    Bn = inf_norm_upper(Hs)
     if red is _UNSET:
         red = restrict_to_u1(spec, s.V, cache) if H is None else None
     if red is not None:
@@ -97,7 +95,6 @@ def _sector_record(spec: ModelSpec, s: SectorResult, E_cut: float, H, inertia_me
         if H is None:
             H = hermitian_part(build_bitwise(spec))
         Ha, Va, st_a = H, s.V, None
-    Hn = inf_norm_upper(Ha)
     key = None if st_a is None else (st_a.size, int(st_a.states_asc[0]), int(st_a.states_asc[-1]))
     if key not in cache.setdefault("_builder_shift", {}):
         cache["_builder_shift"][key] = _builder_shift(spec, st_a)
@@ -109,7 +106,7 @@ def _sector_record(spec: ModelSpec, s: SectorResult, E_cut: float, H, inertia_me
     if label_symmetries:
         from .sectors import audit_label
         rec["label_audit"] = {g: audit_label(spec, s.V, g, cache) for g in label_symmetries}
-    contrib = {"Bn": Bn, "Hn": Hn, "m_build": m_build, "symmetrised": symmetrised, "complete": False,
+    contrib = {"m_build": m_build, "symmetrised": symmetrised, "complete": False,
                "pooled": [], "rad": 0.0, "beta": 0.0}
     mu = claimed_reals(s.eigenvalues)
     dropped = dropped_imaginary_parts(s.eigenvalues)
@@ -207,11 +204,9 @@ def certify_low_energy(spec: ModelSpec, sectors: Sequence[SectorResult], E_cut: 
         given_shift = float(up(inf_norm_upper(D_g)))           # Hermitian: ||D||_2 <= ||D||_inf; one rounding per entry
     elif any(restrict_to_u1(spec, s.V, cache) is None for s in sectors):
         H = hermitian_part(build_bitwise(spec))                # one matrix for every sector (Theorem 8, step 2)
-    Hn = inf_norm_upper(H) if H is not None else 0.0
     per = []
     ok_all = True
     pooled, rmax, beta_max = [], 0.0, 0.0
-    Bn = 0.0
     m_build = 0.0     # rounding of CERTIFY-ED's own reference blocks (statements refer to the exact spec)
     symmetrised = []
     sched = None
@@ -236,8 +231,6 @@ def certify_low_energy(spec: ModelSpec, sectors: Sequence[SectorResult], E_cut: 
     for s, (rec, contrib) in zip(sectors, outs):
         if contrib["symmetrised"]:
             symmetrised.append(s.label)
-        Bn = max(Bn, contrib["Bn"])
-        Hn = max(Hn, contrib["Hn"])
         m_build = max(m_build, contrib["m_build"])
         if rec.get("status") != "COMPLETE":
             ok_all = False
@@ -295,11 +288,9 @@ def certify_low_energy(spec: ModelSpec, sectors: Sequence[SectorResult], E_cut: 
         summary = (f"highest claimed value {max(pooled):.10g} (+{rmax:.1e}) is not below "
                    f"E_cut - max beta = {E_cut - beta_max:.10g}")
     if status == "CERTIFIED":
-        # W is square here (covered == n), so its polar factor is unitary: Qhat^H H Qhat - B = Qhat^H Rhat
-        # with ||Rhat|| <= D + (||H|| + ||B||) delta = rho, and Weyl pairs the sorted eigenvalues within
-        # rho (docs/theory.md, Theorem 8 note; was (1 + sqrt 5)/2 rho before 3.1.0, review IMP-12/IMP-20)
-        delta = up(1 - math.sqrt(1 - eta)) + 4 * U
-        rho = up(D + (Hn + Bn) * delta) + ULP_MIN
+        # Theorem 2 with X = W, which is square here (covered == n): the sorted eigenvalues of H and B are paired
+        # within ||H W - W B|| / sqrt(1 - eta) (docs/proofs/thm8_rho.md, Step 3)
+        rho = lifted_residual(D, eta)
         eps = up(rho + m_build + given_shift)
         pooled = np.sort(np.asarray(pooled))
         K = int(pooled.size)

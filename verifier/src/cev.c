@@ -1333,6 +1333,15 @@ int main(int argc, char **argv) {
             /* eta < 1 and delta >= 1 - sqrt(1 - eta) */
             double one_m = rd_sub(1.0, eta), sq_dn = rd_sqrt(one_m), d_up = ru_sub(1.0, sq_dn);
             snprintf(cid, sizeof cid, "G%zu.eta", gi); add(PASSFAIL(eta >= 0 && eta < 1.0), cid, "recorded eta %.6e < 1", eta);
+            if (!jget(bd, "eps_star")) {
+                /* since 3.5.0 the radius is that of Theorem 2, R_fro / sqrt(1 - eta) */
+                double eps = jnum(jget(bd, "eps"), NAN), eps_v = ru_mul(R_fro, ru_div(1.0, sq_dn));
+                snprintf(cid, sizeof cid, "G%zu.eps", gi); add(PASSFAIL(eps >= eps_v), cid, "recorded eps %.6e >= RU(R_fro / sqrt(1 - eta)) %.6e", eps, eps_v);
+                snprintf(cid, sizeof cid, "G%zu.radius", gi); add(PASSFAIL(grad >= eps), cid, "group radius %.6e >= eps %.6e", grad, eps);
+                fesetround(FE_TONEAREST);
+                continue;
+            }
+            /* certificates of 3.1.0 to 3.4.1: radius min(rho, eps_star) */
             snprintf(cid, sizeof cid, "G%zu.delta", gi); add(PASSFAIL(delta >= d_up), cid, "recorded delta %.6e >= RU(1 - sqrt(1 - eta)) %.6e", delta, d_up);
             /* rho >= R_fro + (||H|| + ||Lambda||) delta */
             double rho_v = ru_add(R_fro, ru_mul(ru_add(Hn, lam), delta));

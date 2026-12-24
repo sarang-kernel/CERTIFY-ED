@@ -23,7 +23,7 @@ import scipy.sparse as sp
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.getcwd())
-from _common import Counter, TOL, bottleneck_sorted, eigh, func_herm, herm, norm2, to_mp  # noqa: E402
+from _common import Counter, TOL, bottleneck_sorted, eigh, herm, norm2, to_mp  # noqa: E402
 
 import certify_ed as ce  # noqa: E402
 from certify_ed.basis import cyclic_isometry, reflection, translation  # noqa: E402
@@ -123,7 +123,7 @@ def check_statement(out, lam, counters, adversarial, tag, spec=None, secs=None, 
         ok &= lam[K] >= mp.mpf(out["next_lower_bound"]) - tol
     counters["T"].add(adversarial, ok, f"T {tag}: K={K} radius={out['radius']} eps={out['eps_decomposition']}")
     if secs is not None and Hm is not None and len(lam) <= 30:      # the mp steps cost O(n^3) at 60 digits
-        # Steps 2-3 in mp: ||H W - W B|| <= D, ||H Qhat - Qhat B|| <= rho, sorted pairing within rho
+        # Steps 2-3 in mp: ||H W - W B|| <= D, sorted pairing within ||H W - W B|| / sigma_min(W) <= rho
         W = to_mp(sp.hstack([sp.csr_matrix(s.V) for s in secs]).toarray())
         B = to_mp(la.block_diag(*[s.H.toarray() for s in secs]))
         Hb = to_mp(hermitian_part(ce.build_bitwise(spec)).toarray())
@@ -132,11 +132,9 @@ def check_statement(out, lam, counters, adversarial, tag, spec=None, secs=None, 
         eta = norm2(G - mp.eye(n))
         if not eta < 1:
             return
-        Q = W * func_herm(G, lambda v: 1 / mp.sqrt(v))
-        delta = 1 - mp.sqrt(1 - eta)
         Dex = norm2(Hb * W - W * B)
-        rho_ex = Dex + (norm2(Hb) + norm2(B)) * delta
-        Rhat = norm2(Hb * Q - Q * B)
+        rho_ex = Dex / mp.sqrt(1 - eta)
+        Rhat = Dex / mp.sqrt(eigh(G)[0][0])
         lamH, lamB = eigh(Hb)[0], eigh(B)[0]
         ok2 = (Dex <= mp.mpf(out["invariance_total"]) + tol and Rhat <= rho_ex + tol
                and bottleneck_sorted(lamH, lamB) <= Rhat + tol

@@ -313,8 +313,8 @@ def test_eigenspace_correlation_and_label_records(dtype, fmt):
     assert certify_quantum_numbers(_ec(), X, Sd, "S") == certify_quantum_numbers(_ec(), Xw, _wide(Sd), "S")
     cb = commutator_bound(O, Sd)
     assert cb == commutator_bound(Ow, _wide(Sd))
-    assert approximate_symmetry_label(_ec(), X, sp.csr_matrix(O), "S", 0.0, [1.0, 1.0]) == \
-        approximate_symmetry_label(_ec(), Xw, sp.csr_matrix(Ow), "S", 0.0, [1.0, 1.0])
+    assert approximate_symmetry_label(_ec(), X, sp.csr_matrix(O), "S", 0.0) == \
+        approximate_symmetry_label(_ec(), Xw, sp.csr_matrix(Ow), "S", 0.0)
     assert certified_fidelity(X, 0.0, 0.0, X, 0.0, 0.0) == certified_fidelity(Xw, 0.0, 0.0, Xw, 0.0, 0.0)
     V = sp.identity(2, format="csr", dtype=dtype)
     a, b = compress_operator(V, O), compress_operator(_wide(V), Ow)

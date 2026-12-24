@@ -1,5 +1,5 @@
 """Tests of track/backlog-proofs: the implemented bounds pinned to the derived formulas of docs/proofs/ (Theorem 2 with
-Kahan's constant rho, Theorem 2', Corollary 5, Theorem 8, Appendix A, the Theorem 1 accounting), the INT-05 underflow
+Theorem 2, Corollary 5, Theorem 8, Appendix A, the Theorem 1 accounting), the INT-05 underflow
 terms (radii never shrink; tiny inputs), and the mutation survivors of RESULT_integration_3.2.md (sectors.py:240,
 certify.py Kato-Temple neighbour, checker.py mantissa scale)."""
 from decimal import Decimal, getcontext, ROUND_CEILING, ROUND_FLOOR
@@ -16,7 +16,7 @@ from certify_ed.checker import _float_vector_to_int
 from certify_ed.construct import SpecOperator, build_bitwise, full_state_set, hermitian_part
 from certify_ed.enclosure import OperatorAdapter, _cluster_bound, enclose, residuals
 from certify_ed.fp import (U, ULP_MIN, TINY_BOUND, _GUARD, exact_dot, fro_upper, gamma, gamma_dot, inf_norm_upper,
-                           norm2_lower, norm2_upper, norm_underflow_term, residual_additive_term, sub_up, up)
+                           lifted_residual, norm2_lower, norm2_upper, norm_underflow_term, residual_additive_term, sub_up, up)
 from certify_ed.sectors import audit_label, decomposition_shift
 from conftest import eigh_dense
 
@@ -57,7 +57,7 @@ def test_theorem1_accounting_slack_constants(k):
     assert (1 - u) ** 6 * (1 + 4 * u) * (1 + u / g2) >= 1
 
 
-# ------------------------------------------------------------------ Theorem 2 / 2': the cluster bound
+# ------------------------------------------------------------------ Theorem 2: the cluster bound
 def _cluster_case(seed=0, n=7, g=3, mix=0.3):
     rng = np.random.default_rng(seed)
     A = rng.normal(size=(n, n))
@@ -70,47 +70,38 @@ def _cluster_case(seed=0, n=7, g=3, mix=0.3):
     return A, X, mu
 
 
-def test_cluster_bound_is_min_of_rho_and_eps_star_and_rho_matches_the_formula():
-    A, X, mu = _cluster_case()
-    ad = OperatorAdapter(A)
-    res = residuals(ad, mu, X)
-    radius, eta, rho, info = _cluster_bound(ad, mu, X, res, [0, 1, 2])
-    assert info["eps"] == info["rho"] == rho and radius == min(rho, info["eps_star"])
-    assert info["used"] == ("eps_star" if info["eps_star"] < rho else "rho")
-    # rho = up(||R||_F-bound + (||A|| + ||Lambda||) delta) + ULP_MIN with the document's ingredients
-    delta = up(1.0 - np.sqrt(1.0 - eta)) + 4 * U
-    Rg = norm2_upper(np.asarray(res.upper[[0, 1, 2]], dtype=float))
-    assert rho == up(Rg + (inf_norm_upper(A) + float(np.max(np.abs(mu)))) * delta) + ULP_MIN
-    # Kahan's constant: the old eps = (w + sqrt(w^2 + 4 rho^2))/2 >= rho for every w >= 0
-    for w_ in (0.0, 0.5 * rho, rho):
-        assert 0.5 * (w_ + np.sqrt(w_ * w_ + 4 * rho * rho)) >= rho
+def test_the_cluster_bound_matches_the_formula_and_its_parts_are_upper_bounds():
+    """rho = up(||R||_F-bound * up((1 - eta)^(-1/2))) + ULP_MIN (thm2_polar-factor.md, section 3)."""
+    for seed, mix in ((0, 0.3), (3, 0.2)):
+        A, X, mu = _cluster_case(seed=seed, mix=mix)
+        ad = OperatorAdapter(A)
+        res = residuals(ad, mu, X)
+        rho, eta, info = _cluster_bound(X, res, [0, 1, 2])
+        Rg = norm2_upper(np.asarray(res.upper[[0, 1, 2]], dtype=float))
+        assert rho == up(Rg * up(1.0 / np.sqrt(1.0 - eta))) + ULP_MIN
+        assert info == {"eps": rho, "R_fro": Rg}
+        R = A @ X - X * mu[None, :]
+        assert eta >= la.norm(X.conj().T @ X - np.eye(3), 2) and Rg >= la.norm(R, 2)
 
 
-def test_eps_star_matches_the_formula_and_terms_are_upper_bounds():
-    A, X, mu = _cluster_case(seed=3, mix=0.2)
-    ad = OperatorAdapter(A)
-    res = residuals(ad, mu, X)
-    radius, eta, rho, info = _cluster_bound(ad, mu, X, res, [0, 1, 2])
-    inv_sqrt, inv = up(1.0 / np.sqrt(1.0 - eta)), up(1.0 / (1.0 - eta))
-    delta = up(1.0 - np.sqrt(1.0 - eta)) + 4 * U
-    spread = up(float(sub_up(float(mu.max()), float(mu.min()))))
-    Rg = norm2_upper(np.asarray(res.upper[[0, 1, 2]], dtype=float))
-    # the X^H R term is recovered from eps_star; it must dominate the exact ||X^H R||_2
-    XR_term = (info["eps_star"] - 4 * ULP_MIN) / _GUARD - Rg * inv_sqrt - delta * spread * inv_sqrt
-    R = A @ X - X * mu[None, :]
-    assert XR_term * inv >= 0 and XR_term >= la.norm(X.conj().T @ R, 2) * (1 - 1e-12)
-    assert inv_sqrt >= 1 / np.sqrt(1 - eta) and inv >= 1 / (1 - eta) and delta >= 1 - np.sqrt(1 - eta)
-    assert eta >= la.norm(X.conj().T @ X - np.eye(3), 2) and Rg >= la.norm(R, 2)
+def test_the_constant_of_theorem_2_is_attained():
+    """A = diag(0, d), one vector of length sqrt(1 - eta): the distance equals ||R|| / sqrt(1 - eta), so half of the
+    radius (or the radius without the factor) is too small."""
+    A, eta, mu = np.diag([0.0, 5.0]), 0.75, np.array([1.0])
+    X = np.array([[np.sqrt(1 - eta)], [0.0]])
+    res = residuals(OperatorAdapter(A), mu, X)
+    rho, eta_c, _ = _cluster_bound(X, res, [0])
+    assert 1.0 <= rho <= 1.0 + 1e-12 and np.linalg.norm(A @ X - X * mu) == 0.5
 
 
 def test_duplicate_columns_give_no_cluster_bound():
-    """Negative control: eta >= 1 (two identical columns) -> no Theorem 2 / 2' radius, existence only."""
+    """Negative control: eta >= 1 (two identical columns) -> no radius of Theorem 2, existence only."""
     A, X, mu = _cluster_case()
     X2 = X.copy()
     X2[:, 1] = X2[:, 0]
     ad = OperatorAdapter(A)
     res = residuals(ad, mu, X2)
-    assert _cluster_bound(ad, mu, X2, res, [0, 1, 2]) is None
+    assert _cluster_bound(X2, res, [0, 1, 2]) is None
     enc = enclose(ad, mu, X2)
     assert not enc.all_distinct
 
@@ -128,28 +119,25 @@ def test_theorem2_radius_contains_distinct_eigenvalues_random():
         mu = w[:g] + rng.choice([0.0, 1e-5]) * rng.normal(size=g)
         ad = OperatorAdapter(A)
         res = residuals(ad, mu, X)
-        cb = _cluster_bound(ad, mu, X, res, list(range(g)))
+        cb = _cluster_bound(X, res, list(range(g)))
         if cb is None:
             continue
-        radius, eta, rho, info = cb
+        rho, eta, info = cb
         best = min(max(abs(mu[j] - w[i]) for j, i in enumerate(inj)) for inj in itertools.permutations(range(n), g))
-        assert best <= rho and best <= info["eps_star"] and best <= radius
+        assert best <= rho
 
 
-def test_subspace_and_decomposition_shift_return_rho():
-    iso, inv, Hn, Mn = 1e-12, 1e-11, 3.0, 2.0
-    delta = up(1 - np.sqrt(1 - iso)) + 4 * U
-    rho = up(inv + (Hn + Mn) * delta) + ULP_MIN
-    assert _subspace_shift(iso, inv, Hn, Mn) == rho
-    assert _subspace_shift(1.0, inv, Hn, Mn) is None
-    # decomposition_shift: eta from the block Frobenius bound, D from the invariance defects, rho as above
+def test_subspace_and_decomposition_shift_return_the_radius_of_theorem_2():
+    iso, inv = 1e-12, 1e-11
+    assert _subspace_shift(iso, inv) == lifted_residual(inv, iso) == up(inv * up(1 / np.sqrt(1 - iso))) + ULP_MIN
+    assert _subspace_shift(1.0, inv) is None
+    # decomposition_shift: eta from the block Frobenius bound, D from the invariance defects
     from certify_ed.sectors import DecompositionAudit, SectorAudit
     secs = [SectorAudit("a", 2, 1e-13, 2e-13, 0.0, True), SectorAudit("b", 3, 3e-13, 1e-13, 0.0, True)]
     aud = DecompositionAudit(secs, 4e-13, 5, 5, None, True)
     eta = norm2_upper(np.array([1e-13, 3e-13, 4e-13, 4e-13]))
     D = norm2_upper(np.array([2e-13, 1e-13]))
-    d2 = up(1 - np.sqrt(1 - eta)) + 4 * U
-    assert decomposition_shift(aud, Hn, Mn) == up(D + (Hn + Mn) * d2) + ULP_MIN
+    assert decomposition_shift(aud) == lifted_residual(D, eta)
 
 
 # ------------------------------------------------------------------ Corollary 5 and Theorem 8
@@ -209,10 +197,7 @@ def test_compose_eps_is_rho_plus_builder_shift_and_the_statement_holds(heis6):
     E_cut = float((w[4] + w[5]) / 2)
     out = certify_low_energy(spec, secs, E_cut, H_full=H)
     assert out["status"] == "CERTIFIED", out["summary"]
-    Hn = inf_norm_upper(hermitian_part(H))
-    Bn = max(inf_norm_upper(s.H) for s in secs)
-    delta = up(1 - np.sqrt(1 - out["eta"])) + 4 * U
-    rho = up(out["invariance_total"] + (Hn + Bn) * delta) + ULP_MIN
+    rho = lifted_residual(out["invariance_total"], out["eta"])
     assert out["eps_decomposition"] == up(rho + out["builder_shift"])
     assert out["radius"] == float(ce.fp.add_up(out["max_sector_radius"], out["eps_decomposition"]))
     K = out["K"]

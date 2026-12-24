@@ -23,7 +23,7 @@ import scipy.linalg as la
 import certify_ed as ce
 from certify_ed.enclosure import (OperatorAdapter, StreamedColumns, column_blocks, enclose, is_streamed,
                                   kato_temple, read_columns, residuals)
-from certify_ed.fp import exact_sum
+from certify_ed.fp import exact_sum, lifted_residual, norm2_upper
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _enclosure_reference as ref  # noqa: E402  (frozen pre-change enclosure module)
@@ -59,11 +59,11 @@ def heis12():
     return _block(12)           # dimension 924
 
 
-# Theorem 2's cluster radius changed on track/backlog-proofs (docs/proofs/thm2_polar-factor.md): the frozen module
-# computes eps = (w + sqrt(w^2 + 4 rho^2))/2 <= (1 + sqrt 5)/2 rho, the package computes rho (Kahan's constant),
-# and the Theorem 2' term uses norm2_upper (factor 1 + gamma_{g+2}) where the frozen module used (1 + 8u). The
-# Theorem 1 pipeline (residuals, existence radii) is unchanged bit for bit; cluster radii lie in the bracket below.
-_PHI = (1 + np.sqrt(5.0)) / 2
+# The cluster radius is ||R||_F / sqrt(1 - eta) since 3.5.0 (Theorem 2, docs/proofs/thm2_polar-factor.md); the frozen
+# module computes a larger one from the same residuals. The Theorem 1 pipeline (residuals, existence radii) is unchanged
+# bit for bit; a cluster radius equals the formula and is not above the frozen one.
+def _cluster_radius(e, g):
+    return lifted_residual(norm2_upper(np.asarray(e.residual.upper[list(g.members)], dtype=float)), g.eta)
 
 
 def _radius_bracket(e_new, e_old, cplx=False):
@@ -76,8 +76,9 @@ def _radius_bracket(e_new, e_old, cplx=False):
         assert np.all(e_new.radius[single] <= e_old.radius[single] * (1 + 1e-12))
     else:
         assert np.array_equal(e_new.radius[single], e_old.radius[single])
-    r_new, r_old = e_new.radius[~single], e_old.radius[~single]
-    assert np.all(r_new <= r_old * (1 + 1e-12)) and np.all(r_new >= r_old / _PHI * (1 - 1e-12))
+    assert np.all(e_new.radius[~single] <= e_old.radius[~single] * (1 + 1e-12))
+    for g in e_new.groups:
+        assert g.size == 1 or g.radius == _cluster_radius(e_new, g)
 
 
 def _same_enclosure(e_new, e_old, cplx=False):
@@ -187,7 +188,7 @@ def test_recorded_pre_change_radii_dim_252():
             assert np.all(np.abs(got - want) <= rel(tol, got, want)), (storage, key)
             if not np.array_equal(got, want):
                 warnings.warn(f"{storage} {key}: not bit-identical to the recorded radii (different BLAS kernels?)")
-        # cluster radii: the recorded eps against the package's min(rho, eps*) (see _radius_bracket). Both rest on the
+        # cluster radii: the recorded one against the package's (see _radius_bracket). Both rest on the
         # members' residual bounds through ||R||_F and ||X^T R||_F. A change of the residual vectors within the slack
         # moves ||R||_F, hence rho, by at most the sum s of the members' tolerances, and eps* = ||R||/sqrt(1-eta) +
         # ||X^T R||/(1-eta) + ... (_cluster_bound, ||X||_2 <= sqrt(1+eta)) by at most
@@ -200,7 +201,7 @@ def test_recorded_pre_change_radii_dim_252():
             tol_g = 2.5 * float(np.sum(rel(t_res[m], e.residual.upper[m], exp["residual_bound"][m])))
             r_rec = exp["radius"][m]
             assert np.all(e.radius[m] <= r_rec * (1 + 1e-12) + tol_g), (storage, gi)
-            assert np.all(e.radius[m] >= r_rec / _PHI * (1 - 1e-12) - tol_g), (storage, gi)
+            assert g.radius == _cluster_radius(e, g), (storage, gi)
             # the frozen module reproduces the recording on this machine's BLAS, or the recording is stale
             assert np.all(np.abs(e_ref.radius[m] - r_rec) <= tol_g + 1e-12 * (e_ref.radius[m] + r_rec)), (storage, gi)
         assert np.all(np.abs(e_ref.radius[single] - exp["radius"][single]) <=

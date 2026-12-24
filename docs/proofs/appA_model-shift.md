@@ -183,8 +183,7 @@ the intervals of S7 (`intervals_from_enclosure`) and its truncated upper bound, 
 records, which need S2 and S3 CERTIFIED and take the radii with the shift added upward, and the exported radii, which
 are formed also under a finding, add it with `add_up` and `sub_down` (that the functions not shown with this appendix
 do so is a condition); the shift terms of S4 are not part of this appendix, and that they are sound is a condition:
-the growth of its cluster bounds with the shift is Lemma S of `thm6_projector.md`; the Davis-Kahan term rests on
-`E-07_davis_kahan.md` and the labels on Corollary C12′ of `labels_underflow.md`; a model shift that is not finite
+the growth of its cluster bounds with the shift is Lemma S of `thm6_projector.md`, and the labels rest on Corollary C12′ of `labels_underflow.md`; a model shift that is not finite
 makes S1 INCONCLUSIVE where it would be CERTIFIED, and a shift that is not finite is exported as +∞ (section 3). The
 accuracy test of S2 compares the sum of radius and shift, rounded to nearest, with the target, itself rounded to
 nearest in the default case, so it can keep CERTIFIED where the exact sum exceeds the target by a rounding; it decides

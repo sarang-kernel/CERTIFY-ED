@@ -138,16 +138,12 @@ def test_check_commutes_reports_a_generator_that_does_not_preserve_the_weights()
     assert ok is False and why == "swap (does not preserve the scaling weights)"
 
 
-def test_certify_eigenspace_without_an_alternative_bound_uses_theorem_6_only():
-    """eigenspace.certify_eigenspace with sin_theta_alt None or without a 'bound' key: the Theorem 6 bound alone
-    (mutant And->Or at the guard survived the 3.2.0 sample; it would raise on None)."""
+def test_certify_eigenspace_takes_the_separation_when_no_distance_is_given():
+    """s = rho / distance (Theorem 6); without a distance the separation, which is at most the distance, is used."""
     import numpy as np
     from certify_ed.eigenspace import certify_eigenspace
-    rng = np.random.default_rng(5)
-    A = rng.standard_normal((6, 6)); A = A + A.T
-    w, V = np.linalg.eigh(A)
-    X = V[:, :2]
-    c0 = certify_eigenspace(X, [0, 1], w[:2], rho=1e-12, eta=1e-15, separation=max(w[2] - w[1], 1e-3), sin_theta_alt=None)
-    c1 = certify_eigenspace(X, [0, 1], w[:2], rho=1e-12, eta=1e-15, separation=max(w[2] - w[1], 1e-3), sin_theta_alt={})
-    assert c0 is not None and c1 is not None
-    assert c0.sin_theta == c1.sin_theta
+    X = np.eye(6)[:, :2]
+    c0 = certify_eigenspace(X, [0, 1], np.zeros(2), rho=1e-12, eta=1e-15, separation=0.5)
+    c1 = certify_eigenspace(X, [0, 1], np.zeros(2), rho=1e-12, eta=1e-15, separation=0.5, distance=0.5)
+    c2 = certify_eigenspace(X, [0, 1], np.zeros(2), rho=1e-12, eta=1e-15, separation=0.5, distance=1.0)
+    assert c0.sin_theta == c1.sin_theta > c2.sin_theta >= 1e-12 and c0.separation == c2.separation == 0.5

@@ -1,4 +1,4 @@
-"""C-12, C-13, E-07 (3.2): Davis-Kahan sin(Theta) alternative for S4, approximate-symmetry labels, fidelities
+"""C-12, C-13: the sin(Theta) bound of S4 on planted matrices, approximate-symmetry labels, fidelities
 (certify_ed.davis_kahan; docs/proofs/E-07_davis_kahan.md)."""
 import math
 
@@ -9,7 +9,7 @@ import scipy.linalg as la
 import certify_ed as ce
 from certify_ed import davis_kahan as dk
 from certify_ed.correlations import site_operator
-from certify_ed.eigenspace import EigenspaceCertificate
+from certify_ed.eigenspace import EigenspaceCertificate, certify_eigenspace
 
 
 @pytest.fixture(scope="module")
@@ -27,15 +27,16 @@ def _s4(cert):
 
 
 # ------------------------------------------------------------------------------------------------ E-07
-def test_davis_kahan_bound_is_recorded_and_not_looser_than_theorem6(ring8):
+def test_the_sin_theta_bound_is_the_cluster_radius_over_the_distance(ring8):
+    """Theorem 6: s = rho / dist, with rho the cluster radius of the record and dist measured from the claimed values
+    (so at least the separation, which is measured from the enclosure of the cluster's eigenvalues)."""
     spec, H, w, V = ring8
     cert = ce.certify(ce.Claim(w[:4], V[:, :4], operator=H, kind="lowest"), spec, ce.Options(eigenspaces="all"))
     for cl in _s4(cert)["evidence"]["clusters"]:
-        b = cl["sin_theta_bounds"]
-        assert b["theorem6"] is not None and b["davis_kahan"] is not None
-        assert cl["sin_theta_bound"] == min(b["theorem6"], b["davis_kahan"])
-        assert b["used"] == "davis_kahan" and b["davis_kahan"] < b["theorem6"]
-        assert b["davis_kahan_record"]["gap"] > 0 and b["davis_kahan_record"]["w_prime"] < 1e-12
+        assert cl["distance_lower_bound"] >= cl["separation_lower_bound"] > 0
+        assert cl["rho"] == cl["eigenvalue_bound"]
+        q = cl["rho"] / cl["distance_lower_bound"]
+        assert q <= cl["sin_theta_bound"] <= q * (1 + 1e-12)
         assert cl["projector_error_bound"] >= cl["sin_theta_bound"] + cl["eta"] * (1 - 1e-12)
 
 
@@ -54,17 +55,24 @@ def _planted(rng, n, g, gap, eps, eta_scale, cplx):
     return A, X, P, lam
 
 
-def _ingredients(A, X, dist_true):
+def _theorem6(A, X, dist):
+    """The bound of eigenspace.certify_eigenspace for X with its Rayleigh quotients (None: no bound below 1), and mu."""
     mu = np.real(np.einsum("ij,ij->j", X.conj(), A @ X) / np.einsum("ij,ij->j", X.conj(), X))
     R = A @ X - X * mu
-    G = X.conj().T @ X
-    eta = np.linalg.norm(G - np.eye(X.shape[1]), 2) * (1 + 1e-12)
-    delta = (1 - math.sqrt(1 - eta)) * (1 + 1e-12) + 1e-300
-    return dict(R_fro=np.linalg.norm(R, "fro") * (1 + 1e-12), XR=np.linalg.norm(X.conj().T @ R, 2) * (1 + 1e-12), eta=eta,
-                delta=delta, spread=(mu.max() - mu.min()) * (1 + 1e-12) + 1e-300, dist=dist_true, mu=mu)
+    g = X.shape[1]
+    eta = np.linalg.norm(X.conj().T @ X - np.eye(g), 2) * (1 + 1e-12)
+    rho = np.linalg.norm(R, 2) / math.sqrt(1 - eta) * (1 + 1e-12)
+    d = dist(mu) if callable(dist) else dist
+    ec = certify_eigenspace(X, list(range(g)), mu, rho, eta, d, distance=d)
+    return None if ec is None else ec.sin_theta
 
 
-def test_davis_kahan_function_bounds_the_exact_sin_theta_on_planted_matrices():
+def _sin_theta(X, P):
+    Qh, _ = la.polar(X)
+    return np.linalg.norm(Qh @ Qh.conj().T - P, 2)
+
+
+def test_theorem6_bounds_the_exact_sin_theta_on_planted_matrices():
     rng = np.random.default_rng(0)
     n_ok = 0
     for trial in range(40):
@@ -72,38 +80,26 @@ def test_davis_kahan_function_bounds_the_exact_sin_theta_on_planted_matrices():
         cplx = bool(rng.integers(0, 2))
         gap = rng.uniform(0.5, 3.0)
         A, X, P, lam = _planted(rng, n, g, gap, 10.0 ** rng.uniform(-6, -1.5), 10.0 ** rng.uniform(-6, -1.5), cplx)
-        ing = _ingredients(A, X, None)
-        mu = ing.pop("mu")
         others = lam[g:]
-        dist = float(np.min(np.abs(others - np.clip(others, mu.min(), mu.max())))) * (1 - 1e-12)
-        ing["dist"] = dist
-        rec = dk.sin_theta_davis_kahan(**ing)
-        Qh, _ = la.polar(X)
-        sin_exact = np.linalg.norm(Qh @ Qh.conj().T - P, 2)
-        assert rec["bound"] is not None and sin_exact <= rec["bound"], (trial, sin_exact, rec)
+        s = _theorem6(A, X, lambda mu: float(np.min(np.abs(others - np.clip(others, mu.min(), mu.max())))) * (1 - 1e-12))
+        assert s is not None and _sin_theta(X, P) <= s, (trial, _sin_theta(X, P), s)
         n_ok += 1
     assert n_ok == 40
 
 
 def test_negative_control_planted_gap_violation_breaks_the_bound():
-    """If `dist` overstates the true separation (an eigenvalue sits inside the claimed gap), the Davis-Kahan quotient can
-    undercut the exact sin(theta): the hypothesis must come from S3, as the S4 hook does."""
+    """If the distance overstates the true one (an eigenvalue sits inside the claimed gap), the quotient can undercut
+    the exact sin(theta): the hypothesis must come from S3, as in S4."""
     rng = np.random.default_rng(1)
     broken = 0
     for _ in range(20):
-        n, g = 10, 1
-        A, X, P, lam = _planted(rng, n, g, 1.0, 0.3, 0.0, False)      # a large rotation towards the other eigenvectors
-        ing = _ingredients(A, X, None)
-        ing.pop("mu")
-        ing["dist"] = 50.0                                             # false hypothesis: no eigenvalue within 50
-        rec = dk.sin_theta_davis_kahan(**ing)
-        Qh, _ = la.polar(X)
-        sin_exact = np.linalg.norm(Qh @ Qh.conj().T - P, 2)
-        broken += int(rec["bound"] is not None and rec["bound"] < sin_exact)
+        A, X, P, lam = _planted(rng, 10, 1, 1.0, 0.3, 0.0, False)     # a large rotation towards the other eigenvectors
+        s = _theorem6(A, X, 50.0)                                      # false hypothesis: no eigenvalue within 50
+        broken += int(s is not None and s < _sin_theta(X, P))
     assert broken > 0
-    # eta >= 1 or no separation: no bound, with a reason
-    assert dk.sin_theta_davis_kahan(1e-3, 1e-3, 1.0, 1.0, 0.0, 1.0)["bound"] is None
-    assert dk.sin_theta_davis_kahan(1e-3, 1.0, 0.1, 0.05, 0.0, 0.5)["bound"] is None       # w' > dist
+    x = np.eye(2)[:, :1]                                               # eta >= 1, or no distance: no certificate
+    assert certify_eigenspace(x, [0], np.array([0.0]), 1e-3, 1.0, 1.0) is None
+    assert certify_eigenspace(x, [0], np.array([0.0]), 1e-3, 0.1, 0.0) is None
 
 
 # ------------------------------------------------------------------------------------------------ C-12
@@ -147,16 +143,15 @@ def test_approximate_symmetry_bound_contains_an_eigenvalue_of_S_and_fails_safely
             assert "certified_values" not in q and q["bound"] >= 0.5
     # without a stored reference matrix the label is not checked
     ec = EigenspaceCertificate([0], [0.0], 1.0, 0.0, 0.0, 1e-12, 1e-12)
-    dk.labels_hook(ec, V[:, :1], {"S": (Sz, 1.0)}, None, (0.0, 0.0))
+    dk.labels_hook(ec, V[:, :1], {"S": (Sz, 1.0)}, None)
     assert ec.quantum_numbers["S"]["status"] == "NOT-CHECKED" and ec.quantum_numbers["S"]["reason_code"] == "NEEDS_MATRIX"
 
 
-def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch):
-    """certify() hands labels_hook J = [a - eps, b + eps] of Lemma S (thm6_projector.md) with exact ends, the interval sep is measured
-    from, and records eps and J rounded outward; not the hull of the members' S2 intervals, nor ends rounded outward
-    (then gamma_0 = sep + w/2 would exceed what the other enclosures support). The cluster bound eps is made smaller
-    than the S2 radii here, so that the hull is wider (the bounds of this run are not valid; only the interval passed
-    and gamma_0 are checked)."""
+def test_the_labels_use_the_separation_from_the_cluster_eigenvalue_enclosure(ring8, monkeypatch):
+    """The label record takes S4's separation, which is measured from J = [a - eps, b + eps] of Lemma S
+    (thm6_projector.md); eps and J are recorded rounded outward. The cluster bound eps is made smaller than the S2 radii
+    here, so that the hull of the members' S2 intervals is wider than J (the bounds of this run are not valid; only the
+    recorded interval and separation are checked)."""
     import sys
     from fractions import Fraction as F
 
@@ -164,35 +159,30 @@ def test_the_labels_receive_the_cluster_eigenvalue_enclosure(ring8, monkeypatch)
     cm = sys.modules["certify_ed.certify"]
     spec, H, w, V = ring8
     Sz = sum(site_operator(spec, "z", (i,)) for i in range(8)).tocsr()
-    seen, encs = [], []
-    hook, cluster_bound, enclose = dk.labels_hook, cm._cluster_bound, cm.enclose
-
-    def spy(ec, X, req, ref, J, underflow_check=True, model_shift=0.0):
-        seen.append(tuple(J))
-        return hook(ec, X, req, ref, J, underflow_check=underflow_check, model_shift=model_shift)
+    encs = []
+    cluster_bound, enclose = cm._cluster_bound, cm.enclose
 
     def smaller(*a, **k):
         r = cluster_bound(*a, **k)
         return r if r is None else (r[0] * 1e-9,) + tuple(r[1:])
+
     def keep(*a, **k):
         encs.append(enclose(*a, **k))
         return encs[-1]
-    monkeypatch.setattr(dk, "labels_hook", spy)
     monkeypatch.setattr(cm, "_cluster_bound", smaller)
     monkeypatch.setattr(cm, "enclose", keep)
     Vp = V[:, :4] + 1e-5 * np.random.default_rng(1).standard_normal((V.shape[0], 4))
     cert = ce.certify(ce.Claim(w[:4], Vp, kind="lowest"), spec,
                       ce.Options(eigenspaces="all", approximate_symmetries={"Sz": (Sz, 1.0)}))
     clusters = _s4(cert)["evidence"]["clusters"]
-    assert len(seen) == len(clusters) == 2
-    for cl, J in zip(clusters, seen):
+    assert len(clusters) == 2
+    for cl in clusters:
         a, b, e = min(cl["claimed"]), max(cl["claimed"]), cl["eigenvalue_bound"]
-        assert J == (F(a) - F(e), F(b) + F(e)) and all(isinstance(x, F) for x in J)
-        q = cl["quantum_numbers"]["Sz"]
-        assert cl["eigenvalue_enclosure"] == q["level_enclosure"] == [lower_float(J[0])[0], upper_float(J[1])[0]]
-        assert F(q["gamma_0"]) <= F(cl["separation_lower_bound"]) + (J[1] - J[0]) / 2
-        # sep is measured from J: at most the distance from J to the S2 interval of every other claimed pair (taken
-        # without the model shift, which only narrows it, so this is a necessary condition)
+        J = (F(a) - F(e), F(b) + F(e))
+        assert cl["eigenvalue_enclosure"] == [lower_float(J[0])[0], upper_float(J[1])[0]]
+        assert cl["quantum_numbers"]["Sz"]["separation"] == cl["separation_lower_bound"]
+        # at most the distance from J to the S2 interval of every other claimed pair (taken without the model shift,
+        # which only narrows it, so this is a necessary condition)
         enc = encs[-1]
         for i in set(range(enc.mu.size)) - set(cl["members"]):
             lo, hi = F(enc.mu[i]) - F(enc.radius[i]), F(enc.mu[i]) + F(enc.radius[i])
@@ -289,24 +279,3 @@ def test_fidelity_interval_contains_the_exact_value_for_planted_rotations():
         eta2 = np.linalg.norm(X2.T @ X2 - np.eye(g), 2) * (1 + 1e-12)
         rec = dk.certified_fidelity(X1, math.sin(a1) * (1 + 1e-12), eta1, X2, math.sin(a2) * (1 + 1e-12), eta2)
         assert rec["interval"][0] <= exact <= rec["interval"][1]
-
-
-def test_statement_names_the_spectral_form_with_a_model_shift():
-    """With sigma > 0 the bound rests on Lemma 1' (spectral norm), not on the Frobenius route (review round 17, C F33-10);
-    without a shift the statement keeps the Frobenius form."""
-    rec = dk.sin_theta_davis_kahan(1e-3, 1e-3, 0.01, 0.005, 0.1, 1.0, model_shift=1e-6)
-    assert "Lemma 1'" in rec["statement"] and "sqrt(1 + eta) sigma" in rec["statement"]
-    assert "Frobenius" not in rec["statement"]
-    rec0 = dk.sin_theta_davis_kahan(1e-3, 1e-3, 0.01, 0.005, 0.1, 1.0)
-    assert "Frobenius form" in rec0["statement"] and rec0["bound"] < rec["bound"]
-
-
-def test_the_bound_is_upward_when_a_product_or_the_quotient_underflows():
-    """Review round 17: the residual product and the quotient take one step outward (mul_up, div_up), so the bound
-    stays at or above s_DK when R_fro sqrt(1/(1 - eta)) is subnormal or s_DK lies below the subnormal range."""
-    from fractions import Fraction as F
-    r = dk.sin_theta_davis_kahan(R_fro=5e-324, XR=0.0, eta=0.5, delta=0.3, spread=0.0, dist=1e-300)
-    assert F(r["bound"]) ** 2 * F(1e-300) ** 2 >= 2 * F(5e-324) ** 2     # s_DK = R sqrt(2) / dist
-    r = dk.sin_theta_davis_kahan(R_fro=1.158509710640086e-245, XR=7.640132371829804e+116, eta=0.5171361706115742,
-                                 delta=0.44643582982807906, spread=4.9087238872114907e-110, dist=5.900309834684603e+126)
-    assert r["bound"] > 0.0                                               # s_DK is about 2e-372 here

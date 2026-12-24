@@ -561,9 +561,8 @@ def ozaki_residual(H, mu, X, max_slices: int = DEFAULT_MAX_SLICES, block_cols: O
 
 def residual_report(H, mu, X, max_slices: int = DEFAULT_MAX_SLICES):
     """An enclosure.ResidualReport whose bounds come from ozaki_residual (prototype): pass it to
-    `enclosure.enclose(..., residual_report=...)` to obtain the Theorem 1, 2 and 2' radii with the D-03 residuals.
-    The stored residual R is the accurately summed one and E_norm its entrywise error bound, so the Theorem 2'
-    term ||X^H R|| uses ||Rc - R|| <= ||E|| exactly as with the default report."""
+    `enclosure.enclose(..., residual_report=...)` to obtain the radii of Theorems 1 and 2 with the D-03 residuals.
+    The stored residual R is the accurately summed one and E_norm its entrywise error bound."""
     from .enclosure import OperatorAdapter, ResidualReport
     X = binary64(np.asarray(X), "eigenvectors")    # exact (precision.py)
     H = summed(binary64(H, "operator"), "operator")

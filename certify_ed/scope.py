@@ -52,6 +52,9 @@ REASON_CODES: Dict[str, str] = {
                                      "(E-02, certify_ed.nonhermitian)"),
     "NONFINITE_BOUND": ("a bound of the floating-point accounting is not finite: a product, a sum or a modulus "
                         "overflowed (inf, or inf * 0 = nan in a product); no statement rests on it (3.3.0.dev0)"),
+    "BOUND_ABOVE_TARGET": ("a certified radius exceeds the accuracy target while the residual norms do not: the allowances of "
+                           "the bound (rounding, model shift, sector lift, matching of a cluster) decide, so the claim is "
+                           "neither confirmed at that accuracy nor contradicted (3.5.0)"),
     "UNRESOLVED_VECTOR_NORM": ("the 2-norm of a nonzero claimed vector is not resolvable in binary64: its squared "
                                "norm underflows or overflows, so the norm's lower bound is 0 and no Theorem 1 radius "
                                "is formed; no statement rests on the pair (3.3.0.dev0)"),

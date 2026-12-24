@@ -296,7 +296,7 @@ def test_cluster_eta_bounds_the_exact_gram_defect(A, seed, noise):
     X = V[:, :2] + noise * rng.standard_normal((n, 2))
     adapter = OperatorAdapter(A)
     res = residuals(adapter, w[:2], X)
-    cb = _cluster_bound(adapter, w[:2], X, res, [0, 1])
+    cb = _cluster_bound(X, res, [0, 1])
     if cb is None:
         return
     eta = Fraction(cb[1])

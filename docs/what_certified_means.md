@@ -9,8 +9,8 @@ evidence stands behind the theory. The mathematics is in [theory.md](theory.md).
 
 | id | what it establishes | rests on |
 |---|---|---|
-| `S1.model_fidelity` | the producer's operator is the operator of the declared `ModelSpec`: entrywise for a stored matrix, by invariance and orthonormality of the isometry for a symmetry block, by agreement on random probes for a matrix-free producer | exact comparison with a reference built from the spec, with the builder's rounding bound (the *model shift*) |
-| `S2.eigenpairs` | each claimed eigenvalue lies within a certified radius of a true eigenvalue, and the claimed pairs are matched to *distinct* eigenvalues | Theorem 1 (residual), Theorem 2 / 2′ (clusters), Theorem 3 (Kato–Temple) |
+| `S1.model_fidelity` | the operator that the bounds refer to is the operator of the declared `ModelSpec`, within a stated shift: for a stored producer matrix by entrywise comparison, for a symmetry block by invariance and orthonormality of the isometry. For a matrix-free producer the bounds are formed with the declared operator itself; the producer's operator is compared with it on random vectors, which corroborates it and bounds nothing (`producer_comparison` in the evidence). With no producer operator there is nothing to compare | exact comparison with a reference built from the spec, with the builder's rounding bound (the *model shift*) |
+| `S2.eigenpairs` | each claimed eigenvalue lies within a certified radius of a true eigenvalue, and the claimed pairs are matched to *distinct* eigenvalues | Theorem 1 (residual), Theorem 2 (clusters), Theorem 3 (Kato–Temple) |
 | `S3.completeness` | no eigenvalue is missing inside the claimed window (`lowest`, `window`) or the count equals the dimension (`all`); a lower bound on the first unclaimed eigenvalue (the gap) | Lemma 4 (inertia with backward error), Corollary 5 |
 | `S4.eigenspaces` | projector error of each claimed cluster, certified observables, correlations and quantum numbers | Theorem 6 (Davis–Kahan), Proposition 7, Proposition 15 |
 | `S5.corroboration` | recomputation by algorithmically distinct solvers agrees with the claim — evidence, reported as CORROBORATED, never CERTIFIED | — |
@@ -23,10 +23,11 @@ evidence stands behind the theory. The mathematics is in [theory.md](theory.md).
 - **CERTIFIED** — the statement holds for the stored numbers, under the assumptions listed with it. Nothing
   else in a certificate is a claim.
 - **FAILED** — the statement is contradicted by what was computed: the producer's matrix differs from the
-  spec, a certified radius exceeds the accuracy target, an inertia count finds an eigenvalue the claim does
+  spec, the residual norm of a pair exceeds the accuracy target, an inertia count finds an eigenvalue the claim does
   not contain. A FAILED statement is a finding about the claim, not about CERTIFY-ED.
 - **INCONCLUSIVE** — the statement was attempted and the evidence neither establishes nor contradicts it:
-  vectors too far from orthonormal to separate a cluster, an ill-posed "k lowest" at a multiplet, a
+  vectors too far from orthonormal to separate a cluster, a radius above the accuracy target although the residual
+  norm is not (`BOUND_ABOVE_TARGET`), an ill-posed "k lowest" at a multiplet, a
   factorization whose backward error is too large, an input the floating-point hypotheses do not cover.
   The summary says why; the [FAQ](faq_inconclusive.md) says what to do.
 - **NOT_CHECKED** — the statement did not run, with a reason code: not selected (`NARROWED_BY_USER`,
@@ -45,7 +46,9 @@ IEEE 754 binary64, round-to-nearest, BLAS and sparse kernels whose inner product
 summation order, no Strassen-type products, no reduced-precision modes, and **no underflow**.
 
 - *Checked at run time*: `fp.probe_float_environment` tests gradual underflow, denormals-are-zero, the
-  rounding mode (including round-toward-zero) and BLAS precision in the running process; a failed probe
+  rounding mode (including round-toward-zero), BLAS precision, and the entrywise inequality
+  |fl(AB) − AB| ≤ γ_n|A||B| for one BLAS and one sparse product of dimension 256 (graded rows, 48 entries compared with
+  exact integer arithmetic; a Strassen-type product fails it) in the running process; a failed probe
   downgrades every CERTIFIED floating-point statement to INCONCLUSIVE and the certificate records which
   probe failed (`arithmetic.runtime_probe`).
 - *Checked on the input (since 3.2.0.dev0)*: the standard-model bounds other than the Theorem 1 radius (inertia
@@ -58,8 +61,8 @@ summation order, no Strassen-type products, no reduced-precision modes, and **no
 - *Not needed for the Theorem 1 radius (since 3.2.0)*: the radius and the cluster bound are evaluated under the
   underflow-tolerant model (additive terms of order 10⁻¹⁶⁰; `docs/proofs/int05_underflow.md`), so the radii,
   residual bounds and the intermediate quantities of that bound are no longer scanned (INT-05, closed).
-- *Not checked*: that the BLAS in use satisfies the γ_n bounds. It is the standard assumption for
-  reference and vendor BLAS; the certificate names it under `arithmetic.assumptions`.
+- *Not checked*: that every product the bounds form satisfies the γ_n bounds; the probe tests one product of each
+  kind. It is the standard assumption for reference and vendor BLAS; the certificate names it under `arithmetic.assumptions`.
 
 S6 makes none of these assumptions: it works in integer arithmetic on a scaled copy of the spec operator.
 

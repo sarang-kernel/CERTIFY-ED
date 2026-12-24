@@ -3,7 +3,7 @@
 Notation as in `docs/theory.md`: A is the Hermitian n × n operator of the declared model with eigenvalues
 λ₁ ≤ … ≤ λₙ; X is the n × g matrix of claimed eigenvectors of a cluster C, η = ‖XᴴX − I‖₂ < 1, Q̂ the polar
 factor of X (X = Q̂M, M = (XᴴX)^{1/2}), P the spectral projector of A onto the g eigenvalues of the cluster
-(Theorem 6: ‖Q̂Q̂ᴴ − P‖₂ ≤ s, with s = ρ/sep the Davis–Kahan sin Θ bound computed by S4). ‖·‖₁ is the trace
+(Theorem 6: ‖Q̂Q̂ᴴ − P‖₂ ≤ s, with s = ρ/dist the Davis–Kahan sin Θ bound computed by S4). ‖·‖₁ is the trace
 norm, ‖·‖₂ the spectral norm, ‖·‖_F the Frobenius norm. The Hilbert space is a tensor product
 ℋ = ℋ_A ⊗ ℋ_B of the local spaces of the sites in A (a user-declared proper, non-empty subset) and of the
 remaining sites B; d_A = dim ℋ_A = q^{|A|}. tr_B is the partial trace over ℋ_B. S(ρ) = −tr ρ ln ρ (nats;
@@ -77,7 +77,7 @@ Finally 1 − |⟨ψ,φ⟩| ≥ (1 − |⟨ψ,φ⟩|²)/2, i.e. ε² = 2 − 2 R
 
 *Remark (which error enters).* The S2 existence radius r (Theorem 1) bounds |λ − μ| only; two different unit
 vectors can have the same residual and arbitrary mutual angle, so r gives no bound on ‖ψ − ψ̂‖ without a gap.
-The vector error must come from S4: Theorem 6's s = ρ/sep (Davis–Kahan sin Θ) bounds ‖Q̂Q̂ᴴ − P‖₂, which for
+The vector error must come from S4: Theorem 6's s = ρ/dist (Davis–Kahan sin Θ) bounds ‖Q̂Q̂ᴴ − P‖₂, which for
 g = 1 is sin θ between q = x/‖x‖ and the exact eigenvector ψ (Lemma C). By Lemma C, sin θ ≤ ‖ψ − e^{iφ}q‖ for
 every phase φ, so the bound T ≤ s is at least as sharp as the bound 2ε/2 = ε obtained from any vector error ε
 through the route "‖ρ_A − ρ̂_A‖₁ ≤ ‖ψψᴴ − ψ̂ψ̂ᴴ‖₁ ≤ 2ε" (Lemmas B and C). The code uses T ≤ s.
@@ -161,7 +161,7 @@ bounds rounded up, lower bounds down):
   claims: UNSUPPORTED_CLAIM; d_A above `max_dim_a`: SIZE_LIMIT; T* out of range or A not a proper subset:
   NOT_APPLICABLE with the reason) and attaches `next_action` (`diagnostics.entanglement_next_action`).
 
-The model shift (S1) enters through s: `certify.py` adds the shift's effect to ρ before s = ρ/sep is formed
+The model shift (S1) enters through s: `certify.py` adds the shift's effect to ρ before s = ρ/dist is formed
 (S4 block), so T* refers to the declared model whenever S4 does.
 
 ## 4 Computational verification

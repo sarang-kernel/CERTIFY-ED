@@ -7,15 +7,16 @@ The well-defined objects are the spectral projector P onto the cluster and the
 spectrum of conserved quantities restricted to it. Given
 
   * a group of claimed pairs certified as distinct (enclosure.Theorem 2),
-  * a certified separation delta_sep > 0 between the group's claimed values and
+  * a certified distance dist > 0 between the group's claimed values and
     every other eigenvalue of A (from disjoint enclosures plus inertia-certified
     completeness of a window around the group),
 
 we certify:
 
  (a) Davis-Kahan sin(Theta) theorem (Davis & Kahan 1970):
-         || Qhat Qhat^* - P ||_2 <= rho / delta_sep =: s,
-     where Qhat is the orthonormal polar factor of the claimed vectors X.
+         || Qhat Qhat^* - P ||_2 <= rho / dist =: s,   rho = ||A X - X Lambda|| / sqrt(1 - eta),
+     where Qhat is the orthonormal polar factor of the claimed vectors X
+     (docs/proofs/thm6_projector.md).
      Since X X^* = Qhat (X^*X) Qhat^*, || X X^* - P ||_2 <= s + eta.
  (b) For Hermitian O: | tr(P O) - tr(X^* O X) | <= 2 g ||O||_2 (s + eta).
  (c) For S with [A, S] = 0 EXACTLY (checked structurally), the multiset of
@@ -42,7 +43,7 @@ import scipy.sparse as sp
 
 from .fp import (U, ULP_MIN, abs_up, add_up, div_up, gamma, gamma_dot, gamma_dot_up, inf_norm_upper, modulus_up,
                  mul_up, sub_down, guard_range_findings, underflow_scan, up, upper_float)
-from .outward import text_interval, text_up
+from .outward import text_interval
 from .precision import binary64, is_narrow_float, needs_summing, summed
 
 
@@ -88,47 +89,39 @@ class EigenspaceCertificate:
     projector_error: float              # || X X^* - P ||_2 bound
     observables: Dict[str, dict] = field(default_factory=dict)
     quantum_numbers: Dict[str, dict] = field(default_factory=dict)
-    sin_theta_bounds: Dict[str, object] = field(default_factory=dict)   # E-07: 'theorem6', 'davis_kahan', 'used'
+    distance: Optional[float] = None    # lower bound on the distance from the claimed values to the other eigenvalues
 
     def to_dict(self):
         return {"members": self.members, "claimed": self.claimed,
                 "separation_lower_bound": self.separation, "rho": self.rho, "eta": self.eta,
                 "sin_theta_bound": self.sin_theta, "projector_error_bound": self.projector_error,
-                "sin_theta_bounds": self.sin_theta_bounds,
+                "distance_lower_bound": self.distance,
                 "observables": self.observables, "quantum_numbers": self.quantum_numbers}
 
 
-def shifted_cluster_bounds(rho: float, eps: float, eta: float, sigma: float):
-    """(rho', eps') for every Hermitian H with ||H - A||_2 <= sigma, from rho and eps = min(rho, eps*) of Theorems 2 and
-    2' for A and eta < 1: rho' = rho + 2.5 sigma, eps' = eps + l sigma with
-    l = max(3.5, sqrt((1 + eta)/(1 - eta)) + (1 + eta)/(1 - eta)), rounded up (docs/proofs/thm6_projector.md, Lemma S)."""
-    q = (1 + eta) / (1 - eta)
-    return up(rho + 2.5 * sigma), up(eps + max(3.5, math.sqrt(q) + q) * sigma)
+def shifted_cluster_bound(rho: float, eta: float, sigma: float) -> float:
+    """rho + sqrt((1 + eta)/(1 - eta)) sigma, rounded up: the radius of Theorem 2 for every Hermitian H with
+    ||H - A||_2 <= sigma, from the radius rho for A and eta < 1 (docs/proofs/thm6_projector.md, Lemma S). Six
+    roundings inside up."""
+    return up(rho + math.sqrt((1 + eta) / (1 - eta)) * sigma)
 
 
 def certify_eigenspace(X: np.ndarray, members: List[int], claimed: np.ndarray,
                        rho: float, eta: float, separation: float,
-                       sin_theta_alt: Optional[dict] = None) -> Optional[EigenspaceCertificate]:
-    """s = rho / separation (Theorem 6: Davis-Kahan with the Theorem 2 residual bound rho) or, when `sin_theta_alt`
-    carries a second proven bound (E-07, davis_kahan.sin_theta_davis_kahan: {'bound': s_dk, ...}), the smaller of
-    the two; both are recorded in `sin_theta_bounds`. None when neither bound is below 1 or eta >= 1."""
+                       distance: Optional[float] = None) -> Optional[EigenspaceCertificate]:
+    """s = rho / distance (Theorem 6), with rho >= ||R|| / sqrt(1 - eta) the radius of Theorem 2 and `distance` a lower
+    bound on the distance from the claimed values of the cluster to every other eigenvalue. `separation` is a lower
+    bound on the distance from an interval that contains the cluster's eigenvalues to the others (at most `distance`,
+    and taken for it when `distance` is not given). None when s is not below 1 or eta >= 1."""
     if not eta < 1:
         return None
-    s6 = up(rho / separation) + ULP_MIN if separation > 0 else float("inf")
-    s_dk = float("inf")
-    if sin_theta_alt is not None and sin_theta_alt.get("bound") is not None:
-        s_dk = float(sin_theta_alt["bound"])
-    s = min(s6, s_dk)
+    distance = separation if distance is None else distance
+    s = up(rho / distance) + ULP_MIN if distance > 0 else float("inf")
     if not s < 1:
         return None
-    used = "theorem6" if s6 <= s_dk else "davis_kahan"
-    rec = {"theorem6": float(s6) if math.isfinite(s6) else None, "davis_kahan": float(s_dk) if math.isfinite(s_dk) else None,
-           "used": used}
-    if sin_theta_alt is not None:
-        rec["davis_kahan_record"] = {k: v for k, v in sin_theta_alt.items() if k != "bound"}
     return EigenspaceCertificate(list(map(int, members)), [float(claimed[i]) for i in members],
                                  float(separation), float(rho), float(eta), float(s),
-                                 float(up(s + eta)), sin_theta_bounds=rec)
+                                 float(up(s + eta)), distance=float(distance))
 
 
 def trace_rounding(O, Xg: np.ndarray, width: int, cplx: bool) -> float:

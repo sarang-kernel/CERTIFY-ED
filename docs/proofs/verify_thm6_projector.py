@@ -1,8 +1,8 @@
-"""Computational verification of docs/proofs/thm6_projector.md (Theorem 6, Proposition 7, Lemmas D and R).
+"""Computational verification of docs/proofs/thm6_projector.md (Theorem 6, Proposition 7, Lemmas R and S).
 
-T  Theorem 6 and Lemma D: random Hermitian matrices with a planted cluster, exact projector at 60 digits;
+T  Theorem 6: random Hermitian matrices with a planted cluster, exact projector at 60 digits;
 Q  Proposition 7: operators that share the eigenvectors of A;
-S  Lemma S: the bounds for a matrix that differs from A by a given norm;
+S  Lemma S: the bound for a matrix that differs from A by a given norm;
 R  Lemma R: eigenspace.certify_observable against the trace in exact rational arithmetic;
 N  negative controls, each of which must be detected.
 Usage: python docs/proofs/verify_thm6_projector.py [--cases 400] [--seed 20261222]
@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.getcwd())
 from _common import TOL, eigh, herm, norm2, to_mp  # noqa: E402
 
-from certify_ed.eigenspace import (EigenspaceCertificate, certify_observable, shifted_cluster_bounds,  # noqa: E402
+from certify_ed.eigenspace import (EigenspaceCertificate, certify_observable, shifted_cluster_bound,  # noqa: E402
                                    trace_rounding)  # noqa: E402
 from certify_ed.fp import ULP_MIN, gamma_dot  # noqa: E402
 
@@ -61,20 +61,18 @@ def power_half(G, sign):
 
 
 def quantities(A, X, mu, V, inside):
-    """Exact quantities of the statement: eta, rho := ||A Q - Q Lam||, w, Ritz values, sep, Y, P, Q."""
+    """Exact quantities of the statement: eta, rho := ||A X - X Lam|| / sqrt(1 - eta), Y = ||(I - P) Q||, P, Q."""
     n, g = X.rows, X.cols
     G = herm(X) * X
     eta = norm2(G - mp.eye(g))
     Q = X * power_half(G, -1)
-    R = A * Q - Q * mdiag(mu)
-    H1 = herm(Q) * A * Q
-    th, _ = eigh((H1 + herm(H1)) / 2)
+    R = A * X - X * mdiag(mu)
     U = mp.matrix(n, g)
     for j, c in enumerate(inside):
         for r in range(n):
             U[r, j] = V[r, c]
     P = U * herm(U)
-    return dict(eta=eta, rho=norm2(R), w=norm2(herm(Q) * R), th=th, P=P, Q=Q, U=U, Y=norm2(Q - P * Q))
+    return dict(eta=eta, rho=norm2(R) / mp.sqrt(1 - eta), P=P, Q=Q, U=U, Y=norm2(Q - P * Q))
 
 
 def case(rng, cplx, small):
@@ -113,11 +111,12 @@ def part_t(rng, cases):
             continue
         q = quantities(A, X, mu, V, range(g))
         outer = vals[g:]
-        sep = min(max(q["th"][0] - v, v - q["th"][-1]) for v in outer)
-        if sep <= 0 or q["rho"] / sep >= 1:
+        lo, hi = mp.mpf(float(mu.min())), mp.mpf(float(mu.max()))
+        dist = min(max(lo - v, v - hi) for v in outer)             # from the claimed values to the other eigenvalues
+        if dist <= 0 or q["rho"] / dist >= 1:
             continue
         used += 1
-        s = q["rho"] / sep
+        s = q["rho"] / dist
         tally("T.angle", q["Y"] <= s + TOL, k)
         tally("T.projector", norm2(q["Q"] * herm(q["Q"]) - q["P"]) <= s + TOL, k)
         D = X * herm(X) - q["P"]
@@ -129,11 +128,13 @@ def part_t(rng, cases):
         t = D * O
         tr = abs(sum(t[i, i] for i in range(n)))
         tally("T.trace", tr <= 2 * g * no * (s + q["eta"]) + TOL, k)
-        # Lemma D with b = w and dist measured from the claimed values
-        lo, hi = mp.mpf(float(mu.min())), mp.mpf(float(mu.max()))
-        dist = min(max(lo - v, v - hi) for v in outer)
-        tally("D.ritz", q["th"][0] >= lo - q["w"] - TOL and q["th"][-1] <= hi + q["w"] + TOL, k)
-        tally("D.sep", sep >= dist - q["w"] - TOL, k)
+    # the equality family: A = diag(0, d), X = r (cos t, sin t), claimed value 0
+    for r, t in ((1.0, 1e-3), (0.7, 1e-2), (0.2, 0.3), (0.99, 1.2)):
+        r, t = mp.mpf(r), mp.mpf(t)
+        A, X = mp.diag([0, 3]), mp.matrix([[r * mp.cos(t)], [r * mp.sin(t)]])
+        q = quantities(A, X, [0.0], mp.eye(2), [0])
+        s = q["rho"] / 3
+        tally("T.equality", q["Y"] <= s + TOL and abs(q["Y"] - s) <= TOL, str((r, t)))
     return used
 
 
@@ -186,19 +187,13 @@ def dummy(g):
 
 
 def shift_case(rng, k):
-    """(rho, eps, eta, sigma, true ||HQ - Q Lam||, true w) for a Hermitian H with ||H - A|| = sigma. In half of the cases
+    """(rho, eta, sigma, true ||H X - X Lam|| / sqrt(1 - eta)) for a Hermitian H with ||H - A|| = sigma. In half of the cases
     H - A is a multiple of a reflection that maps the first cluster vector towards its residual direction."""
     A, X, mu, V, vals, g = case(rng, bool(k % 2), True)
     n = A.rows
     q = quantities(A, X, mu, V, range(g))
     if q["eta"] >= mp.mpf("0.9"):
         return None
-    R = A * X - X * mdiag(mu)
-    eta, delta = q["eta"], 1 - mp.sqrt(1 - q["eta"])
-    nLam = mp.mpf(float(np.max(np.abs(mu))))
-    rho = norm2(R) + (norm2(A) + nLam) * delta
-    es = norm2(R) / mp.sqrt(1 - eta) + norm2(herm(X) * R) / (1 - eta) \
-        + delta * mp.mpf(float(mu.max() - mu.min())) / mp.sqrt(1 - eta)
     sigma = 10.0 ** rng.uniform(-8, 0)
     if k % 4 < 2:
         x = q["Q"][:, 0]
@@ -219,8 +214,7 @@ def shift_case(rng, k):
         E = (G + herm(G)) / 2
         E = E * (mp.mpf(sigma) / norm2(E))
     H = A + E
-    RH = H * q["Q"] - q["Q"] * mdiag(mu)
-    return rho, min(rho, es), eta, sigma, norm2(RH), norm2(herm(q["Q"]) * RH)
+    return q["rho"], q["eta"], sigma, norm2(H * X - X * mdiag(mu)) / mp.sqrt(1 - q["eta"])
 
 
 def part_s(rng, cases):
@@ -230,11 +224,9 @@ def part_s(rng, cases):
         if c is None:
             continue
         used += 1
-        rho, eps, eta, sigma, tr, tw = c
+        rho, eta, sigma, true = c
         up1 = lambda v: float(np.nextafter(float(v), np.inf))  # noqa: E731
-        r2, e2 = shifted_cluster_bounds(up1(rho), up1(eps), up1(eta), sigma)
-        tally("S.residual", tr <= mp.mpf(r2) + TOL, k)
-        tally("S.ritz", tw <= mp.mpf(e2) + TOL, k)
+        tally("S.residual", true <= mp.mpf(shifted_cluster_bound(up1(rho), up1(eta), sigma)) + TOL, k)
     return used
 
 
@@ -280,17 +272,20 @@ def controls(rng):
         t = mp.mpf(t)
         A = mp.diag([0, 1])
         X = mp.matrix([[mp.cos(t)], [mp.sin(t)]])
-        th = mp.sin(t) ** 2
-        rho = norm2(A * X - X * th)
-        s = rho / (1 - th)
-        hit += mp.sin(t) > s / 2
+        hit += mp.sin(t) > norm2(A * X) / 2                                # claimed value 0, distance 1
     out["s halved"] = (hit, 4)
+    # rho without the factor 1 / sqrt(1 - eta): a vector of length r < 1
+    hit = 0
+    for _ in range(20):
+        r, t = mp.mpf(float(rng.uniform(0.2, 0.9))), mp.mpf(float(rng.uniform(0.01, 0.5)))
+        hit += mp.sin(t) > norm2(mp.diag([0, 1]) * mp.matrix([[r * mp.cos(t)], [r * mp.sin(t)]]))
+    out["rho without 1 / sqrt(1 - eta)"] = (hit, 20)
     # the bound without eta: X = sqrt(1 + e) v with an exact eigenvector v, so s = 0 and the bound without eta is 0
     hit = 0
     for _ in range(20):
         e = mp.mpf(float(rng.uniform(0.01, 0.2)))
         X = mp.matrix([[mp.sqrt(1 + e)], [0]])
-        s = norm2(mp.diag([0, 1]) * X)                                     # rho / sep for the level 0 and sep = 1
+        s = norm2(mp.diag([0, 1]) * X)                                     # rho / dist for the level 0 and distance 1
         hit += norm2(X * herm(X) - mp.diag([1, 0])) > s
     out["||XX^H - P|| <= s without eta"] = (hit, 20)
     # Proposition 7 without its eta term: S = I, the same X; m = ||X||^2, q = 1, bound 2 s^2 ||S|| with s = 0
@@ -302,25 +297,14 @@ def controls(rng):
         m = (herm(X) * X)[0]
         hit += abs(m - 1) > 2 * s ** 2
     out["Proposition 7 without the eta term"] = (hit, 20)
-    # Lemma D without b: x = cos t e_0 + sin t e_1, claimed value 0; the eigenvalue 1 has the distance 1 from the claimed
-    # value and cos^2 t from the Ritz value, and the quotient rho / dist with rho from K = H' is below the true sine
-    hit = 0
-    for _ in range(20):
-        t = mp.mpf(float(rng.uniform(0.05, 0.3)))
-        A = mp.diag([0, 1])
-        x = mp.matrix([[mp.cos(t)], [mp.sin(t)]])
-        th = (herm(x) * A * x)[0]
-        rho = norm2(A * x - x * th)                                        # cos t sin t
-        hit += mp.sin(t) > rho / 1
-    out["sep = dist, without b"] = (hit, 20)
-    # Lemma S: the bounds of A used for H
+    # Lemma S: the bound of A used for H
     hit = tot = 0
     for k in range(200):
         c = shift_case(rng, k)
-        if k % 4 >= 2 or c is None or c[3] < 10 * max(c[0], c[1]):     # aligned shifts that dominate the bounds of A
+        if k % 4 >= 2 or c is None or c[2] < 10 * c[0]:                    # aligned shifts that dominate the bound of A
             continue
         tot += 1
-        hit += c[4] > c[0] or c[5] > c[1]
+        hit += c[3] > c[0]
     out["Lemma S without the shift"] = (hit, tot)
     # Lemma R: the rounding error exceeds a hundredth of the allowance in the trace-sum family
     hit = tot = 0

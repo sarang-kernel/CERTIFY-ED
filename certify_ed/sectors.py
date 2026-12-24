@@ -32,7 +32,7 @@ from typing import List, Optional
 import numpy as np
 import scipy.sparse as sp
 
-from .fp import ULP_MIN, abs_up, fro_upper, gamma_dot, modulus_up, norm2_upper, up, U
+from .fp import abs_up, fro_upper, gamma_dot, lifted_residual, modulus_up, norm2_upper, up
 from .precision import binary64, require_binary64, summed
 
 
@@ -141,7 +141,7 @@ def trace_moments_check(H: sp.spmatrix, Hss: List[sp.spmatrix], rtol: float = 1e
             "consistent": bool(ok), "rtol": rtol}
 
 
-def decomposition_shift(audit: "DecompositionAudit", H_norm: float, B_norm: float) -> Optional[float]:
+def decomposition_shift(audit: "DecompositionAudit") -> Optional[float]:
     """Bound eps such that the union of sector spectra (block-diagonal B) and the
     spectrum of H match within eps in sorted order (Theorem 2 applied with the
     square, nearly unitary W = [V_1 ... V_m] and M = B).
@@ -149,7 +149,6 @@ def decomposition_shift(audit: "DecompositionAudit", H_norm: float, B_norm: floa
     Requires the sectors to cover the space (covered_dim == expected_dim).
     Returns None if the audit cannot support the statement.
     """
-    import math
     if audit.covered_dim != audit.expected_dim:
         return None
     m = len(audit.sectors)
@@ -159,12 +158,10 @@ def decomposition_shift(audit: "DecompositionAudit", H_norm: float, B_norm: floa
                                       np.full(m * (m - 1), audit.orthogonality_defect, dtype=float)]))
     if not eta < 1:
         return None
-    delta = up(1 - math.sqrt(1 - eta)) + 4 * U
     D = norm2_upper(np.array([s.invariance_defect for s in audit.sectors], dtype=float))
-    # Kahan's theorem on the polar factor of W pairs the eigenvalues of B with distinct eigenvalues of H
-    # within rho (docs/proofs/thm2_polar-factor.md; for the square W Weyl gives the same constant,
-    # docs/proofs/thm8_rho.md). Was (1 + sqrt 5)/2 rho before track/backlog-proofs.
-    return up(D + (H_norm + B_norm) * delta) + ULP_MIN
+    # Theorem 2 with X = W and Lambda = B pairs all n eigenvalues within ||H W - W B|| / sqrt(1 - eta)
+    # (docs/proofs/thm2_polar-factor.md, docs/proofs/thm8_rho.md)
+    return lifted_residual(D, eta)
 
 
 def lift_radius(sector_rel_radius: float, audit: "SectorAudit") -> float:

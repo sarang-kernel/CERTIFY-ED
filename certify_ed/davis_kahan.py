@@ -1,29 +1,15 @@
-"""Davis-Kahan sin(Theta) statements (roadmap C-12, C-13, E-07): a residual-based alternative to the Theorem 6
-eigenspace bound, approximate-symmetry labels, and overlaps (fidelities) between certified eigenspaces.
+"""Statements that rest on the sin(Theta) bound of S4 (roadmap C-12, C-13): labels of approximately conserved operators
+and overlaps (fidelities) between certified eigenspaces.
 
-Derivations: docs/proofs/E-07_davis_kahan.md (the three statements share the sin(Theta) machinery). Notation as
-in docs/theory.md: A Hermitian, X (n x g) the claimed vectors of a cluster, eta = ||X^H X - I||_2 < 1, X = Qhat M the
-polar decomposition, Lambda = diag(mu), R = A X - X Lambda, P the spectral projector of A onto the g cluster
-eigenvalues (certified distinct and separated by S2-S4), dist the distance from the claimed values [a, b] to
-every other eigenvalue of A.
+Derivations: docs/proofs/E-07_davis_kahan.md. Notation as in docs/theory.md: A Hermitian, X (n x g) the claimed vectors
+of a cluster, eta = ||X^H X - I||_2 < 1, P the spectral projector of A onto the g cluster eigenvalues (certified distinct
+and separated by S2-S4), s the bound of Theorem 6 on ||Qhat Qhat^H - P||_2 (docs/proofs/thm6_projector.md).
 
-E-07 (sin(Theta) with the residual, Frobenius form).  H' = Qhat^H A Qhat is Hermitian with
-    ||A Qhat - Qhat H'||_F <= ||R||_F / sqrt(1 - eta),
-    ||H' - Lambda||_2 <= w' := ||X^H R||_2 / (1 - eta) + delta spread(mu) / sqrt(1 - eta),  delta = 1 - sqrt(1 - eta),
-so the eigenvalues of H' lie within w' of [a, b] and the eigenvalues of A outside range P are at distance >= dist - w'
-from them; the Davis-Kahan sin(Theta) theorem (Frobenius version, proved in the document) then gives
-    ||Qhat Qhat^H - P||_2 = ||(I - P) Qhat||_2 <= ||(I - P) Qhat||_F <= ||R||_F / (sqrt(1 - eta) (dist - w')) =: s_DK.
-With a model shift sigma > 0 (S1) the bound is (||R||_F + sqrt(1 + eta) sigma) / (sqrt(1 - eta) (dist - w')), w' with
-(1 + eta) sigma added to ||X^H R||; it rests on the spectral-norm Lemma 1' of the document (the Frobenius route of
-Lemma 1 would need sqrt(g (1 + eta)) sigma), and the record's statement says so.
-Theorem 6's bound s_6 = rho / (dist - eps) with rho = ||R|| + (||A|| + ||Lambda||) delta is kept; S4 uses min(s_6, s_DK)
-with both recorded (both are proven: Theorem 6 in the manuscript appendix, s_DK in the document).
-
-C-12 (approximate symmetry).  For Hermitian S with ||[A, S]||_2 <= c and the cluster's level enclosure J = [J_L, J_U]
-(width w, midpoint distance gamma_0 >= sep + w/2 to the other eigenvalues), every eigenvalue m of Q^H S Q (Q an
-orthonormal basis of range P) has an eigenvalue of S within (c + ||S|| w/2) / gamma_0, and the sorted eigenvalues of
-the computed X^H S X are within (2 s + 2 s^2 + eta) ||S|| + rounding of those of Q^H S Q. The label record states the
-total deviation D and the hypothesis c (computed from the stored matrices with its rounding bound).
+C-12 (approximate symmetry).  For Hermitian S with ||[A, S]||_2 <= c, and sep a lower bound on the distance from an
+interval that contains the cluster's eigenvalues to every other eigenvalue, ||(I - P) S P||_2 <= c / sep; so every
+eigenvalue m of Q^H S Q (Q an orthonormal basis of range P) has an eigenvalue of S within c / sep, and the sorted
+eigenvalues of the computed X^H S X are within (2 s + 2 s^2 + eta) ||S|| + rounding of those of Q^H S Q. The label
+record states the total deviation D and the hypothesis c (computed from the stored matrices with its rounding bound).
 
 C-13 (fidelity).  For two certified clusters (P_1, X_1, s_1, eta_1) and (P_2, X_2, s_2, eta_2) of the same dimension g
 (two couplings, two sizes of a model, two sectors):
@@ -33,7 +19,6 @@ and tr(X_1 X_1^H X_2 X_2^H) = ||X_1^H X_2||_F^2 carries its rounding bound; for 
 from __future__ import annotations
 
 import math
-from numbers import Real
 from typing import Dict, List, Optional, Sequence
 
 import numpy as np
@@ -41,44 +26,13 @@ import scipy.sparse as sp
 
 from .construct import hermitian_part
 from .eigenspace import EigenspaceCertificate, _entry_bound_below, _is_hermitian, _label_decision, _record_labels
-from .fp import (U, abs_up, add_down, add_up, div_up, fro_upper, gamma, gamma_dot, gamma_dot_up, guard_range_findings,
-                 inf_norm_upper, lower_float, mul_down, mul_up, sub_down, sub_up, umin_term, underflow_scan, up,
-                 upper_float)
+from .fp import (U, abs_up, add_up, div_up, fro_upper, gamma, gamma_dot, gamma_dot_up, guard_range_findings,
+                 inf_norm_upper, lower_float, mul_up, sub_down, umin_term, underflow_scan, up, upper_float)
 from .outward import div_down, text_interval, text_up
 from .precision import binary64, summed
 
-__all__ = ["sin_theta_davis_kahan", "commutator_bound", "symmetry_label_bound", "approximate_symmetry_label",
+__all__ = ["commutator_bound", "symmetry_label_bound", "approximate_symmetry_label",
            "certified_fidelity", "fidelity_from_certificates"]
-
-
-# ------------------------------------------------------------------------------------------------ E-07
-
-def sin_theta_davis_kahan(R_fro: float, XR: float, eta: float, delta: float, spread: float, dist: float,
-                          model_shift: float = 0.0) -> Dict[str, object]:
-    """s_DK = (||R||_F / sqrt(1 - eta)) / (dist - w') with w' = XR/(1 - eta) + delta spread / sqrt(1 - eta)
-    (docs/proofs/E-07_davis_kahan.md, Proposition 1). All inputs are upper bounds (R_fro >= ||R||_F,
-    XR >= ||X^H R||_2, delta >= 1 - sqrt(1 - eta), spread >= max mu - min mu) except dist, a lower bound on the
-    distance from [min mu, max mu] to the other eigenvalues of A. A model shift sigma (S1) enlarges ||R|| by
-    sqrt(1 + eta) sigma and ||X^H R|| by (1 + eta) sigma. Returns {'bound': s_DK or None, 'w_prime', 'gap', ...}."""
-    if not (0 <= eta < 1) or not dist > 0:
-        return {"bound": None, "reason": "eta >= 1 or no positive separation"}
-    if model_shift > 0:
-        R_fro = float(add_up(R_fro, mul_up(up(math.sqrt(1 + eta)), model_shift)))
-        XR = float(add_up(XR, mul_up(up(1 + eta), model_shift)))
-    inv_sqrt = up(1.0 / math.sqrt(1.0 - eta))
-    inv = up(1.0 / (1.0 - eta))
-    w_prime = float(up(add_up(mul_up(XR, inv), mul_up(mul_up(delta, spread), inv_sqrt))))
-    gap = float(sub_down(dist, w_prime))
-    if not gap > 0:
-        return {"bound": None, "w_prime": w_prime, "gap": gap, "reason": "Ritz values not separated from the rest (dist <= w')"}
-    s = float(up(div_up(mul_up(R_fro, inv_sqrt), gap)))
-    if model_shift > 0:
-        stmt = ("||Qhat Qhat^H - P||_2 <= (||R||_F + sqrt(1 + eta) sigma) / (sqrt(1 - eta) (dist - w')) with the model "
-                "shift sigma (Davis-Kahan sin Theta, spectral-norm form, Lemma 1' of docs/proofs/E-07_davis_kahan.md)")
-    else:
-        stmt = "||Qhat Qhat^H - P||_2 <= ||R||_F / (sqrt(1 - eta) (dist - w')) (Davis-Kahan sin Theta, Frobenius form)"
-    return {"bound": s, "w_prime": w_prime, "gap": gap, "residual_term": float(up(mul_up(R_fro, inv_sqrt))),
-            "statement": stmt}
 
 
 # ------------------------------------------------------------------------------------------------ C-12
@@ -135,46 +89,34 @@ def commutator_bound(H, S) -> Dict[str, float]:
             "rounding_entrywise_inf_norm": float(inf_norm_upper(E)), "underflow_term": float(t_u), "hermitian": True}
 
 
-def symmetry_label_bound(s, eta, S_norm, c, JL, JU, sep, g: int, n: int, width: int, cplx: bool,
-                         S_round=None) -> Dict[str, float]:
+def symmetry_label_bound(s, eta, S_norm, c, sep, g: int, n: int, width: int, cplx: bool, S_round=None) -> Dict[str, float]:
     """The bound D of approximate_symmetry_label (C-12; docs/proofs/E-07_davis_kahan.md, Proposition 2 and Lemma 5 (b)),
-    D = (2 s + 2 s^2 + eta) ||S|| + rnd + (c + ||S|| w/2) / gamma_0 with w = JU - JL, gamma_0 = sep + w/2 and
+    D = (2 s + 2 s^2 + eta) ||S|| + rnd + c / sep with
     rnd = gamma ||S||_r (1 + eta) g (1 + 4u) + 10 g^2 u ||S||_r (1 + eta), gamma = gamma_{w_S+n+4} for real arithmetic
     and 2 gamma_{w_S+n+8} for complex arithmetic. S_norm bounds ||S||_2, S_round (default: S_norm) bounds ||S||_inf.
-    Evaluated upward (docs/proofs/c12_labels.md, Lemma D): the arguments are
-    converted to binary64 upward (s, eta, S_norm, S_round, c; fp.upper_float) or downward (sep; fp.lower_float), JL and
-    JU both ways, so that w is bounded above in the numerator and below in gamma_0 (JL <= JU is a hypothesis), and every
-    product, sum and quotient takes one step outward (fp.mul_up, add_up, div_up, sub_up, add_down, mul_down, sub_down;
-    gamma_dot_up). Returns {'bound', 'geometric', 'rounding', 'symmetry', 'gamma_0', 'width', 'valid'}; bound inf when
-    an argument is refused or negative where it must not be, when eta is not in [0, 1) or the converted JL exceeds the
-    converted JU (then valid is False), when gamma_0 is not positive, and when a term is not finite."""
+    Evaluated upward (docs/proofs/c12_labels.md, Lemma D): the arguments are converted to binary64 upward (s, eta,
+    S_norm, S_round, c; fp.upper_float) or downward (sep; fp.lower_float), and every product, sum and quotient takes one
+    step up (fp.mul_up, add_up, div_up; gamma_dot_up). Returns {'bound', 'geometric', 'rounding', 'symmetry',
+    'separation', 'valid'}; bound inf when an argument is refused or negative where it must not be or when eta is not in
+    [0, 1) (then valid is False), when sep is not positive, and when a term is not finite."""
     s, ok_s = upper_float(s, nonnegative=True)
     eta, ok_e = upper_float(eta, nonnegative=True)
     S_norm, ok_n = upper_float(S_norm, nonnegative=True)
     S_round, ok_r = (S_norm, True) if S_round is None else upper_float(S_round, nonnegative=True)
     c, ok_c = upper_float(c, nonnegative=True)
-    JL_dn, ok_l = lower_float(JL)
-    JL_up, _ = upper_float(JL)
-    JU_dn, _ = lower_float(JU)
-    JU_up, ok_u = upper_float(JU)
     sep, ok_p = lower_float(sep)
-    out = {"bound": math.inf, "geometric": math.inf, "rounding": math.inf, "symmetry": math.inf, "gamma_0": -math.inf,
-           "width": math.inf, "valid": False}
-    if not (ok_s and ok_e and ok_n and ok_r and ok_c and ok_l and ok_u and ok_p and 0.0 <= eta < 1.0
-            and JL_dn <= JU_up):
+    out = {"bound": math.inf, "geometric": math.inf, "rounding": math.inf, "symmetry": math.inf, "separation": sep,
+           "valid": False}
+    if not (ok_s and ok_e and ok_n and ok_r and ok_c and ok_p and 0.0 <= eta < 1.0):
         return out
     out["valid"] = True
-    w_hi = float(sub_up(JU_up, JL_dn))                               # >= JU - JL, the width w of the given J
-    w_lo = max(float(sub_down(JU_dn, JL_up)), 0.0)                    # <= w (JL <= JU is a hypothesis)
-    gamma_0 = float(add_down(sep, mul_down(w_lo, 0.5)))              # <= sep + w/2
-    out["gamma_0"], out["width"] = gamma_0, w_hi
-    if not gamma_0 > 0.0:
+    if not sep > 0.0:
         return out
     one_eta = float(add_up(1.0, eta))
     geom = mul_up(add_up(add_up(2.0 * s, mul_up(2.0 * s, s)), eta), S_norm)          # (2 s + 2 s^2 + eta) ||S||
     rnd = mul_up(mul_up(mul_up(mul_up(gamma_dot_up(width + n + 4, cplx), S_round), one_eta), float(g)), 1.0 + 4 * U)
     rnd = add_up(rnd, mul_up(mul_up(10.0 * g * g * U, S_round), one_eta))            # eigvalsh, assumed 10 g^2 u ||M||
-    sym = div_up(add_up(c, mul_up(S_norm, mul_up(w_hi, 0.5))), gamma_0)             # (c + ||S|| w/2) / gamma_0
+    sym = div_up(c, sep)                                                             # c / sep
     bound = float(add_up(add_up(geom, rnd), sym))
     out.update(geometric=float(geom), rounding=float(rnd), symmetry=float(sym),
                bound=bound if math.isfinite(bound) else math.inf)
@@ -198,16 +140,15 @@ def _infinite_commutator_reason(c_record) -> str:
 
 
 def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name: str, c: float,
-                               J: Sequence[Real], S_norm: Optional[float] = None, lattice: Optional[float] = None,
+                               S_norm: Optional[float] = None, lattice: Optional[float] = None,
                                allowed_values: Optional[Sequence[float]] = None, c_record: Optional[dict] = None,
                                underflow_check: bool = True) -> dict:
     """Labels of an approximately conserved Hermitian S on a certified cluster (C-12).
 
-    Hypothesis recorded: ||[A, S]||_2 <= c. With J = [J_L, J_U] an interval that contains the g cluster eigenvalues and
-    from which sep = ec.separation is measured (its ends may be exact, as Fractions, which is how certify passes them;
-    symmetry_label_bound converts them outward), w = J_U - J_L, gamma_0 = sep + w/2, s = ec.sin_theta, eta = ec.eta:
-    every sorted eigenvalue of fl(X^H S X) is within
-        D = (2 s + 2 s^2 + eta) ||S|| + rnd + (c + ||S|| w/2) / gamma_0
+    Hypothesis recorded: ||[A, S]||_2 <= c. With sep = ec.separation a lower bound on the distance from an interval
+    that contains the g cluster eigenvalues to every other eigenvalue, s = ec.sin_theta and eta = ec.eta, every sorted
+    eigenvalue of fl(X^H S X) is within
+        D = (2 s + 2 s^2 + eta) ||S|| + rnd + c / sep
     of an eigenvalue of S (docs/proofs/E-07_davis_kahan.md, Proposition 2), evaluated upward by symmetry_label_bound
     (docs/proofs/c12_labels.md). S must equal its conjugate transpose exactly (checked; otherwise NOT-CERTIFIED with a
     reason). `S_norm`, when given, is taken as a bound on ||S||_2 (recorded, and refused when it is not a non-negative
@@ -237,15 +178,13 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     c_up, ok_c = upper_float(c, nonnegative=True)
     hermitian = _is_hermitian(S)
     width_S = n if not sp.issparse(S) else int(np.diff(sp.csr_matrix(S).indptr).max())
-    t = symmetry_label_bound(ec.sin_theta, ec.eta, S_2, c_up, J[0], J[1], ec.separation, g, n, width_S, cplx,
-                             S_round=S_inf)
-    JL, JU = lower_float(J[0])[0], upper_float(J[1])[0]
+    t = symmetry_label_bound(ec.sin_theta, ec.eta, S_2, c_up, ec.separation, g, n, width_S, cplx, S_round=S_inf)
     rec = {"estimates": est.tolist() if finite_M else None, "bound": math.inf,
            "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),
            "S_inf_norm_bound": S_inf if math.isfinite(S_inf) else math.inf, "S_hermitian": bool(hermitian),
            "hypothesis": {"commutator_bound": float(c_up) if ok_c else None, "statement": "||[H, S]||_2 <= c",
                           "record": c_record},
-           "level_enclosure": [JL, JU], "gamma_0": t["gamma_0"]}
+           "separation": t["separation"]}
     refused = None
     if not hermitian:
         refused = "NOT-CERTIFIED (S not Hermitian)"
@@ -276,11 +215,10 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
         rec.update(status="INCONCLUSIVE", reason=_infinite_commutator_reason(c_record))
         if isinstance(c_record, dict) and c_record.get("guard_range"):
             rec["reason_code"] = "FP_GUARD_RANGE"
-    elif not t["valid"] or not t["gamma_0"] > 0:
+    elif not t["valid"] or not t["separation"] > 0:
         rec.update(status="INCONCLUSIVE",
                    reason=("no positive distance from the level to the rest of the spectrum" if t["valid"] else
-                           "sin_theta, eta, the level enclosure J or the separation is not a valid argument of the "
-                           "bound"))
+                           "sin_theta, eta or the separation is not a valid argument of the bound"))
     elif not math.isfinite(t["bound"]):
         rec.update(status="INCONCLUSIVE", reason="the bound is not finite")
     if "status" in rec:
@@ -289,7 +227,7 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     D = t["bound"]
     rec.update(bound=D, terms={"geometric": t["geometric"], "rounding": t["rounding"], "symmetry": t["symmetry"]},
                basis=("eigenvalues of X^H S X vs Q^H S Q: Ostrowski + alignment ||Qhat - Q U|| <= s + s^2; Q^H S Q "
-                      "eigenvalues vs eigenvalues of S: Theorem 1 for S with residual (c + ||S|| w/2)/gamma_0 "
+                      "eigenvalues vs eigenvalues of S: Theorem 1 for S with residual ||(I - P) S P|| <= c / sep "
                       "(docs/proofs/E-07_davis_kahan.md, Proposition 2)"))
     # the decision in exact rational arithmetic (eigenspace._label_decision; docs/proofs/labels_underflow.md, Lemma X)
     dec = None if allowed_values is None and not lattice else _label_decision(est, D, lattice=lattice,
@@ -394,12 +332,11 @@ def _entry_parts(name, ent):
         raise ValueError(f"options.approximate_symmetries[{name}] must be (S, lattice[, allowed_values])") from None
 
 
-def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref, J: Sequence[Real],
+def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref,
                 underflow_check: bool = True, model_shift: float = 0.0) -> List[str]:
     """S4 hook for Options.approximate_symmetries = {name: (S, lattice_or_None) | (S, lattice, allowed_values)}:
     computes the commutator bound against the Hermitian part of the reference operator H_ref (construct.hermitian_part:
-    H_ref itself when it equals its adjoint exactly) and writes ec.quantum_numbers[name]. J is the
-    interval of approximate_symmetry_label (certify passes [a - eps, b + eps] with exact ends, as Fractions). Returns
+    H_ref itself when it equals its adjoint exactly) and writes ec.quantum_numbers[name]. Returns
     the names processed. Without a stored reference matrix the records are NOT-CHECKED.
 
     model_shift = sigma > 0 states that the clusters are those of a declared model H with ||H - A||_2 <= sigma, where A
@@ -429,7 +366,7 @@ def labels_hook(ec: EigenspaceCertificate, X, requests: Dict[str, object], H_ref
             c = float(add_up(c, term))
             cb = dict(cb, model_shift={"sigma": float(sigma), "S_norm_bound": s_up, "term": term,
                                        "statement": "||[H, S]||_2 <= bound + term, ||H - A||_2 <= sigma"})
-        approximate_symmetry_label(ec, X, Sm, name, c, J, lattice=lattice, allowed_values=allowed,
+        approximate_symmetry_label(ec, X, Sm, name, c, lattice=lattice, allowed_values=allowed,
                                    c_record=cb, underflow_check=underflow_check)
         ec.quantum_numbers[name]["approximate_symmetry"] = True
         done.append(name)

@@ -166,7 +166,7 @@ against the spec outside a sector or there is no producer operator, else the pro
 when it equals its adjoint exactly, and otherwise (H_ref + H_ref^H)/2 with one rounding per entry, which is the matrix
 `certify` certifies when it bounds H_ref itself (it symmetrises a matrix that is not exactly Hermitian the same way).
 Where S1 certified the operator against the spec outside a sector, the cluster refers to the declared model H, and S4
-delivers J, sep, s and η for H (Theorems 2 and 2′ with the model shift σ = ε₃ by Lemma S of `thm6_projector.md`, and Proposition 1). Then ‖H − A‖₂ ≤ σ (σ bounds the distance of the declared model from the Hermitian part of the
+delivers sep, s and η for H (Theorems 2 and 6 with the model shift σ = ε₃ by Lemma S of `thm6_projector.md`). Then ‖H − A‖₂ ≤ σ (σ bounds the distance of the declared model from the Hermitian part of the
 reference built from the spec, in any range: `appA_model-shift.md`, Lemmas A1′ to A3′ and Theorem A4 of its correction
 of 2026-12-08, under its Hypothesis H, a Hermitian declared model, which S1 tests exactly from the terms on every path), and `labels_hook` passes c′ = c ⊕↑ (2σ ⊗↑ s̄) with s̄ = max(`inf_norm_upper`(S),
 `inf_norm_upper`(S^H)) (binary64 numbers), a bound on ‖[H, S]‖₂; the term 2σ ⊗↑ s̄ is recorded on its own

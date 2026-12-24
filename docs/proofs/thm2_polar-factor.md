@@ -1,174 +1,155 @@
-# Theorem 2 (cluster radius ρ) and the polar-factor lemma
+# Theorem 2 (cluster radius ρ = ‖R‖/√(1 − η)) and the polar factor of a nearly orthonormal matrix
 
 Derivation document in the D-59 format. Notation as in `docs/theory.md`: A is Hermitian n × n with
-eigenvalues λ₁ ≤ … ≤ λₙ, ‖·‖ is the spectral norm unless marked F (Frobenius), u = 2⁻⁵³, γ_m = mu/(1 − mu).
+eigenvalues λ₁ ≤ … ≤ λₙ, ‖·‖ is the spectral norm unless marked F (Frobenius), σ_min the smallest singular value,
+u = 2⁻⁵³, γ_m = mu/(1 − mu).
 
 ## 1 Statement
 
-**Hypotheses.** X ∈ ℂⁿˣᵍ with Gram matrix G = XᴴX and defect η := ‖G − I‖ < 1. Λ ∈ ℂᵍˣᵍ Hermitian (in the
-implementation Λ = diag(μ₁, …, μ_g) real). R := AX − XΛ. δ := 1 − √(1 − η). ρ := ‖R‖ + (‖A‖ + ‖Λ‖) δ.
-A finite; all quantities exact (the floating-point evaluation is the subject of section 3).
+**Theorem 2.** Let X ∈ ℂⁿˣᵍ have full column rank, let Λ ∈ ℂᵍˣᵍ be Hermitian with eigenvalues μ₁ ≤ … ≤ μ_g, and let
+R := AX − XΛ. Then there are g distinct indices i₁, …, i_g with
 
-**Polar-factor lemma.** Let M := G^{1/2} (the Hermitian positive definite square root) and Q̂ := X M⁻¹. Then
+    |λ_{i_j} − μ_j| ≤ ‖R‖/σ_min(X)   for j = 1, …, g.
+
+If η := ‖XᴴX − I‖ < 1, then X has full column rank, σ_min(X) ≥ √(1 − η), and the bound holds with
+
+    ρ := ‖R‖/√(1 − η).
+
+For g = n the indices can be taken as i_j = j.
+
+This is a published theorem. Kahan (*Inclusion theorems for clusters of eigenvalues of Hermitian matrices*, Computer
+Science Report, University of Toronto, 1967) proved it for orthonormal X and, with a further factor of at most √2, for
+general X; Cao, Xie and Li (*A sharp version of Kahan's theorem on clustered eigenvalues*, Linear Algebra Appl. 245
+(1996) 147–155) removed the factor. The proof of section 2 is short and complete, so the certificate does not rest on
+the reading of either paper. In the implementation Λ = diag(μ₁, …, μ_g) is real and X holds the claimed vectors.
+
+**Polar factor.** Let η < 1, M := (XᴴX)^{1/2} (the Hermitian positive definite square root) and Q̂ := XM⁻¹. Then
 
 - (a) Q̂ is an isometry: Q̂ᴴQ̂ = I;
-- (b) the eigenvalues of M lie in [√(1 − η), √(1 + η)], so ‖M − I‖ ≤ δ and ‖M⁻¹‖ ≤ (1 − η)^{−1/2};
-- (c) ‖X − Q̂‖ ≤ δ;
-- (d) the residual of the pair (Q̂, Λ) satisfies ‖AQ̂ − Q̂Λ‖ ≤ ‖R‖ + (‖A‖ + ‖Λ‖) δ = ρ.
+- (b) the eigenvalues of M lie in [√(1 − η), √(1 + η)], so ‖M⁻¹‖ ≤ (1 − η)^{−1/2} and ‖M − I‖ ≤ δ := 1 − √(1 − η);
+- (c) ‖X − Q̂‖ ≤ δ.
 
-**Kahan's inclusion theorem (general Hermitian block).** Let Q ∈ ℂⁿˣᵍ have orthonormal columns, H ∈ ℂᵍˣᵍ be
-Hermitian with eigenvalues θ₁ ≤ … ≤ θ_g, and r := ‖AQ − QH‖. Then there are g distinct indices i₁, …, i_g
-with |λ_{i_j} − θ_j| ≤ r for j = 1, …, g. (H need not be the Rayleigh quotient QᴴAQ.)
+Theorem 2 does not use the polar factor; Theorem 6 and Proposition 7 (`docs/proofs/thm6_projector.md`) and the lift of
+an observable (`docs/proofs/C-04_correlation_lift.md`) do.
 
-**Theorem 2.** Under the hypotheses above there are g distinct indices i₁, …, i_g with |λ_{i_j} − μ_j| ≤ ρ,
-where μ₁ ≤ … ≤ μ_g are the eigenvalues of Λ.
-
-**Remark (what changed).** `docs/theory.md` §2 stated Theorem 2 with the radius ε = (w + √(w² + 4ρ²))/2,
-w ≥ ‖Q̂ᴴ(AQ̂ − Q̂Λ)‖, from the Weyl-perturbation proof of the manuscript appendix (the perturbation matrix
-[[S, Tᴴ], [T, 0]] in the basis [Q̂, Q̂⊥] has norm (‖S‖ + √(‖S‖² + 4‖T‖²))/2, which exceeds ‖[S; T]‖ unless S = 0).
-Since ε ≥ ρ always (set w = 0), Kahan's constant ρ is never worse, and it is what the code now uses together
-with Theorem 2′ (`docs/proofs/thm2prime_eps-star.md`): the cluster radius is min(ρ, ε*), both proven here.
+**Remark (what changed).** Until version 3.4.1 the code used the smaller of two larger radii: ‖R‖ + (‖A‖ + ‖Λ‖)δ, from
+Kahan's theorem for the polar factor, and ‖R‖/√(1 − η) + ‖XᴴR‖/(1 − η) + δ(μ_g − μ₁)/√(1 − η), from Kahan's theorem for
+Q̂ᴴAQ̂ and Weyl's inequality (then called Theorem 2′). Both were valid. The first term of the second is ρ, so ρ is never
+larger than it.
 
 ## 2 Proof
 
-**Polar-factor lemma.** G is Hermitian positive semidefinite; by hypothesis every eigenvalue g_k of G satisfies
-|g_k − 1| ≤ η < 1, so g_k ∈ [1 − η, 1 + η] ⊂ (0, 2) and G is positive definite. M = G^{1/2} is defined by the
-spectral theorem with eigenvalues √g_k ∈ [√(1 − η), √(1 + η)] and the same eigenvectors; M is Hermitian and
-invertible, M⁻¹ has eigenvalues 1/√g_k ≤ (1 − η)^{−1/2}, which gives the second half of (b).
+**Theorem 2.** Write r := ‖R‖/σ_min(X).
 
-(a) Q̂ᴴQ̂ = M⁻¹XᴴXM⁻¹ = M⁻¹M²M⁻¹ = I (M⁻¹ is Hermitian).
+*Step 1 (interval lemma).* For 1 ≤ a ≤ b ≤ g the closed interval [μ_a − r, μ_b + r] contains at least g′ := b − a + 1
+eigenvalues of A, counted with multiplicity.
 
-(b) ‖M − I‖ = max_k |√g_k − 1| ≤ max(1 − √(1 − η), √(1 + η) − 1). By concavity of the square root,
-(√(1 − η) + √(1 + η))/2 ≤ √1 = 1, i.e. √(1 + η) − 1 ≤ 1 − √(1 − η) = δ. Hence ‖M − I‖ ≤ δ.
+Suppose it contains fewer. Let Z ∈ ℂᵍˣᵍ′ hold orthonormal eigenvectors of Λ for μ_a, …, μ_b, so ΛZ = ZΛ′ with
+Λ′ = diag(μ_a, …, μ_b), and put X′ := XZ and R′ := AX′ − X′Λ′ = RZ. Then ‖R′‖ ≤ ‖R‖ and ‖X′z‖ = ‖XZz‖ ≥ σ_min(X)‖z‖ for
+every z. Let P be the orthogonal projector onto the span of the eigenvectors of A for its eigenvalues outside the
+interval, and N the complement of that span: dim N is the number of eigenvalues inside, less than g′. The range of X′ has
+dimension g′, so it holds a nonzero vector orthogonal to N: there is a unit vector v with X′v = PX′v, and
 
-(c) X − Q̂ = Q̂M − Q̂ = Q̂(M − I), and for an isometry Q̂ and any B, ‖Q̂B‖ = ‖B‖ (‖Q̂Bz‖² = zᴴBᴴQ̂ᴴQ̂Bz = ‖Bz‖²).
-So ‖X − Q̂‖ = ‖M − I‖ ≤ δ.
+    ‖PX′‖ ≥ ‖PX′v‖ = ‖X′v‖ ≥ σ_min(X) > 0.
 
-(d) AQ̂ − Q̂Λ = (AX − XΛ) + A(Q̂ − X) − (Q̂ − X)Λ (expand and cancel). By the triangle inequality and
-submultiplicativity, ‖AQ̂ − Q̂Λ‖ ≤ ‖R‖ + ‖A‖ ‖Q̂ − X‖ + ‖Q̂ − X‖ ‖Λ‖ ≤ ‖R‖ + (‖A‖ + ‖Λ‖) δ = ρ. ∎
+Let c := (μ_a + μ_b)/2 and h := (μ_b − μ_a)/2. There are finitely many eigenvalues of A outside the closed interval, so
+there is an r′ > r such that each of them has |λ − c| ≥ h + r′ (if there is none, P = 0, which contradicts the last
+display). P commutes with A, so
 
-**Kahan's inclusion theorem.** Classical: W. Kahan, *Inclusion theorems for clusters of eigenvalues of Hermitian
-matrices*, Computer Science Report, University of Toronto, 1967; B. N. Parlett, *The Symmetric Eigenvalue
-Problem*, SIAM Classics 1998, Theorem 11.5.1 (stated there for the Rayleigh quotient block; the proof below
-covers any Hermitian H and is self-contained). Two steps.
+    PR′ = (A − cI)PX′ − PX′(Λ′ − cI).
 
-*Step 1 (interval lemma).* For any real a ≤ b let m′ := #{j : θ_j ∈ [a, b]}. Then #{i : λ_i ∈ [a − r, b + r]} ≥ m′
-(eigenvalues counted with multiplicity on both sides).
+The columns of PX′ lie in the range of P, hence ‖(A − cI)PX′z‖ ≥ (h + r′)‖PX′z‖ for every z and
+‖(A − cI)PX′‖ ≥ (h + r′)‖PX′‖; and ‖PX′(Λ′ − cI)‖ ≤ h‖PX′‖. Therefore
 
-Proof. If m′ = 0 there is nothing to show. Otherwise let U ∈ ℂᵍˣᵐ′ hold orthonormal eigenvectors of H for the
-eigenvalues θ_j ∈ [a, b], HU = UΘ′ with Θ′ = diag(those θ_j), and put Y := QU ∈ ℂⁿˣᵐ′. Y has orthonormal
-columns (YᴴY = UᴴQᴴQU = UᴴU = I), and AY − YΘ′ = (AQ − QH)U, so ‖AY − YΘ′‖ ≤ r‖U‖ = r. Let c := (a + b)/2 and
-h := (b − a)/2; then ‖Θ′ − cI‖ ≤ h. For every unit vector y = Yz in the range of Y (‖z‖ = 1),
+    ‖R‖ ≥ ‖R′‖ ≥ ‖PR′‖ ≥ (h + r′)‖PX′‖ − h‖PX′‖ = r′‖PX′‖ ≥ r′σ_min(X) > r σ_min(X) = ‖R‖,
 
-    ‖(A − cI)y‖ = ‖(AY − YΘ′)z + Y(Θ′ − cI)z‖ ≤ r + h.
+a contradiction. ∎
 
-The Hermitian matrix (A − cI)² has eigenvalues (λ_i − c)². By the Courant–Fischer min-max theorem (any text,
-e.g. Parlett 1998 Thm 10.2.1, Horn–Johnson *Matrix Analysis* Thm 4.2.6) its m′-th smallest eigenvalue is at most
-max over unit y in any m′-dimensional subspace of yᴴ(A − cI)²y; with the range of Y this gives: at least m′
-eigenvalues of (A − cI)² are ≤ (r + h)², i.e. at least m′ indices i with |λ_i − c| ≤ r + h, i.e.
-λ_i ∈ [a − r, b + r]. ∎
+*Step 2 (a matching).* Let p_j := max_{1 ≤ l ≤ j} (#{i : λ_i < μ_l − r} + j − l + 1) for j = 1, …, g. The numbers p_j
+increase strictly with j, because the term of every l grows by 1. Taking l = j, p_j > #{i : λ_i < μ_j − r}, so
+λ_{p_j} ≥ μ_j − r if p_j ≤ n. Let l attain the maximum. By Step 1 for [μ_l − r, μ_j + r] at least j − l + 1 eigenvalues
+lie in it, so #{i : λ_i ≤ μ_j + r} ≥ #{i : λ_i < μ_l − r} + j − l + 1 = p_j, that is p_j ≤ n and λ_{p_j} ≤ μ_j + r. So the
+indices i_j := p_j are distinct and |λ_{i_j} − μ_j| ≤ r. For g = n a strictly increasing map of {1, …, n} into itself is
+the identity. ∎
 
-*Step 2 (Hall's condition).* Build the bipartite graph with left vertices j = 1, …, g (the θ_j) and right vertices
-i = 1, …, n (the λ_i), j ~ i iff |λ_i − θ_j| ≤ r. We show Hall's condition: for every J ⊆ {1, …, g} the
-neighbourhood N(J) = {i : ∃ j ∈ J, |λ_i − θ_j| ≤ r} has |N(J)| ≥ |J|. The set ⋃_{j∈J} [θ_j − r, θ_j + r] is a
-finite union of closed intervals; take its connected components C₁, …, C_p. Each C_k is [a_k − r, b_k + r] with
-a_k = min and b_k = max of the θ_j (j ∈ J) whose intervals lie in C_k; let J_k be the set of those j. The J_k
-partition J, and every j ∈ J_k has θ_j ∈ [a_k, b_k], so |J_k| ≤ m′_k := #{j ∈ {1, …, g} : θ_j ∈ [a_k, b_k]}. The
-components are pairwise disjoint, hence
+*Step 3 (the bound with η).* For a unit vector z, |‖Xz‖² − 1| = |zᴴ(XᴴX − I)z| ≤ η, so ‖Xz‖ ≥ √(1 − η) > 0. This gives
+the full column rank and σ_min(X) ≥ √(1 − η). ∎
 
-    |N(J)| = Σ_k #{i : λ_i ∈ [a_k − r, b_k + r]} ≥ Σ_k m′_k ≥ Σ_k |J_k| = |J|,
+**Polar factor.** The eigenvalues of XᴴX lie in [1 − η, 1 + η] ⊂ (0, 2), so M is defined and invertible with
+eigenvalues in [√(1 − η), √(1 + η)], which gives the bound on ‖M⁻¹‖. (a) Q̂ᴴQ̂ = M⁻¹M²M⁻¹ = I. (b) By concavity of the
+square root (√(1 − η) + √(1 + η))/2 ≤ 1, so √(1 + η) − 1 ≤ 1 − √(1 − η) and ‖M − I‖ ≤ δ. (c) X − Q̂ = Q̂(M − I), and an
+isometry on the left does not change the norm. ∎
 
-the middle inequality by Step 1 applied to [a_k, b_k]. Hall's marriage theorem (P. Hall 1935; e.g. Diestel,
-*Graph Theory*, Thm 2.1.2) gives a matching that saturates every left vertex: an injection j ↦ i_j with
-|λ_{i_j} − θ_j| ≤ r. ∎
-
-**Theorem 2.** By the polar-factor lemma (a) and (d), Q̂ has orthonormal columns and ‖AQ̂ − Q̂Λ‖ ≤ ρ. Kahan's
-theorem with Q = Q̂, H = Λ (Hermitian by hypothesis; its eigenvalues are the μ_j) gives distinct indices with
-|λ_{i_j} − μ_j| ≤ ‖AQ̂ − Q̂Λ‖ ≤ ρ. ∎
-
-**Corollary (uses in the code).** (i) X = V a sector isometry (n × d_s), Λ = H_s Hermitian: every eigenvalue of
-H_s is within ρ = ‖HV − VH_s‖ + (‖H‖ + ‖H_s‖)δ of a distinct eigenvalue of H (`certify._subspace_shift`).
-(ii) X = W = [V₁ ⋯ V_m] square, Λ = B = ⊕H_s: Theorem 8's constant (`sectors.decomposition_shift`); for the
-square case Weyl's inequality gives the same constant by a shorter route (`docs/proofs/thm8_rho.md`).
+**Corollary (uses in the code).** (i) X = V a sector isometry (n × d_s) with ‖VᴴV − I‖ ≤ ι < 1 and Λ = H_s Hermitian:
+the eigenvalues of H_s are matched to distinct eigenvalues of H within ‖HV − VH_s‖/√(1 − ι)
+(`certify._subspace_shift`). (ii) X = W = [V₁ ⋯ V_m] square and Λ = B = ⊕H_s: the sorted eigenvalues of H and of B
+differ by at most ‖HW − WB‖/√(1 − η) (Theorem 8; `sectors.decomposition_shift`). (iii) A shift of the operator: if H is
+Hermitian and ‖H − A‖ ≤ σ, then ‖HX − XΛ‖ ≤ ‖R‖ + σ‖X‖ and ‖X‖ ≤ √(1 + η), so ρ + σ√((1 + η)/(1 − η)) is the radius of
+the theorem for H (`eigenspace.shifted_cluster_bound`).
 
 ## 3 Where the code implements it
 
-`certify_ed/enclosure.py`, function `_cluster_bound` (the line numbers are those of branch
-`track/backlog-proofs`; `up(x) = x (1 + 8u)`, one rounding; `(1 − u)^{k+1}(1 + 8u) ≥ 1` for k ≤ 6, so `up` of
-an expression with at most six round-to-nearest operations on exact upper-bound inputs is ≥ the exact value
+`certify_ed/enclosure.py`, function `_cluster_bound` (`up(x) = x (1 + 8u)`, one rounding; `(1 − u)^{k+1}(1 + 8u) ≥ 1` for
+k ≤ 6, so `up` of an expression with at most six round-to-nearest operations on upper-bound inputs is ≥ the exact value
 of the expression). Every input of the chain is itself an upper bound on the exact quantity it stands for.
 
 | quantity | code | bound it implements | roundings inside `up` |
 |---|---|---|---|
 | η | `eta = up(fro_upper(G - I) + fro_upper(Eg) + 4 U g)` (exact Gram path) | ‖XᴴX − I‖₂ ≤ ‖XᴴX − I‖_F ≤ ‖fl(G − I)‖_F/(1 − u) + ‖Eg‖_F; `fro_upper(M) ≥ ‖M‖_F (1 + 5u)` covers the diagonal subtraction's rounding; `exact_dot` returns G with entrywise error ≤ Eg | 2 additions |
-| η (BLAS path) | `eta = up(fro_upper(G - I) + gd * xf2) + gram_additive_term(g, n, cplx) + 2 ULP_MIN` | entrywise error of fl(XᴴX) ≤ γ_dot(n) (|X|ᴴ|X|)_ab + additive underflow term; ‖·‖_F ≤ γ_dot(n) ‖X‖_F² | 1 product, 1 addition; `xf2` = `xf * xf` with `xf = fro_upper(Xg)` (a product since 3.3.1.dev0, one rounding; before, the library power `** 2`) carries the slack (1 + 5u)² ≥ (1 + 10u) for the rounding of the square and `gd`'s two roundings |
-| δ | `delta = up(1 - sqrt(1 - eta)) + 4 U` | 1 − √(1 − η): fl(1 − η) = (1 − η)(1 + d₁), fl(√·) = √(1 − η)(1 + d₁)^{1/2}(1 + d₂), so 1 − fl(√·) ≥ δ − 1.5u√(1 − η) − O(u²) ≥ δ − 1.6u; the subtraction's rounding costs ≤ u; `up` adds ≥ 6u relative; `+ 4u` absolute covers the ≤ 2.6u absolute shortfall (δ ≤ 1) | — (absolute accounting) |
+| η (BLAS path) | `eta = up(fro_upper(G - I) + gamma_dot(n, cplx) * xf2) + gram_additive_term(g, n, cplx) + 2 ULP_MIN` | entrywise error of fl(XᴴX) ≤ γ_dot(n) (|X|ᴴ|X|)_ab + additive underflow term; ‖·‖_F ≤ γ_dot(n) ‖X‖_F² | 1 product, 1 addition; `xf2` = `xf * xf` with `xf = fro_upper(Xg)` carries the slack (1 + 5u)² ≥ 1 + 10u for the rounding of the square and the two roundings of `gamma_dot` |
 | ‖R‖ | `Rg_fro = norm2_upper(res.upper[idx])` | ‖R‖₂ ≤ ‖R‖_F = ‖(‖r₁‖, …, ‖r_g‖)‖₂ ≤ ‖(res.upper)‖₂ (each `res.upper[i]` ≥ ‖r_i‖, `docs/proofs/thm1_fp-accounting.md`); `norm2_upper` is an upper bound on the 2-norm of the stored vector (same document, step 4; underflow term `docs/proofs/int05_underflow.md`) | — |
-| ‖A‖ | `Hn = adapter.norm_upper()` | `inf_norm_upper(A) ≥ ‖A‖_∞ ≥ ‖A‖₂` for Hermitian A (‖A‖₂ ≤ √(‖A‖₁‖A‖_∞) = ‖A‖_∞) | — |
-| ‖Λ‖ | `lam_n = max(abs(mu[idx]))` | exact for diagonal Λ | 0 |
-| ρ | `rho = up(Rg_fro + (Hn + lam_n) * delta) + ULP_MIN` | ρ = ‖R‖ + (‖A‖ + ‖Λ‖)δ, each factor an upper bound, all terms non-negative | 3 (addition, product, addition); `+ ULP_MIN` covers the absolute error of the product when its result is subnormal |
-| radius | `min(rho, eps_star)` | both proven (Theorem 2 here, Theorem 2′ in its document) | 0 |
+| ρ | `fp.lifted_residual(Rg_fro, eta)` = `up(residual * up(1.0 / math.sqrt(1.0 - eta))) + ULP_MIN` | ‖R‖/√(1 − η) | 3 in the inner `up` (difference, square root, quotient), 1 in the outer; `+ ULP_MIN` covers the absolute error of a subnormal product |
 
-`certify._subspace_shift(iso, inv, H_norm, M_norm)` evaluates `up(inv + (H_norm + M_norm) * delta) + ULP_MIN`
-with `delta` as above (Corollary (i); its inputs `iso ≥ ‖VᴴV − I‖_F`, `inv ≥ ‖HV − VH_s‖_F` come from
-`sectors.audit_sector`). `sectors.decomposition_shift` evaluates the same expression with
-η = `norm2_upper([iso_1, …, iso_m, orth × m(m − 1)])` ≥ ‖WᴴW − I‖_F (block Frobenius bound, m diagonal blocks and
-m(m − 1) off-diagonal blocks) and D = `norm2_upper([inv_1, …, inv_m])` ≥ ‖HW − WB‖_F (Corollary (ii)). Before
-this branch both returned (ρ + √5 ρ)/2.
+The computed ρ bounds ‖R‖_F, not ‖R‖₂: it exceeds the radius of the theorem by a factor of at most √g and by the
+rounding allowances.
 
-Rounding direction: every quantity is rounded towards +∞ relative to the exact value it bounds (the bound can
-only be larger than the exact ρ, never smaller).
+`certify._subspace_shift(iso, inv)` returns `lifted_residual(inv, iso)` (Corollary (i); its inputs
+`iso ≥ ‖VᴴV − I‖_F`, `inv ≥ ‖HV − VH_s‖_F` come from `sectors.audit_sector`). `sectors.decomposition_shift` returns
+`lifted_residual(D, eta)` with η = `norm2_upper([iso_1, …, iso_m, orth × m(m − 1)])` ≥ ‖WᴴW − I‖_F (block Frobenius bound,
+m diagonal blocks and m(m − 1) off-diagonal blocks) and D = `norm2_upper([inv_1, …, inv_m])` ≥ ‖HW − WB‖_F (Corollary (ii)).
+
+Rounding direction: every quantity is rounded towards +∞ relative to the exact value it bounds.
 
 ## 4 Computational verification
 
-`docs/proofs/verify_thm2_polar-factor.py` (mpmath at 30 decimal digits on the binary64 inputs taken exactly;
-the exact quantities are algebraic, so the ground truth is the 30-digit value with a slack of 10⁻²⁴, far below
-the 10⁻¹⁶ relative margin every floating-point bound carries). Per case it checks
+`docs/proofs/verify_thm2_polar-factor.py` (mpmath at 60 decimal digits, 120 when η is within 10⁻⁶ of 1, on the binary64
+inputs taken exactly, with a slack of 10⁻²⁴ relative to the scale of the data). Per case it checks
 
-- L1: ‖M − I‖ ≤ δ, ‖M⁻¹‖ ≤ (1 − η)^{−1/2}, ‖X − Q̂‖ ≤ δ, Q̂ᴴQ̂ = I (lemma (a)–(c));
-- L2: ‖AQ̂ − Q̂Λ‖ ≤ ρ (lemma (d));
-- K: the bottleneck matching distance d* = min over injections of max_j |λ_{i_j} − μ_j| (brute force) is
-  ≤ ‖AQ̂ − Q̂Λ‖ (Kahan with the non-Rayleigh block Λ);
-- T2: d* ≤ ρ (Theorem 2);
-- KG: Kahan's theorem for an orthonormal Q and a random Hermitian H that is not QᴴAQ (adversarial: H far from
-  the Rayleigh quotient, so that QᴴR dominates the orthogonal part of the residual);
-- C: the code's `rho` ≥ exact ρ, its `eta` ≥ exact η, its radius min(ρ, ε*) ≥ d*, and `_subspace_shift` ≥ the
-  exact ρ on its inputs.
+- T2: the bottleneck matching distance d* = min over injections of max_j |λ_{i_j} − μ_j| (brute force) is at most
+  ‖R‖/σ_min(X);
+- S: σ_min(X) ≥ √(1 − η), so ‖R‖/σ_min(X) ≤ ρ;
+- L: ‖M⁻¹‖ ≤ (1 − η)^{−1/2}, ‖M − I‖ ≤ δ, ‖X − Q̂‖ ≤ δ, Q̂ᴴQ̂ = I (the polar factor);
+- G: Theorem 2 with a Λ that is not diagonal, and with an X of full rank that is far from orthonormal (η ≥ 1);
+- C: the code's `eta` ≥ exact η and its radius ≥ ‖R‖/√(1 − η); `_subspace_shift` and `shifted_cluster_bound` ≥ the exact
+  values on their inputs.
 
 Random cases: n ∈ [2, 6], g ∈ [1, 4], real or complex A with a planted cluster of spread 0 to 10, X = V_cluster C
-+ noise with ‖C − I‖ from 0 to 0.9 and noise from 0 to 0.3, μ exact or perturbed. Adversarial families (60 each):
-η → 1 (two nearly parallel columns); exactly orthonormal X (signed unit vectors, η = 0); Λ far from the spectrum;
-A = 0; A = cI; square X (g = n); large spread of Λ; A and μ scaled by 10^{±40}, 10^{±150}; column scaling;
-n = g = 1. Cases with η ≥ 1 are counted as skipped (hypothesis not met).
++ noise with ‖C − I‖ from 0 to 0.9 and noise from 0 to 0.3, μ exact or perturbed. Adversarial families:
+η → 1 (two nearly parallel columns); exactly orthonormal X; Λ far from the spectrum; A = 0; A = cI; square X (g = n), for
+which the sorted pairing is checked; large spread of Λ; A and μ scaled by 10^{±40}, 10^{±150}; column scaling; n = g = 1;
+and a family that attains the bound (section 5, item (iv)).
 
-Counts (run of 2026-10-30, `--cases 20000 --seed 1`, output in `docs/proofs/runs/thm2_polar-factor.txt`):
-20 000 generated random cases (17 224 met η < 1 − 10⁻²⁰; 2 776 skipped) and 600 adversarial cases, plus 5 000 + 600
-random-block Kahan cases; per counter: L1/L2 34 448 random + 900 adversarial checks, K and T2 17 224 + 450 each, KG
-5 000 + 600, C 32 738 + 859 (1 751 skipped where the code's guarded η reached 1); 0 violations. A 60-case pilot
-run *before* the INT-05 fix had found 2 violations in the C counter, both in the 10^{−150}-scaled family: the
-code returned radius 0 for a residual of 7 × 10⁻¹⁶⁷ because the squares in its norms underflowed — the INT-05
-defect (`docs/proofs/int05_underflow.md`); the final run passes that family.
-
-Negative controls: ρ without the term (‖A‖ + ‖Λ‖)δ, and half of the bound of Kahan's theorem; each is detected.
+Negative controls: the bound without the factor 1/σ_min(X), and nine tenths of the bound, each against the family that attains
+it; √(1 + η) in place of 1/√(1 − η) in the code's radius. Each is detected.
 
 ## 5 Analytic cross-check
 
-(i) *Reduction to Theorem 1.* g = 1: X = x, η = |‖x‖² − 1|, M = ‖x‖, Q̂ = x/‖x‖, and (d) reads
-‖Ax/‖x‖ − μx/‖x‖‖ = ‖Ax − μx‖/‖x‖ ≤ ρ, which is Theorem 1's radius (with slack (‖A‖ + |μ|)δ); Kahan's theorem
-with g = 1 is Theorem 1 itself (the m′ = 1 case of the interval lemma is the statement that some eigenvalue
-lies within r of θ).
+(i) *One vector.* g = 1: X = x and σ_min(X) = ‖x‖, so the theorem reads |λ − μ| ≤ ‖Ax − μx‖/‖x‖, which is Theorem 1.
 
-(ii) *Orthonormal X.* η = 0 gives δ = 0, M = I, Q̂ = X, ρ = ‖R‖: Theorem 2 is Kahan's theorem, and for Λ = XᴴAX
-(Ritz values) it is the classical Rayleigh–Ritz residual bound.
+(ii) *Orthonormal X.* σ_min(X) = 1: Kahan's theorem, and for Λ = XᴴAX (Ritz values) the classical Rayleigh–Ritz residual
+bound.
 
-(iii) *Square X.* g = n, Q̂ unitary: Q̂ᴴAQ̂ has the spectrum of A and ‖Q̂ᴴAQ̂ − Λ‖ = ‖Q̂ᴴ(AQ̂ − Q̂Λ)‖ ≤ ρ, so Weyl's
-inequality pairs the sorted eigenvalues within ρ — the same constant as Theorem 2 by a different theorem
-(`docs/proofs/thm8_rho.md`).
+(iii) *Square X.* For unitary X, XᴴAX − Λ = XᴴR and Weyl's inequality pairs the sorted eigenvalues within ‖R‖; for a
+general nonsingular X the theorem says that the eigenvalues of A and of XΛX⁻¹ differ, in sorted order, by at most
+‖AX − XΛ‖ ‖X⁻¹‖.
 
-(iv) *The old constant.* With w ≤ ρ, ε = (w + √(w² + 4ρ²))/2 ∈ [ρ, (1 + √5)ρ/2]; at η = 0 and Λ = XᴴAX it gives
-ε = ‖R‖ = ρ, so the two statements agree exactly where the appendix's proof is sharp (S = 0).
+(iv) *The constant is attained.* A = diag(0, d), X = (s, 0)ᵀ with 0 < s ≤ 1 and μ = m with 0 < m < d/2: R = −(sm, 0)ᵀ,
+σ_min(X) = s and the distance is m = ‖R‖/σ_min(X). Here 1 − η = s², so ρ is attained as well.
 
-(v) *Tightness of (b).* X = [√(1 − η)] (n = g = 1) gives G = 1 − η, M = √(1 − η), ‖M − I‖ = δ exactly.
+(v) *Invariance.* Replacing (X, Λ) by (XU, UᴴΛU) with unitary U changes neither side; replacing X by tX, t > 0, changes
+neither ‖R‖/σ_min(X) nor the matching; adding cI to A and Λ changes nothing.
+
+(vi) *Sharpness of (b).* X = [√(1 − η)] (n = g = 1) gives M = √(1 − η) and ‖M − I‖ = δ.
 
 ## 6 Status
 

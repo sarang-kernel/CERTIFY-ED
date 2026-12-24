@@ -14,8 +14,10 @@ Every quantity that enters a bound is computed in binary64 and then replaced by 
 value. The model is fl(a∘b) = (a∘b)(1+δ) with |δ| ≤ u = 2⁻⁵³, which gives γ_m = mu/(1 − mu) for
 length-m sums and products (Higham 2002). These bounds hold for any summation order and with FMA. They
 fail for Strassen-type products, reduced-precision BLAS, flush-to-zero/denormals-are-zero and
-non-default rounding. `fp.probe_float_environment` tests these properties on every run and downgrades
-CERTIFIED statements when one fails.
+non-default rounding. `fp.probe_float_environment` runs in the certifying process and downgrades CERTIFIED statements
+when a test fails: gradual underflow, subnormal operands, the rounding mode, one BLAS dot product, and the entrywise
+inequality |fl(AB) − AB| ≤ γ_n|A||B| for one BLAS and one sparse product of dimension 256 with graded rows, compared with
+exact integer arithmetic. That the inequality holds for every product the bounds form is an assumption.
 
 **No-underflow hypothesis (enforced since 3.2.0.dev0; INT-01) and the underflow-tolerant Theorem 1 radius
 (INT-05, track/backlog-proofs).** The model fl(a∘b) = (a∘b)(1+δ) fails for results in the subnormal range, where
@@ -111,40 +113,20 @@ Test `tests/test_theorem1_accounting.py` recomputes a fixed 3 × 3 case in exact
 pins, stage by stage, that each computed quantity is at least what it bounds and at most that value
 times the factors and rounding envelopes listed here.
 
-**Theorem 2 (clusters with non-orthonormal vectors).** Let X be n × g, Λ = diag(μ) real,
-R = AX − XΛ and η = ‖Xᴴ X − I‖ < 1. Set δ = 1 − √(1 − η) and ρ = ‖R‖ + (‖A‖ + ‖Λ‖)δ. Then there are g
-*distinct* indices i_j with |λ_{i_j} − μ_j| ≤ ρ. Proof: the polar factor Q̂ = X(XᴴX)^{−1/2} is an isometry with
-‖X − Q̂‖ ≤ δ, so ‖AQ̂ − Q̂Λ‖ ≤ ρ (polar-factor lemma), and Kahan's inclusion theorem — for an orthonormal Q and
-*any* Hermitian g × g block H, the eigenvalues of H are matched to distinct eigenvalues of A within ‖AQ − QH‖
-(proof by the Courant–Fischer interval count and Hall's theorem) — gives the matching. For orthonormal
-Ritz pairs this is Kahan's theorem with ρ = ‖R‖. Until track/backlog-proofs the radius was
-ε = (w + √(w² + 4ρ²))/2 ≥ ρ (the Weyl-perturbation proof of the manuscript appendix); ρ is never worse.
-Derivation, rounding accounting and verification: `docs/proofs/thm2_polar-factor.md` (D-59; status under D-62).
+**Theorem 2 (clusters; Kahan 1967, Cao, Xie and Li 1996).** Let X be n × g of full column rank, Λ = diag(μ) real and
+R = AX − XΛ. Then there are g *distinct* indices i_j with |λ_{i_j} − μ_j| ≤ ‖R‖/σ_min(X). With η = ‖XᴴX − I‖ < 1 this gives
 
-**Theorem 2′ (sharper cluster radius; since 3.1.0, review finding IMP-13).** Under the hypotheses of
-Theorem 2 (η < 1; Λ Hermitian, in the implementation Λ = diag(μ) real), with δ = 1 − √(1 − η) and
-spread(Λ) = λ_max(Λ) − λ_min(Λ), there are g distinct indices i_j with
+    |λ_{i_j} − μ_j| ≤ ρ := ‖R‖/√(1 − η).
 
-    |λ_{i_j} − μ_j| ≤ ε* := ‖R‖/√(1 − η) + ‖Xᴴ R‖/(1 − η) + δ·spread(Λ)/√(1 − η).
+*Proof sketch.* If an interval [μ_a − r, μ_b + r], r = ‖R‖/σ_min(X), held fewer than b − a + 1 eigenvalues, then with P the
+projector onto the other eigenspaces and X′, Λ′, R′ the part of the claim for μ_a … μ_b, some unit v has X′v = PX′v, so
+‖PX′‖ ≥ σ_min(X). From PR′ = (A − c)PX′ − PX′(Λ′ − c), c the midpoint, and the distance of the other eigenvalues from c,
+‖R‖ > r‖PX′‖ ≥ ‖R‖, a contradiction. The counts give an order-preserving matching. ∎ The constant is attained. The full
+proof, the rounding accounting and the verification are in `docs/proofs/thm2_polar-factor.md`. The code
+(`enclosure._cluster_bound`) bounds ‖R‖ by the Frobenius norm. Until 3.4.1 the code used the smaller of two larger radii
+(Theorem 2 with a term (‖A‖ + ‖Λ‖)(1 − √(1 − η)), and a Theorem 2′).
 
-`enclosure._cluster_bound` computes both ρ and ε* (each term an upper bound, guarded with `fp.up` and the
-INT-05 additive terms) and uses min(ρ, ε*) as the cluster radius; both are proven, so the min is sound. For
-exact eigenvectors of one degenerate level ε* is of the order of the residual, where ρ is dominated by
-(‖A‖ + ‖Λ‖)δ. Derivation and verification: `docs/proofs/thm2prime_eps-star.md` (D-59; Sarang's check D-12
-pending; the earlier numerical evidence was 15 876 random cases, `thm2_checks.py`, review of 2026-10-21).
-
-*Proof sketch.* Polar decomposition X = Q̂M with M = (Xᴴ X)^{1/2}; the eigenvalues of M lie in
-[√(1−η), √(1+η)], so ‖M − I‖ ≤ 1 − √(1−η) = δ and ‖M⁻¹‖ ≤ (1−η)^{−1/2}.
-(i) *Kahan.* H′ := Q̂ᴴ A Q̂ is Hermitian. From AX = R + XΛ, A Q̂ = R M⁻¹ + Q̂ M Λ M⁻¹, hence
-(I − Q̂Q̂ᴴ) A Q̂ = (I − Q̂Q̂ᴴ) R M⁻¹ and ‖A Q̂ − Q̂ H′‖ ≤ ‖R‖/√(1−η). Kahan's theorem matches the eigenvalues
-θ_1 ≤ … ≤ θ_g of H′ to g *distinct* eigenvalues of A within ‖R‖/√(1−η).
-(ii) *Weyl.* Using Q̂ᴴ = M⁻¹Xᴴ, H′ − Λ = M⁻¹ Xᴴ R M⁻¹ + (MΛM⁻¹ − Λ), and MΛM⁻¹ − Λ = [M, Λ]M⁻¹ =
-[M − I, Λ − cI] M⁻¹ for any scalar c; with c the midpoint of the spectrum of Λ, ‖Λ − cI‖ = spread/2, so
-‖H′ − Λ‖ ≤ ‖Xᴴ R‖/(1−η) + δ·spread/√(1−η). H′ − Λ is Hermitian, so Weyl's inequality pairs the sorted
-eigenvalues of H′ and Λ within this bound.
-(iii) Composing the two matchings gives distinct eigenvalues of A within ε* of the eigenvalues of Λ. ∎
-
-Groups whose Theorem 1 intervals overlap get Theorem 2 / 2′. If η ≥ 1, the group keeps existence only and
+Groups whose Theorem 1 intervals overlap get Theorem 2. If η ≥ 1, the group keeps existence only and
 S2 is INCONCLUSIVE.
 
 **What each radius certifies (since 3.1.0).** A cluster member i carries two radii. Its *existence
@@ -156,7 +138,8 @@ The accuracy presumption of S2 is therefore applied in two steps: if ε meets th
 CERTIFIED; if only the existence radii meet it, the claim is accurate but its vectors are too far from
 orthonormal to certify the count at that accuracy, and S2 is INCONCLUSIVE with that diagnosis (a correct
 claim with valid non-orthogonal eigenvectors of a degenerate level was FAILED before 3.1.0, IMP-13);
-if an existence radius misses the target, S2 is FAILED.
+if the residual norm of a pair is itself above the target, S2 is FAILED; if only the bound is, through its allowances,
+S2 is INCONCLUSIVE with reason code BOUND_ABOVE_TARGET (since 3.5.0).
 
 **Theorem 3 (Kato–Temple).** With ‖x‖ = 1, θ = x^H A x, r = ‖Ax − θx‖, and (α, β) containing exactly one
 eigenvalue λ: θ − r²/(β − θ) ≤ λ ≤ θ + r²/(θ − α). The isolating interval comes from S3, and the
@@ -218,15 +201,14 @@ inequality of Proposition 14, nothing else:
 
 ## 4. Degenerate levels (S4)
 
-**Theorem 6 (projector).** Let exactly g eigenvalues, with multiplicity, lie in an interval I (spectral projector P),
-let the Ritz values of the cluster lie in I, and let the other eigenvalues have distance at least sep from the interval
-that the Ritz values span. If s = ρ/sep < 1, then ‖Q̂Q̂^H − P‖ ≤ s, ‖XX^H − P‖ ≤ s + η, and
-|tr(X^H O X) − tr(PO)| ≤ 2g‖O‖(s + η).
+**Theorem 6 (projector).** Let P be the spectral projector of g eigenvalues, counted with multiplicity, and let every
+other eigenvalue have distance at least dist from the interval [min μ_j, max μ_j] of the claimed values. If s = ρ/dist < 1
+with ρ of Theorem 2, then ‖Q̂Q̂^H − P‖ ≤ s, ‖XX^H − P‖ ≤ s + η, and |tr(X^H O X) − tr(PO)| ≤ 2g‖O‖(s + η).
 
 **Proposition 7 (quantum numbers).** For [A, S] = 0 with eigenvalues q_j of S on range P, the
 eigenvalues m_j of X^H S X satisfy |m_j − q_j| ≤ 2s²‖S‖ + (2κ + κ²)(1 + η)‖S‖, κ = (1 − η)^(−1/2) − 1.
 
-Both are proved in `docs/proofs/thm6_projector.md`, with the separation used by the code (Lemma D) and the rounding of the
+Both are proved in `docs/proofs/thm6_projector.md`, with the effect of a model shift (Lemma S) and the rounding of the
 computed trace (Lemma R).
 On a lattice of spacing h, a bound below h/2 snaps to the exact label. Total spin S(S+1) is certified
 through the Casimir (`su2.py`). Momentum labels are audited through ‖GV − λV‖ with a leakage bound
@@ -238,16 +220,12 @@ through the Casimir (`su2.py`). Momentum labels are audited through ‖GV − λ
 with η = ‖W^H W − I‖ < 1. Let every sector's claims below E_cut be certified and counted. Then the pooled
 claimed values match λ₁…λ_K within r + ε, and λ_{K+1} ≥ E_cut − max β_s − ε (`compose.py`).
 
-*ε for a square W (since 3.1.0, review IMP-12/IMP-20).* Because Σd_s = n is checked first, W is square
-and its polar factor Q̂ is unitary. With R̂ = HQ̂ − Q̂B = (HW − WB) + H(Q̂ − W) − (Q̂ − W)B and
-‖Q̂ − W‖ = ‖I − M‖ ≤ δ, ‖R̂‖ ≤ ‖HW − WB‖ + (‖H‖ + ‖B‖)δ = ρ. Q̂ᴴ H Q̂ − B = Q̂ᴴ R̂ is Hermitian and
-Q̂ᴴ H Q̂ has the spectrum of H, so Weyl's inequality pairs the sorted eigenvalues of H and B within ρ.
-`compose.py` therefore uses ε = ρ (+ the builder shift) where it used (1 + √5)/2 · ρ before. Here H is the
-symmetrised built matrix (`construct.hermitian_part`), whose distance to the declared model is the builder
-shift (Appendix A). Derivation (with Corollary 5 for each sector and the sorted-pairing lemma) and
-verification: `docs/proofs/thm8_rho.md` (D-59; status under D-62). `sectors.decomposition_shift` and
-`certify._subspace_shift` (a single sector against the full operator, Theorem 2 with X = V) also return ρ since
-track/backlog-proofs.
+Because Σd_s = n is checked first, W is square, and Theorem 2 with X = W and Λ = B pairs the sorted eigenvalues of H and B
+within ρ = ‖HW − WB‖/√(1 − η); ε = ρ plus the builder shift. Here H is the symmetrised built matrix
+(`construct.hermitian_part`), whose distance to the declared model is the builder shift (Appendix A). Derivation (with
+Corollary 5 for each sector and the sorted-pairing lemma) and verification: `docs/proofs/thm8_rho.md`.
+`sectors.decomposition_shift` and `certify._subspace_shift` (a single sector against the full operator, Theorem 2 with
+X = V) return the same form.
 
 ## 6. Whole-spectrum enclosure (`spectrum.py`, formerly symveig)
 
@@ -540,15 +518,12 @@ apart on a sample interval of width D when max of the end margins + BD < 0 (the 
 not-separated run flanked by opposite certified relations contains a crossing (continuity of the sorted
 eigenvalues).
 
-### 10.4 Davis–Kahan statements (E-07, C-12, C-13; `davis_kahan.py`, `docs/proofs/E-07_davis_kahan.md`)
+### 10.4 Statements that rest on the sin Θ bound (C-12, C-13; `davis_kahan.py`, `docs/proofs/E-07_davis_kahan.md`)
 
-*E-07.* With H′ = Q̂ᴴAQ̂, ‖AQ̂ − Q̂H′‖_F ≤ ‖R‖_F/√(1−η) and ‖H′ − Λ‖₂ ≤ w′ = ‖XᴴR‖₂/(1−η) + δ·spread/√(1−η) (the two
-polar identities of the Theorem 2′ sketch, proved in the document), and the Frobenius form of the sin Θ theorem
-(for Y = (I−P)Q̂: A_⊥Y − YH′ = (I−P)R′, entrywise division by the eigenvalue differences ≥ δ′) gives
-‖Q̂Q̂ᴴ − P‖₂ ≤ s_DK = ‖R‖_F/(√(1−η)(dist − w′)). S4 uses min(s₆, s_DK), both recorded (`sin_theta_bounds`).
-*C-12.* For ‖[A,S]‖ ≤ c (computed, recorded): every eigenvalue m of QᴴSQ has an eigenvalue of S within
-(c + ‖S‖w/2)/γ₀ (Theorem 1 for S with the residual ‖(I−P)Sφ‖), and the sorted eigenvalues of XᴴSX are within
-(2s + 2s² + η)‖S‖ of those of QᴴSQ (alignment ‖Q̂ − QU‖ ≤ s + s², Weyl, Ostrowski).
+*C-12.* For ‖[A,S]‖ ≤ c (computed, recorded) and sep a lower bound on the distance from an interval that contains the
+cluster's eigenvalues to the others, ‖(I−P)SP‖ ≤ c/sep, so every eigenvalue m of QᴴSQ has an eigenvalue of S within c/sep
+(Theorem 1 for S), and the sorted eigenvalues of XᴴSX are within (2s + 2s² + η)‖S‖ of those of QᴴSQ (alignment
+‖Q̂ − QU‖ ≤ s + s², Weyl, Ostrowski).
 *C-13.* |tr(P₁P₂) − ‖X₁ᴴX₂‖_F²| ≤ g(s₁+η₁) + g(1+η₁)(s₂+η₂) (Theorem 6 for both clusters, Hölder with ‖P‖₁ = g).
 
 ### 10.5 Variational certificates for non-ED states (E-05, `variational.py`, `docs/proofs/E-05_variational.md`)

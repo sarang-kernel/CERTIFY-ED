@@ -347,7 +347,7 @@ def test_an_apostrophe_s_is_not_a_prime():
     """Review round 17c, reviewer C: "Theorem 2's bound" cites Theorem 2, not Theorem 2′; an apostrophe that no letter
     follows is still read as a prime."""
     assert RR.cited_labels("## 2 Proof\n\nBy Theorem 2's bound.\n") == ["Theorem 2"]
-    assert RR.cited_labels("## 2 Proof\n\nBy Theorem 2' and Theorem 8's corollary.\n") == ["Theorem 2′", "Theorem 8"]
+    assert RR.cited_labels("## 2 Proof\n\nBy Proposition 16' and Theorem 8's corollary.\n") == ["Proposition 16′", "Theorem 8"]
     assert RR.cited_labels("## 2 Proof\n\nBy Lemmas 3 and 5, and Theorem 2's form.\n") == ["Theorem 2"]
 
 

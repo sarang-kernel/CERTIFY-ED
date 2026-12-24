@@ -96,9 +96,9 @@ additions of the new terms (a = the norm of the residual and of E before T_N is 
 quotient before 2 ULP_MIN) and fl(xl_old − t) = xl_old in `norm2_lower`, the two values are bit-identical; this is the
 case when each of ‖Rc‖, ‖E‖ and ‖x‖ as computed exceeds 2⁵⁴ T_N and the radius exceeds 2⁻¹⁰¹⁸.
 
-**Corollary U7 (the other additive terms).** With `gram_additive_term`, the `+ k ULP_MIN` of `_cluster_bound`,
-`compose.certify_low_energy`, `sectors.decomposition_shift` and `certify._subspace_shift`, and `norm2_upper` in place
-of `up(sqrt(sum of squares))`, the quantities η, ρ and ε* of Theorems 2 and 2′ and the parts of D of Theorem 8 that the
+**Corollary U7 (the other additive terms).** With `gram_additive_term`, the `+ 2 ULP_MIN` of `_cluster_bound`, the `+ ULP_MIN` of
+`fp.lifted_residual` (used by `_cluster_bound`, `compose.certify_low_energy`, `sectors.decomposition_shift` and
+`certify._subspace_shift`) and `norm2_upper` for every sum of squares, the quantities η and ρ of Theorem 2 and the parts of D of Theorem 8 that the
 named lines form are upper bounds for inputs of any magnitude (the η of `compose.certify_low_energy` and the audit
 defects of `sectors.audit_sector` that enter D are formed without additive terms and keep the standard-model
 hypothesis; harmless where η < 1, not treated here, reviewer C, round 17b); the UNDERFLOW_RISK scan is reduced to the
@@ -306,9 +306,9 @@ bound no longer need the hypothesis. ∎
 | exact_dot | `TINY_PRODUCT = 2^-967`, `TINY_BOUND = 2^-966`, `_MIN_NORMAL = 2^-1022`; `_two_product_split`: mask `abs(a b) >= TINY_PRODUCT`, rescaling by 2^±60 of a subnormal factor; `err = 2u|s| + n_tiny TINY_BOUND` (complex: `2u(|Re s| + |Im s|) + ...`) | U2 |
 | exact_dot, top of the range | `HUGE_FACTOR = 2^995`, `HUGE_PRODUCT = 2^996`, `_HUGE_SCALE = 2^64`; `_two_product_split`: mask `hi`, swap so the larger factor comes first, `a /= 2^64`, `b *= 2^64` for products below `HUGE_PRODUCT`, else `p, e *= 2^64` after the split; complex `err`: `2u(|re| + |im|)`, or `2u|re| + 2u|im|` where the sum overflows | U2b (i), (ii), (iv) |
 | exact_sum | `_fsum`: `math.fsum`, on OverflowError or a non-finite value `_wide_sum` (integers on the 2^-1074 grid from `np.frexp`, int64 run sums of at most 1024 terms of one exponent, one correctly rounded division, nan beyond the range); `_inside_rounding_interval(h, e, slack)` with the half-gap 2^970 at ±BIG | U2b (iii) |
-| Gram, BLAS products | `gram_additive_term(g, n, cplx) = ldexp(g (3 if cplx else 1) n (1 + gamma(n)) _GUARD^2, -1075) + ULP_MIN`, used in `_cluster_bound` for the BLAS Gram path and `XR_bound` | U1, U7 |
-| products that may be subnormal | `_cluster_bound`: `rho ... + ULP_MIN`, `XR_bound ... + 3 ULP_MIN`, `eps_star ... + 4 ULP_MIN`, BLAS-Gram `eta ... + 2 ULP_MIN`; `compose.py`: `rho = up(...) + ULP_MIN`; `sectors.decomposition_shift`, `certify._subspace_shift`: `+ ULP_MIN`; `enclosure.kato_temple`: `r2 = nextafter(r r, inf) + ULP_MIN` | U7 |
-| sums of squares | `_cluster_bound`: `Rg_fro = norm2_upper(res.upper[idx])`, `Rerr = norm2_upper(res.E_norm[idx])`; `compose`: `D = norm2_upper([inv_s])`; `decomposition_shift`: `eta`, `D` via `norm2_upper` | U3 |
+| Gram, BLAS products | `gram_additive_term(g, n, cplx) = ldexp(g (3 if cplx else 1) n (1 + gamma(n)) _GUARD^2, -1075) + ULP_MIN`, used in `_cluster_bound` for the BLAS Gram path | U1, U7 |
+| products that may be subnormal | `fp.lifted_residual`: `up(residual * up(...)) + ULP_MIN` (the radii of Theorem 2 and Theorem 8); `_cluster_bound`: BLAS-Gram `eta ... + 2 ULP_MIN`; `enclosure.kato_temple`: `r2 = nextafter(r r, inf) + ULP_MIN` | U7 |
+| sums of squares | `_cluster_bound`: `Rg_fro = norm2_upper(res.upper[idx])`; `compose`: `D = norm2_upper([inv_s])`; `decomposition_shift`: `eta`, `D` via `norm2_upper` | U3 |
 | scan | `certify.py`: the post-enclosure scan of `enclosure.radius`, `existence_radius`, `residual_bound`, `residual_norm` is removed; `_underflow_operands` unchanged (claimed values, vectors, operator entries or probe, model shift) | U7 |
 
 Rounding direction: every additive term is rounded towards +∞ (the `ldexp` grid rounding is covered by the

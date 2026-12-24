@@ -23,6 +23,7 @@ final operation cannot make the bound too small.
 from __future__ import annotations
 
 import decimal
+import functools
 import math
 import numbers
 from fractions import Fraction
@@ -665,9 +666,57 @@ def probe_float_environment() -> dict:
     M = np.zeros((4, 4))
     M[0, 0] = 1.0 + 2.0 ** -40
     checks["gemm_full_precision"] = bool((M @ np.eye(4))[0, 0] == 1.0 + 2.0 ** -40)
+    checks["gemm_componentwise"], checks["sparse_product_componentwise"] = _componentwise_product_checks()
     ok = all(checks.values())
     return {"standard_model_hypotheses_hold": ok, "checks": checks,
             "failed": [k for k, v in checks.items() if not v]}
+
+
+_PROBE_N = 256
+_PROBE_ENTRIES = 48
+
+
+@functools.lru_cache(maxsize=1)
+def _componentwise_product_checks():
+    """Whether the BLAS matrix product and SciPy's sparse product obey |fl(AB) - AB| <= gamma_n |A||B| entry by entry on
+    one random pair of matrices of dimension 256 whose rows are graded over 40 binary orders of magnitude, with the
+    threads this process uses. The entries compared (48, most of them in the smallest rows) are formed exactly in
+    integers. A Strassen-type product obeys only a normwise bound and fails in the small rows; a kernel in reduced
+    precision fails everywhere. The bounds need the inequality for every product they form: this tests the kernels, it
+    does not prove the inequality for another size or other data. Run once per process."""
+    import scipy.sparse as sp
+    n = _PROBE_N
+    rng = np.random.default_rng(20261224)
+    scale = 2.0 ** -(np.arange(n) * 40 // n)
+    A = rng.standard_normal((n, n)) * scale[:, None]
+    B = rng.standard_normal((n, n))
+    keep = rng.random((n, n)) < 0.1
+    S = np.where(keep, A, 0.0)
+    rows = np.concatenate([rng.integers(3 * n // 4, n, 3 * _PROBE_ENTRIES // 4), rng.integers(0, n, _PROBE_ENTRIES // 4)])
+    cols = rng.integers(0, n, _PROBE_ENTRIES)
+    return (_entries_obey_gamma(A, B, A @ B, rows, cols),
+            _entries_obey_gamma(S, B, sp.csr_matrix(S) @ B, rows, cols))
+
+
+def _entries_obey_gamma(A, B, C, rows, cols) -> bool:
+    """|C_ij - (AB)_ij| <= gamma_n (|A||B|)_ij for the given entries, decided in rational arithmetic."""
+    from fractions import Fraction
+    n = A.shape[1]
+    g = Fraction(n, 2 ** 53 - n)                                    # gamma_n = n u / (1 - n u)
+    for i, j in zip(rows.tolist(), cols.tolist()):
+        if not math.isfinite(C[i, j]):
+            return False
+        terms = [Fraction(a) * Fraction(b) for a, b in zip(A[i].tolist(), B[:, j].tolist())]
+        if abs(Fraction(float(C[i, j])) - sum(terms)) > g * sum(map(abs, terms)):
+            return False
+    return True
+
+
+def lifted_residual(residual: float, eta: float) -> float:
+    """An upper bound on residual / sqrt(1 - eta) for a bound residual >= 0 and 0 <= eta < 1: the radius of Theorem 2
+    (docs/proofs/thm2_polar-factor.md, section 3). Three roundings (1 - eta, sqrt, quotient) inside the inner up, one
+    product inside the outer up; ULP_MIN covers the absolute error of a product in the subnormal range."""
+    return up(residual * up(1.0 / math.sqrt(1.0 - eta))) + ULP_MIN
 
 
 def safe_sqrt_upper(x: float) -> float:

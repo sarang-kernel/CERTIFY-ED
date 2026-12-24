@@ -50,11 +50,11 @@ from .diagnostics import annotate_next_actions
 from .construct import (StateSet, build_bitwise, contributions_cross, cross_construct, full_state_set, hermitian_part,
                         matrix_difference, product_tolerance, SpecOperator)
 from .eigenspace import (certify_eigenspace, certify_quantum_numbers,
-                         commutes_diagonal, rotation_spread, shifted_cluster_bounds)
+                         commutes_diagonal, rotation_spread, shifted_cluster_bound)
 from .enclosure import (OperatorAdapter, StreamedColumns, enclose, kato_temple, _cluster_bound, cluster_groups,
                         is_streamed, nonfinite_columns, read_columns)
-from .fp import (U, ULP_MIN, UNDERFLOW_THRESHOLD, GuardRangeError, add_up, float_env_record, guard_range_findings,
-                 inf_norm_upper, lower_float, probe_float_environment, sub_down, underflow_scan, up, upper_float)
+from .fp import (U, UNDERFLOW_THRESHOLD, GuardRangeError, add_up, float_env_record, guard_range_findings,
+                 inf_norm_upper, lifted_residual, lower_float, probe_float_environment, sub_down, underflow_scan, up, upper_float)
 from .outward import text_down, text_toward, text_up
 from .inertia import inertia as inertia_count
 from .invariants import compare_invariants, matrix_invariants, spec_invariants
@@ -372,14 +372,13 @@ def _guard_range_note(findings):
 _GUARD_RANGE_MARK = "the range of the floating-point guards"
 
 
-def _subspace_shift(iso: float, inv: float, H_norm: float, M_norm: float) -> Optional[float]:
-    """Theorem 2 with X = V (sector isometry, g = d_s) and Hermitian M = H_s: every eigenvalue of H_s is
-    within rho = inv + (||H|| + ||H_s||) delta of a distinct eigenvalue of H (Kahan's theorem on the polar
-    factor of V, docs/proofs/thm2_polar-factor.md). Was (1 + sqrt 5)/2 rho before track/backlog-proofs."""
+def _subspace_shift(iso: float, inv: float) -> Optional[float]:
+    """Theorem 2 with X = V (sector isometry, g = d_s) and Hermitian Lambda = H_s: every eigenvalue of H_s is within
+    inv / sqrt(1 - iso) of a distinct eigenvalue of H, for iso >= ||V^H V - I|| and inv >= ||H V - V H_s||
+    (docs/proofs/thm2_polar-factor.md, Corollary (i))."""
     if not iso < 1:
         return None
-    delta = up(1 - math.sqrt(1 - iso)) + 4 * U
-    return up(inv + (H_norm + M_norm) * delta) + ULP_MIN
+    return lifted_residual(inv, iso)
 
 
 # ---------------------------------------------------------------------------
@@ -690,7 +689,7 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options):
         return stmt, H_full_ref, audit
 
     n_ref = claim.states.size if claim.states is not None else spec.dim
-    if opts.matrix_free and op is None:
+    if opts.matrix_free and not (sp.issparse(op) or isinstance(op, np.ndarray)):
         # D-02: no reference matrix at any dimension; the S2 radius concerns the exact spec operator directly
         from .matrixfree import MatrixFreeOperator
         bad = _hypothesis_failure(spec, claim.states, opts, ev, t0, leak_tested=False)
@@ -703,6 +702,8 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options):
         ev["model_shift_bound"] = 0.0
         ev["operator_source"] = "applied matrix-free from the spec by CERTIFY-ED (D-02)"
         ev["amplitude_hypothesis"] = hyp
+        if op is not None:                                  # a black-box producer, compared on random vectors
+            return _probe_comparison(op, mf.matvec, int(n_ref), spec, opts, ev, t0), None, None
         return _stmt("S1.model_fidelity", "CERTIFIED",
                      "operator applied matrix-free from the spec by CERTIFY-ED; " + hyp["statement"],
                      ev, [hyp["statement"],
@@ -796,12 +797,15 @@ def _probe_comparison(op, ref_apply, n: int, spec: ModelSpec, opts: Options, ev:
     tol = 1e3 * U * max(1, spec.n_terms)
     st = "CERTIFIED" if worst <= tol else "FAILED"
     kind = "stored producer matrix" if (sp.issparse(op) or isinstance(op, np.ndarray)) else "matrix-free producer"
+    ev["producer_comparison"] = {"kind": "random vectors", "result": "agree" if st == "CERTIFIED" else "differ",
+                                 "relative_tolerance": tol}
     return _stmt("S1.model_fidelity", st,
-                 f"{kind} agrees with the spec on {opts.probe_vectors} random vectors "
-                 f"(max rel. diff {worst:.1e})" if st == "CERTIFIED" else
+                 f"the bounds use the operator of the declared model; the {kind} agrees with it on {opts.probe_vectors} "
+                 f"random vectors (max rel. diff {worst:.1e}, tolerance {tol:.1e}), which corroborates the producer's "
+                 "operator and does not bound its distance" if st == "CERTIFIED" else
                  f"{kind} disagrees with the spec (max rel. diff {worst:.3e})",
-                 ev, ["probabilistic: a difference orthogonal to all probes would be missed "
-                      "(probability zero for Gaussian probes in exact arithmetic)"],
+                 ev, ["the comparison on random vectors misses a difference below the tolerance; no statement rests on it: "
+                      "the radii are formed with the operator of the declared model"],
                  time.time() - t0)
 
 
@@ -1479,7 +1483,13 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         # black-box producer matvec (or a stored matrix compared by probes): bound the spec operator
         # instead, if S1 tied them together
         if spec is not None and s1_status == "CERTIFIED":
-            op = Href if Href is not None else SpecOperator(spec, claim.states)
+            if Href is not None:
+                op = Href
+            elif opts.matrix_free:
+                from .matrixfree import MatrixFreeOperator
+                op = MatrixFreeOperator(spec, claim.states)
+            else:
+                op = SpecOperator(spec, claim.states)
             op_note = ("producer operator compared with the spec on random probes (S1); S2-S4 bounds are "
                        "computed for the spec operator" + ("" if Href is not None else ", applied matrix-free"))
         else:
@@ -1517,8 +1527,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
         model_shift = math.inf               # none of S2 to S4, S7 and S8 is CERTIFIED
     eps_shift = model_shift
     if audit is not None:
-        e = _subspace_shift(audit.isometry_defect, audit.invariance_defect,
-                            inf_norm_upper(H_full_ref), adapter.norm_upper())
+        e = _subspace_shift(audit.isometry_defect, audit.invariance_defect)
         eps_shift = float("inf") if e is None else up(e + model_shift)
         if not math.isfinite(eps_shift):
             eps_shift = math.inf             # a nan lift shift bounds nothing either, and is recorded as +inf
@@ -1638,9 +1647,22 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                         f"distinct eigenvalues only within the cluster radius")
                 ev["diagnosis"] = "accuracy target missed only through the orthonormality defect of the cluster"
             else:
-                st = "FAILED"
-                summ = (f"certified radius {enc.radius.max() + eps_shift:.2e} (pair {worst}) exceeds the "
-                        f"accuracy target {target:.1e} [{tsrc}]")
+                # the residual norm itself (its lower bound) above the target contradicts the accuracy stated for the
+                # pair; a radius above the target only through the allowances of the bound decides nothing
+                r_ = enc.residual
+                with np.errstate(invalid="ignore", divide="ignore"):
+                    low = np.where(r_.computed > 0, (r_.computed - r_.E_norm) / r_.computed, 0.0) * r_.rel_estimate
+                w_ = int(np.argmax(low))
+                if low[w_] > target:
+                    st = "FAILED"
+                    summ = (f"the residual norm {low[w_]:.2e} of pair {w_} exceeds the accuracy target {target:.1e} [{tsrc}] "
+                            f"(certified radius {enc.radius.max() + eps_shift:.2e})")
+                    ev["failure"] = "residual above the accuracy target"
+                else:
+                    st, code_nf = "INCONCLUSIVE", "BOUND_ABOVE_TARGET"
+                    summ = (f"certified radius {enc.radius.max() + eps_shift:.2e} (pair {worst}) exceeds the "
+                            f"accuracy target {target:.1e} [{tsrc}], the residual norms do not: the allowances of the "
+                            f"bound decide")
         # INT-05 (track/backlog-proofs): the radii, existence radii and residual bounds are no longer scanned. The
         # Theorem 1 radius is evaluated under the underflow-tolerant model fl(z) = z(1 + delta) + eta with the
         # additive terms of fp.norm2_upper/norm2_lower and fp.residual_additive_term, so it is an upper bound for
@@ -1928,14 +1950,14 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 a_ = min(enc.mu[i] for i in C)
                 b_ = max(enc.mu[i] for i in C)
                 rec = {"members": C, "claimed": [float(enc.mu[i]) for i in C], "splitting": float(b_ - a_)}
-                cb = _cluster_bound(adapter, enc.mu, X, enc.residual, C)
+                cb = _cluster_bound(X, enc.residual, C)
                 if cb is None:
                     rec.update(status="INCONCLUSIVE", reason="cluster vectors too far from orthonormal")
                     eig_records.append(rec)
                     continue
-                eps, eta, rho, _bound = cb
+                eps, eta, _bound = cb
                 if eps_s3 > 0:
-                    rho, eps = shifted_cluster_bounds(rho, eps, eta, eps_s3)       # for the declared model (Lemma S)
+                    eps = shifted_cluster_bound(eps, eta, eps_s3)                  # for the declared model (Lemma S)
                 rad_m = add_up(rad, eps_s3)
                 # Lemma S: the cluster's eigenvalues lie in J_c = [a - eps, b + eps], with exact ends (Fractions), the
                 # interval sep is measured from below; recorded rounded outward (fp.lower_float, upper_float)
@@ -1960,17 +1982,13 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                     continue
                 U_below = max(float(hi_o[mu_o < a_].max()) if np.any(mu_o < a_) else -np.inf, window[0])
                 L_above = min(float(lo_o[mu_o > b_].min()) if np.any(mu_o > b_) else np.inf, window[1])
-                # s needs the distance from the Ritz values of range(X), which lie within w <= eps
-                # of the claimed values, to the remaining eigenvalues
+                # Theorem 6: s = eps / dist with dist <= the distance from the claimed values to the remaining
+                # eigenvalues; sep = dist - eps bounds the distance from J_c, which holds the cluster's eigenvalues,
+                # to them (the approximate labels use it)
                 dist = float(min(sub_down(a_, U_below), sub_down(L_above, b_)))
                 sep = float(sub_down(dist, eps))
                 rec["separation_lower_bound"] = float(sep)
-                # E-07: the Davis-Kahan sin(theta) bound with the residual ||R||_F / sqrt(1 - eta) and the Ritz-value
-                # deviation w' (davis_kahan.py); S4 uses min(Theorem 6, Davis-Kahan), both proven and both recorded
-                from .davis_kahan import sin_theta_davis_kahan
-                s_dk = sin_theta_davis_kahan(_bound["R_fro"], _bound["XR"], eta, _bound["delta"], _bound["spread"], dist,
-                                             model_shift=eps_s3)
-                ec = certify_eigenspace(X, C, enc.mu, rho, eta, sep, sin_theta_alt=s_dk)
+                ec = certify_eigenspace(X, C, enc.mu, eps, eta, sep, distance=dist)
                 if ec is None:
                     rec.update(status="INCONCLUSIVE", reason="residual not small relative to separation")
                     eig_records.append(rec)
@@ -2018,13 +2036,12 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 if opts.approximate_symmetries:
                     # C-12: labels of approximately conserved operators, hypothesis ||[H, S]|| <= c recorded (davis_kahan.py)
                     from .davis_kahan import labels_hook
-                    # J = [a - eps, b + eps] with exact ends: it contains the cluster eigenvalues (Lemma S) and sep is
-                    # measured from it, as Proposition 2 of E-07 needs (the hull (JL, JU) may be wider, and ends rounded
-                    # outward would make gamma_0 = sep + w/2 too large; docs/proofs/c12_labels.md)
+                    # ec.separation is measured from J_c, which contains the cluster eigenvalues (Lemma S), as
+                    # Proposition 2 of E-07 needs (docs/proofs/c12_labels.md)
                     # when `declared`, the clusters are those of the declared model, within eps_s3 of the Hermitian part
                     # of s4_ref: labels_hook adds the term 2 eps_s3 ||S||_2 to the commutator bound (Corollary C12'; a
                     # model shift that is not a non-negative number is taken there as +inf)
-                    labels_hook(ec, X, opts.approximate_symmetries, s4_ref, J_c, underflow_check=opts.underflow_check,
+                    labels_hook(ec, X, opts.approximate_symmetries, s4_ref, underflow_check=opts.underflow_check,
                                 model_shift=eps_s3)
                 r = ec.to_dict()
                 r["splitting"] = rec["splitting"]

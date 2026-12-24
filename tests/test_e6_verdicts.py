@@ -553,19 +553,17 @@ def test_s4_bound_moves_by_the_proven_lipschitz_factor(monkeypatch):
     assert len(recs) == 1 and len(seen) == 1 and shift > 0.0
     eps, eta = seen[0][0], seen[0][1]
     assert eta > 0.347
-    r = (1 + eta) / (1 - eta)
-    lip = max(3.5, math.sqrt(r) + r)
-    assert recs[0]["eigenvalue_bound"] == float(up(eps + lip * shift))
+    assert recs[0]["eigenvalue_bound"] == float(up(eps + math.sqrt((1 + eta) / (1 - eta)) * shift))
 
 
 # ---------------------------------------------------------------- certify.py:1654 S4 cluster interval (3.2.3)
 # Or->And: a cluster whose interval meets another claimed pair was refused only when it also met the window edge
 
 def test_s4_refuses_a_cluster_whose_interval_meets_another_claimed_pair():
-    """Two spin-1/2 sites with fields 1024 + 13 2^-42 and 1024: the two middle levels, 13 2^-42 apart, are claimed as
-    separate pairs, and their S4 cluster intervals (eps includes 3.5 times the builder shift of S1) overlap. The
-    original refuses both clusters; with 'and' (the mutant) both are certified through the Davis-Kahan bound."""
-    fields = [[1024 + 13 * 2.0 ** -42, 0], [1024.0, 1]]
+    """Two spin-1/2 sites with fields 1024 + 8 2^-42 and 1024: the two middle levels, 8 2^-42 apart, are claimed as
+    separate pairs, and their S4 cluster intervals (eps includes the builder shift of S1) overlap. The original refuses
+    both clusters for that reason; with 'and' (the mutant) neither is refused for it."""
+    fields = [[1024 + 8 * 2.0 ** -42, 0], [1024.0, 1]]
     spec = ModelSpec.from_static(2, LocalSpace.spin_space("1/2", "spin"), [["z", fields]])
     H = build_bitwise(spec)
     d = H.diagonal().real

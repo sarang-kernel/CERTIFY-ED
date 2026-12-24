@@ -374,8 +374,7 @@ def test_a_moment_interval_whose_end_overflows_states_nothing():
 
 
 def test_the_cluster_bound_record_holds_no_nan():
-    """The Theorem 2' term of a cluster overflows to inf - inf (entries of 1.7e308): S2 states nothing, and the group
-    record stores eps_star and XR as inf (before: nan); the radius is rho, never a nan eps_star."""
+    """The residual of a cluster overflows (entries of 1.7e308): S2 states nothing, and no record holds a nan."""
     H = np.array([[1.7e308, 1, 0, 1], [1, 1, 1.7e308 + 1e300j, 0], [0, 1.7e308 - 1e300j, 0, 2.5],
                   [1, 0, 2.5, 1.7e308]], dtype=complex)
     X = np.array([[-0.5283649431124846 - 0.0685491197023318j, -0.015247715572997738 - 0.5159036663258222j],

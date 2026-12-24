@@ -124,9 +124,9 @@ def test_exact_real_reads_each_type_exactly():
 
 def test_the_c12_labels_use_the_exact_decision():
     S = np.diag([1 / 3, -1 / 3])
-    rec = approximate_symmetry_label(_ec(g=2), np.eye(2), S, "Q", 0.0, [0.0, 0.0], lattice=F(1, 3))
+    rec = approximate_symmetry_label(_ec(g=2), np.eye(2), S, "Q", 0.0, lattice=F(1, 3))
     assert rec["status"] == "CERTIFIED" and rec["certified_values_exact"] == ["-1/3", "1/3"]
-    rec = approximate_symmetry_label(_ec(g=2), np.eye(2), S, "Q", 0.0, [0.0, 0.0], lattice=-1.0)
+    rec = approximate_symmetry_label(_ec(g=2), np.eye(2), S, "Q", 0.0, lattice=-1.0)
     assert rec["status"] == "INCONCLUSIVE" and "lattice" in rec["statement"]
 
 
@@ -216,7 +216,7 @@ def test_a_formation_that_overflows_is_inconclusive():
     S = np.array([[2.0 ** 1023]])
     with np.errstate(over="ignore", invalid="ignore"):
         rec = certify_quantum_numbers(_ec(), np.eye(1), S, "S", commutation_certified=True)
-        rec2 = approximate_symmetry_label(_ec(), np.eye(1), S, "S", 0.0, [0.0, 0.0])
+        rec2 = approximate_symmetry_label(_ec(), np.eye(1), S, "S", 0.0)
     for r in (rec, rec2):
         assert r["status"] == "INCONCLUSIVE" and "not finite" in r["reason"] and r["estimates"] is None
 
@@ -304,7 +304,7 @@ def test_a_symmetry_that_is_not_exactly_hermitian_gives_an_infinite_commutator_b
     S = sp.csr_matrix(np.array([[0.0, 1.0], [1.0 + 2 ** -52, 0.0]]))
     cb = commutator_bound(H, S)
     assert cb["bound"] == math.inf and cb["hermitian"] is False
-    rec = approximate_symmetry_label(_ec(g=1), np.eye(2)[:, :1], sp.diags([1.0, -1.0]), "S", cb["bound"], [0.0, 0.0],
+    rec = approximate_symmetry_label(_ec(g=1), np.eye(2)[:, :1], sp.diags([1.0, -1.0]), "S", cb["bound"],
                                      lattice=1.0, c_record=cb)
     assert rec["status"] == "INCONCLUSIVE"
     assert rec["reason"] == "the commutator bound is +inf (H or S is not exactly Hermitian)"
@@ -319,9 +319,9 @@ def test_dimensions_above_the_guard_range_are_inconclusive(monkeypatch):
     assert cb["bound"] == math.inf and cb["guard_range"][0]["value"] == 3
     x = np.eye(3)[:, :1]
     for rec in (certify_quantum_numbers(_ec(), x, S, "S", lattice=1.0, commutation_certified=True),
-                approximate_symmetry_label(_ec(), x, S, "S2", 0.0, [0.0, 0.0], lattice=1.0)):
+                approximate_symmetry_label(_ec(), x, S, "S2", 0.0, lattice=1.0)):
         assert rec["status"] == "INCONCLUSIVE" and rec["reason_code"] == "FP_GUARD_RANGE" and "2^26" in rec["reason"]
-    rec = approximate_symmetry_label(_ec(), x, S, "S3", cb["bound"], [0.0, 0.0], lattice=1.0, c_record=cb)
+    rec = approximate_symmetry_label(_ec(), x, S, "S3", cb["bound"], lattice=1.0, c_record=cb)
     assert rec["status"] == "INCONCLUSIVE" and rec["reason_code"] == "FP_GUARD_RANGE"
     monkeypatch.setattr(fp, "GUARD_RANGE_MAX", 3)
     assert certify_quantum_numbers(_ec(), x, S, "S4", lattice=1.0, commutation_certified=True)["status"] == "CERTIFIED"
@@ -354,7 +354,7 @@ def test_a_failed_decision_names_the_condition_that_failed():
     x = np.array([[1.0], [0.0]])
     rec = certify_quantum_numbers(_ec(), x, S, "S", lattice=1.0, commutation_certified=True)
     assert rec["status"] == "INCONCLUSIVE" and "farther than the bound" in rec["reason"]
-    rec = approximate_symmetry_label(_ec(), x, S, "S2", 0.0, [0.0, 0.0], lattice=1.0)
+    rec = approximate_symmetry_label(_ec(), x, S, "S2", 0.0, lattice=1.0)
     assert rec["status"] == "INCONCLUSIVE" and "farther than the bound" in rec["statement"]
 
 
@@ -483,13 +483,13 @@ def test_labels_hook_adds_the_model_shift_term_only_when_sigma_is_positive():
     X = np.eye(2)
     J = [F(0), F(0)]
     r0, r1 = _ec(), _ec()
-    dk.labels_hook(r0, X, {"S": (S, 1.0)}, H, J)
-    dk.labels_hook(r1, X, {"S": (S, 1.0)}, H, J, model_shift=0.0)
+    dk.labels_hook(r0, X, {"S": (S, 1.0)}, H)
+    dk.labels_hook(r1, X, {"S": (S, 1.0)}, H, model_shift=0.0)
     assert repr(r0.quantum_numbers) == repr(r1.quantum_numbers)
     assert "model_shift" not in r0.quantum_numbers["S"]["hypothesis"]["record"]
     c = r0.quantum_numbers["S"]["hypothesis"]["commutator_bound"]
     r2 = _ec()
-    dk.labels_hook(r2, X, {"S": (S, 1.0)}, H, J, model_shift=0.1)
+    dk.labels_hook(r2, X, {"S": (S, 1.0)}, H, model_shift=0.1)
     q = r2.quantum_numbers["S"]
     ms = q["hypothesis"]["record"]["model_shift"]
     assert ms["sigma"] == 0.1 and ms["S_norm_bound"] == float(fp.inf_norm_upper(sp.diags(S)))
@@ -497,12 +497,12 @@ def test_labels_hook_adds_the_model_shift_term_only_when_sigma_is_positive():
     assert q["hypothesis"]["commutator_bound"] == float(fp.add_up(c, ms["term"])) > c
     for bad in (-1.0, math.nan, "0.1"):
         r3 = _ec()
-        dk.labels_hook(r3, X, {"S": (S, 1.0)}, H, J, model_shift=bad)
+        dk.labels_hook(r3, X, {"S": (S, 1.0)}, H, model_shift=bad)
         q = r3.quantum_numbers["S"]
         assert q["status"] == "INCONCLUSIVE" and "model-shift term 2 sigma ||S||_2 is +inf" in q["reason"]
     # a finite bound and a finite term whose sum overflows: the reason says so
     r4 = _ec()
-    dk.labels_hook(r4, X, {"S": (S, 1.0)}, sp.csr_matrix(np.array([[0.0, 1e308], [1e308, 0.0]])), J,
+    dk.labels_hook(r4, X, {"S": (S, 1.0)}, sp.csr_matrix(np.array([[0.0, 1e308], [1e308, 0.0]])),
                    model_shift=4e307)
     q = r4.quantum_numbers["S"]
     assert math.isfinite(q["hypothesis"]["record"]["bound"]) and math.isfinite(q["hypothesis"]["record"]

@@ -126,8 +126,7 @@ i tr(Π K) by linearity, and |tr(Π O) − (v_H + i v_K)| ≤ b_H + b_K is Propo
   of the absolute product); the term T with the largest upper modulus of V; then the Hermitian part (exactly Hermitian by construction: the two roundings of
   conjugate entries are conjugate); the term u·fro_upper(Õ_fl)(1 + 4u) is added and the sum guarded with `fp.up`.
   Returns Õ_h, r_c and `inf_norm_upper(Õ_h)`.
-* Proposition 1: `_isometry_term`: δ = up(1 − √(1−ι)) + 4u (the same expression as
-  `certify._subspace_shift` and `compose.certify_low_energy`), result 2g‖O‖δ(1 + √(1+ι))(1 + 4u), guarded;
+* Proposition 1: `_isometry_term`: δ = up(1 − √(1−ι)) + 4u, result 2g‖O‖δ(1 + √(1+ι))(1 + 4u), guarded;
   ∞ when ι ≥ 1.
 * Conclusion: `certify_observable_lifted`. Hermitian O: Theorem 6 in the block on Õ_h (
   `certify_observable` with `O_norm` = the compressed norm bound), b_V = b₆ + g r_c (`add_up`),
@@ -195,10 +194,9 @@ E 2 929 cases, 0 violations; the negative control of part E is detected in every
 3. *SU(2) check of the two-letter lift.* In a singlet ⟨S⁺_iS⁻_j⟩ = 2⟨S^z_iS^z_j⟩ for i ≠ j and ⟨S⁺_iS⁻_i⟩ = 1/2 +
    ⟨S^z_i⟩ = 1/2; the lifted records reproduce both within their bounds (test), which checks the Hermitian
    decomposition path through the isometry against an independent identity.
-4. *Relation to Theorem 8.* `compose.certify_low_energy` lifts eigenvalues through the square W = [V₁ ⋯ V_m]
-   with the same δ = 1 − √(1−η) and ‖M − I‖ ≤ δ device (polar factor of a near-isometry); Proposition 1 is the
-   same estimate applied to a projector of rank g instead of to the eigenvalues, with the rank-2g factor
-   replacing Weyl's inequality.
+4. *Relation to Theorem 8.* `compose.certify_low_energy` lifts eigenvalues through the square W = [V₁ ⋯ V_m] by
+   Theorem 2, whose bound ‖HW − WB‖/√(1−η) has no term of the size of ‖H‖η. For the trace of an observable a term of the
+   size of ‖O‖ι cannot be avoided: item 2 has the value ι|⟨q₀, Oq₀⟩|.
 5. *The constants at the smallest widths.* For complex data c₁ = γ₃ (one product, no addition), so the composition
    gives (1 + γ₃)² − 1 = 2γ₃ + γ₃² ≈ 6u against γ̇₂ = 2γ₆ ≈ 12u, and for large widths the ratio of γ_{a+b+4} to
    γ̇_{a+b} tends to 1/2 as well: the stated constant has a factor 2 to spare throughout. The rejected shortcut would

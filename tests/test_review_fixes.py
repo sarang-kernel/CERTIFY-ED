@@ -149,7 +149,7 @@ def test_imp23_zero_eigenvector_in_lowest_claim_is_inconclusive_not_a_crash(heis
     assert _stmt(c, "S3.completeness")["evidence"]["pairs_without_enclosure"] == [1]
 
 
-# ------------------------------------------------------------------ IMP-13: sharper cluster radius (Theorem 2') and S2 status
+# ------------------------------------------------------------------ IMP-13: the cluster radius and the S2 status
 def _degenerate_pair(heis6):
     spec, H, w, V = heis6
     k = int(np.argmax(np.abs(np.diff(w)) < 1e-10))
@@ -157,32 +157,31 @@ def _degenerate_pair(heis6):
 
 
 def test_imp13_valid_nonorthogonal_degenerate_vectors_certified(heis6):
-    """Two exact eigenvectors of one degenerate level with overlap 1/2 (eta ~ 0.71): Theorem 2' gives a cluster
-    radius of the order of the residual where Theorem 2 gave ~5; the claim is CERTIFIED (was FAILED)."""
+    """Two exact eigenvectors of one degenerate level with overlap 1/2 (eta ~ 0.71): the cluster
+    radius is of the order of the residual; the claim is CERTIFIED."""
     spec, H, w, V, k = _degenerate_pair(heis6)
     X = np.column_stack([V[:, k], 0.5 * V[:, k] + np.sqrt(0.75) * V[:, k + 1]])
     c = ce.certify(ce.Claim(np.array([w[k], w[k + 1]]), X, operator=H, kind="subset"), spec)
     s2 = _stmt(c, "S2.eigenpairs")
     assert s2["status"] == "CERTIFIED", s2["summary"]
     g = s2["evidence"]["groups"][0]
-    assert g["bound"]["used"] == "eps_star" and g["bound"]["eps_star"] < 1e-12 < g["bound"]["eps"]
+    assert g["bound"]["eps"] == g["radius"] < 1e-12
     assert s2["evidence"]["max_radius"] < 1e-12
 
 
-def test_imp13_cluster_radius_is_min_of_both_bounds(heis6):
+def test_imp13_the_cluster_radius_is_the_bound_of_the_record(heis6):
     spec, H, w, V = heis6
     enc = ce.enclose(ce.OperatorAdapter(H), w, V)
     assert enc.all_distinct
     for g in enc.groups:
         if g.bound is not None:
-            assert g.radius == min(g.bound["eps"], g.bound["eps_star"])
-            assert g.bound["eps_star"] >= 0 and g.bound["eps"] >= 0
+            assert g.radius == g.bound["eps"] >= g.bound["R_fro"] >= 0
     assert np.all(enc.existence_radius <= enc.radius)
     recs = enc.to_records()
     assert all("existence_radius" in r for r in recs)
 
 
-def test_imp13_theorem2_prime_radius_contains_distinct_eigenvalues():
+def test_imp13_the_cluster_radius_contains_distinct_eigenvalues():
     """Random Hermitian matrices, perturbed non-orthonormal vectors of a near-degenerate cluster: g distinct
     eigenvalues lie within the cluster radius of the claimed values (bottleneck matching)."""
     import itertools

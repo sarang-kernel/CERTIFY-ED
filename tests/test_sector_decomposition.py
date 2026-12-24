@@ -25,9 +25,7 @@ def test_full_momentum_decomposition_passes_and_spectra_match():
     H, Vs, Hss = _momentum_blocks()
     audit = audit_decomposition(H, Vs, Hss)
     assert audit.passed and audit.covered_dim == audit.expected_dim
-    Hn = inf_norm_upper(H)
-    Bn = max(inf_norm_upper(M) for M in Hss)
-    eps = decomposition_shift(audit, Hn, Bn)
+    eps = decomposition_shift(audit)
     assert eps is not None and eps < 1e-10
     full = la.eigvalsh(H.toarray())
     union = np.sort(np.concatenate([la.eigvalsh(M.toarray()) for M in Hss]))
@@ -38,7 +36,7 @@ def test_missing_sector_is_not_a_decomposition():
     H, Vs, Hss = _momentum_blocks()
     audit = audit_decomposition(H, Vs[:-1], Hss[:-1])
     assert not audit.passed and audit.covered_dim < audit.expected_dim
-    assert decomposition_shift(audit, 10.0, 10.0) is None
+    assert decomposition_shift(audit) is None
 
 
 def test_corrupted_sector_block_fails_the_audit():

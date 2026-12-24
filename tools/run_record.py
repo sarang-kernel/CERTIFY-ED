@@ -100,7 +100,6 @@ RESULT = {
     "verify_labels_underflow.py": r"^violations 0; controls detected \[[1-9]\d*(, [1-9]\d*)*\]$",
     "verify_moments_underflow.py": r"^violations 0; controls detected \[[1-9]\d*(, [1-9]\d*)*\]$",
     "verify_thm2_polar-factor.py": r"^RESULT: 0 violations$",
-    "verify_thm2prime_eps-star.py": r"^RESULT: 0 violations$",
     "verify_thm6_projector.py": r"^TOTAL: \d+ checks, 0 violations, controls missed: 0$",
     "verify_thm8_rho.py": r"^RESULT: 0 violations$",
 }
@@ -135,7 +134,6 @@ REFERENCE = {
     "verify_labels_underflow.py": "exact rationals (fractions.Fraction)",
     "verify_moments_underflow.py": "exact rationals (fractions.Fraction)",
     "verify_thm2_polar-factor.py": "mpmath at 60 digits, 120 for nearly dependent vectors",
-    "verify_thm2prime_eps-star.py": "mpmath at 60 digits, 120 for nearly dependent vectors",
     "verify_thm6_projector.py": "mpmath at 60 digits; exact rationals (fractions.Fraction) for the rounding",
     "verify_thm8_rho.py": "mpmath at 60 digits on the exact rational matrix",
 }
@@ -560,7 +558,7 @@ _REST = re.compile(r"([A-Za-z0-9_.-]+)\.md at ([0-9a-f]{7,40})")
 # (review round 17b); the statements of docs/theory.md without a derivation document are named under 'rests on' as
 # '<label> of docs/theory.md'
 LABEL_DOCUMENTS = {"Theorem 1": "thm1_fp-accounting", "Theorem 2": "thm2_polar-factor",
-                   "Theorem 2′": "thm2prime_eps-star", "Theorem 8": "thm8_rho", "Corollary 5": "cor5_pairing",
+                   "Theorem 8": "thm8_rho", "Corollary 5": "cor5_pairing",
                    "Proposition 14": "P14_degeneracy_bracketing", "Proposition 15": "P15_summed_bounds",
                    "Proposition 16": "P16_thermo_intervals", "Proposition 16′": "C06_truncated_thermodynamics",
                    "Lemma 17": "L17_dyadic_exp_ln", "Theorem 6": "thm6_projector", "Proposition 7": "thm6_projector",

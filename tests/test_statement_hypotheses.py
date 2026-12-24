@@ -371,7 +371,7 @@ def test_the_fidelity_and_label_texts_hold():
     assert lo <= Fraction(r["interval"][0]) and hi >= Fraction(r["interval"][1])
     ec = certify_eigenspace(np.eye(2)[:, :1], [0], np.array([0.0]), 1e-30, 0.0, 1.0)
     c = 1.2344999e-3
-    rec = approximate_symmetry_label(ec, np.eye(2)[:, :1], np.array([[0.0, c], [c, 0.0]]), "S", c, (0.0, 0.0))
+    rec = approximate_symmetry_label(ec, np.eye(2)[:, :1], np.array([[0.0, c], [c, 0.0]]), "S", c)
     assert rec["status"].startswith("CERTIFIED")               # A = diag(0, 1): ||[A, S]|| = c
     assert Fraction(rec["statement"].split("within ")[1].rstrip(".")) >= Fraction(rec["bound"])
 
@@ -679,8 +679,8 @@ def test_every_entry_point_reads_object_formats_as_their_csr_form(fmt):
     S = sp.csr_matrix(B + B.conj().T)
     w, V = np.linalg.eigh(S.toarray())
     ec = certify_eigenspace(V[:, :1].astype(complex), [0], w[:1], 1e-13, 1e-14, 0.5)
-    a = approximate_symmetry_label(ec, V[:, :1], S, "S", 1e-9, [w[0] - 1e-9, w[0] + 1e-9])
-    b = approximate_symmetry_label(ec, V[:, :1], S.asformat(fmt), "S", 1e-9, [w[0] - 1e-9, w[0] + 1e-9])
+    a = approximate_symmetry_label(ec, V[:, :1], S, "S", 1e-9)
+    b = approximate_symmetry_label(ec, V[:, :1], S.asformat(fmt), "S", 1e-9)
     assert a["bound"] == b["bound"]
     spec = heisenberg_chain(4)
     H = build_bitwise(spec)
