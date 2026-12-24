@@ -80,7 +80,7 @@ exactly, with an error otherwise; exact Hermiticity is required and nothing is s
 is the $\lvert A \rvert \lvert x \rvert$ bound with row-width constants of
 [arithmetic_model.md](../math/arithmetic_model.md), and the interval ends are rounded outward since 21 October 2026.
 `certify_ed.compat.symveig` keeps the names of the 1.0.0 interface on the new engine, and symveig's own tests are
-ported. Proposition 9 is marked UNVERIFIED and has no derivation document.
+ported. The proof of Proposition 9 is in `docs/theory.md`, section 6.
 
 ## Experiment E8: the same matrices, two bounds
 

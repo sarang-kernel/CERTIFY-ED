@@ -3,7 +3,30 @@
 ## [3.5.0] - 2026-12-24
 
 This release corrects faults that could make a statement CERTIFIED for an input outside its hypotheses, adds the missing derivation
-documents, and repeats the evidence run with the corrected code.
+documents, replaces three bounds by sharper ones, and repeats the evidence run with the corrected code.
+
+- **Sharper radii.** The radius of a cluster is now ||R|| / sqrt(1 - eta) (Theorem 2; Kahan 1967 and Cao, Xie and Li 1996),
+  the smallest possible multiple of ||R|| in general. It replaces the smaller of two larger radii: the term
+  (||A|| + ||Lambda||)(1 - sqrt(1 - eta)) and the bound called Theorem 2' are gone. The same form is used for the assembly from sectors
+  (Theorem 8), for a claim in one symmetry sector (`certify._subspace_shift`) and in `sectors.decomposition_shift`. The
+  projector bound of S4 is this radius divided by the distance of the other eigenvalues from the interval of the claimed
+  values (Theorem 6), which makes the separate Frobenius bound of E-07 unnecessary; it is removed with
+  `davis_kahan.sin_theta_davis_kahan`. The label bound of an approximate symmetry uses c / sep. Records hold `bound.eps`
+  and `distance_lower_bound` in place of `bound.rho`, `bound.eps_star`, `bound.used` and `sin_theta_bounds`; `cev` reads both forms.
+- The three sharper statements are Lean theorems on Mathlib (`cluster_enclosure_sharp`, `thm6_sharp`, `thm8_sharp`), accepted by the Lean
+  kernel, `leanchecker` and nanoda.
+- S2 is FAILED only when a residual norm itself exceeds the accuracy target. A target between the residual and the
+  radius that bounds it gives INCONCLUSIVE with the new reason code `BOUND_ABOVE_TARGET`.
+- S1 for an operator that is given only as a product (a matrix-free code) compares it with the declared operator on random
+  vectors and says so; S2 and the later statements use the declared operator, so no bound rests on that comparison.
+  `Options(matrix_free=True)` accepts such an operator.
+- The run-time probe of the arithmetic checks products of graded matrices, dense and sparse, entry by entry against
+  rational arithmetic, which a product by a fast algorithm (Strassen) fails.
+- Experiments: E0 adds counts on eight many-body blocks up to dimension 3432 against ball arithmetic; E2 records the time
+  of a full diagonalization next to the certificate and one larger point; E3 takes the separator of the Kato-Temple
+  interval from S3; E11 takes its product from QuSpin's matrix-free operator; the second practice of E12 starts from a random vector
+  and a new one adds the checks that can be done by hand; the operator of the structure factor in the M6 scripts is
+  normalized as N^(-1/2) sum_j cos(q r_j) S^z_j.
 
 - A FAILED verdict of S3 for a `window` claim now rests on counts at two shifts strictly inside the window. The counts
   at the edges include the collars of width beta, so an eigenvalue outside an edge could make a correct claim FAILED (3 of
@@ -38,7 +61,7 @@ documents, and repeats the evidence run with the corrected code.
 - The lift of an operator through a sector isometry has an underflow term, so it needs no hypothesis on the size of the entries.
 - `precision.summed` returns the CSR form of matrices in the `lil` and `dok` formats.
 - The derivation documents carry the status of decision D-62: a machine check from a clean checkout, an independent re-derivation and a review round with
-  three approvals for each of the 33 documents.
+  three approvals for each of the 32 documents.
 - A certificate whose arithmetic probe fails no longer keeps the records formed before the failure.
 - E0 compares every matrix with an enclosure from ball arithmetic (`experiments/ball_counts.py`); E11 runs a solver at
   dimension 2^24 (`experiments/d02_matrixfree_scale.py`); the new experiment E12 injects random faults into five models

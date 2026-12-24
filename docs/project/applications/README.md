@@ -21,9 +21,9 @@ exact computation, with the lemmas it rests on named), a floating-point estimate
 published value (copied from the paper). The application results of the two evidence runs, 3.1.0
 (`code/certify-ed/results/run_full_20261022`) and 3.2.1 (`code/certify-ed/results/run_full_20261105`), agree in every
 compared leaf except timings: 893 of 893 for E9, 333 of 333 for E10 and 336 of 336 for E7
-(`code/certify-ed/RESULT_evidence_run_3.2.1.md`). The certified application bounds also rest on mathematics that awaits
-Sarang Vehale's check: the exact-layer Lemmas 11 and 12 and Proposition 13 (crown and E7) and the bordered-pencil lemma
-(AKLT), all marked UNVERIFIED and without a derivation document. The arguments of the two papers (the Anderson
+(`code/certify-ed/RESULT_evidence_run_3.2.1.md`). The certified application bounds also rest on
+Lemmas 11 and 12 and Proposition 13 of the exact layer (crown and E7; `docs/proofs/exact_layer.md`) and on the two lemmas of the AKLT
+application (`docs/proofs/aklt_kernel.md`, `lean/CertifyMathlib/Apps.lean`). The arguments of the two papers (the Anderson
 decomposition and the gap criterion) are taken from the papers and are not re-derived.
 
 ## Where each number comes from

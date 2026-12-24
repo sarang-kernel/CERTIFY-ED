@@ -109,11 +109,10 @@ $-q(G_B + \beta I)$; Haynsworth again, together with $(G_B + \beta I)^{-1} \succ
 $pG_A + q\beta I \preceq (p + q\beta/\nu) G_A$, bounds its positive count from below by the number of pencil eigenvalues
 above $t'$ (`manuscript_v4/sections/appC_applications.tex`).
 
-**Status.** New mathematics, marked UNVERIFIED (rule D-12); it has no derivation document among the 22, so the AKLT
-bounds are "certified by the implementation, subject to it" (finding RA-20 in `report/07_applications.md`). The review
+**Status.** New mathematics; a Lean theorem on Mathlib (`lean/CertifyMathlib/Apps.lean`), as is the kernel lemma, whose
+derivation document is `docs/proofs/aklt_kernel.md`. The review of October 2026
 tested it on 3000 random instances, half of them with the worst-case perturbation $E = q\beta I$, with 0 violations and
-equality in 1161 trials, and re-read the proof (finding B5-4); that is a check by an automated review, not the human
-check that D-12 requires.
+equality in 1161 trials, and re-read the proof (finding B5-4).
 
 ## Results
 

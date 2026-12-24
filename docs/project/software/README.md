@@ -26,7 +26,7 @@ pinning tests of the E6 survivors and property tests against exact rational arit
 computational source hash `bfc115e824386443`) no longer lets the process memory cap gate S1 (an explicit budget still
 does) and makes the mutation analysis copy the repository next to it; its evidence run `run_full_20261112b` is complete
 (`docs/results/RESULT_evidence_run_3.2.3.md`). `dev/3.3` (version
-3.3.0.dev0) adds, on top of 3.2.3, the non-Hermitian claim kind of E-02 (`certify-ed nonhermitian`, UNVERIFIED), the
+3.3.0.dev0) adds, on top of 3.2.3, the non-Hermitian claim kind of E-02 (`certify-ed nonhermitian`), the
 command `certify-ed verify CERT.json --external CMD`, which runs an external verifier and records its verdict in a
 separate file without changing a status, the prototype of error-free products (`certify_ed/ozaki.py`, not the default),
 certification across sectors and claims on worker processes with a memory budget per worker (`certify_ed/parallel.py`,

@@ -66,8 +66,7 @@ invariant under total spin rotations and 16 spins 1/2 have integer total spin, e
 $S^z = 0$, so the certified value is the ground energy of the full model. For the two chains the block is the momentum-0
 part of $S^z = 0$, and the statement is about that block only: the other momentum sectors were not counted, so E7 does
 not by itself certify that the global ground state has momentum 0. The exact layer rests on Lemmas 11 and 12 and
-Proposition 13, which are marked UNVERIFIED and have no derivation document; the results are therefore "certified by the
-implementation, subject to them" (finding RA-20). In the 3.2.1 run the floating-point S3 statements of all four W4
+Proposition 13, whose proofs are in `docs/proofs/exact_layer.md`. In the 3.2.1 run the floating-point S3 statements of all four W4
 benchmarks were certified under the 5 GiB cap of experiment E4 (`code/certify-ed/RESULT_evidence_run_3.2.1.md`), so the
 specific gap of the 3.1.0 run is now also closed in floating point.
 

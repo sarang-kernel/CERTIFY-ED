@@ -63,8 +63,7 @@ the reduced-model crown has no eigenvalue below -0.550158299. It does not certif
 -0.549832(8) (abstract and Table I), which comes from the nine-coupling model of the paper's Appendix D; the review
 reproduced that value in floating point (-0.54983289) with its own Hamiltonian, and nobody has certified it (finding
 B2-4). Certifying it is the same $S^z = 0$ problem without the pair-swap symmetry. The certified bound also rests on
-Lemmas 11 and 12 and Proposition 13 of the exact layer, which are marked UNVERIFIED and have no derivation document, so
-it is "certified by the implementation, subject to them" (finding RA-20). The embedding constraints on the real
+Lemmas 11 and 12 and Proposition 13 of the exact layer (`docs/proofs/exact_layer.md`). The embedding constraints on the real
 pyrochlore lattice were not checked by the review (B2-5).
 
 ## Spin 1: an eigenvalue below the published bound at the printed couplings

@@ -38,79 +38,33 @@ entrywise bound; `fp.norm2_upper` and `fp.norm2_lower` bound the norms.
 (verdict GAP for complex data, closed in the code by a looser constant) and `int05_underflow.md` (verdict ERROR for
 overflowing vectors, corrected in the code).
 
-### The polar-factor lemma (`lem:polar`)
-
-**Hypotheses.** $X \in \mathbb{C}^{n \times g}$ with orthonormality defect $\eta = \lVert X^H X - I \rVert < 1$;
-$\Lambda$ a Hermitian $g \times g$ matrix (in the code a real diagonal matrix of claimed values); $R = AX - X\Lambda$;
-$\delta = 1 - \sqrt{1 - \eta}$; $M = (X^H X)^{1/2}$ and $\hat Q = X M^{-1}$, the unitary polar factor of X.
-
-**Statement.** (a) $\hat Q^H \hat Q = I$; (b) $\lVert M - I \rVert \le \delta$ and
-$\lVert M^{-1} \rVert \le (1 - \eta)^{-1/2}$; (c) $\lVert X - \hat Q \rVert \le \delta$; (d)
-$$\lVert A \hat Q - \hat Q \Lambda \rVert \le \rho := \lVert R \rVert + (\lVert A \rVert + \lVert \Lambda \rVert)\,\delta .$$
-
-**Proof outline.** The eigenvalues of $X^H X$ lie in $[1 - \eta, 1 + \eta]$, so those of M lie in
-$[\sqrt{1-\eta}, \sqrt{1+\eta}]$, and both $1 - \sqrt{1-\eta}$ and $\sqrt{1+\eta} - 1$ are at most $\delta$. Then
-$X - \hat Q = \hat Q (M - I)$ gives (c), and $A\hat Q - \hat Q \Lambda = R - A(X - \hat Q) + (X - \hat Q)\Lambda$ gives (d)
-by the triangle inequality.
-
-**Implementation.** Inside `enclosure._cluster_bound`, which computes $\eta$ from accurately rounded Gram entries
-(`fp.exact_gram`) or, above `enclosure.EXACT_GRAM_BUDGET` entries, from the $\gamma_n$ bound.
-
-**Status.** Derived in `thm2_polar-factor.md` (verdict
-AGREES-WITH-REMARKS).
-
 ### Theorem 2, clusters with non-orthonormal vectors (`thm:cluster`)
 
-**Hypotheses.** Those of the polar-factor lemma; $\mu_1, \dots, \mu_g$ the eigenvalues of $\Lambda$.
+**Hypotheses.** $X \in \mathbb{C}^{n \times g}$ with orthonormality defect $\eta = \lVert X^H X - I \rVert < 1$;
+$\Lambda$ a Hermitian $g \times g$ matrix with eigenvalues $\mu_1, \dots, \mu_g$ (in the code a real diagonal matrix of
+claimed values); $R = AX - X\Lambda$.
 
 **Statement.** There are distinct indices $i_1, \dots, i_g$ with
-$$\lvert \lambda_{i_j} - \mu_j \rvert \le \rho \qquad (j = 1, \dots, g).$$
+$$\lvert \lambda_{i_j} - \mu_j \rvert \le \frac{\lVert R \rVert}{\sigma_{\min}(X)} \le \rho := \frac{\lVert R \rVert}{\sqrt{1 - \eta}} \qquad (j = 1, \dots, g).$$
 
-**Proof outline.** Kahan's inclusion theorem (Kahan 1967; Parlett 1998, Theorem 11.5.1) says that for an isometry Q and
-any Hermitian $g \times g$ matrix H the eigenvalues of H can be matched to g distinct eigenvalues of A within
-$\lVert AQ - QH \rVert$; its proof uses the Courant-Fischer characterization to count eigenvalues in intervals and
-Hall's marriage theorem to build the matching. Applied to $Q = \hat Q$ and $H = \Lambda$ with part (d) of the lemma it
-gives the theorem. For orthonormal Ritz pairs it is Kahan's theorem with $\rho = \lVert R \rVert$.
+**Proof outline.** If the interval $[\mu_a - r, \mu_b + r]$ with $r = \lVert R \rVert/\sigma_{\min}(X)$ held fewer than
+$b - a + 1$ eigenvalues, some vector in the span of the corresponding columns would lie in the span P of the other
+eigenspaces, so $\lVert P X' \rVert \ge \sigma_{\min}(X)$; the eigenvalues in P are further than $r$ from the interval of
+the claimed values, and the residual equation then gives $\lVert R \rVert > r \lVert P X' \rVert \ge \lVert R \rVert$. The
+interval counts give an order-preserving matching.
 
-**Implementation.** `enclosure._cluster_bound`; the same radius is returned by `certify._subspace_shift` (a single
-symmetry sector against the full operator, with X = V) and `sectors.decomposition_shift`. Every term is an upper bound
-guarded with `fp.up` and the INT-05 additive terms.
+**Implementation.** `enclosure._cluster_bound` with the Frobenius norm of the residual bounds and $\eta$ from accurately
+rounded Gram entries (`fp.exact_gram`) or, above `enclosure.EXACT_GRAM_BUDGET` entries, from the $\gamma_n$ bound; the same
+form is returned by `certify._subspace_shift` (a single symmetry sector against the full operator, with X = V) and
+`sectors.decomposition_shift`.
 
-**History.** Until the branch `track/backlog-proofs` the radius was
-$\varepsilon = (w + \sqrt{w^2 + 4\rho^2})/2 \ge \rho$, from a Weyl-perturbation argument of the manuscript appendix. The
-review of 21 October 2026 observed that this constant is never smaller than Kahan's $\rho$ and measured
-$\varepsilon/\rho$ between 1.000148 and 1.618 (finding IMP-12); decision D-52 restated the theorem as Kahan's theorem
-applied to the polar factor (`project_docs/DECISIONS_LOG.md`).
+**History.** The theorem is Kahan's (1967) for orthonormal X and, for general X, that of Cao, Xie and Li (1996). Until
+3.4.1 the code used the smaller of two larger radii, $\lVert R \rVert + (\lVert A \rVert + \lVert \Lambda \rVert)(1 - \sqrt{1-\eta})$
+and a bound called Theorem 2' ($\varepsilon^*$); before the branch `track/backlog-proofs`, a still larger one
+(findings IMP-12 and IMP-13, decision D-52).
 
-**Status.** The theorem is labelled classical in the manuscript scaffold (Kahan's theorem applied to the polar factor);
-the derivation that the code now relies on, including the change of constant, is `thm2_polar-factor.md` (verdict
-AGREES-WITH-REMARKS).
-
-### Theorem 2', the sharper cluster radius (`lem:epsstar`)
-
-**Hypotheses.** Those of Theorem 2; $\mathrm{spread}(\Lambda) = \lambda_{\max}(\Lambda) - \lambda_{\min}(\Lambda)$.
-
-**Statement.** There are distinct indices $i_1, \dots, i_g$ with
-$\lvert \lambda_{i_j} - \mu_j \rvert \le \varepsilon^*$, where
-$$\varepsilon^* = \frac{\lVert R \rVert}{\sqrt{1-\eta}} + \frac{\lVert X^H R \rVert}{1-\eta} + \frac{\delta\, \mathrm{spread}(\Lambda)}{\sqrt{1-\eta}} .$$
-Consequently $\min(\rho, \varepsilon^*)$ is a valid common radius for the cluster.
-
-**Proof outline.** Put $H' = \hat Q^H A \hat Q$. From $AX = R + X\Lambda$ one gets
-$A\hat Q = R M^{-1} + \hat Q M \Lambda M^{-1}$, so $(I - \hat Q \hat Q^H) A \hat Q = (I - \hat Q \hat Q^H) R M^{-1}$ and
-$\lVert A\hat Q - \hat Q H' \rVert \le \lVert R \rVert / \sqrt{1-\eta}$; Kahan's theorem matches the eigenvalues of $H'$
-to g distinct eigenvalues of A within that distance. Next,
-$H' - \Lambda = M^{-1} X^H R M^{-1} + [M - I, \Lambda - cI] M^{-1}$ for any scalar c; with c the midpoint of the
-spectrum of $\Lambda$ this gives
-$\lVert H' - \Lambda \rVert \le \lVert X^H R \rVert/(1-\eta) + \delta\,\mathrm{spread}(\Lambda)/\sqrt{1-\eta}$, and
-Weyl's inequality pairs the sorted eigenvalues of the Hermitian matrices $H'$ and $\Lambda$ within that bound. Composing
-the two matchings proves the statement. For exact eigenvectors of one degenerate level $\varepsilon^*$ is of the order
-of the residual, while $\rho$ is dominated by $(\lVert A \rVert + \lVert \Lambda \rVert)\delta$; this is why a correct
-claim with valid non-orthogonal eigenvectors of a degenerate level was FAILED before 3.1.0 (review finding IMP-13).
-
-**Implementation.** `enclosure._cluster_bound` computes $\rho$ and $\varepsilon^*$ and uses their minimum.
-
-**Status.** New mathematics, proposed by the review of 21 October 2026, with 15 876 random cases and no violation at the
-time (`docs/what_certified_means.md`); derived in `thm2prime_eps-star.md` (verdict AGREES-WITH-REMARKS).
+**Status.** Classical; the proof on which the code relies is in `thm2_polar-factor.md`, with the polar factor
+$\hat Q = X (X^H X)^{-1/2}$ that Theorem 6 uses.
 
 ### Theorem 3, Kato-Temple (`thm:kato`)
 
@@ -136,7 +90,7 @@ from the window certified by S3, and $\theta$ and r are replaced by enclosing in
 
 The figure (`code/certify-ed/docs/figures/fig_enclosure_geometry.png`; positions are illustrative) places Theorems 1 to
 3 on the real line: a Theorem 1 interval around each claimed value, one cluster radius for overlapping intervals
-(Theorems 2 and 2'), the Kato-Temple refinement inside an isolating interval, and the inertia count of Lemma 4 that
+(Theorem 2), the Kato-Temple refinement inside an isolating interval, and the inertia count of Lemma 4 that
 closes the argument of Corollary 5.
 
 ## Counting (statement S3)
@@ -173,7 +127,7 @@ derived in `D-01_sparse-residual.md` (verdict AGREES-WITH-REMARKS).
 ### Corollary 5, completeness, and the sorted-pairing lemma (`cor:complete`)
 
 **Hypotheses.** Claimed values $\mu_1 \le \dots \le \mu_k$ with enclosures $[\mu_j - r_j, \mu_j + r_j]$ matched to k
-distinct eigenvalue indices (by Theorem 1 for isolated values and Theorem 2 or 2' within clusters), all inside
+distinct eigenvalue indices (by Theorem 1 for isolated values and Theorem 2 within clusters), all inside
 $(-\infty, \sigma - \beta)$; an inertia count with $\nu = k$ at the shift $\sigma$ with backward error $\beta$.
 
 **Statement.** The matched eigenvalues are $\lambda_1, \dots, \lambda_k$, and $\lambda_{k+1} \ge \sigma - \beta$. If in
@@ -205,31 +159,21 @@ undecided (INCONCLUSIVE).
 
 ### Theorem 6, the projector bound (`thm:dk`)
 
-**Hypotheses.** The setting of the polar-factor lemma; an interval I that contains the enclosures of
-$\mu_1, \dots, \mu_g$, each of radius at least $w := \lVert \hat Q^H (A \hat Q - \hat Q \Lambda) \rVert$, and exactly g
-eigenvalues of A, with spectral projector P; the remaining eigenvalues at distance at least sep from the Ritz values
-(the eigenvalues of $\hat Q^H A \hat Q$); $s = \rho/\mathrm{sep} < 1$.
+**Hypotheses.** Those of Theorem 2; P the spectral projector of A for g eigenvalues, counted with multiplicity; every
+other eigenvalue at distance at least dist from the interval spanned by the claimed values; $s = \rho/\mathrm{dist} < 1$.
 
-**Statement.**
-$$\lVert \hat Q \hat Q^H - P \rVert \le s, \qquad \lVert X X^H - P \rVert \le s + \eta, \qquad \lvert \mathrm{tr}(X^H O X) - \mathrm{tr}(PO) \rvert \le 2g \lVert O \rVert (s + \eta)$$
-for every Hermitian O.
+**Statement.** $\lVert \hat Q \hat Q^H - P \rVert \le s$, $\lVert X X^H - P \rVert \le s + \eta$, and for every Hermitian O
+$$\lvert \mathrm{tr}(X^H O X) - \mathrm{tr}(P O) \rvert \le 2 g \lVert O \rVert (s + \eta) .$$
 
-**Proof outline.** The Ritz values lie within w of the $\mu_j$ and hence inside I. No remaining eigenvalue lies between
-a Ritz value and I, because such an eigenvalue would be closer than $w \le \rho < \mathrm{sep}$ to that Ritz value. For
-any $g \times g$ matrix K, $A\hat Q - \hat Q K$ splits into two terms with orthogonal ranges, so
-$\lVert A \hat Q - \hat Q \Lambda_Q \rVert \le \lVert A \hat Q - \hat Q \Lambda \rVert \le \rho$ with
-$\Lambda_Q = \hat Q^H A \hat Q$. The Davis-Kahan $\sin\Theta$ theorem (Davis and Kahan 1970) then gives
-$\lVert \sin\Theta \rVert \le \rho/\mathrm{sep}$, which equals $\lVert \hat Q \hat Q^H - P \rVert$ for subspaces of
-equal dimension. Further $XX^H - \hat Q \hat Q^H = \hat Q (M^2 - I) \hat Q^H$ has norm $\eta$, and
-$\lvert \mathrm{tr}(ZO) \rvert \le \lVert Z \rVert_{\rm tr} \lVert O \rVert$ with trace norm at most
-$\mathrm{rank}(Z) \lVert Z \rVert \le 2g \lVert Z \rVert$.
+**Proof outline.** $(A - c)(I-P)X = (I-P)R + (I-P)X(\Lambda - c)$ with c the midpoint of the claimed values gives
+$\lVert (I-P)X \rVert \le \lVert R \rVert/\mathrm{dist}$ (Davis and Kahan 1970, for a spectrum that surrounds an interval);
+multiplying by $(X^H X)^{-1/2}$ gives $\lVert (I-P)\hat Q \rVert \le s$, which is the distance of the two projectors of
+rank g. $X X^H - P$ has rank at most 2g.
 
-**Implementation.** `eigenspace.certify_eigenspace` and `eigenspace.certify_observable`. Since 3.2 the projector bound
-is $\min(s_6, s_{DK})$, where $s_{DK}$ is the Frobenius-norm bound of E-07 (`davis_kahan.sin_theta_davis_kahan`); both
-are recorded under `sin_theta_bounds`.
+**Implementation.** `eigenspace.certify_eigenspace`, `eigenspace.certify_observable`; the distance comes from the S2
+enclosures of the other pairs and the S3 window.
 
-**Status.** Derived in `thm6_projector.md` (3.5.0); the E-07 bound that is used beside it is derived in
-`E-07_davis_kahan.md`.
+**Status.** Derived in `thm6_projector.md` (3.5.0).
 
 ### Proposition 7, quantum numbers (`prop:qn`)
 
@@ -261,7 +205,7 @@ $\lVert N \rVert \le (1 + \eta)\lVert S \rVert$.
 
 **Hypotheses.** Sector isometries $V_1, \dots, V_m$ with $\sum_s d_s = n$; $W = [V_1 \cdots V_m]$ (square) and
 $B = \bigoplus_s H_s$ the block-diagonal matrix of the sector blocks; $\eta = \lVert W^H W - I \rVert < 1$,
-$\delta = 1 - \sqrt{1-\eta}$, and $\rho = D + (\lVert H \rVert + \lVert B \rVert)\delta$ with
+and $\rho = D/\sqrt{1-\eta}$ with
 $D \ge \lVert HW - WB \rVert$; in each sector the claims below a cut $E_{\rm cut}$ are certified, distinct, of common
 radius at most r, inside $(-\infty, E_{\rm cut} - \max_s \beta_s)$, and an inertia count shows no other eigenvalue of
 $H_s$ below $E_{\rm cut} - \beta_s$. H is the symmetrised built matrix, whose distance to the declared model is the
@@ -272,15 +216,11 @@ $\lvert \lambda_j - c_{(j)} \rvert \le r + \varepsilon$ for $j \le K$, and
 $\lambda_{K+1} \ge E_{\rm cut} - \max_s \beta_s - \varepsilon$, with $\varepsilon = \rho + m$, for the eigenvalues
 $\lambda_j$ of the declared model.
 
-**Proof outline.** Because W is square, its polar factor $\hat Q$ is unitary. With $\hat R = H\hat Q - \hat Q B$ and
-$\lVert \hat Q - W \rVert \le \delta$, the polar-factor lemma gives $\lVert \hat R \rVert \le \rho$;
-$\hat Q^H H \hat Q - B = \hat Q^H \hat R$ is Hermitian and $\hat Q^H H \hat Q$ has the spectrum of H, so Weyl's
-inequality pairs the sorted eigenvalues of H and B within $\rho$. In each sector Corollary 5 gives the claimed values
-within r of the eigenvalues of $H_s$ below the cut; because every unclaimed eigenvalue of every block lies at or above
-$E_{\rm cut} - \max_s \beta_s$, the K smallest eigenvalues of B are the matched ones, and the sorted-pairing lemma pairs
-them in order. A second application of Weyl's inequality adds the builder shift. The third manuscript scaffold had
-$\varepsilon = \tfrac{1+\sqrt5}{2}\rho$ here, from a bordered argument; for square W the polar factor is unitary and
-$\rho$ suffices (review findings IMP-12, IMP-20).
+**Proof outline.** Theorem 2 with X = W and $\Lambda = B$ pairs the sorted eigenvalues of H and B within $\rho$, because W
+is square. In each sector Corollary 5 gives the claimed values within r of the eigenvalues of $H_s$ below the cut; because
+every unclaimed eigenvalue of every block lies at or above $E_{\rm cut} - \max_s \beta_s$, the K smallest eigenvalues of B
+are the matched ones, and the sorted-pairing lemma pairs them in order. Weyl's inequality adds the builder shift. Until
+3.4.1 $\rho$ held a further term $(\lVert H \rVert + \lVert B \rVert)(1 - \sqrt{1-\eta})$, which dominated it.
 
 **Implementation.** `compose.certify_low_energy`.
 
@@ -634,9 +574,7 @@ ones are in each document. Classical results taken from the literature need none
 | Theorem 1 (residual bound) | `thm:residual`, classical | none (classical, Parlett 1998) | none | none | not required |
 | Theorem 1-fl (floating-point radius) | Appendix A text, to be rewritten (INT-04) | `thm1_fp-accounting.md` | 20 000 + 246 | GAP | D-62 |
 | Theorem 1 under underflow (INT-05) | not in the manuscript | `int05_underflow.md` | listed below the table, + 373 | ERROR (corrected in the code) | D-62 |
-| polar-factor lemma | `lem:polar` | `thm2_polar-factor.md` | 17 224 + 600 | AGREES-WITH-REMARKS | D-62 |
-| Theorem 2 (cluster radius $\rho$) | `thm:cluster`, classical (Kahan) | `thm2_polar-factor.md` | 17 224 + 600 | AGREES-WITH-REMARKS | D-62 |
-| Theorem 2' ($\varepsilon^*$) | `lem:epsstar` | `thm2prime_eps-star.md` | 17 094 + 621 | AGREES-WITH-REMARKS | D-62 |
+| Theorem 2 (cluster radius $\rho$) | `thm:cluster`, classical (Kahan; Cao, Xie and Li) | `thm2_polar-factor.md` | see the document | see VERDICTS.md | D-62 |
 | Theorem 3 (Kato-Temple) | `thm:kato`, classical | none (Kato 1949, Temple 1928) | none | none | not required |
 | Lemma 4 (inertia) | `lem:inertia`, classical | none; sparse $\beta$ in `D-01_sparse-residual.md` | D-01: 400 + 17 | D-01: AGREES-WITH-REMARKS | D-01: D-62 |
 | Corollary 5 and sorted pairing | `cor:complete` | `cor5_pairing.md` | 20 347 + 900 | AGREES | D-62 |
@@ -672,14 +610,13 @@ The Lean re-verification in `lean/` (the project record of this repository) stat
 | Theorem 1-fl (floating-point radius) | FP-model (complete), T1-fl (complete), T1-fl-complex (complete) | complete; guards of CertifyCore at level K2 | K2 | L-1, L-2, L-3 |
 | Theorem 1 under underflow (INT-05) | T1-fl-int05 (complete) | complete; real data only | K2 | L-7 |
 | polar-factor lemma | polar (complete) | complete | K2 | none |
-| Theorem 2 (cluster radius) | T2 (complete), Kahan (complete) | complete | K2 | none |
-| Theorem 2' | T2prime (complete) | complete | K2 | none |
+| Theorem 2 (cluster radius) | T2-sharp (complete), Kahan (complete) | complete; the earlier, larger radii: T2, T2prime | K2 | none |
 | Theorem 3 (Kato-Temple) | T3 (complete) | complete | K2 | none |
 | Lemma 4 (inertia) | SYL (complete), MINMAX (complete), L4 (complete), L4-2x2 (complete), NORM (complete) | complete | K2 | none |
 | Corollary 5 and sorted pairing | COR5 (complete), SORTED (complete) | complete | K2 | none |
-| Theorem 6 (projector) | THM6 (complete) | complete | K2 | L-11 |
+| Theorem 6 (projector) | THM6-sharp (complete), THM6 (complete) | complete | K2 | L-11 |
 | Proposition 7 (quantum numbers) | none | not formalized; not taken up | none | none |
-| Theorem 8 (sector assembly) | BLOCK (complete), THM8 (complete) | complete | K2 | none |
+| Theorem 8 (sector assembly) | BLOCK (complete), THM8-sharp (complete) | complete | K2 | none |
 | Proposition 9 (whole spectrum) | none | not formalized; not taken up | none | none |
 | Lemmas 10 to 12, Proposition 13 (exact layer) | none | not formalized; no theorem; `cecheck` recomputes the counts (level N) | none | none |
 | Proposition 14 (bracketing count) | P14 (complete) | complete | K2 | L-5 |

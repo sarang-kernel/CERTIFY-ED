@@ -146,44 +146,19 @@ No change after the verdict.
 
 ## Clusters, completeness and sectors
 
-### `thm2_polar-factor.md`: Theorem 2 and the polar-factor lemma
+### `thm2_polar-factor.md`: Theorem 2
 
-**Derives.** The polar-factor lemma (a) to (d), Kahan's inclusion theorem for any Hermitian block, and the Theorem 2
-radius $\rho = \lVert R \rVert + (\lVert A \rVert + \lVert \Lambda \rVert)\delta$.
+**Derives.** The matching of the g claimed values to distinct eigenvalues within $\lVert R \rVert/\sigma_{\min}(X)$, hence
+within $\rho = \lVert R \rVert/\sqrt{1-\eta}$ (Kahan 1967; Cao, Xie and Li 1996), and the properties of the polar factor
+that Theorem 6 uses.
 
-**Machine check.** `verify_thm2_polar-factor.py --cases 20000 --seed 1`, mpmath at 30 digits on the binary64 inputs
-taken exactly, with a slack of $10^{-24}$: 17 224 random and 600 adversarial cases, with 34 448 and 900 lemma checks and
-5 000 and 600 checks of Kahan's theorem on random Hermitian blocks; 0 violations
-(`docs/proofs/runs/thm2_polar-factor.txt`).
+**Machine check.** `verify_thm2_polar-factor.py --cases 20000 --seed 1`, mpmath at 60 or 120 digits on the binary64 inputs
+taken exactly, with families that attain the bound and three negative controls; the run record is named in the document.
 
-**Verdict: AGREES-WITH-REMARKS.** The proof is valid with the same constant, and the code mapping holds. The remark
-concerns a neighbouring function: `sectors.audit_orthogonality` has no rounding term for the computed product
-$V_a^H V_b$, which feeds the $\eta$ of `sectors.decomposition_shift` (filed under `thm8_rho.md`). The independent search
-(500 cases, seed 3, with 129 negative controls) found 0 violations.
-
-**Outcome.** This document is the justification of the one tightening of the cluster radius: the code uses
-$\min(\rho, \varepsilon^*)$ in place of $(w + \sqrt{w^2 + 4\rho^2})/2$. In the 3.2.1 evidence run the radii of the
-experiments E3 and E4 that moved with this change shrank by less than $10^{-9}$ relative
-(`code/certify-ed/RESULT_evidence_run_3.2.1.md`), while the whole-spectrum half-widths of degenerate levels in
-experiment E8 became visibly smaller (for example 2.73e-12 against 4.42e-12 for the periodic Heisenberg chain at L = 12,
-`docs/project/applications/symveig_e8.md`); no status changed.
-
-### `thm2prime_eps-star.md`: Theorem 2'
-
-**Derives.** The distinct matching within
-$\varepsilon^* = \lVert R \rVert/\sqrt{1-\eta} + \lVert X^H R \rVert/(1-\eta) + \delta\,\mathrm{spread}(\Lambda)/\sqrt{1-\eta}$.
-
-**Machine check.** `verify_thm2prime_eps-star.py --cases 20000 --seed 2`, the case generator of the Theorem 2 script
-plus families with a large spread and with $\Lambda$ the diagonal of $X^H A X$: 17 094 random and 621 adversarial cases
-(51 282 and 1 863 inequality checks), 0 violations (`docs/proofs/runs/thm2prime_eps-star.txt`).
-
-**Verdict: AGREES-WITH-REMARKS.** The proof has the same structure and constant. The remark: the code-mapping row
-"$E_{\rm norm}[i] \ge \lVert Rc_i - r_i \rVert$" is justified under the standard model only; under INT-05 the missing
-term is covered by `norm_underflow_term(g)` inside `norm2_upper` (a ratio of at most 1.4e-153 for $g \le 64$,
-$n \le 10^9$, $w \le 10^4$), and the table should say so. The independent search (400 cases, seed 5, with subnormal
-operator and vector cases) found 0 violations.
-
-**Outcome.** No code change.
+**Outcome.** Version 3.5.0 replaced the document of 3.2.1, whose radius was
+$\lVert R \rVert + (\lVert A \rVert + \lVert \Lambda \rVert)(1 - \sqrt{1-\eta})$, and the separate document of Theorem 2'
+($\varepsilon^*$): both radii were valid and larger. The effect is greatest where vectors of a level are far from
+orthonormal and in the assembly of sectors.
 
 ### `cor5_pairing.md`: Corollary 5 and the sorted-pairing lemma
 
@@ -215,8 +190,8 @@ the eigenvalues of the exact spec matrix at 60 digits; 240 random and 49 adversa
 inequality checks of the proof steps and 5 negative controls that must not be certified; 0 violations
 (`docs/proofs/runs/thm8_rho.txt`).
 
-**Verdict: AGREES.** Same proof (Corollary 5 per sector, the initial segment, sorted pairing, the unitary polar factor
-and Weyl's inequality twice). Remark: `sectors.audit_orthogonality` omits the rounding term of the computed product
+**Verdict: AGREES.** Same proof (Corollary 5 per sector, the initial segment, sorted pairing, Theorem 2 for the square W and Weyl's
+inequality). Remark: `sectors.audit_orthogonality` omits the rounding term of the computed product
 $V_a^H V_b$; it feeds only `sectors.decomposition_shift`, which no certified path calls (tests only). The independent
 search (150 cases, seed 13, 18 negative controls) found 0 violations.
 
@@ -443,24 +418,16 @@ No certified bound is affected. The independent search (80 cases, seed 91) found
 
 **Outcome.** A repair of the proof text and of section 1; no code change.
 
-### `E-07_davis_kahan.md`: Davis-Kahan statements (E-07, C-12, C-13)
+### `E-07_davis_kahan.md`: labels and fidelities from the $\sin\Theta$ bound (C-12, C-13)
 
-**Derives.** With $H' = \hat Q^H A \hat Q$: $\lVert A\hat Q - \hat Q H' \rVert_F \le \lVert R \rVert_F/\sqrt{1-\eta}$
-and $\lVert H' - \Lambda \rVert_2 \le w'$; the Frobenius form of the $\sin\Theta$ theorem,
-$\lVert \hat Q \hat Q^H - P \rVert_2 \le s_{DK} = \lVert R \rVert_F / (\sqrt{1-\eta}\,(\mathrm{dist} - w'))$ (E-07);
-labels for approximately commuting operators (C-12); fidelities between certified eigenspaces (C-13); and a rounding
-lemma.
+**Derives.** Labels for approximately commuting operators, $\lVert (I-P)SP \rVert \le c/\mathrm{sep}$ for
+$\lVert [A, S] \rVert \le c$ (C-12); fidelities between certified eigenspaces (C-13); and a rounding lemma.
 
-**Machine check.** `verify_E-07.py` (seed 20261030; mpmath at 50 digits): 529 random and 24 adversarial cases, 0
-violations; both negative controls are detected in 20 of 20 cases.
+**Machine check.** `verify_E-07.py` (mpmath at 50 digits) with two families that attain the label bound and two negative
+controls; the run record is named in the document.
 
-**Verdict: GAP.** With a model shift $\sigma$ the increment of $\lVert R \rVert_F$ is stated as $\sigma\sqrt{1+\eta}$,
-which is a 2-norm bound; the Frobenius route needs $\sigma\sqrt{g(1+\eta)}$. The implemented bound is valid through the
-2-norm $\sin\Theta$ theorem, because the interval separation holds. Two remarks concern the squared moduli in the
-fidelity and the window used for a constant in the label bound. The independent search (100 cases, seed 83) found 0
-violations.
-
-**Outcome.** A repair of the proof text (recommended: justify the increment through the 2-norm theorem); no code change.
+**Outcome.** Until 3.4.1 the document also held a second $\sin\Theta$ bound (E-07), which Theorem 6 now supersedes, and a
+label bound $(c + \lVert S \rVert w/2)/(\mathrm{sep} + w/2)$, which is larger than $c/\mathrm{sep}$ whenever it says anything.
 
 ## Scale
 
@@ -528,7 +495,6 @@ modulus hypothesis $h \ge 2$.
 | `appA_model-shift.md` | Appendix A | `verify_appA_model-shift.py --cases 400 --seed 5` | 386 + 681 | AGREES-WITH-REMARKS | $1/(1 - \gamma_W)$, width $m + 2L_{\max} + 2$, `hermitian_part` (looser) |
 | `L17_dyadic_exp_ln.md` | Lemma 17 | `verify_L17.py --random 2000 --seed 0` | 6000 + 140 | AGREES | remainder constant 8/7 (looser) |
 | `thm2_polar-factor.md` | Theorem 2, polar-factor lemma | `verify_thm2_polar-factor.py --cases 20000 --seed 1` | 17 224 + 600 | AGREES-WITH-REMARKS | cluster radius $\min(\rho, \varepsilon^*)$ (tighter, justified by the document) |
-| `thm2prime_eps-star.md` | Theorem 2' | `verify_thm2prime_eps-star.py --cases 20000 --seed 2` | 17 094 + 621 | AGREES-WITH-REMARKS | none |
 | `cor5_pairing.md` | Corollary 5 | `verify_cor5_pairing.py --cases 20000 --seed 3` | 20 347 + 900 | AGREES | none |
 | `thm8_rho.md` | Theorem 8 | `verify_thm8_rho.py --cases 240 --seed 4` | 240 + 49 | AGREES | none |
 | `P14_degeneracy_bracketing.md` | Proposition 14 | `verify_P14.py --random 3000 --seed 0` | 3060 + 1006 | AGREES | none |
@@ -567,14 +533,14 @@ puts first the documents that changed a bound (`thm2_polar-factor.md`, `thm1_fp-
 "done" with a date when he has checked it.
 
 The exact layer of statement S6 (Lemmas 9 to 12 and Proposition 13), Theorem 6 with Proposition 7, and the kernel lemma of the AKLT
-application have the documents `exact_layer.md`, `thm6_projector.md` and `aklt_kernel.md` since 3.5.0. Since that release all 33 documents have the status of
+application have the documents `exact_layer.md`, `thm6_projector.md` and `aklt_kernel.md` since 3.5.0. Since that release all 32 documents have the status of
 decision D-62 (`docs/proofs/REVIEW_ROUNDS.md`, round 18); the entries above describe the state of 3.2.
 
 <!-- lean-status begin -->
 
 ## Lean status of every derivation document
 
-The Lean re-verification in `lean/` (the project record of this repository) states the statements of the derivation documents as Lean theorems on Mathlib. The columns give the Lean statement ids of `docs/lean/VERIFICATION_REPORT.md`, whether the whole result has a Lean counterpart, its level (K2: accepted by the Lean kernel and by the independent kernel nanoda; K+: accepted by the Lean kernel and replayed by leanchecker) and the findings of that report that concern it. A Lean level is not the check by a person that rule D-12 asks for; every document keeps the status "status under D-62 since 3.5.0".
+The Lean re-verification in `lean/` (the project record of this repository) states the statements of the derivation documents as Lean theorems on Mathlib. The columns give the Lean statement ids of `docs/lean/VERIFICATION_REPORT.md`, whether the whole result has a Lean counterpart, its level (K2: accepted by the Lean kernel and by the independent kernel nanoda; K+: accepted by the Lean kernel and replayed by leanchecker) and the findings of that report that concern it. A Lean level is not the check by a person that rule D-12 asks for; every document keeps the status "Sarang's check pending".
 
 | derivation document | Lean statements | Lean | level | findings |
 |---|---|---|---|---|
@@ -582,10 +548,10 @@ The Lean re-verification in `lean/` (the project record of this repository) stat
 | `int05_underflow.md` | T1-fl-int05 (complete) | complete | K2 | L-7 |
 | `appA_model-shift.md` | A1-A2 (complete), A3 (complete), A4 (complete), A5 (complete) | complete | K2 | L-9 |
 | `L17_dyadic_exp_ln.md` | L17 (partial) | partial | K2 | L-4, L-8 |
-| `thm2_polar-factor.md` | polar (complete), T2 (complete) | complete | K2 | none |
-| `thm2prime_eps-star.md` | T2prime (complete) | complete | K2 | none |
+| `thm2_polar-factor.md` | polar (complete), T2-sharp (complete) | complete | K2 | none |
 | `cor5_pairing.md` | COR5 (complete), SORTED (complete) | complete | K2 | none |
-| `thm8_rho.md` | THM8 (complete) | complete | K2 | none |
+| `thm6_projector.md` | THM6-sharp (complete), THM6 (complete) | complete | K2 | L-11 |
+| `thm8_rho.md` | THM8-sharp (complete) | complete | K2 | none |
 | `P14_degeneracy_bracketing.md` | P14 (complete) | complete | K2 | L-5 |
 | `P15_summed_bounds.md` | P15 (complete) | complete | K2 | none |
 | `P16_thermo_intervals.md` | P16 (partial) | partial | K2 | none |
@@ -597,10 +563,10 @@ The Lean re-verification in `lean/` (the project record of this repository) stat
 | `E-03_generalized.md` | E-03 (partial) | partial | K2 | none |
 | `E-04_parameter_intervals.md` | E-04 (partial) | partial | K2 | none |
 | `E-05_variational.md` | E-05 (partial) | partial | K2 | none |
-| `E-07_davis_kahan.md` | E-07-L1 (complete), E-07-L2 (complete), E-07-P1 (complete), E-07-L3 (complete), C-12 (partial), C-13 (complete), E-07-L5 (not formalized) | partial | K2 | L-11 |
+| `E-07_davis_kahan.md` | E-07-L3 (complete), C-12 (partial), C-13 (complete), E-07-L5 (not formalized) | partial | K2 | L-11 |
 | `D-01_sparse-residual.md` | D-01 (partial) | partial | K2 | L-10 |
 | `D-02_matrix-free.md` | D-02 (partial) | partial | K2 | L-6 |
-| `E-02_non_hermitian.md` (3.3) | E02-L1 (partial), E02-T2 (complete), E02-T2r (complete), E02-L3 (partial), E02-T4a (not formalized), E02-T4b (complete), E02-N2N3 (complete), E02-T4c (not formalized), E02-P5 (not formalized) | partial | K2 | none |
-| `D-03_ozaki_draft.md` (3.3, prototype) | none | not formalized | none | none |
+| `E-02_non_hermitian.md` (non-Hermitian claims) | E02-L1 (partial), E02-T2 (complete), E02-T2r (complete), E02-L3 (partial), E02-T4a (not formalized), E02-T4b (complete), E02-N2N3 (complete), E02-T4c (not formalized), E02-P5 (not formalized) | partial | K2 | none |
+| `D-03_ozaki_draft.md` (draft, not used by `certify()`) | none | not formalized | none | none |
 
 <!-- lean-status end -->

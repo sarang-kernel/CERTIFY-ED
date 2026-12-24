@@ -141,8 +141,8 @@ products in one entry (Lemma U4); `fp.exact_dot` leaves products below $2^{-967}
 their largest possible total to its error bound (Lemma U2); and the radius gets $+ 2$ ULP_MIN, with ULP_MIN
 $= 2^{-1074}$ the smallest positive binary64 number (Theorem U5). These terms are of order $10^{-160}$. Theorem U6 shows
 that the radii never shrink relative to the 3.2.0.dev0 code and are bit-identical to it for every input whose radius
-exceeds about $10^{-145}$; Corollary U7 extends the additive terms to the Gram matrix and cluster bounds of Theorems 2,
-2' and 8. With these terms the Theorem 1 radius and the cluster bound hold for inputs of any magnitude, the radii and
+exceeds about $10^{-145}$; Corollary U7 extends the additive terms to the Gram matrix and cluster bounds of Theorems 2
+and 8. With these terms the Theorem 1 radius and the cluster bound hold for inputs of any magnitude, the radii and
 residual bounds are no longer scanned, and the scan of INT-01 is reduced to the stored inputs and the model shift, on
 which the remaining standard-model bounds (inertia backward errors, Rayleigh quotients, Kato-Temple arithmetic) still
 rest. INT-05 is closed on `dev/3.2` by these terms; the text of `code/certify-ed/docs/limitations.md`, which still calls

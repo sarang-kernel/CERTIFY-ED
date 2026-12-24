@@ -18,14 +18,14 @@ described here because they are in the code and in its 3.2.1 evidence run, not b
 |---|---|
 | [certificate_statements.md](certificate_statements.md) | what a certificate states: the statuses, the eight statements S1 to S8, and the statements added in 3.2 (C-03, C-04, C-06, C-07, C-12, C-13, C-16, E-03, E-04, E-05, E-07, D-01, D-02), each with the theorem it rests on and the module that implements it; the inputs, which operator each statement is about, the assembly from sectors, and the `not_verified` list |
 | [arithmetic_model.md](arithmetic_model.md) | the floating-point model: binary64, the unit roundoff u, the constants gamma_n, directed rounding of endpoints, the guard factors, the run-time probe, the code-facing accounting of the Theorem 1 radius (INT-04), the no-underflow hypothesis (INT-01) and the underflow-tolerant model (INT-05) |
-| [theorems.md](theorems.md) | every theorem and lemma: Theorem 1, the polar-factor lemma, Theorems 2 and 2', Theorem 3 (Kato-Temple), Lemma 4 (inertia with backward error), Corollary 5, Theorem 6, Proposition 7, Theorem 8, Proposition 9, the exact layer (Lemmas 10 to 12, Proposition 13), Propositions 14 to 16 and 16', Lemma 17, and the model shift of Appendix A; the size of the bounds in the 3.2.1 evidence run; one table at the end gives the check status of each |
+| [theorems.md](theorems.md) | every theorem and lemma: Theorem 1, the polar-factor lemma, Theorem 2, Theorem 3 (Kato-Temple), Lemma 4 (inertia with backward error), Corollary 5, Theorem 6, Proposition 7, Theorem 8, Proposition 9, the exact layer (Lemmas 10 to 12, Proposition 13), Propositions 14 to 16 and 16', Lemma 17, and the model shift of Appendix A; the size of the bounds in the 3.2.1 evidence run; one table at the end gives the check status of each |
 | [exact_layer.md](exact_layer.md) | the exact layer behind statement S6: what is recomputed in integer and rational arithmetic (exact matrix, exact radii, exact counts, symmetry sectors, the "k lowest" decision), by which function of `checker.py` and `exact_sectors.py`, at which sizes, how it enters a certificate, its tests, the correction of 21 October 2026, and what remains trusted |
 | [derivation_documents.md](derivation_documents.md) | the 22 derivation documents of `code/certify-ed/docs/proofs/` one by one: what each derives, its verification script and case counts, the independent verdict and its remarks, and the code corrections that followed |
 
 ## Names and numbering
 
 The theorem numbers are those of `code/certify-ed/docs/theory.md`, which follows the numbering of the third manuscript
-scaffold (`manuscript_v3`): Theorem 1 (residual bound), Theorems 2 and 2' (clusters), Theorem 3 (Kato-Temple), Lemma 4
+scaffold (`manuscript_v3`): Theorem 1 (residual bound), Theorem 2 (clusters), Theorem 3 (Kato-Temple), Lemma 4
 (inertia), Corollary 5 (completeness), Theorem 6 (projector), Proposition 7 (quantum numbers), Theorem 8 (sector
 assembly), Proposition 9 (whole spectrum), Lemmas 10 to 12 and Proposition 13 (exact layer), Propositions 14 to 16 and
 Lemma 17 (statements added in 3.1). The fourth manuscript scaffold (`manuscript_v4/sections/s3_math.tex`) refers to the

@@ -122,7 +122,7 @@ Statement `S2.eigenpairs` asserts that each claimed eigenvalue lies within a cer
 declared model, and that the claimed pairs are matched to distinct eigenvalues. A single pair rests on Theorem 1 (the
 residual bound $\min_i \lvert \lambda_i - \mu \rvert \le \lVert Ax - \mu x \rVert / \lVert x \rVert$) evaluated in
 floating point with every rounding error bounded (Theorem 1-fl, `enclosure.residuals`). Pairs whose Theorem 1 intervals
-overlap form a cluster and get the radius $\min(\rho, \varepsilon^*)$ of Theorems 2 and 2', which matches the g members
+overlap form a cluster and get the radius $\rho = \lVert R \rVert / \sqrt{1 - \eta}$ of Theorem 2, which matches the g members
 of the cluster to g distinct eigenvalues even when the claimed vectors are not orthonormal (`enclosure._cluster_bound`).
 If the orthonormality defect $\eta = \lVert X^H X - I \rVert_2$ of a cluster is 1 or more, the cluster keeps existence
 only and S2 is INCONCLUSIVE. When S1 certified a model shift, $\Delta$ is added to every radius that refers to the
@@ -131,8 +131,8 @@ neighbouring levels are known (`enclosure.kato_temple`, `enclosure.rayleigh_inte
 radii: its *existence radius*, the Theorem 1 radius (some eigenvalue lies within it), and the *cluster radius*, under
 which the members are matched to distinct eigenvalues; every indexed statement ("$\lambda_K$ lies within ... of
 $\mu_K$") uses the cluster radius. The accuracy target of a claim is applied in two steps: if the cluster radius meets
-it, S2 is CERTIFIED; if only the existence radii meet it, S2 is INCONCLUSIVE with that diagnosis; if an existence radius
-misses it, S2 is FAILED (`theory.md`, section 2). Since 3.2 the radius can also be computed for a claim with no stored
+it, S2 is CERTIFIED; if a residual norm itself exceeds it, S2 is FAILED; otherwise S2 is INCONCLUSIVE with the reason code
+`BOUND_ABOVE_TARGET` (`theory.md`, section 2). Since 3.2 the radius can also be computed for a claim with no stored
 matrix at all, from the spec applied term by term (D-02, below).
 
 ## S3, completeness
@@ -259,7 +259,7 @@ objects other than one claim of eigenpairs.
 | E-03 | for a generalized problem $Ax = \lambda Bx$ with B positive definite: a certified lower bound on $\lambda_{\min}(B)$ (G1), an enclosure per pair (G2) and completeness of a `lowest` claim (G3) | standalone record `certify-ed/generalized/1.0` | `E-03_generalized.md` | `generalized.certify_generalized` |
 | E-04 | eigenvalue tubes over a coupling interval from certificates at grid couplings and a bound $B \ge \Vert dH/dc \Vert_2$, and coupling intervals that contain level crossings | the record of `certify-ed sweep` | `E-04_parameter_intervals.md` | `sweep.certified_sweep`, `sweep.certified_crossing_interval` |
 | E-05 | for a trial state that is not an eigenvector (an MPS contracted to a vector, a variational or selected-CI state): $\lambda_1 \le \theta$ (V1), an eigenvalue within r of $\theta$ (V2), and Temple's lower bound on $\lambda_1$ (V3) | standalone record `certify-ed/variational/1.0` | `E-05_variational.md` | `variational.certify_variational` |
-| E-07 | a second projector bound, the Frobenius form of the Davis-Kahan $\sin\Theta$ theorem, used together with Theorem 6 as $\min(s_6, s_{DK})$ | S4 evidence `sin_theta_bounds` | `E-07_davis_kahan.md` | `davis_kahan.sin_theta_davis_kahan` |
+| E-07 | the alignment lemma and the overlap bounds behind C-12 and C-13 (until 3.4.1 also a second projector bound, which Theorem 6 now covers) | S4 and the fidelity record | `E-07_davis_kahan.md` | `davis_kahan.approximate_symmetry_label`, `davis_kahan.certified_fidelity` |
 | D-01 | an a-posteriori backward error $\beta$ of the stored sparse factors $L D L^H$, valid with no hypothesis on how SuperLU computed them | S3 evidence on the sparse path | `D-01_sparse-residual.md` | `ldl_residual.sparse_ldl_residual_bound`, `inertia.inertia_sparse` |
 | D-02 | the S2 radius for a claim with no stored matrix, from a rounding width W derived from the spec and the norm bound $\sum_t \vert c_t \vert \prod_l \Vert o_{t,l} \Vert_2$ | S2 with `Options(matrix_free=True)`; S3 and S8 are NOT_CHECKED with `NEEDS_MATRIX` | `D-02_matrix-free.md` | `matrixfree.matrix_free_operator`, `matrixfree.local_norm_bound` |
 
