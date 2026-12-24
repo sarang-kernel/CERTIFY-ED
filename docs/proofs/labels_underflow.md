@@ -540,11 +540,12 @@ A (`docs/proofs/independent/appA_model-shift_r16n.md` to `appA_model-shift_r16q.
 amended Corollary S4′ with the code: its proof AGREES-WITH-REMARKS, and the last two rounds AGREES-WITH-REMARKS
 overall; what was done with their remarks is in `docs/proofs/VERDICTS.md`.
 
-Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
-docs/proofs/runs/verify_labels_underflow_ab7d1d7.txt; independent re-derivation: VERDICTS.md row labels_underflow,
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to d854f86 (machine check:
+docs/proofs/runs/verify_labels_underflow_d854f86.txt; independent re-derivation: VERDICTS.md row labels_underflow,
 AGREES-WITH-REMARKS at 8da7b47; further re-derivation: docs/proofs/independent/labels_underflow.md, GAP at 9941aa8;
-further re-derivation: docs/proofs/independent/labels_underflow.md, AGREES at ab7d1d7; machine-check exceptions:
-Corollaries S4′ and C12′ are not exercised by the script; their parts are; review: round 18; rests on: the statements
-of the derivation documents that its content names, each of which has this status; remarks: all resolved except the
-open conditions; open conditions: the eigensolver allowance (LAPACK); Assumption C for complex data (the order of
-evaluation of the sparse and BLAS kernels, which the library does not check)). Not a human check.
+further re-derivation: docs/proofs/independent/labels_underflow.md, AGREES at ab7d1d7; further re-derivation:
+docs/proofs/independent/labels_underflow.md, AGREES at d854f86; machine-check exceptions: Corollaries S4′ and C12′ are
+not exercised by the script; their parts are; review: round 19; rests on: the statements of the derivation documents
+that its content names, each of which has this status; remarks: all resolved except the open conditions; open
+conditions: the eigensolver allowance (LAPACK); Assumption C for complex data (the order of evaluation of the sparse
+and BLAS kernels, which the library does not check)). Not a human check.

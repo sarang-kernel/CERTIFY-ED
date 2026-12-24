@@ -178,12 +178,13 @@ strictly sharper when μ > 1/β > ℓ.
 
 ## 6. Status
 
-Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
-docs/proofs/runs/verify_C06_ab7d1d7.txt; independent re-derivation: VERDICTS.md row C06_truncated_thermodynamics,
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to d854f86 (machine check:
+docs/proofs/runs/verify_C06_d854f86.txt; independent re-derivation: VERDICTS.md row C06_truncated_thermodynamics,
 AGREES-WITH-REMARKS at 5594db5; further re-derivation: docs/proofs/independent/C06_truncated_thermodynamics.md, AGREES
-at ab7d1d7; machine-check exceptions: none; review: round 18; rests on: the statements of the derivation documents that
-its content names, each of which has this status; remarks: all resolved except the open conditions; open conditions:
-the bound M on the largest eigenvalue, when the caller gives it). Not a human check.
+at ab7d1d7; further re-derivation: docs/proofs/independent/C06_truncated_thermodynamics.md, AGREES at d854f86;
+machine-check exceptions: none; review: round 19; rests on: the statements of the derivation documents that its content
+names, each of which has this status; remarks: all resolved except the open conditions; open conditions: the bound M on
+the largest eigenvalue, when the caller gives it). Not a human check.
 
 Derived on 2026-10-30; machine-checked (300 random + 150 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md).

@@ -1676,3 +1676,16 @@ Derived: Lemma L by negation, Lemma D by monotonicity with one step per operatio
 | 9941aa8 | AGREES |
 | c40ae55 | AGREES |
 | ab7d1d7 | AGREES |
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+`max(1, .)` meets the hypothesis w_S >= 1 of Lemma D and only enlarges gamma; an S without stored entries gives a valid bound, and the adversarial script gives 0 violations (closed).
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | AGREES-WITH-REMARKS |
+| 33c1719 | AGREES |
+| d854f86 | AGREES |

@@ -2273,3 +2273,17 @@ Derived Lemma 5, e_j = sum U_{j-l}(A) f_l, positivity of the measure, the sign c
 | ab7d1d7 | AGREES |
 
 The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+Sections 1-3 re-derived in full: the candidate polynomial and its nodes enter only through integers D that `_prove_majorant` must prove and `_bound_from` then evaluates exactly, so the new `_gauss_nodes` cannot affect validity (123 energies, 83 of them with random nodes or polynomials injected, 0 violations; 936 accepted proofs, 0 false on exact test points); remark: section 3 lists two kinds of free nodes and omits the new Gauss nodes, which the record labels "radau-hermite".
+
+| content of commit | verdict |
+|---|---|
+| 33c1719 | AGREES-WITH-REMARKS |
+| d854f86 | AGREES |
+
+The remark at 33c1719 was a kind of free nodes that section 3 did not name.

@@ -204,15 +204,16 @@ E 2 929 cases, 0 violations; the negative control of part E is detected in every
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
-docs/proofs/runs/verify_C-04_ab7d1d7.txt; independent re-derivation: VERDICTS.md row C-04_correlation_lift, GAP at
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to d854f86 (machine check:
+docs/proofs/runs/verify_C-04_d854f86.txt; independent re-derivation: VERDICTS.md row C-04_correlation_lift, GAP at
 9a19157; further re-derivation: docs/proofs/independent/C-04_correlation_lift.md, AGREES at 036e388; further
 re-derivation: docs/proofs/independent/C-04_correlation_lift.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
 docs/proofs/independent/C-04_correlation_lift.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
 docs/proofs/independent/C-04_correlation_lift.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/C-04_correlation_lift.md, AGREES at 24b72fa; further re-derivation:
-docs/proofs/independent/C-04_correlation_lift.md, AGREES at ab7d1d7; machine-check exceptions: Lemma 0 has no negative
-control; review: round 18; rests on: the statements of the derivation documents that its content names, each of which
+docs/proofs/independent/C-04_correlation_lift.md, AGREES at ab7d1d7; further re-derivation:
+docs/proofs/independent/C-04_correlation_lift.md, AGREES at d854f86; machine-check exceptions: Lemma 0 has no negative
+control; review: round 19; rests on: the statements of the derivation documents that its content names, each of which
 has this status; remarks: all resolved except the open conditions; open conditions: Assumption C for complex data (the
 order of evaluation of the sparse and BLAS kernels, which the library does not check)). Not a human check.
 

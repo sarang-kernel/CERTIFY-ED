@@ -1289,3 +1289,18 @@ Derived W (real w_row+L+rho+1, complex w_row+3L+rho+3), Lemma M3 with (Lambda5^0
 | ab7d1d7 | AGREES |
 
 The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+The two paths found before are closed, but a third is open: `Options(matrix_free=True, only=("S2",))` without a producer operator gives S2 CERTIFIED with S1 NOT_CHECKED, and neither the amplitude hypothesis nor H-uf is in the certificate, against section 1 (certify.py:1481-1483); the theorem and the radius are unaffected.
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | GAP |
+| 33c1719 | GAP |
+| d854f86 | AGREES |
+
+The GAPs concern the record and not the theorem: a certificate of the matrix-free operator could lack the hypotheses H-uf and on the amplitudes on three paths. S2 now names both whenever its operator is the matrix-free one.

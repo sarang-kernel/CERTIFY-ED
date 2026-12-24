@@ -143,3 +143,16 @@ Checked: gamma_{m+2L-1} per entry, one more for the symmetrisation, e_hat, the p
 | ab7d1d7 | AGREES |
 
 The GAP at bb87e0a was Hypothesis H, which S1 tested and S2 did not use for an operator formed from the specification. The code tests it on every such path. Lemma H1 (i) to (iii) was derived from the statement and the code before its proof was read, and compared with exact dense matrices on 12009 random models.
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+By the triangle inequality the shift of a caller's matrix adds to rho + m_build, and the one `up` covers the two additions.
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | AGREES |
+| 33c1719 | AGREES |
+| d854f86 | AGREES |

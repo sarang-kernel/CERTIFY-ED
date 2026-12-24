@@ -1,0 +1,119 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_E-04.py 20261208
+document: docs/proofs/E-04_parameter_intervals.md
+date: 2026-12-24
+commit: d854f86694e8315738603b4b2445b16d560c763f
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 35 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction); mpmath at 50 digits for irrational values
+fingerprint script docs/proofs/verify_E-04.py: ee7b0900abfec5d04a7071fd724b73ff7a63a48fb7cc6ef4b9a8ce383489e15a
+fingerprint content docs/proofs/E-04_parameter_intervals.md: 4c2f034603db7812790208782d482d08203dd88753f23db813b15b6d8ecd5b34
+fingerprint function certify_ed/certify.py::CLAIM_KINDS: 7d0e4c764b0eeac777a404e17b853be5e1e528daa972429c3bf408e81871355d
+fingerprint function certify_ed/certify.py::Claim.__post_init__: b171e83b36437510d95640a6393e4b5bbb7c0f2ad71da34ba5de0f82afaabb1e
+fingerprint function certify_ed/certify.py::DEFAULT_REL_ACCURACY: dd519d51a870f76dde096eff589a966e74aab0b9e701834a9510772f7e6c97ee
+fingerprint function certify_ed/certify.py::Options.from_preset: 17ea5a29aa8a32984bad1eaf9de2cc7e0a06e8bc289feca32deaa6b7cc7df93d
+fingerprint function certify_ed/certify.py::_GUARD_RANGE_MARK: afd05994d9e9e82185c3a4ca48449e6d2ea3c575828853104660d566066c438d
+fingerprint function certify_ed/certify.py::_NORMAL_MIN: 0147c95424d1308459e5612104f688c5ca4a43662a5db206373a5b930620e4c1
+fingerprint function certify_ed/certify.py::_NOT_HERMITIAN_ACTION: a1b8d621ddcfd6ca8a3449b46690ae1b1001c41638e8d2058e3a34beeb98ac89
+fingerprint function certify_ed/certify.py::_StatementLog.__init__: f5db4a7e82792187a90726440483d553217c8f3d2e99f4380f3e3531a75e7e2b
+fingerprint function certify_ed/certify.py::_StatementLog.append: e11b9a92db213fd21cdfe1c53659c3c4095f35e5fb116cbc187bddaf0246b86f
+fingerprint function certify_ed/certify.py::_as_given: 66e042795e3946c7d73e21f2e69da2f8424b338540a107e33a36a5607b6d65e7
+fingerprint function certify_ed/certify.py::_builder_shift: 13f47961401db8af8dd95b05d32dedf359f942978bf4f59aa9c78eb37fb90733
+fingerprint function certify_ed/certify.py::_builder_underflow_terms: 9098d15eb1b9d280ccebc2cd95f18a3353817ed7f20274f3915cdbfd4f3bcff0
+fingerprint function certify_ed/certify.py::_certify: c4d627c41adf971c87542dead55bfd8e132ff1ba52cfde03cf51b6af62700907
+fingerprint function certify_ed/certify.py::_certify_as_given: eaad240d3cb09e4edeec5a8692955c15cd8234930963f48447117b0cfffdb351
+fingerprint function certify_ed/certify.py::_certify_lowest: ebb6392bba8fd230902af4806e0d149302c80dc0975cd087f81a1a2bfdb47c08
+fingerprint function certify_ed/certify.py::_certify_window: 3766d79eafd719281d016aee3f86a5c95879e7b8cc2ee1c0b74ef96b2ed68d35
+fingerprint function certify_ed/certify.py::_certify_window_vectorless: 32302acdf50fbd3066ba17de201e69cc6594de708dbe3ce3ad0b58b4826c1446
+fingerprint function certify_ed/certify.py::_check_model_fidelity: 4f7da785ead2fc9ab19b1d8c64cca8110abd67ff1f9088c021727384bfe5c944
+fingerprint function certify_ed/certify.py::_correlations: ca0131f785a93875fdb53e916d43ac8bc2ffddeac751e1e0e1ac000cd1e5c267
+fingerprint function certify_ed/certify.py::_decided_by_nonfinite_count: 28b2bc2843ee0c26901202326eece58fe41e463c6088ed61541b68c3dec7159e
+fingerprint function certify_ed/certify.py::_declared_drop: e60005a99e4134d4479532c9fb560ed7574d4521e88ea35ba0d01ca050608799
+fingerprint function certify_ed/certify.py::_declared_model_crosses: 58f0c1a3b180b4879605851b33f52326903e0c837b37ca33e11b908af8365d97
+fingerprint function certify_ed/certify.py::_diagnose_mismatch: 54f1fe8ad35e108bacf16cb7b99fdee0562985ac351e87a7d5f0da80cdd23376
+fingerprint function certify_ed/certify.py::_edge_count_exact: 8c103956a37ccaf26e4d664dd54694bca162fc8e8b8d39efc2a19a157c4990fe
+fingerprint function certify_ed/certify.py::_estimate_next: 9c075b32ba0341c90fb05ea613a18c2f85afeb4c5242d748a501dde2d5cc3973
+fingerprint function certify_ed/certify.py::_exact_statement: a3ad4a8167847cee18ea08d032ef50c9e2cbb7893df4cedbf57055fe1b0c8fce
+fingerprint function certify_ed/certify.py::_gate: 26f88020cba2f76ce01fec579dba2d0e7f7452849961ea679c2b2897354bebbb
+fingerprint function certify_ed/certify.py::_guard_range_note: 3892746b8ad4f792930e54e5e095197f487428dd37f83bec32ac77dbad199ab7
+fingerprint function certify_ed/certify.py::_have_flint: 80de94e792504e3cf91031d07f81e3ddc1439bce251860acd466b4ff1be37fb0
+fingerprint function certify_ed/certify.py::_hypothesis_failure: fb2fc0f47ff3a97cc49dbb69f9fc22d4ec46e123b1a9a4227f837faf9ba28307
+fingerprint function certify_ed/certify.py::_kt_block: e347d08a88f5c2bb95d1719a8a8b573168e969038042386e37a0338658f33b3e
+fingerprint function certify_ed/certify.py::_matrix_free_assumptions: 5da2fb8378faef7c244fdb1a52b1cc7e9900ca578575c84eaacd0a5b1d5b6b12
+fingerprint function certify_ed/certify.py::_mb: 506f5103ac37e4f45c505fa120a3c63476f66a127b3780c06f1576835a340c67
+fingerprint function certify_ed/certify.py::_nonfinite_pairs: f3a5cf10b2914df6c8358944c79910ec51591ee487e0360f1c192d3d86f331e8
+fingerprint function certify_ed/certify.py::_nonfinite_text: a38632cd64e30756429beb3ed7712322dbbc5cfa7aa705c589a64a90a4802ad6
+fingerprint function certify_ed/certify.py::_options_as_given: 26592c8a86c614b20e722b33c955c3303aa94cea10ec0017f7259204a2e198fa
+fingerprint function certify_ed/certify.py::_pair_record: 565941e71cf880de016c7cc1a171cd4f5f84c38ff2184297b7d98bb41ade80c4
+fingerprint function certify_ed/certify.py::_private_copies: 0ce09ee5e8d73b209b698646b798e75cf0943dee8f172193d588eb0f947fc874
+fingerprint function certify_ed/certify.py::_probe_comparison: ed03998192468e826cc9005585ccee9eec2c96fd45f3e74552d58b6fff97802c
+fingerprint function certify_ed/certify.py::_refute_window: 0a76e205c902ab0c59515295098a82a7718b5e9590f249ed2473f948210e2748
+fingerprint function certify_ed/certify.py::_spec_not_hermitian: 1e4731e9c50702623880d84339e699718dc235a89a744e0751e75e2476a88071
+fingerprint function certify_ed/certify.py::_stmt: 1a4ed44d49b4d5878d23446fb2507c3427cc3bc64a5f0c351ab7f11cec2f2786
+fingerprint function certify_ed/certify.py::_subspace_shift: ba1a1e65f61d2abc663561c85bded1efd1ef89f90530adeffee9caaf5235e965
+fingerprint function certify_ed/certify.py::_symmetry_pair: a94c4b505cd9a2c18a55e6ed755e8f7980a0bee13271642b2afc38fb5168a5d3
+fingerprint function certify_ed/certify.py::_total_spin: 83e426665e2e0e7065672b235dbc63eddf1e76e09d76530950ff2a9482d8ab98
+fingerprint function certify_ed/certify.py::_underflow_operands: e2a50fd97c21df1957a81cc23cb144a94d23f1a6dc0183d1238c566f6ee522ed
+fingerprint function certify_ed/certify.py::_underflow_statement_note: 905ba93f268fb9b899d8d61866b147bd7428f7f7d4ec544d80744f169810c0b3
+fingerprint function certify_ed/certify.py::certify: aa1311665f4c305b79c563f0383892324ca066357b109f7999c3df89d269e33c
+fingerprint function certify_ed/certify.py::check_model_fidelity: 465acf59a83f0d33169328350b80b103d689522e1061d3c2533d173ef2dce0ba
+fingerprint function certify_ed/certify.py::parse_window: b9396897c076836103e3cc94845f4025c21423d882d043e2fa9beb2edad69ca7
+fingerprint function certify_ed/cli.py::cmd_sweep: 6e530bee2c36b80527907eb56ed5c2b741670c3b50a7bfd2f951d3c6030ab344
+fingerprint function certify_ed/construct.py::hermitian_part: 969e32938421fcdfe3828f913c18b3028c4d14f27c226718d7abf0e544165f92
+fingerprint function certify_ed/crossings.py::_radii: 5bbe6d0b7a6aa5f59bcfc2b186449c37880857ba12e6b87ddb46a8265d402ea9
+fingerprint function certify_ed/fp.py::U: db6e1584256de2e7cd808257f82c85e89a288f930b806f3ab7bfdd2d2f3f02d7
+fingerprint function certify_ed/fp.py::ULP_MIN: 5ec08ed05ab40cacb4d8562157b4d654ec8841fd82af956ad235896f3795e360
+fingerprint function certify_ed/fp.py::UNDERFLOW_THRESHOLD: 14e112970b09e7090765fa89f28601ad2e375b1d06364a751f41d6644816c333
+fingerprint function certify_ed/fp.py::_GUARD: 540cb42965d8a8740f4f071029e42fbd8a9c6e029fdf5aefca5eaff53c2c2e63
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::gamma: e5b7b60bc070d808f2c9085b4738be3215ae96aba9e9d5b7a0a6367251a3b4f1
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::max_nnz_per_row: 7d6034518dc17d1f9062908fde2765aa9b074debb66a366d29e16b65a4effd25
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::mul_up: a7f22762af1d1092f6cffb05eaf642528a17beeeeaf9029062d33cbb4a12ed19
+fingerprint function certify_ed/fp.py::sub_down: 8ccc164073a6321d5b35eda1d6951e435fc05cb1413bed2715ec1fae972a6a15
+fingerprint function certify_ed/fp.py::umin_term: a4a1b39b39e95b5ce0c2abd32cbb0e9d5878f04dc699780a2cd40286bb8189ce
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/fp.py::upper_float: 241a69e30de20cbca498cd3519ba897f553b0c0ea02fb7714ec45211e1f9b548
+fingerprint function certify_ed/localops.py::LocalSpace.matrix: bb68ff383c855845ee768fe86fd41d45e0e2d1576fd1ac0ca212962cdb174a37
+fingerprint function certify_ed/sectors.py::restrict_to_u1: e612b2b3e1b616e0ad9b0f2652f766c2cb7ca158248ec824dc447dc2a3006968
+fingerprint function certify_ed/sweep.py::SWEEP_SCHEMA: 872acfc41e4199f580945fc81ae4882d6975430b1ff38a09e5a110df600241f3
+fingerprint function certify_ed/sweep.py::__all__: 45d3ea1fa059e371969b69ae2755ad7bb84c4d64fcb0adde596af02744f5b672
+fingerprint function certify_ed/sweep.py::_check_same_structure: b1dd1cb1f268f27edd83a8c4cbcd8910688aac51c3cb57b0b722adc6df5f8310
+fingerprint function certify_ed/sweep.py::_crossing_statement: 0281fb2afcd7d42e3ab4956d6a719843ddc900ac0fb3ffdc0ed8657fad5c250c
+fingerprint function certify_ed/sweep.py::_default_solver: 044ce0b9c56466f13d69d481994d55f0d018f408d5eda04d3101d135a48b620d
+fingerprint function certify_ed/sweep.py::_end_defect: 730d1d746520abee913a064661bb98798fa8d15b899daedb7021b0dcb4733449
+fingerprint function certify_ed/sweep.py::_end_unranked: 08cbd3f0047bf2a27780b4ce1e5bffdccbabf6450d3bbbaec6c075faed27e693
+fingerprint function certify_ed/sweep.py::_intervals: 9d09f570735de78669d7669bce58d12c4c73f5036f29544e09a2ef7bd643d5ff
+fingerprint function certify_ed/sweep.py::_record_hash: d7eb601f4396feda408d2c019ef3871bb4da5f7f8e710703e9bfb4f5cc3ce838
+fingerprint function certify_ed/sweep.py::_segment: b48d0328b7956093149f1c66c850b54e349ae79d821b40f22ade636b55a42b8c
+fingerprint function certify_ed/sweep.py::_unranked_points: 65fd23ed6103041ff40fd1f4fa518a1b1892e7ba3885952329ecc3210373242a
+fingerprint function certify_ed/sweep.py::affinity_defect: 4b4661d32dd98eca63c837c89d630a26d5bbd279212dbdf8d4827720f587e49f
+fingerprint function certify_ed/sweep.py::certified_crossing_interval: 57e6794aa2c500bf4f2d7f41bc5d1069ae3b65792d60b99dbd06e33e05403716
+fingerprint function certify_ed/sweep.py::certified_sweep: 7339e63b66d1f034efa2037e4afdc3ed953b04f9717f8be262e97814342d6602
+fingerprint function certify_ed/sweep.py::derivative_spec: d794f98a56614091c20da39381c20417fadbf73e2fb0fbc6f23b82a1fed705df
+fingerprint function certify_ed/sweep.py::format_crossing_interval: 653c73061365acea083c31a2d47af7e1884b1e2ed1d590912f0b92ade2a5cbce
+fingerprint function certify_ed/sweep.py::format_sweep: 68b50be96cf1529a863ca1e8e6f79a1b233af4ab746a59097ef50f9feb195140
+fingerprint function certify_ed/sweep.py::h1_norm_bound: d685830fad59da262d89dba6e5cb8ba1afb6c3cbf0e8aea6518f1e240802ea32
+fingerprint function certify_ed/sweep.py::matrix_affinity_defect: 2c71fd0f9f5c1fbab68872cf4f66ea6d3db6b653f7e4a595264700f8dd6ab5bf
+fingerprint function certify_ed/sweep.py::next_level_lower_bound_at: 16d3917d89a98b19a82bf08fd0d78ee60d0e8824913598b815e15f0d80cf6d80
+fingerprint function certify_ed/sweep.py::term_norm_bound: 7cb74b6bf70a7c5cd2b38919eeaac8ca79799ebb864c85c36626ab95510a8fd9
+fingerprint function certify_ed/sweep.py::tube_at: 1e05e1660014d51a51d13bfeb2fdea54ca2d5328143acc5354e755bfc2c10fa8
+output:
+verify_E-04: seed 20261208, mpmath dps 50
+A  Weyl per sorted index: 87 cases (80 random + 7 adversarial), 0 violations
+B  counts below a shifting threshold: 261 cases, 0 violations
+C  Lemma 3 (sampling criterion): 400 cases (300 random + 100 adversarial), criterion held in 318 of them (each checked at 1001 points), 0 violations; near-equality kink cases: criterion held 50/50 (expected 50), failed as expected 50/50 (expected 50)
+D  term norm bound (all local spaces, strings of 1-3 letters): 108 cases, 0 violations
+G  Lemma 3', crossings across grid points with defects, tubes and crossings with ranks at some points: 220 cases, 0 violations (11 sign changes explained by a recorded defect point; 28 crossings withheld for want of ranks); negative controls: defect slack omitted detected in 10 cases, unranked rule omitted detected in 10 cases, unranked rule at the grid point only detected in 10 cases, unranked rule at the point before only detected in 10 cases, crossings without the rank condition detected in 23 cases, unranked tubes intersected detected in 388 cases (each expected > 0)
+H  Bound (i) for a build that is not Hermitian: 60 cases, 0 violations; negative control (row sums alone) below ||A||_2 in 19 cases (expected > 0)
+I  Lemma 4 without a hypothesis on the letters: 54 letters (33 of six local spaces, [[1, 0], [1, 0]], 20 random), 0 violations; negative control: the row sums alone fall below ||o||_2 on [[1, 0], [1, 0]]: True (expected True)
+J  affinity defects of any magnitude: 200 spec cases, 0 violations; 50 block cases, 0 violations; negative controls: the square converted to binary64 (before round 17b) below |e_t| ||O_t|| in 19 of 19 cases with |e_t| ||O_t|| < 2^-537, the block bound without its additive term below the exact norm in 7 of 50 block cases (each expected > 0)
+K  the spacing at the call site of certified_sweep: 72 checks (defects and tubes), 0 violations; negative control: the defect of fl(c_(k+1) - c_k) below the exact defect in 4 of 4 segments whose spacing is not a binary64 number (expected > 0)
+E  end to end (TFIM N=4 k=2, XXZ N=6 S^z=0 k=1; exactly affine: True, True): 300 tube evaluations at random couplings, 0 violations
+F  negative controls: wrong B (B/20): 50 of 50 random couplings violated or inconsistent (expected > 0); wrong declared H1 = 0: exactly_affine = False, affinity defect = 2 (||H(0.8) - H(0.3)||_2 = 2)
+TOTAL: 1812 cases, 0 violations; negative controls: wrong B detected at 50/50 points, wrong H1 flagged: True

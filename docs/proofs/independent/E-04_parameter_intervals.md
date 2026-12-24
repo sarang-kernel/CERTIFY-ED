@@ -2888,3 +2888,16 @@ Derived the Weyl tube, Lemmas 3 and 3', the crossing argument, bounds (i) and (i
 | ab7d1d7 | AGREES |
 
 The GAP at bb87e0a was the hypothesis S1 at each grid point, which the sweep did not read. It does now.
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+Carried over; only a count of test functions was removed.
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | AGREES |
+| 33c1719 | AGREES |
+| d854f86 | AGREES |

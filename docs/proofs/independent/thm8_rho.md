@@ -92,3 +92,16 @@ Derived: k_s lowest per block, T3 makes the pooled values the K lowest of B, uni
 | ab7d1d7 | AGREES |
 
 The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+Carried over; only its check script changed, and the adversarial script gives 0 violations.
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | AGREES |
+| 33c1719 | AGREES |
+| d854f86 | AGREES |

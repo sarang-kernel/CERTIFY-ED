@@ -171,8 +171,8 @@ recorded enclosure).
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
-docs/proofs/runs/verify_E-07_ab7d1d7.txt; independent re-derivation: VERDICTS.md row E-07_davis_kahan, GAP at 404ced2;
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to d854f86 (machine check:
+docs/proofs/runs/verify_E-07_d854f86.txt; independent re-derivation: VERDICTS.md row E-07_davis_kahan, GAP at 404ced2;
 further re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 036e388; further
 re-derivation: docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
 docs/proofs/independent/E-07_davis_kahan.md, AGREES at 92e94b3; further re-derivation:
@@ -180,11 +180,13 @@ docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 3cd2d34; fur
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 24b72fa; further re-derivation:
-docs/proofs/independent/E-07_davis_kahan.md, AGREES at ab7d1d7; machine-check exceptions: Lemma 3, Proposition 2 (b), Proposition 3 and Lemma 5 (a) and (c) have no negative control; Lemma 5 (b) is not
-exercised by the script; review: round 18; rests on: the statements of the derivation documents that its content names,
-each of which has this status; remarks: all resolved except the open conditions; open conditions: the eigensolver
-allowance (LAPACK); the norm of S and a commutator bound, when the caller gives them; Assumption C for complex data
-(the order of evaluation of the sparse and BLAS kernels, which the library does not check)). Not a human check.
+docs/proofs/independent/E-07_davis_kahan.md, AGREES at ab7d1d7; further re-derivation:
+docs/proofs/independent/E-07_davis_kahan.md, AGREES at d854f86; machine-check exceptions: Lemma 3, Proposition 2 (b),
+Proposition 3 and Lemma 5 (a) and (c) have no negative control; Lemma 5 (b) is not exercised by the script; review:
+round 19; rests on: the statements of the derivation documents that its content names, each of which has this status;
+remarks: all resolved except the open conditions; open conditions: the eigensolver allowance (LAPACK); the norm of S
+and a commutator bound, when the caller gives them; Assumption C for complex data (the order of evaluation of the
+sparse and BLAS kernels, which the library does not check)). Not a human check.
 
 Derived on 2026-10-30; machine-checked (299 cases, 0 violations; both negative controls detected 20/20);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md).

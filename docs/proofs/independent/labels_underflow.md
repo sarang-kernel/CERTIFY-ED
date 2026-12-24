@@ -667,3 +667,16 @@ Derived: X (2B < 2h), A, I (exact subnormal sums), K (w_H w_S products per row, 
 | ab7d1d7 | AGREES |
 
 The GAPs at 8ba080c and 9941aa8 are those of `thm6_projector.md` on the total spin, seen from Corollary S4′; they are resolved there.
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+Carried over; the document did not change, and w_S >= 1 in the label code only enlarges its constant.
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | AGREES |
+| 33c1719 | AGREES |
+| d854f86 | AGREES |

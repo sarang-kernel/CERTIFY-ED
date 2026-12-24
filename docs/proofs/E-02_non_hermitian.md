@@ -287,14 +287,15 @@ sections and status line, the verification script at reduced size, and the plant
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
-docs/proofs/runs/verify_E-02_ab7d1d7.txt; independent re-derivation: VERDICTS.md row E-02_non_hermitian,
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to d854f86 (machine check:
+docs/proofs/runs/verify_E-02_d854f86.txt; independent re-derivation: VERDICTS.md row E-02_non_hermitian,
 AGREES-WITH-REMARKS at 167940a; further re-derivation: docs/proofs/independent/E-02_non_hermitian.md, ERROR at bb87e0a;
-further re-derivation: docs/proofs/independent/E-02_non_hermitian.md, AGREES at ab7d1d7; machine-check exceptions:
-Lemma 3, Proposition 6 and Proposition 7 have no negative control; review: round 18; rests on: the statements of the
-derivation documents that its content names, each of which has this status; remarks: all resolved except the open
-conditions; open conditions: Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels,
-which the library does not check)). Not a human check.
+further re-derivation: docs/proofs/independent/E-02_non_hermitian.md, AGREES at ab7d1d7; further re-derivation:
+docs/proofs/independent/E-02_non_hermitian.md, AGREES at d854f86; machine-check exceptions: Lemma 3, Proposition 6 and
+Proposition 7 have no negative control; review: round 19; rests on: the statements of the derivation documents that its
+content names, each of which has this status; remarks: all resolved except the open conditions; open conditions:
+Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library does not
+check)). Not a human check.
 
 Derived on 2026-11-11; machine-checked (2696 random + 547 adversarial cases, 0 violations; negative controls detected in
 36/36, 36/36, 34/36 and 200/200 cases); independent re-derivation: done 2026-11-11 (a second derivation written from section 1 and

@@ -210,10 +210,11 @@ against Theorem 6 bounds of order 10^−10 but not against exact degeneracies, w
 
 ## 6. Status
 
-Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
-docs/proofs/runs/verify_P15_ab7d1d7.txt; independent re-derivation: VERDICTS.md row P15_summed_bounds, AGREES at
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to d854f86 (machine check:
+docs/proofs/runs/verify_P15_d854f86.txt; independent re-derivation: VERDICTS.md row P15_summed_bounds, AGREES at
 aef8141; further re-derivation: docs/proofs/independent/P15_summed_bounds.md, GAP at 8ba080c; further re-derivation:
-docs/proofs/independent/P15_summed_bounds.md, AGREES at ab7d1d7; machine-check exceptions: none; review: round 18;
+docs/proofs/independent/P15_summed_bounds.md, AGREES at ab7d1d7; further re-derivation:
+docs/proofs/independent/P15_summed_bounds.md, AGREES at d854f86; machine-check exceptions: none; review: round 19;
 rests on: the statements of the derivation documents that its content names, each of which has this status; remarks:
 all resolved except the open conditions; open conditions: (D1) and (D2), that the operators and coefficients are the
 stored ones; Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library

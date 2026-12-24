@@ -289,8 +289,8 @@ and the CLI.
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
-docs/proofs/runs/verify_E-05_ab7d1d7.txt; independent re-derivation: VERDICTS.md row E-05_variational, GAP at e9d20be;
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to d854f86 (machine check:
+docs/proofs/runs/verify_E-05_d854f86.txt; independent re-derivation: VERDICTS.md row E-05_variational, GAP at e9d20be;
 further re-derivation: docs/proofs/independent/E-05_variational.md, AGREES at 036e388; further re-derivation:
 docs/proofs/independent/E-05_variational.md, GAP at 83b6907; further re-derivation:
 docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 06d6731; further re-derivation:
@@ -303,9 +303,10 @@ docs/proofs/independent/E-05_variational.md, GAP at 05b3795; further re-derivati
 docs/proofs/independent/E-05_variational.md, GAP at da00e1e; further re-derivation:
 docs/proofs/independent/E-05_variational.md, AGREES-WITH-REMARKS at 3f7d41b; further re-derivation:
 docs/proofs/independent/E-05_variational.md, GAP at 9941aa8; further re-derivation:
-docs/proofs/independent/E-05_variational.md, AGREES at ab7d1d7; machine-check exceptions: Lemma 5 has no negative
+docs/proofs/independent/E-05_variational.md, AGREES at ab7d1d7; further re-derivation:
+docs/proofs/independent/E-05_variational.md, AGREES at d854f86; machine-check exceptions: Lemma 5 has no negative
 control; the operator check of `gap_from_certificate` is exercised by tests/test_variational.py, not by the script;
-review: round 18; rests on: the statements of the derivation documents that its content names, each of which has this
+review: round 19; rests on: the statements of the derivation documents that its content names, each of which has this
 status; remarks: all resolved except the open conditions; open conditions: the no-underflow hypothesis on ψ and H,
 which the scan checks on the stored entries; the gap, when the caller gives it (status CERTIFIED_UNDER_HYPOTHESIS);
 Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library does not

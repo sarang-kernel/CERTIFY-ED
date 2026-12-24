@@ -1935,3 +1935,16 @@ Derived: Lemma 1' (midpoint), Lemma 2, Proposition 1 with the shift in the spect
 | 9941aa8 | AGREES |
 | c40ae55 | AGREES |
 | ab7d1d7 | AGREES |
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+Carried over; only the status and history text changed (the removed lemmas are gone from it), and the adversarial script gives 0 violations.
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | AGREES-WITH-REMARKS |
+| 33c1719 | AGREES |
+| d854f86 | AGREES |

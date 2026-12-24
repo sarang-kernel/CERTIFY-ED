@@ -1266,3 +1266,16 @@ Derived Steps 1 to 5 with the counts w, w+1 (real), w+3 (complex) and the 3u sla
 | 9941aa8 | AGREES |
 | c40ae55 | AGREES |
 | ab7d1d7 | AGREES |
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+Accounting unchanged; the probe now tests gamma_w with w the nonzeros of the row, rejects the planted error 5 w_max u, and states its scope (closed).
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | AGREES-WITH-REMARKS |
+| 33c1719 | AGREES |
+| d854f86 | AGREES |

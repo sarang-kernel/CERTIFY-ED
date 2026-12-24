@@ -125,3 +125,18 @@ Derived: ||M - I|| <= delta by concavity, AQ - Q Lambda = R + A(Q - X) - (Q - X)
 | ab7d1d7 | AGREES |
 
 The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+Re-derived the new remark: with delta = 1 - sqrt(1 - eta), rho <= the first old radius if and only if \|\|R\|\| <= sqrt(1 - eta)(\|\|A\|\| + \|\|Lambda\|\|) for eta > 0; at eta = 0 the two are equal for every R, so "exactly when" needs eta > 0; adversarial script 0 violations.
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | AGREES-WITH-REMARKS |
+| 33c1719 | AGREES-WITH-REMARKS |
+| d854f86 | AGREES |
+
+The remark at 33c1719 was the case η = 0 in the comparison with the radius of the earlier versions.

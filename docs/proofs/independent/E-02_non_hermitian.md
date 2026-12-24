@@ -138,3 +138,16 @@ Derived: Lemma 1, Bauer-Fike, Neumann bound, homotopy count, Propositions 5 and 
 The ERROR at bb87e0a was the statement of Proposition 6 (iii), which still gave the formula that its own proof replaces. The statement now gives the formula of the code.
 
 The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+An upper modulus satisfies the weaker H-mod trivially, so Propositions 5 (ii) and 6 stand, and the code uses `modulus_up` in these bounds.
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | AGREES |
+| 33c1719 | AGREES |
+| d854f86 | AGREES |

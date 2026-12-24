@@ -1,0 +1,68 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_D-03.py --cases 40 --seed 20261208
+document: docs/proofs/D-03_ozaki_draft.md
+date: 2026-12-24
+commit: d854f86694e8315738603b4b2445b16d560c763f
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 2 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (python-flint fmpq, fractions.Fraction)
+fingerprint script docs/proofs/verify_D-03.py: 5ea4bc655a4e617535b1f00990e7ef510f8e8be22f7fb9125e19625e46b70409
+fingerprint content docs/proofs/D-03_ozaki_draft.md: e016d7a9928dd9d80257f0d1cd8048774bb34a54b46fd510f652c9d8679b0615
+fingerprint function certify_ed/enclosure.py::_cluster_bound: aca166182a7356e659094c06ca4fa332e2e845286927624fa61c9469107858af
+fingerprint function certify_ed/enclosure.py::enclose: 732bedb0347a7e114a7b4d9ac3481aab60d9acef9cbf1e22ecd5dabfee59de8b
+fingerprint function certify_ed/fp.py::GUARD_RANGE_MAX: e4fde43afaee6ea479e28ec4db73fdfe60dd08272a5e7492e3289c811e919e2b
+fingerprint function certify_ed/fp.py::U: db6e1584256de2e7cd808257f82c85e89a288f930b806f3ab7bfdd2d2f3f02d7
+fingerprint function certify_ed/fp.py::ULP_MIN: 5ec08ed05ab40cacb4d8562157b4d654ec8841fd82af956ad235896f3795e360
+fingerprint function certify_ed/fp.py::_GUARD: 540cb42965d8a8740f4f071029e42fbd8a9c6e029fdf5aefca5eaff53c2c2e63
+fingerprint function certify_ed/fp.py::_real_components: 336ad1528a38a06643582e76ae910597beec89533dfde74a411d1486c53d491b
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::check_guard_range: 917227013998b09bc18342042c7a9c17dae1cc433f58ca0375d41a39872c3343
+fingerprint function certify_ed/fp.py::gamma: e5b7b60bc070d808f2c9085b4738be3215ae96aba9e9d5b7a0a6367251a3b4f1
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::norm2_lower: 6028ee6b52922a640993d6a370cbfab5bb8fff1a718a826ce92c9e8b37366f59
+fingerprint function certify_ed/fp.py::norm2_upper: 3dd275c9302fde1f3b51db5a4f2f01fb9ecd5956563681dceac579178728abc2
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/ozaki.py::DEFAULT_MAX_SLICES: 9da58af699d1e20ba4e624b005b8719a566f57dd6ff0eaba91e5ebd4272eb06b
+fingerprint function certify_ed/ozaki.py::MAX_EXPONENT: 1a43d07c5e817a9ca309b980d68159de120798e3f19e5bc079765a805bee377f
+fingerprint function certify_ed/ozaki.py::MAX_TERMS: 007835ed75f543118f84d718746c8883b5a489ee0cc71fef603166756437adb2
+fingerprint function certify_ed/ozaki.py::MIN_UNIT: 3de1fcdbd98d438b7f6cecc96e5b9c248c59b644ff2499b011e239be84cca67d
+fingerprint function certify_ed/ozaki.py::MIN_UNIT_SUM: 07ea99190fd66158981c01839ccb43e3d2014fda45bf1203907bc9d0114bb318
+fingerprint function certify_ed/ozaki.py::RowSplit.exhausted: 383e2f580c171daa2c755462bc3272e2d9416b975e4587bb001979e92f1165e8
+fingerprint function certify_ed/ozaki.py::RowSplit.k: 11d954b521939a247964a507121592dbe791b6b184eff1a5e9d40dd305e1a375
+fingerprint function certify_ed/ozaki.py::RowSplit.min_unit: c4e1b66d6e1efc277b623d2ed91c575237bfecf0cfd84fb83df1e5802e70175a
+fingerprint function certify_ed/ozaki.py::Split.exhausted: 1293bf6012e2f9ff9a72aebb4eec1b805fde4625c410bd74d0ac93f0cdb6c477
+fingerprint function certify_ed/ozaki.py::Split.k: 84b35891911e40b9e714bf9ec753e53c0edc65384721cbc6c79a77a0d4175780
+fingerprint function certify_ed/ozaki.py::Split.min_unit: ac80ae262b96ba50a72e990c9ef40528bda66dbabd0d6994821525054124a9e8
+fingerprint function certify_ed/ozaki.py::_Sum2.__init__: 6cf2b3ed2e06cef8d63038ea3c36744f95cd50f09c35f47bceb6cf79a11b823e
+fingerprint function certify_ed/ozaki.py::_Sum2.add: dd6739bde2ac9fc86fb7f5ad7fa6eccd821bcce327731e6db5dfbe6b98859161
+fingerprint function certify_ed/ozaki.py::_Sum2.result: d70974401536ac06b9f708a80f4ccf86ed9c484d0814ea58b37072916d7b8e6b
+fingerprint function certify_ed/ozaki.py::__all__: b23639ece906c6a2e8d2ebe14ed69b90714675d415f612e3409984f91ec0c8cd
+fingerprint function certify_ed/ozaki.py::_abs_upper: cc4a868fc6a5c948043031992a9c0562f4e8f410482313e609d962698a10aa06
+fingerprint function certify_ed/ozaki.py::_check_finite: 0a2d85fb9dd95ce78d0f3f67bbe2d8ddc097198611cf005f344cd9c4ac2c9c2b
+fingerprint function certify_ed/ozaki.py::_exponent: 8ac3d4bb3fdad7c14a3aae236b7ae9ec461664163ef84360539a6905392ddf39
+fingerprint function certify_ed/ozaki.py::_pad: c5cbbc435401d34381a3e18d721fc074a213564664341c80cda166d5de1413ed
+fingerprint function certify_ed/ozaki.py::_remainder_gram: 8f54529b8e2ca3f4d348c054478fadf97adbd3d6f74773333ed59d4eea119c24
+fingerprint function certify_ed/ozaki.py::_slice_values: 5dc8062afc3913dbd60d6a6d865f710e9081e119448f9718c7f09a84e515a531
+fingerprint function certify_ed/ozaki.py::_units_ok: ece4af9d70a4d8c2c45bbd93f6a6559f17546bd19942f4cd05934eaea935a95d
+fingerprint function certify_ed/ozaki.py::ozaki_column_dots: 19943357f21ff2b6b7822cdd284441c7799b6b1dcccd6b62e1b8b01eceb4b98f
+fingerprint function certify_ed/ozaki.py::ozaki_gram: 293ce8804b9dd7c19a5128775889c264a3787241101feafc43ce87d48961f800
+fingerprint function certify_ed/ozaki.py::ozaki_residual: b047cb3a4538171f4b8d433f9da1ccf09ce710ce5257bf506d4470ffe7aa4560
+fingerprint function certify_ed/ozaki.py::residual_report: 6cef63c0fc96a402c89c9ddd01fcce96faafa902d29cf7140320262a1aee2cb7
+fingerprint function certify_ed/ozaki.py::split_beta: 14dc08e70bfe153e8a9aec1a15e072d0ef15f58d16981573f4c72fd29ac0b138
+fingerprint function certify_ed/ozaki.py::split_columns: ff1df1cfae02e6c3063eb95f7cc2c2d98ec68fecbc24e9b9111f542a5cfa0ef2
+fingerprint function certify_ed/ozaki.py::split_complex_columns: c566761006d66ca04afcaff422eb984e7844200bddf230e49130cdd3d23e9d6c
+fingerprint function certify_ed/ozaki.py::split_rows: 2d27f38e0e45df607cc17d0f3bd771995e4989507cd2da0a3d1bdddce884a590
+fingerprint function certify_ed/ozaki.py::sum2_coefficient: b5daf42e578e45f43bbe31ee6de77c60624ea2921e59811dcac7ce82c49da724
+fingerprint function certify_ed/precision.py::binary64: 7ec6b28cce0412b2a4361a4b760f194d7fb0e4d13496ff8ae328ff76f0efc8d5
+fingerprint function certify_ed/precision.py::claimed_reals: 1b6335d9ff9864eaefcdf632e1b6ff9817a54ee42a0304e0cca5f033c6abbf47
+fingerprint function certify_ed/precision.py::is_narrow_float: c53bb8a25ace8ca7469571b328a6b487cc064bb584d069aa3f4c06a5cc9e9ba0
+fingerprint function certify_ed/precision.py::needs_summing: 1a2535f1aefbed6fbb293559f82191109a4ca8949afd1e490966487cce2f616c
+fingerprint function certify_ed/precision.py::require_binary64: 26a303069b85ad845c2b71e2f6c0d2fced6f0094821994f8559ee3ac4e6167cb
+fingerprint function certify_ed/precision.py::summed: a1d0b8aab419de797caf138ce541dd5877151250f48b9169b972d420048b8247
+output:
+D-03 verification: 40 random + 14 adversarial cases (2 refused as hypothesis not met), scalar grid 8044 values; 4 negative controls, 0 of them failed to detect
+violations: {'split': 0, 'gram': 0, 'coldots': 0, 'residual_entries': 0, 'residual_norms': 0, 'scalar': 0} total 0 (1 s)

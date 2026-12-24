@@ -15,3 +15,18 @@ Derived: (I - P)Q <= rho/sep by the midpoint argument, equal ranks, M^2 - I, ran
 | ab7d1d7 | AGREES |
 
 The GAP at 8ba080c and the ERROR at 9941aa8 concern the total spin: the code used [H, S²] = 0 for a matrix that need not be the declared model, for state sets that S² leaves, and for coupling sums formed in binary64. Section 3 states the three conditions that the code now tests.
+
+## Re-derivation of 24 December 2026, version 3.5.0
+
+By automated readers that had not written the document; not a human check. The changes of 3.5.0 (the sharper radii of clusters, projectors and
+labels) were derived before section 2 was read; at the later commits only the differences were read, and what had not changed carries the earlier verdict.
+
+Gap closed: six relative roundings lie inside `up` and ULP_MIN covers the subnormal product (40 000 cases and the old counterexample hold; adversarial script 0 violations).
+
+| content of commit | verdict |
+|---|---|
+| 63d4826 | GAP |
+| 33c1719 | AGREES |
+| d854f86 | AGREES |
+
+The GAP at 63d4826 was the row on `shifted_cluster_bound`: its product can be subnormal, which a relative guard does not cover. The code adds ULP_MIN.

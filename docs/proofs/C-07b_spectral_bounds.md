@@ -1,7 +1,7 @@
 # C-07 (second part) Certified Chebyshev moments and bounds on the spectral distribution on a certified level
 
-Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
-docs/proofs/runs/verify_C-07b_ab7d1d7.txt; independent re-derivation: VERDICTS.md row C-07b_spectral_bounds,
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to d854f86 (machine check:
+docs/proofs/runs/verify_C-07b_d854f86.txt; independent re-derivation: VERDICTS.md row C-07b_spectral_bounds,
 AGREES-WITH-REMARKS at 05fa75e; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, GAP at
 83b6907; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at b1e3e76;
 further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 06d6731; further
@@ -9,8 +9,9 @@ re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REM
 docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/C-07b_spectral_bounds.md, AGREES at 78eb202; further re-derivation:
 docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 24b72fa; further re-derivation:
-docs/proofs/independent/C-07b_spectral_bounds.md, AGREES at ab7d1d7; machine-check exceptions: Lemma 7 has no control
-that isolates its rounding bound; the Corollary (several energies) is not exercised by the script; review: round 18;
+docs/proofs/independent/C-07b_spectral_bounds.md, AGREES at ab7d1d7; further re-derivation:
+docs/proofs/independent/C-07b_spectral_bounds.md, AGREES at d854f86; machine-check exceptions: Lemma 7 has no control
+that isolates its rounding bound; the Corollary (several energies) is not exercised by the script; review: round 19;
 rests on: the statements of the derivation documents that its content names, each of which has this status; remarks:
 all resolved except the open conditions; open conditions: bounds on the extreme eigenvalues, s and η, when the caller
 gives them; Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library

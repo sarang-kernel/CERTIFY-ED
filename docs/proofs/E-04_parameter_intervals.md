@@ -360,8 +360,8 @@ rounding of the spacing, and a block that is not exactly Hermitian is refused.
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
-docs/proofs/runs/verify_E-04_ab7d1d7.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals, ERROR at
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to d854f86 (machine check:
+docs/proofs/runs/verify_E-04_d854f86.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals, ERROR at
 e4948e7; further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 036e388;
 further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 83b6907; further
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 92e94b3; further
@@ -371,8 +371,9 @@ re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at da00e1e; further
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at bba2abe; further
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, GAP at bb87e0a; further re-derivation:
-docs/proofs/independent/E-04_parameter_intervals.md, AGREES at ab7d1d7; machine-check exceptions: Proposition 2 in
-count form and the sector family of Hermitian parts have no negative control; review: round 18; rests on: the
+docs/proofs/independent/E-04_parameter_intervals.md, AGREES at ab7d1d7; further re-derivation:
+docs/proofs/independent/E-04_parameter_intervals.md, AGREES at d854f86; machine-check exceptions: Proposition 2 in
+count form and the sector family of Hermitian parts have no negative control; review: round 19; rests on: the
 statements of the derivation documents that its content names, each of which has this status; remarks: all resolved
 except the open conditions; open conditions: none). Not a human check.
 
