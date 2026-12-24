@@ -202,32 +202,28 @@ its spare count (γ_w ≤ γ_{w+1}).
 
 ## 3 Where the code implements it
 
-`certify_ed/variational.py` (line numbers at the evidence commit of section 6):
+`certify_ed/variational.py`:
 
-* Lemma 3 (i)–(iv): `enclosure.rayleigh_interval` (enclosure.py lines 817–867; E_N at 847, E_D at 848, the four
-  corners 856–857, the outward 8u at 862–863, r̂ from `residuals` at 865; N̂ and D̂ from `fp.exact_dot` at 834 and
-  836), called at variational.py line 413 (only
-  when the no-underflow scan at 400–412 found nothing); r_stored at 427 (`up`); r = r_stored + σ at 428 (`add_up`);
-  the V1 upper bound at 429–430 (`add_up` with σ, then one `nextafter` outward); the V2 interval at 480
+* Lemma 3 (i)–(iv): `enclosure.rayleigh_interval` (E_N, E_D, the four corners, the outward 8u, r̂ from `residuals`; N̂ and D̂ from
+  `fp.exact_dot`), called by `certify_variational` only when the no-underflow scan found nothing; r_stored (`up`);
+  r = r_stored + σ (`add_up`); the V1 upper bound (`add_up` with σ, then one `nextafter` outward); the V2 interval
   (`sub_down`/`add_up` with r).
-* Proposition 1 and Lemma 3 (v): `_temple` (509–563): ρ_eff = ρ − σ rounded down at 539, the hypothesis check
-  θ_hi < ρ_eff at 542 (INCONCLUSIVE otherwise, never a bound), r² rounded up (+ ULP_MIN for a subnormal product) at
-  548, the correction r²/(ρ_eff − θ_hi) rounded up at 549 (its denominator rounded down by `sub_down`), lower = θ_lo −
-  correction rounded down at 550, − σ at 551–552, and a relative 8u step away from zero at 553. Status CERTIFIED only
-  when `gap_from_certificate` (174–261: the operator identity at 197–229, the second smallest lower endpoint at 245,
-  the k = 1 path at 250–255, the model shift subtracted at 256–258) returned a certified ρ; it receives the record's
-  operator entry from `certify_variational` (call at 485–486); CERTIFIED_UNDER_HYPOTHESIS with `hypotheses =
+* Proposition 1 and Lemma 3 (v): `_temple`: ρ_eff = ρ − σ rounded down, the hypothesis check
+  θ_hi < ρ_eff (INCONCLUSIVE otherwise, never a bound), r² rounded up (+ ULP_MIN for a subnormal product), the
+  correction r²/(ρ_eff − θ_hi) rounded up (its denominator rounded down by `sub_down`), lower = θ_lo − correction
+  rounded down, − σ, and a relative 8u step away from zero. Status CERTIFIED only
+  when `gap_from_certificate` (the operator identity, the second smallest lower endpoint, the k = 1 path, the model shift subtracted) returned a certified ρ; it receives the record's
+  operator entry from `certify_variational`; CERTIFIED_UNDER_HYPOTHESIS with `hypotheses =
   [{'name': 'declared_gap', ...}]` and the words "UNDER THE DECLARED HYPOTHESIS" in the summary otherwise; `_vstmt`
   asserts that a statement under hypothesis names one, and `schema.validate_record` rejects a record that does not.
-* Lemma 4: `state_from_mps` (106–155): M accumulated at 146, γ_M at 151, the entrywise bound at 152 (`up(γ_M)`,
-  division by 1 − γ_M), e at 153 (`norm2_upper`); SIZE_LIMIT above 2²² at 136–138. Lemma 5: lines 440–460 (`dth` at
-  454, with `norm2_upper`/`norm2_lower` for ‖ψ̂‖ and the adapter's norm bound for ‖H‖; for a spec operator H is the
+* Lemma 4: `state_from_mps`: M, γ_M, the entrywise bound (`up(γ_M)`, division by 1 − γ_M), e (`norm2_upper`);
+  SIZE_LIMIT above 2²². Lemma 5: in `certify_variational` (`dth`, with `norm2_upper`/`norm2_lower` for ‖ψ̂‖ and the adapter's norm bound for ‖H‖; for a spec operator H is the
   floating-point build H_ref, not H_spec: `theta_source_vs_contracted` is an audit quantity, not a certified
   statement).
-* Model shift σ: `certify._builder_shift`, called at variational.py line 326 (with `certify._NORMAL_MIN`, the
-  threshold of its branch test); the no-underflow scan at 400–412 (state entries, operator entries or norm bound and
-  σ); its findings make V1–V3 INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed (414–419).
-* V4: lines 488–499, status DECLARED with reason code DECLARED_ESTIMATE (`scope.REASON_CODES`).
+* Model shift σ: `certify._builder_shift`, called by `certify_variational` (with `certify._NORMAL_MIN`, the
+  threshold of its branch test); the no-underflow scan (state entries, operator entries or norm bound and
+  σ); its findings make V1–V3 INCONCLUSIVE (UNDERFLOW_RISK) before any bound is formed.
+* V4: status DECLARED with reason code DECLARED_ESTIMATE (`scope.REASON_CODES`).
 
 Rounding directions: every upper bound is rounded up (`up`, `add_up`, `nextafter(·, inf)`), the lower bound of V3
 down (`sub_down`, the relative 8u step away from zero), the Temple denominator ρ_eff − θ_hi down (`sub_down`,

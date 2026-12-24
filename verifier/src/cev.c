@@ -1369,9 +1369,12 @@ int main(int argc, char **argv) {
     int gid_ok = 1;
     if (have_enc && encof[0]) {
         int ok = 1; char why[200] = "";
+        for (size_t i = 0; i < k && gid_ok; i++) {                  /* every index, before any is used */
+            double gi_ = jnum(jget(encof[i], "group"), -1);
+            if (!(gi_ >= 0 && gi_ < (double)k) || gi_ != floor(gi_)) { gid_ok = 0; ok = 0; snprintf(why, sizeof why, "pair %zu: group index %g", i, gi_); }
+        }
         for (size_t i = 0; i < k && ok; i++) {
             jv *r = encof[i]; double gi_ = jnum(jget(r, "group"), -1);
-            if (!(gi_ >= 0 && gi_ < (double)k) || gi_ != floor(gi_)) { gid_ok = 0; ok = 0; snprintf(why, sizeof why, "pair %zu: group index %g", i, gi_); break; }
             if (!jbool(jget(r, "distinct"), 0)) continue;
             size_t listed = 0, same = 0;
             for (size_t gi = 0; gi < ngroups; gi++) {

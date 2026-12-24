@@ -20,7 +20,8 @@ documents, replaces three bounds by sharper ones, and repeats the evidence run w
 - S1 for an operator that is given only as a product (a matrix-free code) compares it with the declared operator on random
   vectors and says so; S2 and the later statements use the declared operator, so no bound rests on that comparison.
   `Options(matrix_free=True)` accepts such an operator. A product that returns a value that is not finite is FAILED (it was
-  counted as agreement).
+  counted as agreement), the comparison no longer underflows for operators below 1e-160, and S2 names the hypotheses of the
+  matrix-free operator also when S1 is not selected.
 - The C verifier `cev` requires that every pair marked distinct is alone in its group or a member of exactly one listed cluster; a
   forged certificate without the record of its cluster passed before. It recomputes the orthonormality defects also without
   the operator, and prints powers of two as Python does.

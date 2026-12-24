@@ -141,7 +141,7 @@ bounds rounded up, lower bounds down):
 * Bipartition and exact reduced matrix: `bipartition_indices` maps each basis integer to its A and
   B digit patterns (site 0 the most significant digit); `reduced_density_exact` forms
   M = Σ_j tr_B(x_j x_jᴴ) as integers at a common dyadic scale (each binary64 entry is m·2^e exactly,
-  `_ints_common_scale`, 53–72) and returns Fractions M/2^{2K} and t = tr M. No rounding: these are the exact
+  `_ints_common_scale`) and returns Fractions M/2^{2K} and t = tr M. No rounding: these are the exact
   rationals of (H2).
 * Lemma 3: `enclose_psd_eigenvalues`. The floating-point V and p come from `numpy.linalg.eigh` of the
   rounded ρ̂ (used only as a guess); η_V and w are exact rationals, their square roots

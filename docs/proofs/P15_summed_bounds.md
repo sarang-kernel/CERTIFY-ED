@@ -142,21 +142,19 @@ FMA; IEEE 754-2008 §5.4.1 (square root is correctly rounded).
 
 ## 3. Where the code implements it
 
-The line numbers are those of 30 October 2026; the code is found by the names.
+`certify_ed/correlations.py`:
 
-`certify_ed/correlations.py` (line numbers of this revision, 272 lines):
-
-* Lemma A: `modulus_upper` (129–141): the zero-component cases, the 2^−500 threshold, `up(math.sqrt(x*x +
+* Lemma A: `modulus_upper`: the zero-component cases, the 2^−500 threshold, `up(math.sqrt(x*x +
   y*y))` (rounding: `up` is the (1 + 8u) guard of `fp.py`, applied to a quantity with three roundings).
-* (2): `combine_certified` (144–163): `val = complex(np.sum(a * v))` (155); `bound` accumulated with `add_up` of
-  `up(ma * bk)`; `sum_av` accumulated with `add_up` of `up(ma * modulus_upper(vk))` (158–161); `rnd = up(2 *
+* (2): `combine_certified`: `val = complex(np.sum(a * v))` (155); `bound` accumulated with `add_up` of
+  `up(ma * bk)`; `sum_av` accumulated with `add_up` of `up(ma * modulus_upper(vk))`; `rnd = up(2 *
   gamma(m + 2) * sum_av)` (162); return `add_up(bound, rnd)` (163). Every rounding is upward. (The 3.1 code
   used `np.abs(a)` — a libm hypot — for |a_k| and multiplied the rounding term by (1 + 8u) after a
   nearest-rounded sum, which the proof could not cover for m > 8; the bound can only have grown by a few ulps.)
 * per-state value and bound: `_per_state`, in both forms of the two-point functions and in `structure_factor`.
-* Hermitian decomposition: `certify_observable_general` (86–125): `bound = float(add_up(rh["bound"], rk["bound"]))`
+* Hermitian decomposition: `certify_observable_general`: `bound = float(add_up(rh["bound"], rk["bound"]))`
   (102).
-* Two-point functions: `certify_correlations` (166–223) with the record field `operator_hypothesis` (D2, 190).
+* Two-point functions: `certify_correlations` with the record field `operator_hypothesis` (D2, 190).
 * Lemma C: `_pair_rule` (`conjugate_symmetry` in the record names the rule that was used; every ordered pair is computed
   when there is none).
 * Structure factor: `structure_factor` (the table of C_ij by the rule, ValueError for a missing pair, the coefficients

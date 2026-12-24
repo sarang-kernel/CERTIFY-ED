@@ -105,6 +105,17 @@ def test_a_product_that_is_not_finite_never_agrees(matrix_free):
     assert c.statement("S1.model_fidelity")["status"] == "FAILED"
 
 
+@pytest.mark.parametrize("factor, status", [(2.0, "FAILED"), (1.0, "CERTIFIED")])
+def test_the_comparison_on_random_vectors_does_not_underflow(factor, status):
+    """With J = 1e-165 the squares in the norms of the products underflow; twice the operator must still differ."""
+    spec = ce.heisenberg_chain(6, J=1e-165)
+    H = ce.build_bitwise(spec)
+    w, V = la.eigh(ce.build_bitwise(ce.heisenberg_chain(6)).toarray())
+    op = spla.LinearOperator(H.shape, matvec=lambda x: factor * (H @ x), dtype=float)
+    c = ce.certify(ce.Claim(w[:1] * 1e-165, V[:, :1], operator=op, kind="subset"), spec, ce.Options(only=("S1",)))
+    assert c.statement("S1.model_fidelity")["status"] == status
+
+
 def test_a_producer_shift_within_s1_does_not_fail_a_correct_pair():
     """The residual is measured with the producer's matrix; the part that the model shift explains does not count."""
     spec = ce.heisenberg_chain(6)
@@ -162,3 +173,14 @@ def test_the_block_counts_of_e0_agree_with_the_entrywise_ones():
     H = ce.build_bitwise(ce.heisenberg_chain(8), ce.u1_state_set(ce.heisenberg_chain(8), 4))
     w = la.eigvalsh(H.toarray())
     assert count_below_block(H, float((w[0] + w[1]) / 2)) == 1
+
+
+@pytest.mark.parametrize("only", [None, ("S2",)])
+def test_s2_names_the_hypotheses_of_the_matrix_free_operator(only):
+    """Also when S1, which carries them too, is not selected."""
+    spec = ce.heisenberg_chain(6)
+    w, V = la.eigh(ce.build_bitwise(spec).toarray())
+    c = ce.certify(ce.Claim(w[:1], V[:, :1], kind="subset"), spec, ce.Options(matrix_free=True, only=only))
+    s2 = c.statement("S2.eigenpairs")
+    assert s2["status"] == "CERTIFIED" and "amplitude_hypothesis" in s2["evidence"]
+    assert any("D-02" in a for a in s2["assumptions"])

@@ -802,7 +802,12 @@ def _probe_comparison(op, ref_apply, n: int, spec: ModelSpec, opts: Options, ev:
         z = rng.standard_normal(n) + (1j * rng.standard_normal(n) if not spec.is_real() else 0.0)
         a = op.matvec(z) if hasattr(op, "matvec") else op @ z
         b = ref_apply(z)
-        d = float(np.linalg.norm(a - b) / max(np.linalg.norm(b), 1e-300))
+        a, b = np.asarray(a).ravel(), np.asarray(b).ravel()
+        m = float(np.max(np.abs(b), initial=0.0))
+        if m > 0:                                                       # scaled, since the squares in the norms can underflow
+            d = float(np.linalg.norm(a / m - b / m) / np.linalg.norm(b / m))
+        else:
+            d = 0.0 if not np.any(a) else math.inf
         worst = max(worst, d) if math.isfinite(d) else math.inf         # a product that is not finite never agrees
     ev["probe"] = {"n_vectors": opts.probe_vectors, "max_relative_difference": worst}
     tol = 1e3 * U * max(1, spec.n_terms)
@@ -1687,8 +1692,12 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
             st, code2 = "INCONCLUSIVE", "UNDERFLOW_RISK"
             summ = _underflow_statement_note(uf_findings) + "; would otherwise be: " + summ
             ev["underflow"] = {"threshold": UNDERFLOW_THRESHOLD, "findings": uf_findings}
+        hyp = getattr(op, "amplitude_hypothesis", None)         # MatrixFreeOperator: S2 names what its radius rests on (D-02)
+        if hyp is not None:
+            ev["amplitude_hypothesis"] = hyp
         statements.append(_stmt("S2.eigenpairs", st, summ, ev,
-                                ["standard floating-point model (see 'arithmetic')"] if enc.rigorous else [],
+                                (["standard floating-point model (see 'arithmetic')"] if enc.rigorous else [])
+                                + ([] if hyp is None else _matrix_free_assumptions(hyp)),
                                 time.time() - t0, reason_code=code2))
 
     # ---------------- S3

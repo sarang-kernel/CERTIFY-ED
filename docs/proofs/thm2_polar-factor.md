@@ -35,7 +35,7 @@ an observable (`docs/proofs/C-04_correlation_lift.md`) do.
 **Remark (what changed).** Until version 3.4.1 the code used the smaller of two other radii: ‖R‖ + (‖A‖ + ‖Λ‖)δ, from
 Kahan's theorem for the polar factor, and ‖R‖/√(1 − η) + ‖XᴴR‖/(1 − η) + δ(μ_g − μ₁)/√(1 − η), from Kahan's theorem for
 Q̂ᴴAQ̂ and Weyl's inequality (then called Theorem 2′). Both were valid. The first term of the second is ρ, so ρ is never
-larger than it. ρ is not larger than the first exactly when ‖R‖ ≤ √(1 − η)(‖A‖ + ‖Λ‖), which holds for every claim with a
+larger than it. For η > 0, ρ is not larger than the first exactly when ‖R‖ ≤ √(1 − η)(‖A‖ + ‖Λ‖), which holds for every claim with a
 residual below that size.
 
 ## 2 Proof
@@ -131,7 +131,7 @@ which the sorted pairing is checked; large spread of Λ; A and μ scaled by 10^{
 and a family that attains the bound (section 5, item (iv)).
 
 Negative controls: the bound without the factor 1/σ_min(X), and nine tenths of the bound, each against the family that attains
-it; √(1 + η) in place of 1/√(1 − η) in the code's radius. Each is detected.
+it; √(1 + η) in place of 1/√(1 − η) in the formula of the code's radius. Each is detected.
 
 ## 5 Analytic cross-check
 

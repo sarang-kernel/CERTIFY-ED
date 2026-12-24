@@ -140,8 +140,8 @@ def reference_eigenvalue(A, x, lam, isolated, others_above, prec=256, steps=4):
 
     (lam, x) is an approximate eigenpair from any solver. x is refined by inverse iteration with binary64 solves and residuals in
     balls; then with theta = x^T A x / x^T x and r = ||A x - theta x|| / ||x||, both balls, Theorem 3 (Kato-Temple) gives
-    theta - r^2/(b - theta) <= lambda_1 <= theta, where b = others_above is a lower bound on lambda_2 and exactly one
-    eigenvalue lies below `isolated` <= b; the caller establishes that with count_below_block. Returns an arb."""
+    theta - r^2/(b - theta) <= lambda_1 <= theta, where b = others_above is a lower bound on lambda_2: exactly one
+    eigenvalue lies below `isolated` >= b; the caller establishes that with count_below_block. Returns an arb."""
     import scipy.linalg as la
     import scipy.sparse as sp
     M = sp.csr_matrix(A)
@@ -167,8 +167,8 @@ def reference_eigenvalue(A, x, lam, isolated, others_above, prec=256, steps=4):
             d = la.lu_solve(lu, np.concatenate([[float((v / sc).mid()) for v in r], [0.0]]))[:n]
             y = [(v - sc * float(e)).mid() for v, e in zip(y, d)]
         gap = flint.arb(float(others_above)) - theta
-        if not (gap > 0 and theta < flint.arb(float(isolated))):
-            raise ValueError("reference_eigenvalue: theta is not below the isolating shift")
+        if not (gap > 0 and theta < flint.arb(float(isolated)) and float(others_above) <= float(isolated)):
+            raise ValueError("reference_eigenvalue: theta < others_above <= isolated does not hold")
         low = theta - rr / gap
         return low.union(theta)
     finally:

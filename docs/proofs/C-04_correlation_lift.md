@@ -119,7 +119,7 @@ i tr(Π K) by linearity, and |tr(Π O) − (v_H + i v_K)| ≤ b_H + b_K is Propo
 
 ## 3 Where the code implements it
 
-`certify_ed/correlations.py` (line numbers at commit 8a60887; they were those of `track/new-statements` before):
+`certify_ed/correlations.py`:
 
 * Lemma 1: `compress_operator`. W = O @ V and Õ_fl = Vᴴ @ W in sparse binary64; `absprod` =
   |V|ᵀ|O||V|; r_c = γ̇_{w_O + w_V} · fro_upper(absprod) · up(1/(1 − γ̇_{w_O+w_V})) (the last factor covers the rounding

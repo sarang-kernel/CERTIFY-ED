@@ -21,6 +21,7 @@ certify_ed/apps/pyrochlore/spin_one.py	sz0_basis	np.abs(cand.sum(axis=1))	real d
 certify_ed/apps/pyrochlore/spin_one.py	heisenberg_mixed	np.abs(states[:, i] + 2 * di)	real data only
 certify_ed/apps/pyrochlore/spin_one.py	heisenberg_mixed	np.abs(states[:, j] + 2 * dj)	real data only
 certify_ed/basis.py	cyclic_isometry	abs(V)	not part of a bound
+certify_ed/certify.py	_probe_comparison	np.abs(b)	not part of a bound (scale of the comparison on random vectors)
 certify_ed/certify.py	_diagnose_mismatch	abs(den)	not part of a bound
 certify_ed/certify.py	_diagnose_mismatch	abs(ai)	not part of a bound
 certify_ed/certify.py	_diagnose_mismatch	abs(c_)	not part of a bound

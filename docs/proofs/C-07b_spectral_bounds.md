@@ -220,12 +220,13 @@ is why a margin is still needed.
 ## 3 What is and is not claimed
 
 The choice of p and q is a heuristic: the bound reported rests only on the exact proof of Lemma 8 and on the moment
-intervals of M5. The candidates are Hermite polynomials of the Remark with two kinds of free nodes: the Gauss–Radau
+intervals of M5. The candidates are Hermite polynomials of the Remark with three kinds of free nodes: the Gauss–Radau
 nodes of the moments (orders n, 3n/4, n/2, n/4, n/8 of the n the moment recursion allows; the moments of a measure
 that fills only part of [−1, 1] determine few recurrence coefficients, about 20 for the experiment's structure factors,
-and the full order grows by orders of magnitude where the measure has no mass), and the Chebyshev points of the first
-kind, n = K/2 and K/4 (the one nearest to ξ dropped when closer than a quarter of the local spacing). For the second
-kind the Hermite interpolant is of Hermite–Fejér type, bounded on [−1, 1], with a resolution of one node spacing
+and the full order grows by orders of magnitude where the measure has no mass); the Gauss nodes of the same recurrence,
+when there are at most K/2 of them and none is within 10⁻¹² of ξ (they are the atoms of a measure with few atoms); and the
+Chebyshev points of the first kind, n = K/2 and K/4 (the one nearest to ξ dropped when closer than a quarter of the local
+spacing). For the Chebyshev points the Hermite interpolant is of Hermite–Fejér type, bounded on [−1, 1], with a resolution of one node spacing
 around ξ. The candidates are ranked by a floating-point estimate of their bound (Σ d_j τ̂_j ± (Σ|d_j|ρ_j + margin τ₀))
 and the best three are proved in that order; when none is proved, a linear program
 solved on max(512, 16(K + 1)) Chebyshev points plus points near ξ, which keeps the polynomial between −1 and 2 on its

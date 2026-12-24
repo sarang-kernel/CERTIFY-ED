@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `0cfd7a5` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 484 files ending in `.py`, `.c` or `.sh`, with 138586 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `7bb69bf` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 484 files ending in `.py`, `.c` or `.sh`, with 138676 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -26,16 +26,16 @@ Of these program files, 104 count in the source fingerprint, 41 are excluded by 
 | Group | Files | Lines |
 |---|---|---|
 | The package `certify_ed/` | 86 | 29151 |
-| Experiments `experiments/` | 59 | 10993 |
-| Tests `tests/` | 130 | 31839 |
+| Experiments `experiments/` | 59 | 11052 |
+| Tests `tests/` | 130 | 31840 |
 | Verifier, corpus and conformance | 10 | 3081 |
 | Examples and the driver | 5 | 90 |
-| Scripts under `docs/` | 99 | 46254 |
+| Scripts under `docs/` | 99 | 46268 |
 | Scripts under `lean/` | 23 | 3542 |
 | Paper scripts `paper/` | 2 | 1314 |
 | Scripts of committed result folders `results/` | 2 | 54 |
 | Packaging `packaging/` | 1 | 256 |
-| Repository tools `tools/` | 10 | 3112 |
+| Repository tools `tools/` | 10 | 3128 |
 | Legacy code `legacy/` | 57 | 8900 |
 
 ## The package `certify_ed/`
@@ -84,7 +84,7 @@ The library itself: the statements, the arithmetic they rest on, the importers, 
 | `certify_ed/exact_sectors.py` | 375 | Exact (floating-point-free) re-check of 'lowest eigenvalues in a symmetry sector' claims. | defines `site_permutation`, `FiniteGroup`, `orbit_columns`, `sector_integer_matrix`, `check_commutes`, `sector_matrices`, `exact_count_below`, `exact_recheck_sector_lowest`; imports `basis`, `checker`, `precision`; imported by 20 files | source |
 | `certify_ed/external.py` | 209 | Optional external verifiers (roadmap item N-04): run a configured program on a saved certificate and keep its verdict in a record of its own. | defines `split_command`, `expand_command`, `verdict_from_exit_code`, `verify_external`; reads files; writes files; imports `certify_ed`; imported by 4 files | excluded |
 | `certify_ed/extrapolation.py` | 130 | Finite-size extrapolation report (roadmap C-10). | defines `extrapolation_report`; imports `certificate_v2`, `crossings`, `ivl`; imported by 3 files; names S2, S3 | excluded |
-| `certify_ed/fp.py` | 1000 | Floating-point error model used by every bound in CERTIFY-ED v2. | defines `GuardRangeError`, `guard_range_findings`, `check_guard_range`, `gamma`, `gamma_dot`, `gamma_dot_up`, `sub_down`, `add_up` (+31); imports `precision`; imported by 118 files | source |
+| `certify_ed/fp.py` | 1000 | Floating-point error model used by every bound in CERTIFY-ED v2. | defines `GuardRangeError`, `guard_range_findings`, `check_guard_range`, `gamma`, `gamma_dot`, `gamma_dot_up`, `sub_down`, `add_up` (+31); imports `precision`; imported by 119 files | source |
 | `certify_ed/gaps.py` | 121 | Gap records (roadmap C-01): certified intervals for differences of consecutive eigenvalues. | defines `merge_enclosures`, `rank_interval`, `gap_records`; imports `fp`; imported by 5 files; names S2, S3 | source |
 | `certify_ed/generalized.py` | 436 | Generalized Hermitian eigenproblems A x = lambda B x with B positive definite (E-03, 3.2; dense path). | defines `certify_B_positive_definite`, `pencil_residual_radii`, `pencil_count_below`, `certify_generalized`, `format_generalized`; imports `certificate_v2`, `diagnostics`, `fp`, `inertia`, `outward`, `precision` (+2); imported by 12 files | source |
 | `certify_ed/gpu.py` | 557 | GPU products for the residual bounds of S2 (roadmap D-05, 3.3.0.dev0; opt-in, never the default). | defines `GPUUnavailable`, `device_info`, `same_bits`, `DeviceCSR`, `probe`; imports `fp`, `precision`; imported by 3 files; names S2 | source |
@@ -138,21 +138,21 @@ of runs and the figure scripts.
 
 | File | Lines | What it does | Contents | Fingerprint |
 |---|---|---|---|---|
-| `experiments/ball_counts.py` | 150 | Counts the eigenvalues of a stored Hermitian matrix below a shift in Arb ball arithmetic, as a reference for E0 that uses no code of the package. | defines `count_below`, `count_below_block`; names E0 | source |
+| `experiments/ball_counts.py` | 192 | Counts the eigenvalues of a stored Hermitian matrix below a shift in Arb ball arithmetic, as a reference for E0 that uses no code of the package. | defines `count_below`, `count_below_block`, `reference_eigenvalue`; names E0 | source |
 | `experiments/bench_table.py` | 143 | Benchmark table (groundwork for the benchmark page, roadmap G-10): certify() time and peak memory per E2 point, a measurement against the E2 record of an evidence run. | defines `load_rows`, `summarize`, `fmt`, `ratio`, `table`, `markdown`, `main`; arguments `--run`, `--current`, `--measure`, `--repeat`, `--run-name`, `--current-name`, `--md`, `--csv`, `--json`; runs as a script; reads files; writes files; names E2, S3, S8 | source |
 | `experiments/compare_runs.py` | 175 | Compare two reproduction runs record by record (the project's two-stack rule). | defines `flatten`, `records`, `classify`, `main`; runs as a script; reads files; writes files | excluded |
-| `experiments/d02_matrixfree_scale.py` | 157 | D-02 scale run: S2 radii for a claim whose matrix is never stored, d = 2^20 .. 2^24. | defines `main`, `measure`; arguments `--max-N`, `--min-N`, `--vector`, `--producer`, `--out`; runs as a script; writes files; names S1, S2 | source |
+| `experiments/d02_matrixfree_scale.py` | 156 | D-02 scale run: S2 radii for a claim whose matrix is never stored, d = 2^20 .. 2^24. | defines `main`, `measure`; arguments `--max-N`, `--min-N`, `--vector`, `--producer`, `--out`; runs as a script; writes files; names S1, S2 | source |
 | `experiments/d03_ozaki_tightness.py` | 201 | D-03 measurement: tightness and cost of the Ozaki error-free products against the default bounds on E2 points. | defines `label`, `produce`, `timed`, `eta_exact`, `eta_blas`, `eta_ozaki`, `point_row`, `gram_cost_table` (+1); arguments `--points`, `--repeat`, `--no-gram-table`, `--out`; runs as a script; writes files; imports `certify`, `certify_ed`, `construct`, `enclosure`, `fp`, `ozaki`; names E2, S1, S2 | source |
 | `experiments/d04_speedup.py` | 180 | D-04: wall time of parallel.certify_many with 1, 2, 4 and 8 workers on the U(1) sectors of a Heisenberg chain. | defines `strip`, `sector_claim`, `main`; runs as a script; imports `_linalg`, `certify_ed`, `parallel` | source |
 | `experiments/d05_fp_probe_gpu.py` | 325 | GPU binary64 floating-point model probe (roadmap item D-05). | defines `pause`, `doubles_from_bits`, `families`, `exact_round`, `check_rn`, `check_dir`, `check_subnormals`, `two_prod` (+3); runs as a script; writes files | source |
 | `experiments/d05_gpu_bench.py` | 156 | D-05: the products of S2 (H X and /H/ /X/) and the residual bounds on the GPU against the CPU, for Heisenberg chains in the full space (n = 2^N), bit for bit and in time; then one certify() run with only S1 and S2 on both devices. | defines `point`, `breakdown`, `certify_pair`, `main`; runs as a script; writes files; imports `certify_ed`, `enclosure`, `fp`, `gpu`, `schema`; names S1, S2 | source |
 | `experiments/e0_verifier_validation.py` | 345 | E0: validate the verifier against independent references. | defines `random_spec_letters`, `rand_herm`, `spectrum`, `workers`, `held`, `check_a`, `part_a`, `check_b` (+7); runs as a script; imports `certify_ed`, `construct`, `enclosure`, `inertia`, `localops`, `rigorous` (+2); names E0 | source |
 | `experiments/e10_aklt.py` | 47 | E10: Pomata-Wei spectral-gap criteria for 2D AKLT models (arXiv:1911.01410), certified in exact arithmetic (certify_ed.apps.aklt), with the kernel lemma checked exactly where feasible. | defines `main`; runs as a script; imports `apps.aklt.kernel`, `apps.aklt.lattices`; names E10 | source |
-| `experiments/e12_practices.py` | 220 | E12: four practices of checking an eigenvalue result, compared on five models with random faults. | defines `models`, `quspin_matrix`, `altered`, `lowest_cut`, `produce`, `residual`, `negative_pivots`, `case` (+1); runs as a script; imports `basis`, `certify_ed`; names E1 | source |
+| `experiments/e12_practices.py` | 222 | E12: four practices of checking an eigenvalue result, compared on five models with random faults. | defines `models`, `quspin_matrix`, `altered`, `lowest_cut`, `produce`, `residual`, `negative_pivots`, `case` (+1); runs as a script; imports `basis`, `certify_ed`; names E1 | source |
 | `experiments/e1_failure_matrix.py` | 375 | E1: which verification practice detects which realistic ED failure? | defines `qs_H`, `residual_only`, `P2`, `recompute`, `lanczos_single_vector`, `k_at_gap`, `statuses`, `main`; runs as a script; imports `basis`, `certify_ed`, `compose`; names E1 | source |
-| `experiments/e2_cost.py` | 212 | E2: cost of certification relative to the solve it certifies (time and peak memory). | defines `run_child`, `main`; runs as a script; names E2, S1, S3 | source |
+| `experiments/e2_cost.py` | 217 | E2: cost of certification relative to the solve it certifies (time and peak memory). | defines `run_child`, `main`; runs as a script; names E2, S1, S3 | source |
 | `experiments/e2_s3_reach.py` | 113 | E2 reproduction for D-01: reach of the sparse S3 path with the a-posteriori residual bound. | defines `run_child`, `main`; arguments `--out`, `--budget-mb`, `--max-N`, `--k`; runs as a script; writes files; names E2, S1, S3 | source |
-| `experiments/e3_tightness.py` | 143 | E3: how tight the certified statements are: radius and Kato-Temple interval against the actual error, float64 against interval-arithmetic residuals, the bound on the next eigenvalue against the true one, and the sector-composition radius against the actual deviation. | defines `main`; runs as a script; imports `basis`, `certify_ed`, `compose`, `enclosure`, `rigorous`; names E3, S3 | source |
+| `experiments/e3_tightness.py` | 154 | E3: how tight the certified statements are: radius and Kato-Temple interval against the actual error, float64 against interval-arithmetic residuals, the bound on the next eigenvalue against the true one, and the sector-composition radius against the actual deviation. | defines `main`; runs as a script; imports `basis`, `certify_ed`, `compose`, `enclosure`, `rigorous`; names E3, S3 | source |
 | `experiments/e4_workflows.py` | 212 | E4: four research workflows: W1 a certified low-energy spectrum assembled from QuSpin symmetry blocks, W2 a degenerate multiplet with certified quantum numbers, W3 a matrix-free producer at d = 2^20, W4 certified reference values for commonly used benchmark systems. | defines `qs`, `w1_sectors`, `w2_multiplet`, `w3_matrix_free`, `w4_benchmarks`, `main`; runs as a script; imports `certify_ed`, `compose`; names E4 | source |
 | `experiments/e5_arpack_multiplet.py` | 118 | E5: an error that nobody planted: ARPACK, asked through QuSpin for the eight lowest states of the 4x4 Heisenberg S^z = 0 block, sometimes returns three of the four members of a fourfold level; the script records what certify-ed states for seeded start vectors. | defines `main`; runs as a script; imports `certify_ed`; names E5 | source |
 | `experiments/e6_classify.py` | 67 | Classify surviving mutants of E6 by what the mutated line does (rules below), and list the ones that need human inspection. | defines `func_of`; reads files; writes `classification.json`; imports `provenance`; names E6 | excluded |
@@ -227,7 +227,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_correlations.py` | 148 | S4 extensions (Proposition 15): batches of observables, two-point functions and structure factors, checked on small exactly solvable models. | 8 test functions; imports `certify_ed`, `correlations`, `eigenspace`; names S4 | tests |
 | `tests/test_cost.py` | 118 | A-05: the advisory cost model, budget_seconds='auto' and Options.progress. | 6 test functions; writes files; imports `certify_ed`, `cli`, `cost` | tests |
 | `tests/test_d04_experiment.py` | 109 | The comparison of experiments/d04_speedup.py: the fields that record time are matched by exact path, everything else of the certificate body and arrays is compared, and a changed bit makes two certificates differ. | 3 test functions; reads files; writes files; imports `certify_ed`, `parallel` | tests |
-| `tests/test_d62_records.py` | 446 | The records of the proof-gap track of 3.4.0 (branch docs/d62-proofs) and the gate of decision D-62. | 19 test functions; reads files | tests |
+| `tests/test_d62_records.py` | 447 | The records of the proof-gap track of 3.4.0 (branch docs/d62-proofs) and the gate of decision D-62. | 19 test functions; reads files | tests |
 | `tests/test_davis_kahan.py` | 281 | C-12, C-13: the sin(Theta) bound of S4 on planted matrices, approximate-symmetry labels, fidelities (certify_ed.davis_kahan; docs/proofs/E-07_davis_kahan.md). | 10 test functions; imports `certify_ed`, `correlations`, `davis_kahan`, `eigenspace`, `fp`; names S4 | tests |
 | `tests/test_degeneracy.py` | 112 | S8 degeneracy counts by bracketing inertia (Proposition 14): the implementation against the statement. | 7 test functions; imports `certify_ed`, `degeneracy`, `enclosure`; names S8 | tests |
 | `tests/test_diagnostics.py` | 336 | A-09: every INCONCLUSIVE / NOT_CHECKED statement carries a non-empty, specific `next_action`. | 7 test functions; writes files; imports `certify_ed`, `diagnostics`, `importers`, `presets`, `scope`; names S6 | tests |
@@ -472,8 +472,8 @@ and the API page generator.
 | `docs/proofs/verify_s4_quantum-numbers.py` | 393 | Computational verification of docs/proofs/s4_quantum-numbers.md, in exact rational arithmetic (fractions.Fraction). | defines `hi`, `lo`, `Tally`, `finite_bits`, `le`, `ge`, `lemma_n`, `lemma_g` (+10); arguments `--cases`, `--seed`; runs as a script; imports `construct`, `eigenspace`, `fp`, `spec`, `variational`; names S4 | none |
 | `docs/proofs/verify_thm1_fp-accounting.py` | 303 | Computational verification of docs/proofs/thm1_fp-accounting.md (Theorem 1-fl: the floating-point evaluation of the residual radius), in exact rational arithmetic (fractions.Fraction; square roots bracketed with decimal). | defines `F`, `gam`, `sqrt_up`, `sqrt_down`, `cabs2`, `norm_bounds`, `exact_residual`, `check_scalar_lemmas` (+5); arguments `--cases`, `--seed`; runs as a script; imports `certify`, `certify_ed`, `construct`, `enclosure`, `fp` | none |
 | `docs/proofs/verify_thm2_polar-factor.py` | 244 | Computational verification of docs/proofs/thm2_polar-factor.md (Theorem 2, the sharp form of Kahan's inclusion theorem, and the polar factor of a nearly orthonormal matrix). | defines `random_case`, `check_case`, `general`, `controls`, `main`; arguments `--cases`, `--seed`; runs as a script; imports `certify`, `eigenspace`, `enclosure` | none |
-| `docs/proofs/verify_thm6_projector.py` | 360 | Computational verification of docs/proofs/thm6_projector.md (Theorem 6, Proposition 7, Lemmas R and S). | defines `tally`, `rand_unitary`, `mdiag`, `power_half`, `quantities`, `case`, `part_t`, `part_q` (+7); arguments `--cases`, `--seed`; runs as a script; imports `eigenspace`, `fp` | none |
-| `docs/proofs/verify_thm8_rho.py` | 273 | Computational verification of docs/proofs/thm8_rho.md (Theorem 8, sector assembly with radius rho). | defines `exact_spectrum`, `u1_sectors`, `momentum_sectors`, `gap_cut`, `check_statement`, `main`; arguments `--cases`, `--seed`; runs as a script; imports `basis`, `certify_ed`, `checker`, `compose`, `construct`, `sectors` | none |
+| `docs/proofs/verify_thm6_projector.py` | 369 | Computational verification of docs/proofs/thm6_projector.md (Theorem 6, Proposition 7, Lemmas R and S). | defines `tally`, `rand_unitary`, `mdiag`, `power_half`, `quantities`, `case`, `part_t`, `part_q` (+7); arguments `--cases`, `--seed`; runs as a script; imports `eigenspace`, `fp` | none |
+| `docs/proofs/verify_thm8_rho.py` | 278 | Computational verification of docs/proofs/thm8_rho.md (Theorem 8, sector assembly with radius rho). | defines `exact_spectrum`, `u1_sectors`, `momentum_sectors`, `gap_cut`, `check_statement`, `main`; arguments `--cases`, `--seed`; runs as a script; imports `basis`, `certify_ed`, `checker`, `compose`, `construct`, `fp` (+1) | none |
 
 ## Scripts under `lean/`
 
@@ -543,12 +543,12 @@ documentation lint, the roadmap, the Lean status tables and the verification rep
 | `tools/changelog/build.py` | 291 | Assemble docs/project/CHANGELOG_PROJECT.md from the tables in tools/changelog/ and check it. | defines `arg`, `tsv`, `show_date`, `month_key`, `main`; runs as a script; reads `intro.md`; writes files | none |
 | `tools/changelog/collect.py` | 118 | Machine-readable tables of the dated sources of CERTIFY-ED, for docs/project/CHANGELOG_PROJECT.md. | defines `arg`, `git`, `write`, `main`; runs as a script; reads `HASH_MAP.csv`, `DECISIONS_LOG.md`, `README.md`; writes files | none |
 | `tools/codeindex/make_code_index.py` | 429 | Write docs/project/CODE_INDEX.md, one row for every program file of certify-ed at one revision. | defines `git`, `non_computational`, `fingerprint`, `first_sentence`, `sanitize`, `literal_name`, `scan_io`, `io_text` (+9); runs as a script; reads files; writes files; names S1, S8 | none |
-| `tools/codeindex/purposes.py` | 109 | Hand-written sentences for docs/project/CODE_INDEX.md, used by make_code_index.py instead of the docstring's first sentence. | no top-level definitions | none |
+| `tools/codeindex/purposes.py` | 110 | Hand-written sentences for docs/project/CODE_INDEX.md, used by make_code_index.py instead of the docstring's first sentence. | no top-level definitions | none |
 | `tools/codeindex/source_hash.py` | 69 | Recompute the computational source hash and the test-suite hash of certify-ed at any commit. | defines `git`, `non_computational`, `ls_files_form`, `hashes`; runs as a script | none |
 | `tools/lint_docs.py` | 179 | House-style and safety checks for the documents of the project record. | defines `strip_inline_code`, `lint`, `files`; runs as a script; reads files | none |
 | `tools/make_development_roadmap.py` | 239 | Write docs/project/roadmap/DEVELOPMENT_ROADMAP.md. | defines `clean`, `main`; runs as a script; reads files; writes files | none |
 | `tools/make_lean_status_tables.py` | 147 | Insert the Lean status of every result into docs/project/math/theorems.md and docs/project/math/derivation_documents.md. | defines `load`, `index`, `summary`, `cell`, `replace`, `main`; runs as a script; reads files; writes files | none |
-| `tools/make_verification_report.py` | 726 | Write docs/lean/VERIFICATION_REPORT.md from the result files. | defines `load`, `cell`, `short`, `names`, `table`, `num`, `main`, `n_theorems` (+1); runs as a script; reads files; writes files | none |
+| `tools/make_verification_report.py` | 741 | Write docs/lean/VERIFICATION_REPORT.md from the result files. | defines `load`, `cell`, `short`, `names`, `table`, `num`, `main`, `n_theorems` (+1); runs as a script; reads files; writes files | none |
 | `tools/run_record.py` | 805 | Run records of the verify scripts of docs/proofs and the check of a D-62 Status line against them. | defines `unlabel`, `mapping_text`, `content_text`, `content_fingerprint`, `mapped_functions`, `definition_source`, `function_fingerprint`, `fingerprints` (+14); runs as a script; reads files; writes files | none |
 
 ## Legacy code `legacy/`

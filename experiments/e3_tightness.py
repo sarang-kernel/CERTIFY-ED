@@ -49,7 +49,8 @@ def main():
         # the reference: exactly one eigenvalue below b (a count in balls), then Kato-Temple on a refined vector in balls
         import flint
         b = float((w_ref[0] + 3 * w_ref[1]) / 4)
-        assert count_below_block(H, b) == 1
+        if count_below_block(H, b) != 1:
+            raise RuntimeError("E3: the isolating shift does not separate the lowest eigenvalue")
         ref = reference_eigenvalue(H, V_ref[:, 0], float(w_ref[0]), b, b)
         run.record("a_reference", {"value": ref.str(30), "radius": float(ref.rad()), "isolating_shift": b,
                                    "lapack_error": float(abs(flint.arb(float(w_ref[0])) - ref).upper())})

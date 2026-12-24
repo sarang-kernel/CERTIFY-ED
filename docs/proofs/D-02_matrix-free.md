@@ -254,7 +254,7 @@ docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 24b72fa; fur
 docs/proofs/independent/D-02_matrix-free.md, AGREES at ab7d1d7; machine-check exceptions: Theorem D-02 (a), Lemma N and
 Lemma M1 have no negative control; review: round 18; rests on: the statements of the derivation documents that its
 content names, each of which has this status; remarks: all resolved except the open conditions; open conditions: H-uf,
-no product of the matrix-free passes below 2⁻¹⁰²², which the assumption string of S1 names; the error model of section
+no product of the matrix-free passes below 2⁻¹⁰²², which the assumptions of S1 and S2 name; the error model of section
 1; Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library does not
 check)). Not a human check.
 
