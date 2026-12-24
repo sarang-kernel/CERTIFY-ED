@@ -6,20 +6,24 @@ This release corrects faults that could make a statement CERTIFIED for an input 
 documents, replaces three bounds by sharper ones, and repeats the evidence run with the corrected code.
 
 - **Sharper radii.** The radius of a cluster is now ||R|| / sqrt(1 - eta) (Theorem 2; Kahan 1967 and Cao, Xie and Li 1996),
-  the smallest possible multiple of ||R|| in general. It replaces the smaller of two larger radii: the term
+  the smallest possible multiple of ||R|| in general. It replaces the smaller of two radii that are larger unless the residual is of the size of the matrix: the term
   (||A|| + ||Lambda||)(1 - sqrt(1 - eta)) and the bound called Theorem 2' are gone. The same form is used for the assembly from sectors
   (Theorem 8), for a claim in one symmetry sector (`certify._subspace_shift`) and in `sectors.decomposition_shift`. The
   projector bound of S4 is this radius divided by the distance of the other eigenvalues from the interval of the claimed
   values (Theorem 6), which makes the separate Frobenius bound of E-07 unnecessary; it is removed with
   `davis_kahan.sin_theta_davis_kahan`. The label bound of an approximate symmetry uses c / sep. Records hold `bound.eps`
-  and `distance_lower_bound` in place of `bound.rho`, `bound.eps_star`, `bound.used` and `sin_theta_bounds`; `cev` reads both forms.
+  and `distance_lower_bound` in place of `bound.rho`, `bound.eps_star`, `bound.used` and `sin_theta_bounds`; `cev` and `cecheck` read both forms.
 - The three sharper statements are Lean theorems on Mathlib (`cluster_enclosure_sharp`, `thm6_sharp`, `thm8_sharp`), accepted by the Lean
   kernel, `leanchecker` and nanoda.
 - S2 is FAILED only when a residual norm itself exceeds the accuracy target. A target between the residual and the
-  radius that bounds it gives INCONCLUSIVE with the new reason code `BOUND_ABOVE_TARGET`.
+  radius that bounds it gives INCONCLUSIVE with that diagnosis. A model shift certified by S1 is subtracted from the residual first.
 - S1 for an operator that is given only as a product (a matrix-free code) compares it with the declared operator on random
   vectors and says so; S2 and the later statements use the declared operator, so no bound rests on that comparison.
-  `Options(matrix_free=True)` accepts such an operator.
+  `Options(matrix_free=True)` accepts such an operator. A product that returns a value that is not finite is FAILED (it was
+  counted as agreement).
+- The C verifier `cev` requires that every pair marked distinct is alone in its group or a member of exactly one listed cluster; a
+  forged certificate without the record of its cluster passed before. It recomputes the orthonormality defects also without
+  the operator, and prints powers of two as Python does.
 - The run-time probe of the arithmetic checks products of graded matrices, dense and sparse, entry by entry against
   rational arithmetic, which a product by a fast algorithm (Strassen) fails.
 - Experiments: E0 adds counts on eight many-body blocks up to dimension 3432 against ball arithmetic; E2 records the time

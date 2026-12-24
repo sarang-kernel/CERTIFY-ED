@@ -80,7 +80,7 @@ eigenvalues exactly at them.
 
 All comparisons are exact. Stored numbers are decoded from their bit patterns into dyadic rationals m 2^e; sums,
 products and squares are exact; an inequality r >= sqrt(q) is checked as r >= 0 and r^2 >= q. Where a radius of
-certify-ed contains square roots of computed quantities (Theorems 2 and 2'), `cecheck` computes its own rational
+certify-ed contains square roots of computed quantities (Theorem 2), `cecheck` computes its own rational
 upper bounds of those square roots with 160 binary digits and checks the recorded radius against the formula
 evaluated with them.
 
@@ -91,8 +91,8 @@ evaluated with them.
 | `C1` to `C4`, `C7` | claimed values equal to the stored array; enclosure records consistent (lower end at most mu minus r, upper end at least mu plus r, existence radius at most radius); exported radius at least record radius plus model shift; scope statuses equal statement statuses | an internal inconsistency |
 | `E1.residual_bound` | for every pair, recorded residual bound at least the exact norm of A x minus mu x | an unsound record |
 | `E2.existence_radius` | recorded existence radius at least the exact residual norm divided by the exact norm of x (Theorem 1) | an unsound record |
-| `E3.G<n>.cluster` | for every cluster, the Theorem 2 radius and the Theorem 2' radius from the exact residuals, the exact Gram defect, the exact cross term and the exact infinity norm of A, against the recorded group radius | the cluster radius is below what the theorems give |
-| `G<n>.record` | the recorded intermediate quantities of the cluster bound (eta, R_fro, XR, spread, delta, rho, eps_star) against their exact values and formulas | an unsound recorded intermediate |
+| `E3.G<n>.cluster` | for every cluster, the Theorem 2 radius from the exact residuals and the exact Gram defect, against the recorded group radius; the radius with a term in the infinity norm of A, which versions until 3.4.1 also used, is accepted too | the cluster radius is below what the theorems give |
+| `G<n>.record` | the recorded intermediate quantities of the cluster bound (eta, R_fro, eps; in records until 3.4.1 eta, R_fro, XR, spread, delta, rho, eps_star) against their exact values and formulas | an unsound recorded intermediate |
 | `E4`, `E5` | Theorem 1 for single groups; the enclosures of groups marked distinct are pairwise disjoint | distinctness or a radius is not supported |
 | `S2.status.*` | for CERTIFIED: all of the above, every pair distinct, largest radius at most the accuracy target; the rule that CERTIFIED needs the floating-point runtime probe and no recorded underflow finding | a CERTIFIED status the data do not permit |
 | `S2.failed` | for FAILED: the exact residual radius plus the model shift exceeds the target (REPRODUCED); exact counts show no eigenvalue of the operator within the target plus the model shift of the claimed value (REFUTED) | not reproduced |
@@ -101,8 +101,8 @@ evaluated with them.
 | `S8.C<n>.exact` | for every CERTIFIED degeneracy bracket: the exact number of eigenvalues between the two recorded shifts equals the cluster size, and the cluster's enclosures lie inside the inner bracket | the degeneracy count is not supported |
 | `K<n>.kato_temple` | for every Kato-Temple record: exactly one eigenvalue in the isolation interval by exact counts, the exact Rayleigh quotient inside it, and the recorded interval containing the exact Kato-Temple interval | an unsound sharpened enclosure |
 
-What `cecheck` does not check: S1 (see section 2), the eigenspace bounds of S4, and S5 to S7. Theorems 1, 2 and
-2', Sylvester's law of inertia and Weyl's inequality are used as stated; they are the subject of the Mathlib part
+What `cecheck` does not check: S1 (see section 2), the eigenspace bounds of S4, and S5 to S7. Theorems 1 and
+2, Sylvester's law of inertia and Weyl's inequality are used as stated; they are the subject of the Mathlib part
 of the re-verification. Complex operators and sector certificates do not occur among the 55 certificates and
 are not handled (the checker reports SKIP or FAIL for them).
 
@@ -172,7 +172,7 @@ What happened (`results/core/agreement.csv`, `results/core/agreement_stats.json`
 | rows where `cecheck` and the C verifier give the same answer to the same question | 135 of 135 (55 genuine, 80 forgeries) |
 | CERTIFIED S2 statuses confirmed exactly | 31 |
 | CERTIFIED S3 statuses confirmed exactly | 24 |
-| cluster radii (Theorem 2 or 2') confirmed exactly | 55 |
+| cluster radii confirmed exactly | 55 |
 | CERTIFIED degeneracy brackets (S8) confirmed by exact counts | 42 |
 | Kato-Temple records confirmed exactly | 15 |
 
@@ -280,7 +280,7 @@ at most 42 s; export and checking took 708 s and 773 s in total.
 `CertifyCore/Kernel/Defs.lean` restates the S2 and S3 checks for a claim of kind `lowest` with structural
 recursion only, so that the kernel can evaluate them. Its function `checkLowest` returns true exactly when, in
 exact rational arithmetic on the stored numbers, every pair satisfies the residual-bound and existence-radius
-inequalities, every single group satisfies Theorem 1, every cluster radius is at least the Theorem 2 or 2' radius
+inequalities, every single group satisfies Theorem 1, every cluster radius is at least the Theorem 2 radius
 computed with rational upper bounds of the square roots (whose defining inequalities are checked), the groups are
 disjoint, the largest radius meets the target, the enclosures lie below the recorded bound, the bound plus the
 model shift is at most the top shift, the recorded gap is consistent, and the fraction-free elimination of

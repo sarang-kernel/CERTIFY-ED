@@ -87,7 +87,7 @@ The three tables list every statement that was taken up, with the main Lean theo
 | E-07-L2 | E-07 Lemma 2, polar identities (in the document until 3.4.1) | complete | K2 | `polar_identity_i`, `e07_lemma2_i`, `polar_identity_ii`, `e07_lemma2_ii` |  |
 | E-07-P1 | E-07 Proposition 1, s_DK (in the document until 3.4.1) | complete | K2 | `e07_prop1`, `e07_prop1_proj` |  |
 | E-07-L3 | E-07 Lemma 3, alignment | complete | K2 | `e07_lemma3` |  |
-| C-12 | E-07 Proposition 2 (C-12), approximate-symmetry labels | partial | K2 | `ostrowski_pos`, `ostrowski_neg`, `ostrowski_polar`, `ostrowski_sorted`, `eigAsc_conj`, `abs_eigAsc_le` and 1 more | part (a) (an eigenvalue of S within (c + \|\|S\|\| w/2)/gamma_0 of each m_i, from the commutator bound) and the combined bound D |
+| C-12 | E-07 Proposition 2 (C-12), approximate-symmetry labels | partial | K2 | `ostrowski_pos`, `ostrowski_neg`, `ostrowski_polar`, `ostrowski_sorted`, `eigAsc_conj`, `abs_eigAsc_le` and 1 more | part (a) (an eigenvalue of S within c/sep of each m_i, from the commutator bound) and the combined bound D |
 | C-13 | E-07 Proposition 3 (C-13), overlap of two certified eigenspaces | complete | K2 | `norm_apply_le_sqrt`, `norm_trace_le_card`, `c13_prop3` |  |
 | E-07-L5 | E-07 Lemma 5, rounding | not formalized | none |  | Lemma 5 (floating-point evaluation of the commutator, the labels and the fidelity); not attempted, the floating-point parts formalized so far are those of D-01 and Proposition 15, and the standard model of CertifyMathlib.Enclosure.FloatModel would serve for it |
 | P14 | Proposition 14, degeneracy bracketing | complete | K2 | `bracket_count`, `bracket_exact`, `bracket_ge`, `card_Ioo_add_cntLe`, `cntLe_le_cntLt_add` |  |

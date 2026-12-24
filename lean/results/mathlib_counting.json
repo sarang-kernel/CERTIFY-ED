@@ -1706,7 +1706,7 @@
    ],
    "file": "CertifyMathlib/Counting/Ostrowski.lean, CertifyMathlib/Counting/Labels.lean",
    "status": "partial",
-   "missing": "part (a) (an eigenvalue of S within (c + ||S|| w/2)/gamma_0 of each m_i, from the commutator bound) and the combined bound D",
+   "missing": "part (a) (an eigenvalue of S within c/sep of each m_i, from the commutator bound) and the combined bound D",
    "correspondence": "Part (b): for the sorted eigenvalues m_hat_j of X^H S X and m_j of the exact compression Q^H S Q (Q with Q^H Q = 1 spanning range P, ||(I - Q Q^H) Qhat|| <= s < 1, S Hermitian), |m_hat_j - m_j| <= (2 s + 2 s^2 + eta) ||S|| (c12_prop2_b), from Lemma 3, Weyl, the unitary invariance of sorted eigenvalues (eigAsc_conj) and Ostrowski's theorem for X^H S X = M (Qhat^H S Qhat) M (ostrowski_polar in counting form, ostrowski_sorted: |m_hat_j - k_j| <= eta |k_j|).",
    "axioms": [
     "Classical.choice",

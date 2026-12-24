@@ -143,11 +143,15 @@ def test_certify_inside_the_range_is_unchanged(chain8, monkeypatch):
 
 
 def test_certify_refuses_a_norm_longer_than_the_limit_inside_the_dimension_range(chain8, monkeypatch):
-    """n = 256 and w within a limit of 300, but the cluster bound norms the 256 x 2 block of a degenerate pair
-    (||X_g||_F over 512 entries): fp.GuardRangeError inside enclose() makes S2 INCONCLUSIVE with FP_GUARD_RANGE."""
+    """n = 256 and w within a limit of 300, and a norm of more than 300 entries inside enclose() (planted here: the bounds
+    themselves norm at most n entries since 3.5.0): fp.GuardRangeError makes S2 INCONCLUSIVE with FP_GUARD_RANGE."""
+    from certify_ed import enclosure
     spec, H, w, V = chain8
     claim = Claim(eigenvalues=w[:4], eigenvectors=V[:, :4], operator=H, kind="lowest")
     monkeypatch.setattr(fp, "GUARD_RANGE_MAX", 300)
+    assert _status(certify(claim, None, Options()))["S2.eigenpairs"][0] == "CERTIFIED"
+    bound = enclosure._cluster_bound
+    monkeypatch.setattr(enclosure, "_cluster_bound", lambda X, *a, **k: (fp.norm2_upper(X[:, :2].ravel()), bound(X, *a, **k))[1])
     cert = certify(claim, None, Options())
     st = _status(cert)
     assert st["S2.eigenpairs"] == ("INCONCLUSIVE", "FP_GUARD_RANGE")

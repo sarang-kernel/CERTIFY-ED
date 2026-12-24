@@ -19,8 +19,8 @@ operator file against the certificate (only when the operator hash matches does 
 the operator). Internal consistency (C1 to C7): eigenvalues equal bit for bit between body and side file, shapes and
 types, every enclosure containing μ ± r in directed rounding, the exported arrays carrying the recorded radii plus the
 model shift, group records consistent, enclosures claimed distinct pairwise disjoint, and scope statuses equal to the
-statements. The recorded cluster arithmetic (G checks): every term of Theorem 2 and of the sharper bound ε\*
-recomputed from the recorded inputs, and the group radius at least min(ρ, ε\*). Recomputation from the operator and
+statements. The recorded cluster arithmetic (G checks): the radius of Theorem 2
+recomputed from the recorded inputs (for certificates until 3.4.1 every term of the two radii used then), and the group radius at least that. Recomputation from the operator and
 the stored vectors (R2 to R5): the residual norm and the Theorem 1 radius of every pair as an interval in directed
 rounding, the orthonormality defect η from error-free dot products, and the cross term. The underflow scan (U1) of the
 INT-01 hypothesis. The logic of S2 and S3 (S2 and S3 checks): a CERTIFIED S2 is permitted only if every enclosure is

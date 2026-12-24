@@ -123,8 +123,8 @@ projector onto the other eigenspaces and X′, Λ′, R′ the part of the claim
 ‖PX′‖ ≥ σ_min(X). From PR′ = (A − c)PX′ − PX′(Λ′ − c), c the midpoint, and the distance of the other eigenvalues from c,
 ‖R‖ > r‖PX′‖ ≥ ‖R‖, a contradiction. The counts give an order-preserving matching. ∎ The constant is attained. The full
 proof, the rounding accounting and the verification are in `docs/proofs/thm2_polar-factor.md`. The code
-(`enclosure._cluster_bound`) bounds ‖R‖ by the Frobenius norm. Until 3.4.1 the code used the smaller of two larger radii
-(Theorem 2 with a term (‖A‖ + ‖Λ‖)(1 − √(1 − η)), and a Theorem 2′).
+(`enclosure._cluster_bound`) bounds ‖R‖ by the Frobenius norm. Until 3.4.1 the code used the smaller of two other radii
+(Theorem 2 with a term (‖A‖ + ‖Λ‖)(1 − √(1 − η)), and a Theorem 2′); for a residual ‖R‖ ≤ √(1 − η)(‖A‖ + ‖Λ‖) both are at least ρ.
 
 Groups whose Theorem 1 intervals overlap get Theorem 2. If η ≥ 1, the group keeps existence only and
 S2 is INCONCLUSIVE.
@@ -139,7 +139,8 @@ CERTIFIED; if only the existence radii meet it, the claim is accurate but its ve
 orthonormal to certify the count at that accuracy, and S2 is INCONCLUSIVE with that diagnosis (a correct
 claim with valid non-orthogonal eigenvectors of a degenerate level was FAILED before 3.1.0, IMP-13);
 if the residual norm of a pair is itself above the target, S2 is FAILED; if only the bound is, through its allowances,
-S2 is INCONCLUSIVE with reason code BOUND_ABOVE_TARGET (since 3.5.0).
+S2 is INCONCLUSIVE and its evidence names this diagnosis (since 3.5.0). The residual counted here is that for the
+declared operator: the model shift is subtracted from it.
 
 **Theorem 3 (Kato–Temple).** With ‖x‖ = 1, θ = x^H A x, r = ‖Ax − θx‖, and (α, β) containing exactly one
 eigenvalue λ: θ − r²/(β − θ) ≤ λ ≤ θ + r²/(θ − α). The isolating interval comes from S3, and the

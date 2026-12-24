@@ -137,7 +137,7 @@ def main():
     intro2 = intro.replace("the results below", "the statements of the derivation documents").replace(
         " above is unchanged", " of the summary table is unchanged").replace(
         "the column \"Sarang's check\" of the summary table is unchanged",
-        "every document keeps the status \"Sarang's check pending\"")
+        "every document has the status of decision D-62")
     block = BEGIN + "\n\n## Lean status of every derivation document\n\n" + intro2 + "\n\n" + "\n".join(rows) + "\n\n" + END
     replace(os.path.join(ROOT, "docs", "project", "math", "derivation_documents.md"), block)
     print("ok")

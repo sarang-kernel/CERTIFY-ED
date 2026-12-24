@@ -540,7 +540,7 @@ decision D-62 (`docs/proofs/REVIEW_ROUNDS.md`, round 18); the entries above desc
 
 ## Lean status of every derivation document
 
-The Lean re-verification in `lean/` (the project record of this repository) states the statements of the derivation documents as Lean theorems on Mathlib. The columns give the Lean statement ids of `docs/lean/VERIFICATION_REPORT.md`, whether the whole result has a Lean counterpart, its level (K2: accepted by the Lean kernel and by the independent kernel nanoda; K+: accepted by the Lean kernel and replayed by leanchecker) and the findings of that report that concern it. A Lean level is not the check by a person that rule D-12 asks for; every document keeps the status "Sarang's check pending".
+The Lean re-verification in `lean/` (the project record of this repository) states the statements of the derivation documents as Lean theorems on Mathlib. The columns give the Lean statement ids of `docs/lean/VERIFICATION_REPORT.md`, whether the whole result has a Lean counterpart, its level (K2: accepted by the Lean kernel and by the independent kernel nanoda; K+: accepted by the Lean kernel and replayed by leanchecker) and the findings of that report that concern it. A Lean level is not the check by a person that rule D-12 asks for; every document has the status of decision D-62.
 
 | derivation document | Lean statements | Lean | level | findings |
 |---|---|---|---|---|

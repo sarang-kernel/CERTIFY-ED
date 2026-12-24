@@ -64,7 +64,7 @@ def test_s2_fails_only_when_the_residual_itself_is_above_the_target():
     target = float(np.sqrt(max(res, 1e-17) * s0["evidence"]["max_radius"]))
     assert res < target < s0["evidence"]["max_radius"]
     s = ce.certify(ce.Claim(w[:1], V[:, :1], operator=H, kind="subset", accuracy_target=target), spec).statement("S2.eigenpairs")
-    assert s["status"] == "INCONCLUSIVE" and s["evidence"]["reason_code"] == "BOUND_ABOVE_TARGET"
+    assert s["status"] == "INCONCLUSIVE" and s["evidence"]["diagnosis"] == "radius above the accuracy target, residual norms below it"
 
 
 @pytest.mark.parametrize("matrix_free", [False, True])
@@ -78,6 +78,8 @@ def test_a_matrix_free_producer_is_compared_and_the_bounds_use_the_declared_oper
     s1 = c.statement("S1.model_fidelity")
     assert s1["status"] == "CERTIFIED" and "does not bound its distance" in s1["summary"]
     assert s1["evidence"]["producer_comparison"]["result"] == "agree"
+    if matrix_free:
+        assert any("2^-1022" in a for a in s1["assumptions"]) and any("binary64" in a for a in s1["assumptions"])
     assert c.statement("S2.eigenpairs")["evidence"]["radius_refers_to"] == "declared model (spec)"
     # a difference below the tolerance of the comparison goes unseen, and the radius does not depend on it
     E = sp.csr_matrix(([1e-14, 1e-14], ([3, 5], [5, 3])), shape=H.shape)
@@ -86,6 +88,33 @@ def test_a_matrix_free_producer_is_compared_and_the_bounds_use_the_declared_oper
     assert c2.arrays["radius"][0] == c.arrays["radius"][0]
     bad = spla.aslinearoperator((H + sp.identity(H.shape[0]) * 1e-3).tocsr())
     assert ce.certify(ce.Claim(w[:1], V[:, :1], operator=bad, kind="subset"), spec, opts).statement("S1.model_fidelity")["status"] == "FAILED"
+
+
+@pytest.mark.parametrize("matrix_free", [False, True])
+def test_a_product_that_is_not_finite_never_agrees(matrix_free):
+    spec = ce.heisenberg_chain(6)
+    H = ce.build_bitwise(spec)
+    w, V = la.eigh(H.toarray())
+
+    def one_nan(x):
+        y = H @ x
+        y[0] = np.nan
+        return y
+    op = spla.LinearOperator(H.shape, matvec=one_nan, dtype=float)
+    c = ce.certify(ce.Claim(w[:1], V[:, :1], operator=op, kind="subset"), spec, ce.Options(matrix_free=matrix_free, only=("S1",)))
+    assert c.statement("S1.model_fidelity")["status"] == "FAILED"
+
+
+def test_a_producer_shift_within_s1_does_not_fail_a_correct_pair():
+    """The residual is measured with the producer's matrix; the part that the model shift explains does not count."""
+    spec = ce.heisenberg_chain(6)
+    H = ce.build_bitwise(spec)
+    w, V = la.eigh(H.toarray())
+    from certify_ed.construct import product_tolerance
+    t = 0.9 * product_tolerance(spec, float(abs(H).max()))
+    c = ce.certify(ce.Claim(w[:1], V[:, :1], operator=(H + t * sp.identity(64)).tocsr(), kind="subset", accuracy_target=0.7 * t), spec)
+    assert c.statement("S1.model_fidelity")["status"] == "CERTIFIED"
+    assert c.statement("S2.eigenpairs")["status"] == "INCONCLUSIVE"
 
 
 def _strassen(A, B):

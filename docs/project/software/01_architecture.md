@@ -39,7 +39,7 @@ into a side file in NPZ format whose arrays are hashed into the body.
 | Statement | Identifier | What it says when CERTIFIED | Mathematical basis |
 |---|---|---|---|
 | S1 | `S1.model_fidelity` | the producer's matrix (or symmetry block) is the matrix of the declared model; entrywise for stored matrices, by isometry and invariance defects for sectors, by random probes for matrix-free operators (marked probabilistic); on failure a least-squares fit names the terms whose coefficients differ | two independent reference builders |
-| S2 | `S2.eigenpairs` | each claimed eigenvalue lies within a stated radius of a distinct eigenvalue of the declared model | Theorems 1 to 3: residual bound, cluster bound through the polar factor with radius min(ρ, ε\*), Kato-Temple |
+| S2 | `S2.eigenpairs` | each claimed eigenvalue lies within a stated radius of a distinct eigenvalue of the declared model | Theorems 1 to 3: residual bound, cluster bound with radius ‖R‖/√(1 − η), Kato-Temple |
 | S3 | `S3.completeness` | no eigenvalue below the top claimed one (or inside the claimed window) is missing; the next eigenvalue is bounded | Sylvester inertia with a backward error, Lemma 4, Corollary 5, Proposition 9 |
 | S4 | `S4.eigenspaces` | for a cluster of close eigenvalues: the distance of the claimed subspace to the true eigenspace, basis-independent observables tr(PO), certified quantum numbers, correlations and structure factors | Theorem 6, Proposition 7, Proposition 15 |
 | S5 | `S5.corroboration` | independent solvers reproduce the values; the components they share are recorded | evidence, not a certified statement; status CORROBORATED |

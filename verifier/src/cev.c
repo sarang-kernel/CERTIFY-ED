@@ -415,13 +415,16 @@ static void shortest_digits(double x, char *digits, int *decpt) {
     if (E >= 0) big_mul_pow(&D, 2, E); else { s = -E; big_mul_pow(&D, 5, s); }
     char dstr[1200]; int L = big_to_dec(&D, dstr);
     int exact_decpt = L - s;
-    for (int p = 1; p <= 17; p++) {
+    for (int p = 1; p <= 17; p++) for (int away = 0; away <= p2; away++) {
+        /* away = 1: at a power of two the interval is half as wide below, so the nearest p-digit decimal can fall out
+         * below while the next one above is inside; repr then prints the latter (2^-44 = 5.684341886080802e-14) */
         char cand[40]; int nd = p < L ? p : L; memcpy(cand, dstr, (size_t)nd); cand[nd] = 0; int cdecpt = exact_decpt;
         if (p < L) {
             int next = dstr[p] - '0', rest_nonzero = 0;
             for (int i = p + 1; i < L; i++) if (dstr[i] != '0') { rest_nonzero = 1; break; }
             int round_up = next > 5 || (next == 5 && (rest_nonzero || ((cand[nd - 1] - '0') % 2 == 1)));
-            if (round_up) {
+            if (away && (round_up || (next == 0 && !rest_nonzero))) continue;
+            if (round_up || away) {
                 int i = nd - 1;
                 while (i >= 0 && cand[i] == '9') { cand[i] = '0'; i--; }
                 if (i < 0) { memmove(cand + 1, cand, (size_t)nd + 1); cand[0] = '1'; nd++; cdecpt++; }
@@ -1361,8 +1364,36 @@ int main(int argc, char **argv) {
         }
     }
 
-    /* C6 disjointness of the union intervals of groups marked distinct (pre-shift records, as certify-ed) */
+    /* C5 coverage: a pair counted as distinct is either alone in its group (Theorem 1) or a member of exactly one listed
+     * cluster, whose bound the G checks above evaluate; a pair in a cluster that is not listed has no checked bound */
+    int gid_ok = 1;
     if (have_enc && encof[0]) {
+        int ok = 1; char why[200] = "";
+        for (size_t i = 0; i < k && ok; i++) {
+            jv *r = encof[i]; double gi_ = jnum(jget(r, "group"), -1);
+            if (!(gi_ >= 0 && gi_ < (double)k) || gi_ != floor(gi_)) { gid_ok = 0; ok = 0; snprintf(why, sizeof why, "pair %zu: group index %g", i, gi_); break; }
+            if (!jbool(jget(r, "distinct"), 0)) continue;
+            size_t listed = 0, same = 0;
+            for (size_t gi = 0; gi < ngroups; gi++) {
+                jv *g = jidx(GR, gi); jv *mem = jget(g, "members"); size_t gsz = jlen(mem), in = 0, agree = 0;
+                for (size_t m = 0; m < gsz; m++) {
+                    double di = jnum(jidx(mem, m), -1);
+                    if (di == (double)i) in++;
+                    if (di >= 0 && di < (double)k && jnum(jget(encof[(size_t)di], "group"), -1) == gi_) agree++;
+                }
+                if (in == 1 && agree == gsz && jstreq(jget(g, "method"), "cluster")) listed++;
+            }
+            for (size_t j = 0; j < k; j++) if (jnum(jget(encof[j], "group"), -1) == gi_) same++;
+            int single = jstreq(jget(r, "method"), "single") && same == 1 && jnum(jget(r, "group_size"), -1) == 1.0 && listed == 0;
+            int cluster = jstreq(jget(r, "method"), "cluster") && listed == 1 && jnum(jget(r, "group_size"), -1) == (double)same;
+            if (!single && !cluster) { ok = 0; snprintf(why, sizeof why, "pair %zu is marked distinct, but it is neither alone in its group nor a member of one listed cluster", i); }
+        }
+        if (ok) add("PASS", "C5.coverage", "every pair marked distinct is alone in its group or a member of exactly one listed cluster");
+        else add("FAIL", "C5.coverage", "%s", why);
+    }
+
+    /* C6 disjointness of the union intervals of groups marked distinct (pre-shift records, as certify-ed) */
+    if (have_enc && encof[0] && gid_ok) {
         /* group id per pair */
         size_t ng = 0; double *L = xmalloc((k + 1) * sizeof *L), *Uu = xmalloc((k + 1) * sizeof *Uu); int *dist = xmalloc((k + 1) * sizeof *dist);
         int *gid = xmalloc((k + 1) * sizeof *gid);
@@ -1422,7 +1453,7 @@ int main(int argc, char **argv) {
             else add("FAIL", "R2.residual_bound", "%s%s", why, proven_unsound ? " [a recorded bound lies below the directed-rounding LOWER bound: unsound]" : " [not confirmed: a recorded bound lies inside the rounding interval]");
             if (ok_ex) add("PASS", "R3.existence_radius", "%zu pairs: recorded existence_radius >= RU(||r|| / ||x||) (smallest slack %.3e)", k, slack_ex);
             else add("FAIL", "R3.existence_radius", "%s%s", why, proven_unsound ? " [unsound]" : " [not confirmed]");
-            /* R4/R5: Gram defect and X^H R per cluster group */
+            /* R4/R5: Gram defect and, for certificates until 3.4.1, X^H R per cluster group */
             for (size_t gi = 0; gi < ngroups; gi++) {
                 jv *g = jidx(GR, gi); jv *mem = jget(g, "members"); size_t gsz = jlen(mem);
                 if (!jstreq(jget(g, "method"), "cluster") || gsz < 2) continue;
@@ -1434,10 +1465,25 @@ int main(int argc, char **argv) {
                 snprintf(cid, sizeof cid, "R4.G%zu.eta", gi);
                 add(PASSFAIL(eta >= gd.hi), cid, "recorded eta %.6e vs recomputed ||X^T X - I||_F in [%.6e, %.6e]%s", eta, gd.lo, gd.hi, eta >= gd.hi ? "" : (gd.lo > eta ? " [unsound]" : " [not confirmed]"));
                 snprintf(cid, sizeof cid, "R5.G%zu.XR", gi);
-                add(PASSFAIL(XR >= xr.hi), cid, "recorded XR %.6e vs recomputed ||X^T R||_F in [%.6e, %.6e]%s", XR, xr.lo, xr.hi, XR >= xr.hi ? "" : (xr.lo > XR ? " [unsound]" : " [not confirmed]"));
+                if (jget(jget(g, "bound"), "eps_star")) add(PASSFAIL(XR >= xr.hi), cid, "recorded XR %.6e vs recomputed ||X^T R||_F in [%.6e, %.6e]%s", XR, xr.lo, xr.hi, XR >= xr.hi ? "" : (xr.lo > XR ? " [unsound]" : " [not confirmed]"));
                 free(idx); free(Rg);
             }
         }
+    } else if (A_X && have_enc && encof[0] && A_X->shape[1] == k) {
+        /* without the operator the Gram defect can still be recomputed from the stored vectors */
+        for (size_t gi = 0; gi < ngroups; gi++) {
+            jv *g = jidx(GR, gi); jv *mem = jget(g, "members"); size_t gsz = jlen(mem); int in = 1;
+            if (!jstreq(jget(g, "method"), "cluster") || gsz < 2) continue;
+            size_t *idx = xmalloc(gsz * sizeof *idx);
+            for (size_t m = 0; m < gsz; m++) { double di = jnum(jidx(mem, m), -1); if (!(di >= 0 && di < (double)k)) { in = 0; break; } idx[m] = (size_t)di; }
+            if (in) {
+                double eta = jnum(jget(g, "eta"), NAN); ival gd = gram_defect_interval(A_X, idx, gsz); char cid[64];
+                snprintf(cid, sizeof cid, "R4.G%zu.eta", gi);
+                add(PASSFAIL(eta >= gd.hi), cid, "recorded eta %.6e vs recomputed ||X^T X - I||_F in [%.6e, %.6e]%s", eta, gd.lo, gd.hi, eta >= gd.hi ? "" : (gd.lo > eta ? " [unsound]" : " [not confirmed]"));
+            }
+            free(idx);
+        }
+        add("SKIP", "R2.residual_bound", "%s: Theorem-1 radii not recomputed (hash chain, recorded arithmetic and orthonormality defects checked instead)", op_path ? "the operator file is not the certified operator" : "no --operator given");
     } else if (op_path && !A_X) add("SKIP", "R2.residual_bound", "eigenvectors are not stored in the sidecar: Theorem-1 radii not recomputed (hash chain and recorded arithmetic checked instead)");
     else if (!op_path) add("SKIP", "R2.residual_bound", "no --operator given: Theorem-1 radii not recomputed (hash chain and recorded arithmetic checked instead)");
 

@@ -288,7 +288,8 @@ def checkBundle (b : Bundle) : IO (Array Check × Array String) := do
       if !ok then groupOk := groupOk.set! g false
       discard <| r.req s!"E4.G{g}.theorem1" ok s!"{rc0.method} group {mem}: radius >= exact Theorem-1 radius"
     else if rc0.method == "cluster" then
-      -- exact Theorem 2 / 2' with own rational witnesses
+      -- exact Theorem 2 with own rational witnesses: ||R||/sqrt(1 - eta), or the radius of 3.4.1 and earlier with a term
+      -- in ||A||, which can be smaller when the residual is large
       let gram := Id.run do
         let mut s := Dy.zero
         for a in mem do
@@ -314,13 +315,12 @@ def checkBundle (b : Bundle) : IO (Array Check × Array String) := do
         let sd := sqrtDown (1 - etaU)
         let deltaU := 1 - sd
         let rU := sqrtUp rf2.toRat
-        let xrU := sqrtUp xr2.toRat
         let rho := rU + (ainf.toRat + lam.toRat) * deltaU
-        let eps := rU / sd + xrU / (1 - etaU) + deltaU * spread.toRat / sd
+        let eps := rU / sd
         let bound := if rho < eps then rho else eps
         let ok := rad.toRat ≥ bound
         if !ok then groupOk := groupOk.set! g false
-        discard <| r.req s!"E3.G{g}.cluster" ok s!"cluster {mem}: exact Theorem 2 radius <= {ratSci rho}, Theorem 2' radius <= {ratSci eps}, recorded radius {rad.toSci}; exact eta <= {ratSci etaU}"
+        discard <| r.req s!"E3.G{g}.cluster" ok s!"cluster {mem}: exact Theorem 2 radius <= {ratSci eps}, earlier radius with a term in ||A|| <= {ratSci rho}, recorded radius {rad.toSci}; exact eta <= {ratSci etaU}"
         -- recorded cluster arithmetic (C verifier's G checks), exact
         let gev := (((s2ev.get? "groups").bind JV.arr?).getD #[]).find? (fun gj =>
           ((((gj.get? "members").bind JV.arr?).getD #[]).filterMap jNat?).qsort (· < ·) == mem.qsort (· < ·))
@@ -345,6 +345,17 @@ def checkBundle (b : Bundle) : IO (Array Check × Array String) := do
             if !all then groupOk := groupOk.set! g false
             discard <| r.req s!"G{g}.record" all s!"recorded eta {okEta}, R_fro {okR}, XR {okXR}, spread {okSp}, delta {okDe}, rho {okRho}, eps_star {okEs}, radius {okRad}"
             r.add s!"G{g}.norm" (if okHn then .pass else .info) (if okHn then "recorded ||H|| bound >= exact infinity norm" else "recorded ||H|| bound below the exact infinity norm (not a contradiction: the infinity norm only bounds ||H||_2 from above)")
+          | some eta, some rf, _, _, _, _, _, _ =>
+            match q "eps" with
+            | some ep =>                                  -- records since 3.5.0: eps = ||R||_F / sqrt(1 - eta)
+              let okEta : Bool := geSqrt eta gram.toRat && eta < 1
+              let okR := geSqrt rf rf2.toRat
+              let okEp : Bool := ep ≥ 0 && ep * ep * (1 - eta) ≥ rf * rf
+              let okRad : Bool := rad.toRat ≥ ep
+              let all := okEta && okR && okEp && okRad
+              if !all then groupOk := groupOk.set! g false
+              discard <| r.req s!"G{g}.record" all s!"recorded eta {okEta}, R_fro {okR}, eps {okEp}, radius {okRad}"
+            | none => r.add s!"G{g}.record" .info "no complete recorded cluster bound"
           | _, _, _, _, _, _, _, _ => r.add s!"G{g}.record" .info "no complete recorded cluster bound"
         | none => r.add s!"G{g}.record" .info "cluster not listed in the S2 evidence"
   -- E5: disjointness of distinct groups (record radii)

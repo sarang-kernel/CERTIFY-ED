@@ -71,7 +71,7 @@ All fields optional.
 | `schema` | `certify-ed/producer-bundle/1.0` | |
 | `kind` | `subset` \| `lowest` \| `window` \| `all` (what completeness is claimed; see `Claim`) | `subset` |
 | `window` | `[a, b]` for `kind: window` | |
-| `accuracy_target` | absolute accuracy the producer claims for its eigenvalues; S2 is FAILED when a certified radius exceeds it | `1e-8 * max(1, ‖H‖)` |
+| `accuracy_target` | absolute accuracy that the producer claims for its eigenpairs; S2 is CERTIFIED when every certified radius is at most this value, FAILED when a residual norm exceeds it, and INCONCLUSIVE in between | `1e-8 * max(1, ‖H‖)` |
 | `description` | free text | |
 | `producer` | `{"name": ..., "version": ..., ...}` copied into the certificate | `{"name": "producer bundle"}` |
 | `keys` | `{"eigenvalues": "...", "eigenvectors": "...", "operator": "...", "basis": "..."}` for keyed formats | conventional names |

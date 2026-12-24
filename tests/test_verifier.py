@@ -140,11 +140,80 @@ def test_catches_unsound_radius(cev_binary, certificate, tmp_path):
     assert ids["R2.residual_bound"] == "FAIL" and ids["R3.existence_radius"] == "FAIL"
 
 
+@pytest.fixture(scope="module")
+def cluster_case(tmp_path_factory):
+    """A certified cluster whose vectors are not orthonormal, and a simple level claimed twice."""
+    import scipy.linalg as la
+    import scipy.sparse as sp
+    import certify_ed as ce
+    d = tmp_path_factory.mktemp("cluster")
+    spec = ce.heisenberg_chain(6)
+    H = ce.build_bitwise(spec).tocsr()
+    sp.save_npz(str(d / "H.npz"), H)
+    w, V = la.eigh(H.toarray())
+    X = V[:, :4] + 1e-9 * np.random.default_rng(2).standard_normal((64, 4))
+    opts = ce.Options(store_eigenvectors=True)
+    good = ce.certify(ce.Claim(w[:4], X, operator=H, kind="lowest", accuracy_target=1e-5), spec, opts)
+    assert good.status_of("S2.eigenpairs") == "CERTIFIED"
+    twice = ce.certify(ce.Claim(w[[0, 0]], V[:, [0, 0]], operator=H, kind="subset"), spec, opts)
+    assert twice.status_of("S2.eigenpairs") != "CERTIFIED"
+    return good.save(str(d / "good")), twice.save(str(d / "twice")), str(d / "H.npz")
+
+
+def _s2(body):
+    return next(s for s in body["statements"] if s["id"] == "S2.eigenpairs")
+
+
+def _forged(path, change, out):
+    body = json.load(open(path, encoding="utf-8"))
+    arrays = dict(np.load(os.path.join(os.path.dirname(path), body["arrays"]["sidecar"])).items())
+    change(body, arrays)
+    from certify_ed.certificate_v2 import array_sha256
+    for key, arr in arrays.items():
+        body["arrays"]["sha256"][key] = array_sha256(arr)
+    body["arrays"]["sidecar"] = os.path.basename(out) + ".npz"
+    np.savez(out + ".npz", **arrays)
+    write(out, reseal(body))
+
+
+def test_a_cluster_certificate_is_accepted_and_its_forgeries_are_not(cev_binary, cluster_case, tmp_path):
+    good, twice, operator = cluster_case
+    rc, summary, _ = run(cev_binary, good, operator, str(tmp_path / "s.json"))
+    assert rc == 0, [c for c in summary["checks"] if c["status"] == "FAIL"]
+
+    def failed(path, change, name, op=operator):
+        out = str(tmp_path / name)
+        _forged(path, change, out)
+        cmd = [cev_binary, out, "--quiet", "--json", out + ".rep"] + (["--operator", op] if op else [])
+        rc = subprocess.run(cmd, capture_output=True, text=True).returncode
+        return {c["id"] for c in json.load(open(out + ".rep"))["checks"] if c["status"] == "FAIL"} if rc else set()
+
+    group = lambda b: _s2(b)["evidence"]["groups"][0]                                                        # noqa: E731
+    assert "G0.eps" in failed(good, lambda b, a: group(b)["bound"].update(eps=group(b)["bound"]["eps"] / 2), "a.json")
+    assert "R4.G0.eta" in failed(good, lambda b, a: group(b).update(eta=1e-16), "b.json", None)
+    assert "C5.coverage" in failed(good, lambda b, a: _s2(b)["evidence"].update(groups=[]), "c.json")
+
+    def claim_two(method):
+        def change(body, arrays):
+            _s2(body)["status"] = "CERTIFIED"
+            _s2(body)["evidence"].pop("reason_code", None)
+            _s2(body)["evidence"]["groups"] = []
+            for e in body["scope"]["in_scope"]:
+                if e["id"] == "S2.eigenpairs":
+                    e["status"] = "CERTIFIED"
+            for e in body["enclosures"]:
+                e.update(distinct=True, method=method, group_size=2 if method == "cluster" else 1)
+        return change
+    assert "C5.coverage" in failed(twice, claim_two("cluster"), "d.json")
+    assert "C5.coverage" in failed(twice, claim_two("single"), "e.json")
+
+
 def test_canonical_json_matches_python(cev_binary, tmp_path):
     """The verifier's canonical JSON (shortest round-trip floats, sorted keys, escapes) equals json.dumps."""
     rng = np.random.default_rng(7)
     vals = list(rng.uniform(-10, 10, 200)) + list(np.ldexp(rng.integers(1, 2**53, 200), rng.integers(-1100, 900, 200).astype(np.int32)))
     vals += [1e16, 1e15, 0.0001, 0.00001, 5e-324, 2.2250738585072014e-308, 1.7976931348623157e308, 0.078769683837890625, -0.0, 1e22, 1e23]
+    vals += [2.0 ** e for e in range(-1074, 1024)]                    # the rounding interval is not symmetric at 2^e
     obj = {"v": [float(v) for v in vals if np.isfinite(v)], "i": [0, -1, 2**70], "s": ["a\"b\\c\n\t\u0001\u00e9\u4e2d\U0001f600 \x7f"]}
     src = str(tmp_path / "f.json")
     with open(src, "w", encoding="utf-8") as f:

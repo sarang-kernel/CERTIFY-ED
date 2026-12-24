@@ -119,7 +119,7 @@ no non-finite numbers; `_jsonable` writes them as strings). All SHA-256 values a
 | `n_eigenvalues` | integer | equals `len(eigenvalues)` |
 | `has_eigenvectors` | boolean | whether eigenvectors were supplied (S2-S4 need them) |
 | `producer` | object | free form: `name`, `version`, `bundle`, `files` and whatever the producer recorded |
-| `accuracy_target` | number or null | the producer's claimed absolute accuracy (S2 FAILED when a radius exceeds it) |
+| `accuracy_target` | number or null | the producer's claimed absolute accuracy of its pairs (S2 FAILED when a residual norm exceeds it, INCONCLUSIVE when only a radius does) |
 | `eigenvalues` | array of number | the claimed values, in the claim's order |
 | `eigenvectors_sha256` | sha256 or null | hash of the eigenvector array (whether or not it was stored) |
 | `dropped_imaginary_parts` | object, optional | `count` and `max_abs` of the finite nonzero imaginary parts of complex claimed values; the statements concern the real parts, as in 3.x (a non-finite imaginary part makes the value non-finite); since 3.4.0 also `source` when the parts were dropped before the claim was formed (the field of the same name in a producer bundle's `meta.json`) |
@@ -296,7 +296,7 @@ Reason codes (closed list, `scope.REASON_CODES`; `docs/SCOPE_MATRIX.md` says whi
 `UNSUPPORTED_CLAIM`, `UNSUPPORTED_MODEL`, `NOT_IMPLEMENTED`, `OUT_OF_SCOPE_DYNAMICS`,
 `OUT_OF_SCOPE_EXTRAPOLATION`, `NOT_APPLICABLE`; added within 2.1 by 3.2 and 3.3 (the 2.1 file lists them):
 `MISSING_DEPENDENCY`, `UNDERFLOW_RISK`, `FP_GUARD_RANGE`, `ILL_CONDITIONED_EIGENVECTORS`, `NONFINITE_BOUND`,
-`UNRESOLVED_VECTOR_NORM`, `BOUND_ABOVE_TARGET`, `DECLARED_ESTIMATE`.
+`UNRESOLVED_VECTOR_NORM`, `DECLARED_ESTIMATE`.
 
 ### `spectrum_enclosure`
 

@@ -106,7 +106,7 @@ and γ_{w+ng} ≤ γ_{w+1+ng}. ∎
 
 | quantity | code | direction |
 |---|---|---|
-| η, ρ | `enclosure._cluster_bound` (Theorem 2); with a model shift, `shifted_cluster_bound` (Lemma S), whose six roundings `up` covers, and radii enlarged by the shift with `add_up` | ≥ exact |
+| η, ρ | `enclosure._cluster_bound` (Theorem 2); with a model shift, `shifted_cluster_bound` (Lemma S), whose six roundings `up` covers and whose product may be subnormal (+ ULP_MIN), and radii enlarged by the shift with `add_up` | ≥ exact |
 | the cluster and (H1) | S3 is CERTIFIED on a window that holds the interval [JL, JU] strictly inside, and no other claimed enclosure meets [JL, JU]; [JL, JU] contains [a₋ − ρ, a₊ + ρ] and the enclosures of the members. The window holds as many eigenvalues as claimed pairs (S3) and the pairs are matched to distinct eigenvalues in their enclosures (S2), so the matching is a bijection; the g eigenvalues of the members lie in [JL, JU] and all others in enclosures that miss it, or outside the window | outward |
 | dist | `dist = min(sub_down(a_, U_below), sub_down(L_above, b_))` with `U_below` the largest upper end of the enclosures below and the lower window edge, `L_above` the smallest lower end above and the upper edge | ≤ exact |
 | s | `certify_eigenspace`: `up(rho / distance) + ULP_MIN`; no certificate when it is not below 1 | ≥ exact |

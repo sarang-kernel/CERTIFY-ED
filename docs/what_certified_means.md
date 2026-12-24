@@ -27,7 +27,7 @@ evidence stands behind the theory. The mathematics is in [theory.md](theory.md).
   not contain. A FAILED statement is a finding about the claim, not about CERTIFY-ED.
 - **INCONCLUSIVE** — the statement was attempted and the evidence neither establishes nor contradicts it:
   vectors too far from orthonormal to separate a cluster, a radius above the accuracy target although the residual
-  norm is not (`BOUND_ABOVE_TARGET`), an ill-posed "k lowest" at a multiplet, a
+  norm is not, an ill-posed "k lowest" at a multiplet, a
   factorization whose backward error is too large, an input the floating-point hypotheses do not cover.
   The summary says why; the [FAQ](faq_inconclusive.md) says what to do.
 - **NOT_CHECKED** — the statement did not run, with a reason code: not selected (`NARROWED_BY_USER`,

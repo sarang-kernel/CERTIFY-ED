@@ -79,7 +79,7 @@ eigenvalues above σ + β. (4) Δ enters twice in (H3) because the enclosures an
 |---|---|---|
 | r_j + Δ | `rad = add_up(enc.radius[argsort(enc.mu)], eps_shift)` | ≥ exact sum (one ulp outward) |
 | μ_j + r_j + Δ | `hi = add_up(mu_sorted, rad)`; `hi_k = hi.max()` | ≥ exact |
-| (H1) | `distinct = enc.all_distinct`: every group `distinct` (method 'single' or 'cluster', finite radii) and the safety net of `enclosure.enclose` (union intervals, formed with `sub_down`/`add_up`, pairwise disjoint); cluster members share `final_radius`; the injection is Theorem 2 / Theorem 2′ (`docs/proofs/thm2_polar-factor.md`, `thm2prime_eps-star.md`), a singleton's is Theorem 1 | — |
+| (H1) | `distinct = enc.all_distinct`: every group `distinct` (method 'single' or 'cluster', finite radii) and the safety net of `enclosure.enclose` (union intervals, formed with `sub_down`/`add_up`, pairwise disjoint); cluster members share `final_radius`; the injection is Theorem 2 (`docs/proofs/thm2_polar-factor.md`), a singleton's is Theorem 1 | — |
 | (H2) | `r = inertia_count(A, sigma, ...)`, `r.negative` = ν, `r.beta` = β (Lemma 4, `inertia.py`; `r.conclusive` required) | β is an upper bound on the backward error |
 | β + Δ, σ − β − Δ | `beta = add_up(r.beta, eps_shift)`; `s_minus_b = sub_down(sigma, beta)` | ≤ exact σ − β − Δ |
 | (H3) | `hi_k < s_minus_b` | since `hi_k` ≥ max_j(μ_j + r_j + Δ) and `s_minus_b` ≤ σ − β − Δ, the exact (H3) follows |

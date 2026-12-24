@@ -64,7 +64,7 @@ def caption_certificate_anatomy(n):
 def caption_enclosure_geometry(n):
     return ("The enclosures on the real line (positions illustrative). Theorem 1 gives each claimed value μ an "
             "interval of radius r = ‖Ax − μx‖/‖x‖ containing an eigenvalue, existence only; when two intervals "
-            "overlap the pair is a cluster and Theorem 2/2′ gives one cluster radius ε under which the members are "
+            "overlap the pair is a cluster and Theorem 2 gives one cluster radius ε under which the members are "
             "matched to distinct eigenvalues, each member keeping its Theorem 1 existence radius. Theorem 3 "
             "(Kato–Temple) sharpens an isolated value inside its isolating interval (α, β), whose ends are the "
             "neighbouring enclosures ordered by S3. S3 (Lemma 4) counts the inertia ν of A − σI with backward error "

@@ -189,8 +189,8 @@ What this shows and does not show. For the three literal certificates the conclu
 for the decoded data, and with the hypothesis of S1 (the spectral norm of the difference between the declared model
 and the stored matrix at most the recorded shift) the S2 statement holds for the model. Four things stay outside.
 First, that the literals are the stored numbers of the certificates: they were written by `cecheck kdata` after its
-hash comparisons, a level N step. Second, S1 itself, which is a hypothesis here. Third, the cluster radii of Theorems 2
-and 2', which `checkLowest` also checks; the refinement covers the per-pair radius only. Fourth, the code of
+hash comparisons, a level N step. Second, S1 itself, which is a hypothesis here. Third, the cluster radii of Theorem 2,
+which `checkLowest` also checks; the refinement covers the per-pair radius only. Fourth, the code of
 `cecheck` itself (`CertifyCore/Check.lean`, with dyadic numbers and arrays): the theorems are about the
 kernel-reducible restatement of `Kernel/Defs.lean`, which the kernel evaluated, not about the compiled program, so
 `cecheck` remains at level N for every other certificate.

@@ -131,8 +131,8 @@ neighbouring levels are known (`enclosure.kato_temple`, `enclosure.rayleigh_inte
 radii: its *existence radius*, the Theorem 1 radius (some eigenvalue lies within it), and the *cluster radius*, under
 which the members are matched to distinct eigenvalues; every indexed statement ("$\lambda_K$ lies within ... of
 $\mu_K$") uses the cluster radius. The accuracy target of a claim is applied in two steps: if the cluster radius meets
-it, S2 is CERTIFIED; if a residual norm itself exceeds it, S2 is FAILED; otherwise S2 is INCONCLUSIVE with the reason code
-`BOUND_ABOVE_TARGET` (`theory.md`, section 2). Since 3.2 the radius can also be computed for a claim with no stored
+it, S2 is CERTIFIED; if a residual norm itself exceeds it, S2 is FAILED; otherwise S2 is INCONCLUSIVE with that
+diagnosis (`theory.md`, section 2). Since 3.2 the radius can also be computed for a claim with no stored
 matrix at all, from the spec applied term by term (D-02, below).
 
 ## S3, completeness

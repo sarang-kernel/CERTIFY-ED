@@ -112,7 +112,7 @@ PINNED = [
      "And->Or", 0,
      (P + "::test_merged_interval_is_counted_only_when_both_parts_are",),
      "3.2.1:103"),
-    ("eigenspace.py", "return up(rho + 2.5 * sigma), up(eps + max(3.5, math.sqrt(q) + q) * sigma)", "Add->Sub", 2,
+    ("eigenspace.py", "return up(rho + math.sqrt((1 + eta) / (1 - eta)) * sigma) + ULP_MIN", "Add->Sub", 0,
      (V + "::test_s4_bound_moves_by_the_proven_lipschitz_factor",),
      "3.2.3:1393"),
     ("fp.py", 'row_comp = int(np.prod(shape[1:], dtype=np.int64)) * (2 if dtype.kind == "c" else 1)',

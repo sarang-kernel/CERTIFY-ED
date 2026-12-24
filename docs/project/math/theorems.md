@@ -59,7 +59,7 @@ form is returned by `certify._subspace_shift` (a single symmetry sector against 
 `sectors.decomposition_shift`.
 
 **History.** The theorem is Kahan's (1967) for orthonormal X and, for general X, that of Cao, Xie and Li (1996). Until
-3.4.1 the code used the smaller of two larger radii, $\lVert R \rVert + (\lVert A \rVert + \lVert \Lambda \rVert)(1 - \sqrt{1-\eta})$
+3.4.1 the code used the smaller of two radii that are larger unless the residual is of the size of the matrix, $\lVert R \rVert + (\lVert A \rVert + \lVert \Lambda \rVert)(1 - \sqrt{1-\eta})$
 and a bound called Theorem 2' ($\varepsilon^*$); before the branch `track/backlog-proofs`, a still larger one
 (findings IMP-12 and IMP-13, decision D-52).
 

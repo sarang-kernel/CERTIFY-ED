@@ -46,14 +46,14 @@ import scipy.sparse as sp
 
 from .certificate_v2 import Certificate, environment_record, matrix_sha256, array_sha256
 from .cost import resolve_budget_seconds
-from .diagnostics import annotate_next_actions
+from .diagnostics import BOUND_ABOVE_TARGET, annotate_next_actions
 from .construct import (StateSet, build_bitwise, contributions_cross, cross_construct, full_state_set, hermitian_part,
                         matrix_difference, product_tolerance, SpecOperator)
 from .eigenspace import (certify_eigenspace, certify_quantum_numbers,
                          commutes_diagonal, rotation_spread, shifted_cluster_bound)
 from .enclosure import (OperatorAdapter, StreamedColumns, enclose, kato_temple, _cluster_bound, cluster_groups,
                         is_streamed, nonfinite_columns, read_columns)
-from .fp import (U, UNDERFLOW_THRESHOLD, GuardRangeError, add_up, float_env_record, guard_range_findings,
+from .fp import (U, UNDERFLOW_THRESHOLD, GuardRangeError, add_up, float_env_record, gamma, guard_range_findings,
                  inf_norm_upper, lifted_residual, lower_float, probe_float_environment, sub_down, underflow_scan, up, upper_float)
 from .outward import text_down, text_toward, text_up
 from .inertia import inertia as inertia_count
@@ -702,14 +702,12 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options):
         ev["model_shift_bound"] = 0.0
         ev["operator_source"] = "applied matrix-free from the spec by CERTIFY-ED (D-02)"
         ev["amplitude_hypothesis"] = hyp
+        assumptions = _matrix_free_assumptions(hyp)
         if op is not None:                                  # a black-box producer, compared on random vectors
-            return _probe_comparison(op, mf.matvec, int(n_ref), spec, opts, ev, t0), None, None
+            return _probe_comparison(op, mf.matvec, int(n_ref), spec, opts, ev, t0, assumptions), None, None
         return _stmt("S1.model_fidelity", "CERTIFIED",
                      "operator applied matrix-free from the spec by CERTIFY-ED; " + hyp["statement"],
-                     ev, [hyp["statement"],
-                          "docs/proofs/D-02_matrix-free.md (derived; no product of the matrix-free passes below "
-                          "2^-1022, assumed and not scanned; independent re-derivations: docs/proofs/VERDICTS.md)"],
-                     time.time() - t0), None, None
+                     ev, assumptions, time.time() - t0), None, None
     if n_ref > opts.reference_max_dim:
         # too large to store a reference matrix: work with the matrix-free reference operator
         bad = _hypothesis_failure(spec, claim.states, opts, ev, t0, leak_tested=False)
@@ -724,7 +722,12 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options):
             return _stmt("S1.model_fidelity", "CERTIFIED",
                          "operator applied matrix-free from the spec by CERTIFY-ED (no producer matrix to compare)",
                          ev, [], time.time() - t0), None, None
-        return _probe_comparison(op, ref.matvec, int(n_ref), spec, opts, ev, t0), None, None
+        used = ()
+        if opts.matrix_free:                                # the bounds then use MatrixFreeOperator (D-02)
+            from .matrixfree import MatrixFreeOperator
+            hyp = MatrixFreeOperator(spec, claim.states).amplitude_hypothesis
+            ev["amplitude_hypothesis"], used = hyp, _matrix_free_assumptions(hyp)
+        return _probe_comparison(op, ref.matvec, int(n_ref), spec, opts, ev, t0, used), None, None
     states = claim.states if claim.states is not None else full_state_set(spec)
     Href, leak = build_bitwise(spec, states, return_leak=True)
     ev["reference"] = {"path": "bitwise", "dimension": int(states.size), "nnz": int(Href.nnz),
@@ -782,7 +785,14 @@ def _check_model_fidelity(claim: Claim, spec: ModelSpec, opts: Options):
     return _probe_comparison(op, lambda z: Href @ z, states.size, spec, opts, ev, t0), Href, None
 
 
-def _probe_comparison(op, ref_apply, n: int, spec: ModelSpec, opts: Options, ev: dict, t0: float):
+def _matrix_free_assumptions(hyp: dict) -> list:
+    """The hypotheses of D-02 that the S2 radius of an operator applied term by term rests on."""
+    return [hyp["statement"],
+            "docs/proofs/D-02_matrix-free.md (derived; no product of the matrix-free passes below 2^-1022, assumed and "
+            "not scanned; independent re-derivations: docs/proofs/VERDICTS.md)"]
+
+
+def _probe_comparison(op, ref_apply, n: int, spec: ModelSpec, opts: Options, ev: dict, t0: float, assumptions=()):
     """S1 by random probes: the producer's operator (black box, or a stored matrix too large for a
     stored reference) against the reference operator. Probabilistic; the bounds of S2-S4 are then
     computed with the reference operator, so the statements refer to the declared model."""
@@ -792,7 +802,8 @@ def _probe_comparison(op, ref_apply, n: int, spec: ModelSpec, opts: Options, ev:
         z = rng.standard_normal(n) + (1j * rng.standard_normal(n) if not spec.is_real() else 0.0)
         a = op.matvec(z) if hasattr(op, "matvec") else op @ z
         b = ref_apply(z)
-        worst = max(worst, float(np.linalg.norm(a - b) / max(np.linalg.norm(b), 1e-300)))
+        d = float(np.linalg.norm(a - b) / max(np.linalg.norm(b), 1e-300))
+        worst = max(worst, d) if math.isfinite(d) else math.inf         # a product that is not finite never agrees
     ev["probe"] = {"n_vectors": opts.probe_vectors, "max_relative_difference": worst}
     tol = 1e3 * U * max(1, spec.n_terms)
     st = "CERTIFIED" if worst <= tol else "FAILED"
@@ -805,7 +816,7 @@ def _probe_comparison(op, ref_apply, n: int, spec: ModelSpec, opts: Options, ev:
                  "operator and does not bound its distance" if st == "CERTIFIED" else
                  f"{kind} disagrees with the spec (max rel. diff {worst:.3e})",
                  ev, ["the comparison on random vectors misses a difference below the tolerance; no statement rests on it: "
-                      "the radii are formed with the operator of the declared model"],
+                      "the radii are formed with the operator of the declared model", *assumptions],
                  time.time() - t0)
 
 
@@ -1617,7 +1628,7 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                                                  f"for the full operator" if audit is not None else
                                                  (f" (+{text_up(model_shift, 1, 'e')} model shift)" if model_shift > 0 else "")))
         # accuracy presumption: unless the producer states otherwise, a claimed eigenpair is
-        # presumed accurate to DEFAULT_REL_ACCURACY * ||H|| (a true but loose enclosure is FAILED)
+        # presumed accurate to DEFAULT_REL_ACCURACY * ||H|| (a radius above it with a residual below it is INCONCLUSIVE)
         Hn_ = adapter.norm_upper() or 1.0
         if claim.accuracy_target is None:
             target, tsrc = DEFAULT_REL_ACCURACY * max(1.0, Hn_), "default (1e-8 * max(1, ||H||))"
@@ -1652,14 +1663,16 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 r_ = enc.residual
                 with np.errstate(invalid="ignore", divide="ignore"):
                     low = np.where(r_.computed > 0, (r_.computed - r_.E_norm) / r_.computed, 0.0) * r_.rel_estimate
+                    low = low * (1.0 - 4.0 * gamma(X.shape[0] + 4))       # the roundings of the two norms and of low
                 w_ = int(np.argmax(low))
-                if low[w_] > target:
+                if sub_down(low[w_], eps_shift) > target:       # the residual for the declared operator
                     st = "FAILED"
                     summ = (f"the residual norm {low[w_]:.2e} of pair {w_} exceeds the accuracy target {target:.1e} [{tsrc}] "
                             f"(certified radius {enc.radius.max() + eps_shift:.2e})")
                     ev["failure"] = "residual above the accuracy target"
                 else:
-                    st, code_nf = "INCONCLUSIVE", "BOUND_ABOVE_TARGET"
+                    st = "INCONCLUSIVE"
+                    ev["diagnosis"] = BOUND_ABOVE_TARGET
                     summ = (f"certified radius {enc.radius.max() + eps_shift:.2e} (pair {worst}) exceeds the "
                             f"accuracy target {target:.1e} [{tsrc}], the residual norms do not: the allowances of the "
                             f"bound decide")
@@ -1990,7 +2003,8 @@ def _certify(claim: Claim, spec: Optional[ModelSpec], opts: Options, widened=Non
                 rec["separation_lower_bound"] = float(sep)
                 ec = certify_eigenspace(X, C, enc.mu, eps, eta, sep, distance=dist)
                 if ec is None:
-                    rec.update(status="INCONCLUSIVE", reason="residual not small relative to separation")
+                    rec.update(status="INCONCLUSIVE", reason="residual not small relative to separation",
+                               distance_lower_bound=float(dist))
                     eig_records.append(rec)
                     continue
                 for name, O in observables.items():

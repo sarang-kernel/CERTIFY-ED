@@ -43,8 +43,6 @@ NEXT_ACTION_BY_CODE: Dict[str, str] = {
     "NONFINITE_BOUND": ("rescale the operator (and the claimed values with it) so that its entries lie well below the "
                         "largest float (about 1.8e308), then certify again; the evidence names the bound that is not "
                         "finite"),
-    "BOUND_ABOVE_TARGET": ("state the accuracy the enclosure supports (accuracy_target), or tighten the bound: orthonormalise "
-                           "the vectors of the level named in the summary, or certify in a symmetry sector of smaller norm"),
     "UNRESOLVED_VECTOR_NORM": ("normalise the claimed eigenvectors (unit 2-norm) and certify again; the evidence "
                                "lists the pairs whose vector norm binary64 does not resolve"),
     "NEEDS_EIGENVECTORS": ("supply the eigenvectors (Claim.eigenvectors, one column per claimed value): kind='lowest', "
@@ -107,6 +105,10 @@ def _text(stmt: dict) -> str:
     return (str(stmt.get("summary", "")) + " || " + str(ev.get("reason", ""))).lower()
 
 
+# evidence["diagnosis"] of an S2 whose radius misses the accuracy target while no residual norm does (certify.py)
+BOUND_ABOVE_TARGET = "radius above the accuracy target, residual norms below it"
+
+
 def _cluster_reasons(stmt: dict) -> List[str]:
     ev = stmt.get("evidence") or {}
     return [str(c.get("reason", "")).lower() for c in ev.get("clusters", []) if isinstance(c, dict)
@@ -116,8 +118,11 @@ def _cluster_reasons(stmt: dict) -> List[str]:
 def _inconclusive(stmt: dict, ctx: dict) -> str:
     sid, text = stmt["id"], _text(stmt)
     if (stmt.get("evidence") or {}).get("reason_code") in ("FP_GUARD_RANGE", "NONFINITE_BOUND",
-                                                            "UNRESOLVED_VECTOR_NORM", "BOUND_ABOVE_TARGET"):
+                                                            "UNRESOLVED_VECTOR_NORM"):
         return NEXT_ACTION_BY_CODE[stmt["evidence"]["reason_code"]]
+    if (stmt.get("evidence") or {}).get("diagnosis") == BOUND_ABOVE_TARGET:
+        return ("state the accuracy the enclosure supports (accuracy_target), or tighten the bound: orthonormalise "
+                           "the vectors of the level named in the summary, or certify in a symmetry sector of smaller norm")
     if "floating-point environment" in text and "standard model" in text:
         return ("run on a platform where the floating-point probe passes (no fast-math, no flush-to-zero; see "
                 "arithmetic.runtime_probe.failed): the bounds are not certified under this environment")
@@ -268,7 +273,7 @@ def entanglement_next_action(rec: dict) -> str:
                 "'max_dim_a': d}}) (the exact reduced-density stage costs about d_A^3 rational operations)")
     if "fannes-audenaert range" in text:
         return (TIGHTEN + "; the trace-distance bound T = s (+ eta/(1 - eta) for a cluster) must be <= 1 - 1/d_A: a smaller "
-                "residual or a larger certified separation lowers s = rho/separation")
+                "residual or a larger certified separation lowers s = rho/distance")
     if "proper subset" in text or "non-empty subset" in text:
         return "declare A as a non-empty proper subset of the sites: Options(entanglement={name: {'sites': [...]}})"
     if "eta >= 1" in text:

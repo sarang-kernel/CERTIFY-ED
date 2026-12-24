@@ -1,310 +1,213 @@
-"""Independent adversarial check of E-07 / C-12 / C-13, written from the statement only (mp, 60 digits).
+"""Adversarial search for docs/proofs/E-07_davis_kahan.md (Lemma 3, Propositions 2 and 3, Lemma 5) and for
+davis_kahan.commutator_bound, approximate_symmetry_label, labels_hook and certified_fidelity.
 
-Part A: Proposition 1 -- sin_theta_davis_kahan with EXACT inputs (||R||_F, ||X^H R||_2, delta, spread, dist, all
-rounded up/down as the code expects) against the exact sin theta_max = ||Qhat Qhat^H - P||_2 for planted clusters:
-g = 1..4, eta up to 0.9, residuals from 0 to the separation, complex data, clusters next to the rest, and model-shift
-cases (A_true = A + Delta, ||Delta||_2 = sigma with Delta X = sigma Y for orthonormal Y outside the cluster: the
-Frobenius worst case ||Delta X||_F = sigma sqrt(g)); the residuals are those of A, the truth is P of A_true.
-Part B: Lemma 3 -- ||Qhat - Q U|| <= s + s^2 at the exact s = sin theta_max, incl. s close to 1 and g = n - 1.
-Part C: Proposition 2 -- every eigenvalue of X^H S X within (2s + 2s^2 + eta)||S|| + (c + ||S|| w/2)/gamma_0 of an
-eigenvalue of S, with c = ||[A, S]||_2 exact, S = commuting part + non-commuting part of controlled size, J the exact
-hull of the cluster (w = 0 and w > 0), gamma_0 exact; and approximate_symmetry_label end to end on the same data.
-Part D: Proposition 3 / Lemma 5 (c) -- certified_fidelity against the exact tr(P1 P2) with true s_i, eta_i, g = 1..3,
-complex, parallel / orthogonal / generic pairs, and X scaled by 1 +- eta.
-Part E: Lemma 5 (a) -- commutator_bound vs the exact ||[H, S]||_2 (exact rational commutator, mp norm), sparse and
-dense, cancellation-prone entries.
-
-Usage: python docs/proofs/independent/adversarial_E-07_davis_kahan.py [--cases 100] [--seed 83]
-"""
-from __future__ import annotations
-
-import argparse
-import os
-import sys
-
+Written from the statement and the code, without the repository's verify scripts.
+  2a ||(I - P) S P|| <= c / sep in 40-digit arithmetic: random data and a construction in which every matrix element of S
+     between the cluster and the rest joins neighbouring ends of the two sets (level of positive width included);
+  3  Lemma 3: ||Qhat - Q U|| <= s + s^2;
+  2b the sorted eigenvalues of X^H S X against those of Q^H S Q, and the distance of each to the spectrum of S;
+  P3 Proposition 3 for X_i that are not orthonormal;
+  5a commutator_bound >= ||[H, S]||_inf, exact in rational arithmetic, real and complex;
+  D  approximate_symmetry_label and labels_hook on binary64 data: every eigenvalue of the computed X^H S X lies within the
+     recorded bound of an eigenvalue of S; with a model shift the levels are those of a matrix H at distance sigma;
+  F  certified_fidelity: the interval contains tr(P1 P2).
+Negative controls: each weakened bound must be violated at least once, else the script reports a violation.
+Seed fixed. Run from the repository root: PYTHONPATH=. python FILE"""
+from fractions import Fraction as F
 import mpmath as mp
 import numpy as np
 import scipy.sparse as sp
+from certify_ed.davis_kahan import certified_fidelity, commutator_bound, labels_hook
+from certify_ed.eigenspace import EigenspaceCertificate
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _indcommon import mpf, to_mp, herm, eig_herm, spec_norm, herm_fun, Tally, report  # noqa: E402
-from certify_ed.davis_kahan import sin_theta_davis_kahan, commutator_bound, approximate_symmetry_label, certified_fidelity  # noqa: E402
-from certify_ed.eigenspace import EigenspaceCertificate  # noqa: E402
-
-mp.mp.dps = 60
-
-
-def up_(v):
-    return float(np.nextafter(float(mp.mpf(v)), np.inf))
+mp.mp.dps = 40
+rng = np.random.default_rng(31007)
+TOL = mp.mpf(10) ** -25
+viol, count, ctrl = [], {}, {}
 
 
-def dn_(v):
-    return float(np.nextafter(float(mp.mpf(v)), -np.inf))
+def check(part, ok, msg=""):
+    count[part] = count.get(part, 0) + 1
+    if not ok:
+        viol.append((part, msg))
 
 
-def rand_unitary(rng, n, cplx):
-    A = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0.0)
-    Q, _ = np.linalg.qr(A)
-    return Q
+def control(name, detected):
+    a, b = ctrl.get(name, (0, 0))
+    ctrl[name] = (a + bool(detected), b + 1)
 
 
-def mp_unitary(rng, n, cplx):
-    """binary64 QR factor re-orthonormalised in mp (polar factor): unitary to ~1e-58."""
-    Q, _ = polar_Q(to_mp(rand_unitary(rng, n, cplx)))
-    return Q
+def rnd(n, m, cplx):
+    return mp.matrix([[mp.mpc(rng.standard_normal(), rng.standard_normal() if cplx else 0) for _ in range(m)] for _ in range(n)])
 
 
-def fro(M):
-    return mp.sqrt(sum(abs(M[i, j]) ** 2 for i in range(M.rows) for j in range(M.cols)))
+def eigh(M):
+    E, U = mp.eighe((M + M.H) / 2)
+    o = sorted(range(len(E)), key=lambda i: mp.re(E[i]))
+    return [mp.re(E[i]) for i in o], mp.matrix([[U[r, i] for i in o] for r in range(M.rows)])
 
 
-def cols(V, idx):
-    out = mp.matrix(V.rows, len(idx))
-    for j, k in enumerate(idx):
-        for r in range(V.rows):
-            out[r, j] = V[r, k]
-    return out
+def nrm(M):
+    return mp.sqrt(max(eigh(M.H * M)[0][-1], mp.mpf(0)))
 
 
-def polar_Q(X):
-    G = herm(X) * X
-    return X * herm_fun(G, lambda v: 1 / mp.sqrt(v)), G
+def up(x):
+    return float(np.nextafter(float(x), np.inf))
 
 
-# ------------------------------------------------------------------------------------------------- Part A
-def part_A(rng, cases, T, T_shift):
-    for i in range(cases):
-        cplx = i % 2 == 1
-        n = int(rng.integers(3, 9)); g = int(rng.integers(1, min(4, n - 1) + 1))
-        V = mp_unitary(rng, n, cplx)
-        lam_c = [mpf(float(x)) for x in rng.uniform(-0.05, 0.05, size=g)]
-        if i % 5 == 0:
-            lam_c = [mpf(0)] * g                                     # exactly degenerate cluster
-        gap = mpf(float(rng.choice([0.3, 1.0, 5.0])))
-        lam_o = [gap + mpf(float(x)) for x in rng.uniform(0, 3, size=n - g)]
-        if i % 3 == 0 and n - g >= 2:
-            lam_o[1] = -gap - mpf(float(rng.uniform(0, 1)))         # rest on both sides
-        lam = lam_c + lam_o
-        A = V * mp.diag(lam) * herm(V)
-        P = cols(V, range(g)) * herm(cols(V, range(g)))
-        # X: cluster basis mixed (eta) and tilted towards the rest (residual)
-        Cm = to_mp(np.eye(g) + rng.standard_normal((g, g)) * float(rng.choice([0.0, 0.01, 0.1, 0.4])) / np.sqrt(g))
-        tilt = float(rng.choice([0.0, 1e-8, 1e-3, 0.05, 0.3]))
-        Out = to_mp(rng.standard_normal((n - g, g)) * tilt)
-        X = cols(V, range(g)) * Cm + cols(V, range(g, n)) * Out
-        mu = [mp.re((herm(X) * A * X)[j, j] / (herm(X) * X)[j, j]) for j in range(g)]   # Rayleigh quotients
-        if i % 7 == 0:
-            mu = [m + mpf(float(x)) for m, x in zip(mu, rng.uniform(-1e-3, 1e-3, size=g))]
-        Lam = mp.diag(mu)
-        R = A * X - X * Lam
-        G = herm(X) * X
-        eta = spec_norm(G - mp.eye(g))
-        if not eta < 1:
-            T.skip(); continue
-        delta = 1 - mp.sqrt(1 - eta)
-        spread = max(mu) - min(mu)
-        dist = min(abs(l - m) for l in lam_o for m in (min(mu), max(mu)) if True)
-        dist = min(min(abs(l - min(mu)), abs(l - max(mu))) if not (min(mu) <= l <= max(mu)) else mpf(0) for l in lam_o)
-        if not dist > 0:
-            T.skip(); continue
-        Qh, _ = polar_Q(X)
-        sin_true = spec_norm(Qh * herm(Qh) - P)
-        rec = sin_theta_davis_kahan(up_(fro(R)), up_(spec_norm(herm(X) * R)), up_(eta), up_(delta), up_(spread), dn_(dist))
-        if rec["bound"] is None:
-            T.skip(); continue
-        T.add(sin_true <= mpf(rec["bound"]) + mpf("1e-50"), tilt >= 0.05 or i % 5 == 0 or i % 7 == 0,
-              f"P1 n={n} g={g} eta={mp.nstr(eta, 4)} tilt={tilt} sin={mp.nstr(sin_true, 8)} s_DK={rec['bound']:.8e}")
-        # model shift: A_true = A + Delta, Delta X-part isometric onto g orthonormal directions outside the cluster
-        if n - g >= g:
-            sigma = mpf(float(rng.choice([1e-6, 1e-3, 0.02])))
-            Qc = cols(V, range(g)); Yo = cols(V, range(g, 2 * g))
-            Delta = sigma * (Yo * herm(Qc) + Qc * herm(Yo))           # Hermitian, ||Delta||_2 = sigma, Delta Qc = sigma Yo
-            A_true = A + Delta
-            lam_t, V_t = eig_herm(A_true)
-            # the cluster of A_true: the g eigenvalues closest to the cluster values
-            order = sorted(range(n), key=lambda k: min(abs(lam_t[k] - m) for m in mu))[:g]
-            P_t = cols(V_t, order) * herm(cols(V_t, order))
-            others_t = [lam_t[k] for k in range(n) if k not in order]
-            dist_t = min(min(abs(l - min(mu)), abs(l - max(mu))) if not (min(mu) <= l <= max(mu)) else mpf(0) for l in others_t)
-            if not dist_t > 0:
-                T_shift.skip(); continue
-            sin_t = spec_norm(Qh * herm(Qh) - P_t)
-            rec2 = sin_theta_davis_kahan(up_(fro(R)), up_(spec_norm(herm(X) * R)), up_(eta), up_(delta), up_(spread), dn_(dist_t),
-                                         model_shift=up_(sigma))
-            if rec2["bound"] is None:
-                T_shift.skip(); continue
-            T_shift.add(sin_t <= mpf(rec2["bound"]) + mpf("1e-50"), True,
-                        f"P1-shift n={n} g={g} sigma={mp.nstr(sigma, 3)} eta={mp.nstr(eta, 4)} tilt={tilt} sin={mp.nstr(sin_t, 8)} s_DK={rec2['bound']:.8e} (Frobenius shift would be {mp.nstr(sigma * mp.sqrt(g), 4)})")
+def dn(x):
+    return float(np.nextafter(float(x), -np.inf))
 
 
-# ------------------------------------------------------------------------------------------------- Part B
-def part_B(rng, cases, T):
-    for i in range(cases):
-        cplx = i % 2 == 0
-        n = int(rng.integers(2, 8)); g = int(rng.integers(1, n))
-        Q = cols(mp_unitary(rng, n, cplx), range(g))
-        Qh = cols(mp_unitary(rng, n, cplx), range(g))
-        if i % 3 == 0:                                   # Qhat close to Q
-            Qh = Q * to_mp(rand_unitary(rng, g, cplx)) + to_mp(rng.standard_normal((n, g)) * float(rng.choice([1e-6, 1e-2, 0.2])))
-            Qh, _ = polar_Q(Qh)
-        P = Q * herm(Q)
-        s = spec_norm(Qh * herm(Qh) - P)
-        C = herm(Q) * Qh
-        # unitary polar factor U of C = U K: U = C (C^H C)^{-1/2} when C is nonsingular
-        K2 = herm(C) * C
-        if min(mp.re(x) for x in mp.eigh(K2)[0]) <= mpf("1e-40"):
-            T.skip(); continue
-        Uu = C * herm_fun(K2, lambda v: 1 / mp.sqrt(v))
-        lhs = spec_norm(Qh - Q * Uu)
-        T.add(lhs <= s + s * s + mpf("1e-45"), s > mpf("0.5") or g == n - 1, f"L3 n={n} g={g} s={mp.nstr(s, 6)} lhs={mp.nstr(lhs, 8)} bound={mp.nstr(s + s * s, 8)}")
+def M_(a):
+    return mp.matrix([[mp.mpc(complex(x)) for x in r] for r in np.asarray(a).tolist()])
 
 
-# ------------------------------------------------------------------------------------------------- Part C
-def part_C(rng, cases, T, T_code):
-    for i in range(cases):
-        cplx = i % 2 == 1
-        n = int(rng.integers(3, 8)); g = int(rng.integers(1, min(3, n - 1) + 1))
-        V = mp_unitary(rng, n, cplx)
-        lam_c = [mpf(float(x)) for x in rng.uniform(-0.02, 0.02, size=g)]
-        gap = mpf(float(rng.choice([0.5, 1.0, 3.0])))
-        lam_o = [gap + mpf(float(x)) for x in rng.uniform(0, 2, size=n - g)]
-        if i % 3 == 0 and n - g >= 2:
-            lam_o[0] = -gap - mpf(float(rng.uniform(0, 1)))
-        A = V * mp.diag(lam_c + lam_o) * herm(V)
-        # S: commuting part (same eigenbasis, integer eigenvalues) + non-commuting Hermitian part of size kappa
-        Sc = V * mp.diag([mpf(int(x)) for x in rng.integers(-2, 3, size=n)]) * herm(V)
-        kappa = float(rng.choice([0.0, 1e-9, 1e-4, 1e-2]))
-        Nm = to_mp(rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0.0)) * mpf(kappa)
-        S = Sc + (Nm + herm(Nm)) / 2
-        comm = A * S - S * A
-        c = spec_norm(comm)
-        S_norm = spec_norm(S)
-        qS, _ = eig_herm(S)
-        # cluster vectors X (mixed + tilted), exact s and eta
-        Cm = to_mp(np.eye(g) + rng.standard_normal((g, g)) * float(rng.choice([0.0, 0.05, 0.3])) / np.sqrt(g))
-        Out = to_mp(rng.standard_normal((n - g, g)) * float(rng.choice([0.0, 1e-6, 1e-2, 0.1])))
-        X = cols(V, range(g)) * Cm + cols(V, range(g, n)) * Out
-        G = herm(X) * X
-        eta = spec_norm(G - mp.eye(g))
-        if not eta < 1:
-            T.skip(); continue
-        Qh, _ = polar_Q(X)
-        P = cols(V, range(g)) * herm(cols(V, range(g)))
-        s = spec_norm(Qh * herm(Qh) - P)
-        if not s < 1:
-            T.skip(); continue
-        # J: exact hull of the cluster, possibly widened
-        JL, JU = min(lam_c), max(lam_c)
-        if i % 4 == 0:
-            JL -= mpf(float(rng.uniform(0, 0.1))); JU += mpf(float(rng.uniform(0, 0.1)))
-        w = JU - JL; zeta = (JL + JU) / 2
-        gamma0 = min(abs(l - zeta) for l in lam_o)
-        D = (2 * s + 2 * s * s + eta) * S_norm + (c + S_norm * w / 2) / gamma0
-        Mx = herm(X) * S * X; Mx = (Mx + herm(Mx)) / 2
-        mh, _ = eig_herm(Mx)
-        ok = all(min(abs(q - m) for q in qS) <= D + mpf("1e-45") for m in mh)
-        T.add(ok, kappa >= 1e-2 or i % 4 == 0, f"P2 n={n} g={g} kappa={kappa} s={mp.nstr(s, 4)} eta={mp.nstr(eta, 4)} D={mp.nstr(D, 6)}")
-        # the code: EigenspaceCertificate with exact (rounded) s, eta and sep = gamma0 - w/2 (so that sep + w/2 = gamma0)
-        Xf = np.array([[complex(X[r, k]) if cplx else float(mp.re(X[r, k])) for k in range(g)] for r in range(n)])
-        Sf = np.array([[complex(S[r, k]) if cplx else float(mp.re(S[r, k])) for k in range(n)] for r in range(n)])
-        Sf = (Sf + Sf.conj().T) / 2
-        sep = dn_(gamma0 - w / 2)
-        ec = EigenspaceCertificate(list(range(g)), [float(x) for x in lam_c], sep, 0.0, up_(eta), up_(s), up_(s + eta))
-        rec = approximate_symmetry_label(ec, Xf, sp.csr_matrix(Sf), "S", up_(c * (1 + mpf("1e-12")) + mpf("1e-300")), (dn_(JL), up_(JU)))
-        if rec.get("status") == "INCONCLUSIVE" and "distance" in rec.get("reason", ""):
-            T_code.skip(); continue
-        Dc = mpf(rec["bound"])
-        # the stored S (binary64) differs from the mp S by rounding; compare against the eigenvalues of the stored S
-        qSf = [mpf(x) for x in np.linalg.eigvalsh(Sf)]
-        okc = all(min(abs(q - mpf(m)) for q in qSf) <= Dc + mpf("1e-12") * (1 + abs(mpf(m))) for m in rec["estimates"])
-        T_code.add(okc, kappa >= 1e-2, f"P2-code n={n} g={g} kappa={kappa} D={rec['bound']:.6e} status={rec.get('status')}")
+def polar(X):
+    e, u = eigh(X.H * X)
+    return X * u * mp.diag([1 / mp.sqrt(x) for x in e]) * u.H, max(abs(x - 1) for x in e)
 
 
-# ------------------------------------------------------------------------------------------------- Part D
-def part_D(rng, cases, T):
-    for i in range(cases):
-        cplx = i % 2 == 1
-        n = int(rng.integers(2, 8)); g = int(rng.integers(1, min(3, n) + 1))
-        V1 = mp_unitary(rng, n, cplx); V2 = mp_unitary(rng, n, cplx)
-        kind = i % 4
-        if kind == 1:
-            V2 = V1                                                     # identical subspaces
-        if kind == 2 and n >= 2 * g:
-            V2 = cols(V1, list(range(g, 2 * g)) + list(range(0, g)) + list(range(2 * g, n)))   # orthogonal subspaces
-        P1 = cols(V1, range(g)) * herm(cols(V1, range(g))); P2 = cols(V2, range(g)) * herm(cols(V2, range(g)))
-        tr_true = mp.re(sum((P1 * P2)[r, r] for r in range(n)))
-        Xs = []
-        for V in (V1, V2):
-            Cm = to_mp(np.eye(g) + rng.standard_normal((g, g)) * float(rng.choice([0.0, 0.01, 0.2])) / np.sqrt(g))
-            Out = to_mp(rng.standard_normal((n - g, g)) * float(rng.choice([0.0, 1e-7, 1e-3, 0.05]))) if n > g else mp.matrix(0, g)
-            X = cols(V, range(g)) * Cm + (cols(V, range(g, n)) * Out if n > g else 0)
-            Xs.append(X)
-        pars = []
-        for X, P in zip(Xs, (P1, P2)):
-            G = herm(X) * X; eta = spec_norm(G - mp.eye(g))
-            if not eta < 1:
-                break
-            Qh, _ = polar_Q(X); s = spec_norm(Qh * herm(Qh) - P)
-            pars.append((up_(s), up_(eta)))
-        if len(pars) < 2:
-            T.skip(); continue
-        tofl = lambda X, cplx=cplx, g=g, n=n: np.array([[complex(X[r, k]) if cplx else float(mp.re(X[r, k])) for k in range(g)] for r in range(n)])  # noqa: E731
-        X1f, X2f = tofl(Xs[0]), tofl(Xs[1])
-        rec = certified_fidelity(X1f, pars[0][0], pars[0][1], X2f, pars[1][0], pars[1][1])
-        # the stored X differ from the mp X by rounding: s, eta are for the mp X; the Theorem-6 bound ||X X^H - P|| <= s + eta
-        # must hold for the stored X -> recompute s + eta for the stored X exactly and use the larger
-        ok_hyp = True
-        for Xf, P, (s_, e_) in zip((X1f, X2f), (P1, P2), pars):
-            Xm = to_mp(Xf); pe = spec_norm(Xm * herm(Xm) - P)
-            ok_hyp = ok_hyp and pe <= mpf(s_) + mpf(e_) + mpf("1e-14")
-        lo, hi = rec["interval"]
-        T.add((not ok_hyp) or (mpf(lo) - mpf("1e-14") <= tr_true <= mpf(hi) + mpf("1e-14")), kind in (1, 2),
-              f"P3 n={n} g={g} kind={kind} tr={mp.nstr(tr_true, 10)} interval=({lo}, {hi})")
+def dist_to(v, spec):
+    return min(abs(v - x) for x in spec)
 
 
-# ------------------------------------------------------------------------------------------------- Part E
-def part_E(rng, cases, T):
-    for i in range(cases):
-        cplx = i % 2 == 1
-        n = int(rng.integers(2, 8))
-        dens = float(rng.choice([0.3, 1.0]))
-        def rh(n=n, dens=dens, cplx=cplx, i=i):
-            A = rng.standard_normal((n, n)) * (rng.random((n, n)) < dens)
-            if cplx:
-                A = A + 1j * rng.standard_normal((n, n)) * (rng.random((n, n)) < dens)
-            if i % 5 == 0:
-                A = rng.choice([-1.0, 1.0, 1 + 2.0 ** -52], size=(n, n)) * (1 + 0j if cplx else 1.0)
-            return A + A.conj().T
-        H, S = rh(), rh() * float(rng.choice([1.0, 1e-30, 1e30]))
-        if i % 4 == 0:
-            S = np.diag(rng.integers(-3, 4, size=n)).astype(complex if cplx else float)   # a diagonal label operator
-        b = commutator_bound(sp.csr_matrix(H), sp.csr_matrix(S))["bound"]
-        Hm, Sm = to_mp(H), to_mp(S)
-        c_true = spec_norm(Hm * Sm - Sm * Hm)
-        T.add(c_true <= mpf(b), i % 5 == 0 or i % 4 == 0, f"L5a n={n} cplx={cplx} c={mp.nstr(c_true, 8)} bound={b:.8e}")
+for it in range(360):
+    cplx = it % 2 == 0
+    n = int(rng.integers(2, 7))
+    g = int(rng.integers(1, min(3, n - 1) + 1))
+    w = mp.mpf(float(rng.choice([0, 1e-3, 1, 3])))
+    sep = mp.mpf(float(rng.uniform(.2, 2)))
+    lam = [w * mp.mpf(float(x)) for x in np.r_[0, 1, rng.random(5)][:g]]          # J = [0, w] when g > 1
+    J = (min(lam), max(lam))
+    side = rng.integers(0, 2, n - g)
+    lam += [J[1] + sep * (1 + mp.mpf(float(rng.exponential()))) if s else J[0] - sep * (1 + mp.mpf(float(rng.exponential()))) for s in side]
+    lam[g] = J[1] + sep
+    S = mp.matrix(n, n)
+    if it % 3 == 0:                                                               # one element between the nearest ends
+        t = 1 if g > 1 else 0
+        S[g, t] = S[t, g] = mp.mpf(float(rng.uniform(1e-3, .5)))
+    else:
+        S = rnd(n, n, cplx)
+        S = S + S.H
+        for i in range(g, n):
+            for j in range(g):
+                S[i, j] *= mp.mpf(10) ** float(-rng.uniform(0, 4))
+                S[j, i] = mp.conj(S[i, j])
+    A = mp.diag(lam)
+    c = nrm(A * S - S * A)
+    off = nrm(mp.matrix([[S[i, j] for j in range(g)] for i in range(g, n)]))
+    check("2a", off <= c / sep + TOL, f"{off} {c / sep}")
+    if it % 3 == 0:
+        control("sep replaced by sep + w/2", off > c / (sep + (J[1] - J[0]) / 2) + TOL)
+        control("c replaced by 0.99 c", off > mp.mpf("0.99") * c / sep)
+    # vectors
+    amp = mp.mpf(10) ** float(-rng.uniform(.2, 5))
+    I = mp.eye(n)
+    Q = mp.matrix([[I[i, j] for j in range(g)] for i in range(n)])
+    X = (Q + amp * rnd(n, g, cplx)) * eigh(rnd(g, g, cplx) + rnd(g, g, cplx).H)[1] * mp.mpf(float(rng.choice([1, .8, 1.1])))
+    if eigh(X.H * X)[0][0] < mp.mpf(10) ** -10:
+        continue
+    Qh, eta = polar(X)
+    if eta >= 1:
+        continue
+    s = nrm(Qh - Q * (Q.H * Qh))
+    C = Q.H * Qh
+    if s < 1 - mp.mpf(10) ** -8:
+        U = C * polar(C)[0] ** -1 if False else polar(C)[0]
+        d3 = nrm(Qh - Q * U)
+        check("3", d3 <= s + s * s + TOL)
+        control("Lemma 3 with s in place of s + s^2", d3 > s + TOL)
+    nS, mh, m, qS = nrm(S), eigh(X.H * S * X)[0], eigh(Q.H * S * Q)[0], eigh(S)[0]
+    dv = max(abs(a - b) for a, b in zip(mh, m))
+    check("2b", dv <= (2 * s + 2 * s * s + eta) * nS + TOL, f"{dv}")
+    control("2b without the eta term", dv > (2 * s + 2 * s * s) * nS + TOL)
+    check("2", all(dist_to(v, qS) <= (2 * s + 2 * s * s + eta) * nS + c / sep + TOL for v in mh))
+    # Proposition 3 with a second subspace
+    T = eigh(rnd(n, n, cplx) + rnd(n, n, cplx).H)[1]
+    Q2 = mp.matrix([[T[i, j] for j in range(g)] for i in range(n)]) if it % 2 else Q
+    X2 = (Q2 + amp * rnd(n, g, cplx)) * mp.mpf(float(rng.choice([1, .9, 1.1])))
+    P1, P2, Z1, Z2 = Q * Q.H, Q2 * Q2.H, X * X.H, X2 * X2.H
+    e1, e2, eta1 = nrm(Z1 - P1), nrm(Z2 - P2), eta
+    tr = lambda M: mp.re(mp.fsum(M[i, i] for i in range(n)))
+    dp = abs(tr(P1 * P2) - tr(Z1 * Z2))
+    check("P3", dp <= g * e1 + g * (1 + eta1) * e2 + TOL)
+    control("Proposition 3 with half the bound", dp > (g * e1 + g * (1 + eta1) * e2) / 2 + TOL)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--cases", type=int, default=100)
-    ap.add_argument("--seed", type=int, default=83)
-    a = ap.parse_args()
-    rng = np.random.default_rng(a.seed)
-    TA = Tally("Proposition 1: sin theta_max <= s_DK (exact inputs rounded outward; mp truth)")
-    TAs = Tally("Proposition 1 with a model shift sigma (A_true = A + Delta, ||Delta X||_F = sigma sqrt(g))")
-    TB = Tally("Lemma 3: ||Qhat - Q U||_2 <= s + s^2 (mp)")
-    TC = Tally("Proposition 2: labels within D of an eigenvalue of S (exact c, gamma_0; mp)")
-    TCc = Tally("approximate_symmetry_label end to end (stored S; exact hypotheses rounded outward)")
-    TD = Tally("Proposition 3 / Lemma 5(c): certified_fidelity interval contains tr(P1 P2) (mp)")
-    TE = Tally("Lemma 5(a): commutator_bound >= ||[H, S]||_2 (mp from stored matrices)")
-    part_A(rng, a.cases, TA, TAs)
-    part_B(rng, a.cases, TB)
-    part_C(rng, a.cases, TC, TCc)
-    part_D(rng, a.cases, TD)
-    part_E(rng, a.cases, TE)
-    report([TA, TAs, TB, TC, TCc, TD, TE])
+def cf(z):
+    z = complex(z)
+    return F(z.real), F(z.imag)
 
 
-if __name__ == "__main__":
-    main()
+for it in range(250):
+    n, cplx = int(rng.integers(2, 8)), it % 2 == 1
+    mats = []
+    for _ in range(2):
+        K = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0)
+        K = (K + K.conj().T) * (rng.random((n, n)) < .5) * 10.0 ** rng.integers(-3, 4)
+        mats.append(np.triu(K, 1) + np.triu(K, 1).conj().T + np.diag(np.diag(K).real))
+    if it % 5 == 0:
+        mats[1] = np.eye(n) * rng.random()                                       # commutes exactly, rounding decides
+    b = commutator_bound(sp.csr_matrix(mats[0]), sp.csr_matrix(mats[1]))
+    a, s = [[[cf(z) for z in r] for r in M] for M in mats]
+    worst = mp.mpf(0)
+    for i in range(n):
+        row = mp.mpf(0)
+        for j in range(n):
+            re = sum(a[i][k][0] * s[k][j][0] - a[i][k][1] * s[k][j][1] - s[i][k][0] * a[k][j][0] + s[i][k][1] * a[k][j][1] for k in range(n))
+            im = sum(a[i][k][0] * s[k][j][1] + a[i][k][1] * s[k][j][0] - s[i][k][0] * a[k][j][1] - s[i][k][1] * a[k][j][0] for k in range(n))
+            row += mp.sqrt(mp.mpf(re.numerator) ** 2 / mp.mpf(re.denominator) ** 2 + mp.mpf(im.numerator) ** 2 / mp.mpf(im.denominator) ** 2)
+        worst = max(worst, row)
+    check("5a", mp.mpf(b["bound"]) >= worst, f"{b['bound']} {worst}")
+    control("commutator from the computed entries only", mp.mpf(b["computed_inf_norm"]) / (1 + 40 * mp.mpf(2) ** -53) < worst)
+
+for it in range(120):
+    cplx, n = it % 2 == 1, int(rng.integers(3, 7))
+    g = int(rng.integers(1, 3))
+    Z = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0)
+    Y = np.linalg.qr(Z)[0]
+    lv = np.r_[np.zeros(g), 1 + rng.random(n - g)]
+    A = (Y * lv) @ Y.conj().T
+    A = (A + A.conj().T) / 2
+    lab = np.r_[rng.integers(-2, 3, g), rng.integers(-2, 3, n - g)].astype(float)
+    Pq = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0)
+    S = (Y * lab) @ Y.conj().T + 10.0 ** -rng.uniform(1, 9) * (Pq + Pq.conj().T)
+    S = (S + S.conj().T) / 2
+    sg, Hm = 0.0, M_(A)
+    if it % 3 == 0:                                                              # the levels are those of H, ||H - A|| <= sigma
+        sg = 10.0 ** -rng.uniform(2, 8)
+        K = M_(Pq + Pq.conj().T)
+        Hm = Hm + K * (mp.mpf(sg) / nrm(K)) * mp.mpf("0.999999")
+    e, u = eigh(Hm)
+    Q = mp.matrix([[u[i, j] for j in range(g)] for i in range(n)])
+    X = np.array([[complex(Q[i, j]) for j in range(g)] for i in range(n)]) * float(rng.choice([1, .9]))
+    X = X + 10.0 ** -rng.uniform(1, 12) * rng.standard_normal((n, g))
+    X = X if cplx else X.real
+    Qh, eta = polar(M_(X))
+    s = nrm(Qh - Q * (Q.H * Qh))
+    ec = EigenspaceCertificate(list(range(g)), [0.0] * g, dn(e[g] - e[g - 1]), 0.0, up(eta), up(s), 0.0)
+    labels_hook(ec, X, {"S": (S, None)}, A, model_shift=sg)
+    r = ec.quantum_numbers["S"]
+    qS = eigh(M_(S))[0]
+    far = max(dist_to(mp.mpf(v), qS) for v in r["estimates"])
+    check("D", r["status"] == "CERTIFIED-INTERVALS" and far <= mp.mpf(r["bound"]), f"{far} {r['bound']}")
+    control("label bound divided by 50", far > mp.mpf(r["bound"]) / 50)
+    Q2 = M_(np.linalg.qr(np.array(X) + .5 * rng.standard_normal((n, g)))[0])
+    Q2, _ = polar(Q2)
+    X2 = np.array([[complex(Q2[i, j]) for j in range(g)] for i in range(n)]) + 1e-3 * rng.standard_normal((n, g))
+    Qb, eb = polar(M_(X2))
+    sb = nrm(Qb - Q2 * (Q2.H * Qb))
+    f = certified_fidelity(X, up(s), up(eta), X2, up(sb), up(eb))
+    t = mp.fsum(abs(x) ** 2 for x in Q.H * Q2)
+    check("F", mp.mpf(f["interval"][0]) <= t <= mp.mpf(f["interval"][1]) + mp.mpf(10) ** -35)
+    control("fidelity bound divided by 10", abs(t - mp.mpf(f["value"])) > mp.mpf(f["bound"]) / 10)
+
+for k, (a, b) in ctrl.items():
+    print(f"control {k}: detected {a} of {b}")
+    if a == 0:
+        viol.append(("control", k))
+print("checks:", count)
+for v in viol[:10]:
+    print("VIOLATION", v)
+print("violations:", len(viol))

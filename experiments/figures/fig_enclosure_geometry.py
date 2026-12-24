@@ -2,7 +2,7 @@
 
 Concept figure, no data (the positions are illustrative). Three rows on one number line, following
 docs/theory.md sections 2 and 3: Theorem 1 residual radii around the claimed values; a cluster whose
-Theorem 1 intervals overlap and receives one Theorem 2 / 2' radius ε under which its members are matched
+Theorem 1 intervals overlap and receives one Theorem 2 radius ε under which its members are matched
 to distinct eigenvalues; the Kato-Temple sharpening (Theorem 3) of an isolated value, whose isolating
 interval (α, β) comes from the neighbouring enclosures ordered by S3; and the S3 inertia count at the
 shift σ with its backward-error margin β (Lemma 4): #{λ < σ − β} ≤ ν ≤ #{λ ≤ σ + β}, so ν = k with k
@@ -69,7 +69,7 @@ def draw():
 
     # ---- row 2: cluster radius -------------------------------------------------------------------
     y2 = 3.1
-    ax.text(0.3, y2 + 0.2, "Theorem 2 / 2′: one cluster radius ε under which the members are matched to "
+    ax.text(0.3, y2 + 0.2, "Theorem 2: one cluster radius ε under which the members are matched to "
             "distinct eigenvalues", fontsize=C.SIZES[1], va="bottom", color=C.INK)
     eps = 0.45
     span(MU[2] - eps, MU[3] + eps, y2, C.BLUE, 0.12, half=0.18)
@@ -80,7 +80,7 @@ def draw():
                 arrowprops=dict(arrowstyle="<->", color=C.BLUE, lw=0.8, shrinkA=0, shrinkB=0))
     ax.text(MU[3] + eps / 2, y2 - 0.24, "ε", ha="center", va="top", fontsize=C.SIZES[2], color=C.BLUE)
     ax.text(MU[3] + eps + 0.15, y2 + 0.02,
-            "ε = min(Thm 2, Thm 2′) from ‖R‖, η = ‖XᴴX − I‖ < 1 and spread(Λ)\n"
+            "ε = ‖R‖/√(1 − η), η = ‖XᴴX − I‖ < 1\n"
             "2 distinct eigenvalues inside; members keep their Thm 1 radii",
             ha="left", va="center", fontsize=C.SIZES[2], color=C.INK2, linespacing=1.15)
 

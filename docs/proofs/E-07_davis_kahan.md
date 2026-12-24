@@ -180,25 +180,12 @@ docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 3cd2d34; fur
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/E-07_davis_kahan.md, AGREES-WITH-REMARKS at 24b72fa; further re-derivation:
-docs/proofs/independent/E-07_davis_kahan.md, AGREES at ab7d1d7; machine-check exceptions: Lemma 1, Lemma 2 (i) and
-(ii), Lemma 3, Proposition 2 (b), Proposition 3 and Lemma 5 (a) and (c) have no negative control; Lemma 5 (b) is not
+docs/proofs/independent/E-07_davis_kahan.md, AGREES at ab7d1d7; machine-check exceptions: Lemma 3, Proposition 2 (b), Proposition 3 and Lemma 5 (a) and (c) have no negative control; Lemma 5 (b) is not
 exercised by the script; review: round 18; rests on: the statements of the derivation documents that its content names,
 each of which has this status; remarks: all resolved except the open conditions; open conditions: the eigensolver
 allowance (LAPACK); the norm of S and a commutator bound, when the caller gives them; Assumption C for complex data
 (the order of evaluation of the sparse and BLAS kernels, which the library does not check)). Not a human check.
 
-Derived on 2026-10-30; machine-checked (529 random + 24 adversarial cases, 0 violations; both negative
-controls detected 20/20); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md).
-Correction for complex moduli on 2026-11-18 (end of section 3).
-Completion on 2026-12-03: Lemma 1′ and the model shift in Proposition 1, the GAP of the independent re-derivation
-(sections 1, 2, 4, 5); re-derivation of the completion: done 2026-12-08 (written before the completed
-proof was read, not a human check; Lemma 1′ AGREES, Proposition 1 with the model shift AGREES-WITH-REMARKS (observations
-at subnormal and overflow magnitudes), the GAP resolved; docs/proofs/independent/E-07_davis_kahan.md, last section; run
-docs/proofs/runs/adversarial_completions_e04_e05_e07.txt).
-Review round 17 (2026-12-08): the statement text of `sin_theta_davis_kahan` names the spectral-norm form of Lemma 1′
-when σ > 0 (section 3; `tests/test_davis_kahan.py`); the line numbers of section 3 follow the code (five ranges
-of its second and third bullets kept the numbers of the other side of the merge 3cd2d34 until review round 17b).
-
-Review round 17, further re-derivation (2026-12-08): every product and the quotient of Proposition 1 take one step
-outward in the code (06d6731, with a test; section 3 at 92e94b3), after the script of the re-derivation at 83b6907
-found the bound 0.0 where s_DK lies below the subnormal range; re-derived at 92e94b3 (AGREES).
+Derived on 2026-10-30. Until version 3.4.1 the document also held Lemmas 1, 1′ and 2 and Proposition 1 (the Frobenius
+form of the sin Θ theorem), which Theorem 6 now covers; they were removed on 2026-12-24, and Proposition 2 (a) got the
+bound c/sep. The re-derivations until then (docs/proofs/VERDICTS.md) read the longer document.

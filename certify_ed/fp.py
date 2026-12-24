@@ -678,12 +678,12 @@ _PROBE_ENTRIES = 48
 
 @functools.lru_cache(maxsize=1)
 def _componentwise_product_checks():
-    """Whether the BLAS matrix product and SciPy's sparse product obey |fl(AB) - AB| <= gamma_n |A||B| entry by entry on
-    one random pair of matrices of dimension 256 whose rows are graded over 40 binary orders of magnitude, with the
+    """Whether the BLAS matrix product and SciPy's sparse product obey |fl(AB) - AB| <= gamma_w |A||B| entry by entry (w
+    nonzeros in the row) on one random pair of real matrices of dimension 256 whose rows are graded over 40 binary orders of magnitude, with the
     threads this process uses. The entries compared (48, most of them in the smallest rows) are formed exactly in
     integers. A Strassen-type product obeys only a normwise bound and fails in the small rows; a kernel in reduced
     precision fails everywhere. The bounds need the inequality for every product they form: this tests the kernels, it
-    does not prove the inequality for another size or other data. Run once per process."""
+    does not prove the inequality for another size, complex data or a product of two sparse matrices. Run once per process."""
     import scipy.sparse as sp
     n = _PROBE_N
     rng = np.random.default_rng(20261224)
@@ -699,13 +699,15 @@ def _componentwise_product_checks():
 
 
 def _entries_obey_gamma(A, B, C, rows, cols) -> bool:
-    """|C_ij - (AB)_ij| <= gamma_n (|A||B|)_ij for the given entries, decided in rational arithmetic."""
+    """|C_ij - (AB)_ij| <= gamma_w (|A||B|)_ij for the given entries, w the number of nonzeros in row i of A, decided in
+    rational arithmetic."""
     from fractions import Fraction
-    n = A.shape[1]
-    g = Fraction(n, 2 ** 53 - n)                                    # gamma_n = n u / (1 - n u)
+    nonzeros = np.count_nonzero(A, axis=1)
     for i, j in zip(rows.tolist(), cols.tolist()):
         if not math.isfinite(C[i, j]):
             return False
+        w = max(1, int(nonzeros[i]))
+        g = Fraction(w, 2 ** 53 - w)                                # gamma_w = w u / (1 - w u)
         terms = [Fraction(a) * Fraction(b) for a, b in zip(A[i].tolist(), B[:, j].tolist())]
         if abs(Fraction(float(C[i, j])) - sum(terms)) > g * sum(map(abs, terms)):
             return False

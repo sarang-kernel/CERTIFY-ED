@@ -102,8 +102,8 @@ class EigenspaceCertificate:
 def shifted_cluster_bound(rho: float, eta: float, sigma: float) -> float:
     """rho + sqrt((1 + eta)/(1 - eta)) sigma, rounded up: the radius of Theorem 2 for every Hermitian H with
     ||H - A||_2 <= sigma, from the radius rho for A and eta < 1 (docs/proofs/thm6_projector.md, Lemma S). Six
-    roundings inside up."""
-    return up(rho + math.sqrt((1 + eta) / (1 - eta)) * sigma)
+    roundings inside up; ULP_MIN covers the absolute error of a product in the subnormal range."""
+    return up(rho + math.sqrt((1 + eta) / (1 - eta)) * sigma) + ULP_MIN
 
 
 def certify_eigenspace(X: np.ndarray, members: List[int], claimed: np.ndarray,

@@ -163,7 +163,7 @@ complete (every E2 point below).
 | residual slice products, μ terms | `ozaki_residual`, lines 513 and 521 | exact |
 | residual remainder | `ozaki_residual`, line 541 | upward |
 | Theorem-1 upper bound and radius | `ozaki_residual`, lines 553 and 555 | upward |
-| hook into Theorems 1, 2, 2′ | `residual_report` 562; `enclosure.enclose(..., residual_report=...)` | as the default path |
+| hook into Theorems 1 and 2 | `residual_report` 562; `enclosure.enclose(..., residual_report=...)` | as the default path |
 
 **Correction (2026-11-18), complex moduli.** Theorem R's remainder bound counts "moduli rounded once
 each for complex data" for |H|, taken with `numpy.abs`, whose error is not bounded (`docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0
@@ -229,8 +229,8 @@ point to its printed three digits. "D-03" is the radius with the report of `ozak
 | square N=16 u1 J2=0.0 | 12870 | 33 | 7 | 1.205e-13 / 4.879e-14 | 3.312e-13 / 1.236e-13 | 1.370e-12 / 1.163e-12 | 0.0118 / 0.1931 | 0.0737 / 0.0668 | 6, 1 |
 | square N=16 u1 J2=0.5 | 12870 | 49 | 4 | 1.604e-13 / 5.168e-14 | 2.517e-13 / 6.026e-14 | 2.658e-12 / 2.466e-12 | 0.0152 / 0.1554 | 0.0331 / 0.0286 | 5, 1 |
 
-The Theorem-1 radius shrinks to 0.32 to 0.62 of the default, the largest enclosure radius (Theorems 2 and 2′ for
-the degenerate clusters) to 0.24 to 0.64. The S2 radius a U(1) certificate reports adds the model shift of S1,
+The Theorem-1 radius shrinks to 0.32 to 0.62 of the default, the largest enclosure radius (with the cluster radii of
+version 3.3) to 0.24 to 0.64. The S2 radius a U(1) certificate reports adds the model shift of S1,
 which the D-03 products do not touch, so there the ratio is 0.81 to 0.93; on the k = 0 sector blocks (no shift) it
 is 0.37 to 0.54. Every split was complete (no remainder): 5 or 6 slices of X, 1 slice of H for the dyadic U(1) blocks
 and 3 for the k = 0 blocks, whose entries carry square roots of orbit sizes. The residual costs 9.5 to 29 times the

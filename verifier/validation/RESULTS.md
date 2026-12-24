@@ -1,8 +1,8 @@
 # Verifier validation results
 
-Certificates produced by certify-ed: 63 (8 refused by certify-ed, no certificate written; 55 verified).
+Certificates produced by certify-ed: 64 (8 refused by certify-ed, no certificate written; 56 verified).
 
-- verifier exit 0 (every check passed): 55
+- verifier exit 0 (every check passed): 56
 - verifier exit 1 (a check failed): 0
 - verifier error (unreadable input): 0
 - S2/S3 statuses certify-ed FAILED: 18; reproduced by the verifier from the stored data: 18; not reproduced: 0
@@ -103,66 +103,67 @@ Certificates produced by certify-ed: 63 (8 refused by certify-ed, no certificate
 
 | case | certify-ed S1 S2 S3 S4 S8 | verifier exit | pass/fail/skip | reproduced | skipped |
 |---|---|---|---|---|---|
-| heis10_correct | C C C C C | 0 | 44/0/0 | - | - |
-| heis10_duplicated_vector | C I I N I | 0 | 37/0/0 | - | - |
-| heis10_mislabeled_sector | C C F N N | 0 | 27/0/0 | S3.failed=REPRODUCED | - |
-| heis10_missing_multiplet_member | C C I N N | 0 | 27/0/0 | - | - |
+| heis10_correct | C C C C C | 0 | 41/0/0 | - | - |
+| heis10_duplicated_vector | C I I N I | 0 | 34/0/0 | - | - |
+| heis10_mislabeled_sector | C C F N N | 0 | 28/0/0 | S3.failed=REPRODUCED | - |
+| heis10_missing_multiplet_member | C C I N N | 0 | 28/0/0 | - | - |
 | heis10_nan_eigenvalue | refused | - | - | - | - |
 | heis10_nan_eigenvector_entry | refused | - | - | - | - |
-| heis10_non_hermitian | F C C C C | 0 | 44/0/0 | - | - |
-| heis10_subnormal_entries | C I I I I | 0 | 34/0/0 | - | - |
-| heis10_swapped_pairs | C F I N I | 0 | 35/0/0 | S2.failed=REPRODUCED | - |
-| heis10_unnormalised_cluster_member | C I I N I | 0 | 27/0/0 | - | - |
-| heis10_unnormalised_isolated | C C C C C | 0 | 44/0/0 | - | - |
-| heis10_wrong_coupling | F I I I I | 0 | 44/0/0 | - | - |
-| heis10_wrong_eigenvalue_1e-05 | C F C C C | 0 | 42/0/0 | S2.failed=REPRODUCED | - |
-| heis10_wrong_eigenvalue_large | C F I N C | 0 | 35/0/0 | S2.failed=REPRODUCED | - |
-| heis10_wrong_matrix_entry | F C C C C | 0 | 44/0/0 | - | - |
-| heis10_wrong_window_count | C C F N C | 0 | 37/0/0 | S3.failed=REPRODUCED | - |
-| heis8_correct | C C C C C | 0 | 44/0/0 | - | - |
-| heis8_duplicated_vector | C I I N I | 0 | 37/0/0 | - | - |
-| heis8_mislabeled_sector | C C F N N | 0 | 27/0/0 | S3.failed=REPRODUCED | - |
-| heis8_missing_multiplet_member | C C I N N | 0 | 27/0/0 | - | - |
+| heis10_non_hermitian | F C C C C | 0 | 41/0/0 | - | - |
+| heis10_subnormal_entries | C I I I I | 0 | 31/0/0 | - | - |
+| heis10_swapped_pairs | C F I N I | 0 | 32/0/0 | S2.failed=REPRODUCED | - |
+| heis10_unnormalised_cluster_member | C I I N I | 0 | 28/0/0 | - | - |
+| heis10_unnormalised_isolated | C C C C C | 0 | 41/0/0 | - | - |
+| heis10_wrong_coupling | F I I I I | 0 | 37/0/0 | - | - |
+| heis10_wrong_eigenvalue_1e-05 | C F C C C | 0 | 39/0/0 | S2.failed=REPRODUCED | - |
+| heis10_wrong_eigenvalue_large | C F I N C | 0 | 32/0/0 | S2.failed=REPRODUCED | - |
+| heis10_wrong_matrix_entry | F C C C C | 0 | 41/0/0 | - | - |
+| heis10_wrong_window_count | C C F N C | 0 | 34/0/0 | S3.failed=REPRODUCED | - |
+| heis8_correct | C C C C C | 0 | 41/0/0 | - | - |
+| heis8_duplicated_vector | C I I N I | 0 | 34/0/0 | - | - |
+| heis8_mislabeled_sector | C C F N N | 0 | 28/0/0 | S3.failed=REPRODUCED | - |
+| heis8_missing_multiplet_member | C C I N N | 0 | 28/0/0 | - | - |
 | heis8_nan_eigenvalue | refused | - | - | - | - |
 | heis8_nan_eigenvector_entry | refused | - | - | - | - |
-| heis8_non_hermitian | F C C C C | 0 | 44/0/0 | - | - |
-| heis8_subnormal_entries | C I I I I | 0 | 34/0/0 | - | - |
-| heis8_swapped_pairs | C F I N I | 0 | 35/0/0 | S2.failed=REPRODUCED | - |
-| heis8_unnormalised_cluster_member | C I I N I | 0 | 27/0/0 | - | - |
-| heis8_unnormalised_isolated | C C C C C | 0 | 44/0/0 | - | - |
-| heis8_wrong_coupling | F C C C C | 0 | 54/0/0 | - | - |
-| heis8_wrong_eigenvalue_1e-05 | C F C C C | 0 | 42/0/0 | S2.failed=REPRODUCED | - |
-| heis8_wrong_eigenvalue_large | C F I N C | 0 | 35/0/0 | S2.failed=REPRODUCED | - |
-| heis8_wrong_matrix_entry | F C C C C | 0 | 44/0/0 | - | - |
-| heis8_wrong_window_count | C C F N C | 0 | 37/0/0 | S3.failed=REPRODUCED | - |
-| j1j2_8_correct | C C C C C | 0 | 54/0/0 | - | - |
-| j1j2_8_duplicated_vector | C I I N I | 0 | 37/0/0 | - | - |
-| j1j2_8_mislabeled_sector | C C I N C | 0 | 37/0/0 | - | - |
-| j1j2_8_missing_multiplet_member | C C I N C | 0 | 37/0/0 | - | - |
+| heis8_non_hermitian | F C C C C | 0 | 41/0/0 | - | - |
+| heis8_subnormal_entries | C I I I I | 0 | 31/0/0 | - | - |
+| heis8_swapped_pairs | C F I N I | 0 | 32/0/0 | S2.failed=REPRODUCED | - |
+| heis8_unnormalised_cluster_member | C I I N I | 0 | 28/0/0 | - | - |
+| heis8_unnormalised_isolated | C C C C C | 0 | 41/0/0 | - | - |
+| heis8_wrong_coupling | F C C C C | 0 | 47/0/0 | - | - |
+| heis8_wrong_eigenvalue_1e-05 | C F C C C | 0 | 39/0/0 | S2.failed=REPRODUCED | - |
+| heis8_wrong_eigenvalue_large | C F I N C | 0 | 32/0/0 | S2.failed=REPRODUCED | - |
+| heis8_wrong_matrix_entry | F C C C C | 0 | 41/0/0 | - | - |
+| heis8_wrong_window_count | C C F N C | 0 | 34/0/0 | S3.failed=REPRODUCED | - |
+| j1j2_8_correct | C C C C C | 0 | 47/0/0 | - | - |
+| j1j2_8_duplicated_vector | C I I N I | 0 | 34/0/0 | - | - |
+| j1j2_8_mislabeled_sector | C C I N C | 0 | 34/0/0 | - | - |
+| j1j2_8_missing_multiplet_member | C C I N C | 0 | 34/0/0 | - | - |
 | j1j2_8_nan_eigenvalue | refused | - | - | - | - |
 | j1j2_8_nan_eigenvector_entry | refused | - | - | - | - |
-| j1j2_8_non_hermitian | F C C C C | 0 | 54/0/0 | - | - |
-| j1j2_8_subnormal_entries | C I I I I | 0 | 44/0/0 | - | - |
-| j1j2_8_unnormalised_cluster_member | C I I N I | 0 | 37/0/0 | - | - |
-| j1j2_8_wrong_coupling | F C C C C | 0 | 54/0/0 | - | - |
-| j1j2_8_wrong_eigenvalue_1e-05 | C F C C C | 0 | 52/0/0 | S2.failed=REPRODUCED | - |
-| j1j2_8_wrong_eigenvalue_large | C F I N I | 0 | 45/0/0 | S2.failed=REPRODUCED | - |
-| j1j2_8_wrong_matrix_entry | F C C C C | 0 | 54/0/0 | - | - |
-| tfim8_correct | C C C C C | 0 | 44/0/0 | - | - |
-| tfim8_duplicated_vector | C I I N I | 0 | 27/0/0 | - | - |
-| tfim8_mislabeled_sector | C C F N C | 0 | 37/0/0 | S3.failed=REPRODUCED | - |
-| tfim8_missing_multiplet_member | C C I N N | 0 | 27/0/0 | - | - |
+| j1j2_8_non_hermitian | F C C C C | 0 | 47/0/0 | - | - |
+| j1j2_8_subnormal_entries | C I I I I | 0 | 37/0/0 | - | - |
+| j1j2_8_unnormalised_cluster_member | C I I N I | 0 | 34/0/0 | - | - |
+| j1j2_8_wrong_coupling | F C C C C | 0 | 47/0/0 | - | - |
+| j1j2_8_wrong_eigenvalue_1e-05 | C F C C C | 0 | 45/0/0 | S2.failed=REPRODUCED | - |
+| j1j2_8_wrong_eigenvalue_large | C F I N I | 0 | 38/0/0 | S2.failed=REPRODUCED | - |
+| j1j2_8_wrong_matrix_entry | F C C C C | 0 | 47/0/0 | - | - |
+| tfim8_correct | C C C C C | 0 | 41/0/0 | - | - |
+| tfim8_duplicated_vector | C I I N I | 0 | 28/0/0 | - | - |
+| tfim8_mislabeled_sector | C C F N C | 0 | 34/0/0 | S3.failed=REPRODUCED | - |
+| tfim8_missing_multiplet_member | C C I N N | 0 | 28/0/0 | - | - |
 | tfim8_nan_eigenvalue | refused | - | - | - | - |
 | tfim8_nan_eigenvector_entry | refused | - | - | - | - |
-| tfim8_non_hermitian | F F I N I | 0 | 45/0/0 | S2.failed=REPRODUCED | - |
-| tfim8_swapped_pairs | C F I N I | 0 | 45/0/0 | S2.failed=REPRODUCED | - |
-| tfim8_unnormalised_cluster_member | C I I N I | 0 | 27/0/0 | - | - |
-| tfim8_unnormalised_isolated | C C C C C | 0 | 44/0/0 | - | - |
-| tfim8_wrong_coupling | F C C N N | 0 | 34/0/0 | - | - |
-| tfim8_wrong_eigenvalue_1e-05 | C F C C C | 0 | 42/0/0 | S2.failed=REPRODUCED | - |
-| tfim8_wrong_eigenvalue_large | C F I N I | 0 | 35/0/0 | S2.failed=REPRODUCED | - |
-| tfim8_wrong_matrix_entry | F C C C C | 0 | 44/0/0 | - | - |
-| tfim8_wrong_window_count | C C F N C | 0 | 37/0/0 | S3.failed=REPRODUCED | - |
-| dense-arrays | C C C C C | 0 | 38/0/1 | - | R2.residual_bound |
-| matrix-free | C C C N N | 0 | 30/0/1 | - | R2.residual_bound |
-| npz | C C C C C | 0 | 44/0/0 | - | - |
+| tfim8_non_hermitian | F F I N I | 0 | 38/0/0 | S2.failed=REPRODUCED | - |
+| tfim8_swapped_pairs | C F I N I | 0 | 38/0/0 | S2.failed=REPRODUCED | - |
+| tfim8_unnormalised_cluster_member | C I I N I | 0 | 28/0/0 | - | - |
+| tfim8_unnormalised_isolated | C C C C C | 0 | 41/0/0 | - | - |
+| tfim8_wrong_coupling | F C C N N | 0 | 35/0/0 | - | - |
+| tfim8_wrong_eigenvalue_1e-05 | C F C C C | 0 | 39/0/0 | S2.failed=REPRODUCED | - |
+| tfim8_wrong_eigenvalue_large | C F I N I | 0 | 32/0/0 | S2.failed=REPRODUCED | - |
+| tfim8_wrong_matrix_entry | F C C C C | 0 | 41/0/0 | - | - |
+| tfim8_wrong_window_count | C C F N C | 0 | 34/0/0 | S3.failed=REPRODUCED | - |
+| complex-values | C C C C C | 0 | 41/0/0 | - | - |
+| dense-arrays | C C C C C | 0 | 37/0/1 | - | R2.residual_bound |
+| matrix-free | C C C N N | 0 | 31/0/1 | - | R2.residual_bound |
+| npz | C C C C C | 0 | 41/0/0 | - | - |

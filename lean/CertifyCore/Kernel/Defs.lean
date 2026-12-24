@@ -11,9 +11,9 @@ What `checkLowest c = true` asserts, all in exact rational arithmetic on the sto
     >= record radius + model shift (squares compared, no square root);
 (2) every single group: radius >= ||A x - mu x|| / ||x|| (Theorem 1);
 (3) every cluster: rationals rU >= ||R||_F, etaU >= ||X^T X - I||_F with etaU < 1, 0 < sD <= sqrt(1 - etaU),
-    xrU >= ||X^T R||_F exist (they are computed and their defining inequalities checked) such that the
-    recorded radius is >= min(rU + (||A||_inf + max|mu|)(1 - sD), rU/sD + xrU/(1 - etaU) + (1 - sD) spread/sD),
-    the Theorem 2 / Theorem 2' radius with these upper bounds;
+    exist (they are computed and their defining inequalities checked) such that the recorded radius is >= rU/sD, the
+    radius of Theorem 2, or >= rU + (||A||_inf + max|mu|)(1 - sD), the radius with a term in ||A|| that 3.4.1 and
+    earlier versions also used (both are valid; the second is smaller only for a large residual);
 (4) the groups' intervals [mu - r, mu + r] are pairwise disjoint;
 (5) S2: the largest exported radius is <= the accuracy target;
 (6) S3: every exported enclosure lies below the recorded next-eigenvalue bound b, b + model shift <= the top
@@ -21,7 +21,7 @@ What `checkLowest c = true` asserts, all in exact rational arithmetic on the sto
     elimination of 2^s (A - sigma I), s chosen so that the matrix is integral, has nonzero leading principal
     minors with exactly k sign changes in the sequence 1, d_1, ..., d_n.
 By Sylvester's law of inertia (with Jacobi's rule) the last item says that exactly k eigenvalues of A lie below
-sigma; that step, and Theorems 1, 2 and 2' themselves, are not part of this core-Lean statement. Items (0) and the
+sigma; that step, and Theorems 1 and 2 themselves, are not part of this core-Lean statement. Items (0) and the
 vector tests of (1) are what these theorems need of the data (`CertifyMathlib.Refine`);
 `CertifyCore/Kernel/Controls.lean` shows an asymmetric matrix and a zero vector that the checks of 3.3.1.dev0
 accepted and these reject.
@@ -118,9 +118,6 @@ def gramDefect (xs : List (List Rat)) : Rat :=
     let v := dotL ((xs.getD a []) ) (xs.getD b []) - (if a = b then 1 else 0)
     v * v)))
 
-def crossSq (xs rs : List (List Rat)) : Rat :=
-  sumL (xs.flatMap (fun x => rs.map (fun r => let v := dotL x r; v * v)))
-
 def groupOK (c : Cert) (g : List Nat) : Bool :=
   match g.filterMap (getP c.pairs) with
   | [] => false
@@ -132,12 +129,10 @@ def groupOK (c : Cert) (g : List Nat) : Bool :=
     let etaU := sqrtUp (gramDefect xs)
     let sD := sqrtDown (1 - etaU)
     let rU := sqrtUp (sumL (rs.map (fun r => dotL r r)))
-    let xrU := sqrtUp (crossSq xs rs)
     let mus := ps.map (·.mu)
     let lam := maxL (mus.map absR) 0
-    let spread := maxL mus p0.mu - (- maxL (mus.map (fun m => -m)) (-p0.mu))
     let rho := rU + (infNorm c.A + lam) * (1 - sD)
-    let eps := rU / sD + xrU / (1 - etaU) + (1 - sD) * spread / sD
+    let eps := rU / sD
     decide (etaU < 1) && decide (0 < sD) && decide (sD * sD ≤ 1 - etaU) &&
     ps.all (fun p => decide (p.rad = p0.rad)) && decide ((if rho < eps then rho else eps) ≤ p0.rad)
 

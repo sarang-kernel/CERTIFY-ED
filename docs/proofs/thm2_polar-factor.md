@@ -32,10 +32,11 @@ the reading of either paper. In the implementation Λ = diag(μ₁, …, μ_g) i
 Theorem 2 does not use the polar factor; Theorem 6 and Proposition 7 (`docs/proofs/thm6_projector.md`) and the lift of
 an observable (`docs/proofs/C-04_correlation_lift.md`) do.
 
-**Remark (what changed).** Until version 3.4.1 the code used the smaller of two larger radii: ‖R‖ + (‖A‖ + ‖Λ‖)δ, from
+**Remark (what changed).** Until version 3.4.1 the code used the smaller of two other radii: ‖R‖ + (‖A‖ + ‖Λ‖)δ, from
 Kahan's theorem for the polar factor, and ‖R‖/√(1 − η) + ‖XᴴR‖/(1 − η) + δ(μ_g − μ₁)/√(1 − η), from Kahan's theorem for
 Q̂ᴴAQ̂ and Weyl's inequality (then called Theorem 2′). Both were valid. The first term of the second is ρ, so ρ is never
-larger than it.
+larger than it. ρ is not larger than the first exactly when ‖R‖ ≤ √(1 − η)(‖A‖ + ‖Λ‖), which holds for every claim with a
+residual below that size.
 
 ## 2 Proof
 

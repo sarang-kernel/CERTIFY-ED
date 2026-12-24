@@ -1,213 +1,201 @@
-"""Independent adversarial search for Theorem 8 (docs/proofs/thm8_rho.md).
+"""Adversarial search for docs/proofs/thm8_rho.md (Theorem 8, Lemma L) and for compose.certify_low_energy and
+sectors.audit_label.
 
-Part A (mpmath, 60 digits): the spectral core, |lambda_j(H) - lambda_j(B)| <= rho = D + (||H|| + ||B||) delta for
-a square W with eta = ||W^H W - I|| < 1 and D = ||HW - WB||_F, at the hypothesis boundaries: eta -> 1, one-dimensional
-sectors (W a perturbed unitary), repeated eigenvalues, complex entries, scales 1e+-150, B far from the compression.
-Part B (exact rationals): the pooling argument (Steps 2-3): sector spectra, claims with radii <= r, cut (T3);
-conclusion checked exactly, (T3) broken as a necessity control.
-Part C (implementation): compose.certify_low_energy on Heisenberg chains with U(1) sectors; CERTIFIED outcomes are
-checked against mpmath eigenvalues of the exact spec matrix; negative controls (non-orthonormal basis, missing
-sector, missing claimed value, cut too close) must not be CERTIFIED.
-
-Usage: python docs/proofs/independent/adversarial_thm8_rho.py [--cases 150] [--seed 13]
-"""
-import argparse
-import os
-import sys
-from fractions import Fraction
-
+Written from the statement and the code, without the repository's verify scripts.
+  W  Step 3 in 40-digit arithmetic: H Hermitian, B a direct sum of Hermitian blocks, W square with eta < 1: the sorted
+     eigenvalues of H and B differ by at most ||H W - W B|| / sqrt(1 - eta) (W short, nearly dependent, or near unitary);
+  A  the assembly (Steps 1, 2, 4, 5) in rationals: spectra, claimed values, radii, beta_s, rho, shifts chosen at the limits
+     the hypotheses (T2), (T3) allow, with ties; the conclusion for the K lowest and for the next eigenvalue;
+  E  certify_low_energy on spin-1/2 chains in U(1) sectors, with perturbed and rotated sector bases, perturbed blocks,
+     perturbed claimed values, a given matrix H that differs from the model, a sector without claimed values: a CERTIFIED
+     result is compared with the spectrum of the declared model (dyadic matrix, eigenvalues in 40-digit arithmetic);
+  L  Lemma L for diagonal U with n-th roots of unity, n = 1 to 7.
+Negative controls: each weakened bound or omitted hypothesis must be violated at least once.
+Seed fixed. Run from the repository root: PYTHONPATH=. python FILE"""
+from fractions import Fraction as F
 import mpmath as mp
 import numpy as np
 import scipy.sparse as sp
+import certify_ed as ce
+from certify_ed.compose import SectorResult, certify_low_energy
+from certify_ed.construct import full_state_set
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _indcommon import Tally, eig_herm, fro_norm, herm, mpf, report, spec_norm, to_mp  # noqa: E402
-import certify_ed as ce  # noqa: E402
-from certify_ed.checker import exact_matrix  # noqa: E402
-from certify_ed.compose import SectorResult, certify_low_energy  # noqa: E402
-from certify_ed.construct import build_bitwise, full_state_set, hermitian_part  # noqa: E402
-
-SLACK = mp.mpf("1e-45")
-
-
-def part_a(rng, cases, T):
-    for i in range(cases):
-        cplx = i % 3 == 0
-        kind = i % 6
-        n = int(rng.integers(2, 7))
-        scale = {0: 1.0, 1: 1e150, 2: 1e-150}[i % 3] if kind == 4 else 1.0
-        M = rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0.0)
-        H = (M + M.conj().T) / 2 * scale
-        if kind == 2:   # repeated eigenvalues
-            Q = np.linalg.qr(M)[0]
-            H = Q @ np.diag(rng.choice([-1.0, 0.0, 2.0], size=n)) @ Q.conj().T
-        # sector dimensions
-        if kind == 1:
-            dims = [1] * n
-        else:
-            dims, left = [], n
-            while left:
-                d = int(rng.integers(1, left + 1)); dims.append(d); left -= d
-        Q = np.linalg.qr(rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0.0))[0]
-        pert = {0: 1e-3, 1: 0.3, 2: 1e-8, 3: 0.0, 4: 1e-6, 5: 0.49}[kind]
-        W = Q + pert * (rng.standard_normal((n, n)) + (1j * rng.standard_normal((n, n)) if cplx else 0.0)) / np.sqrt(n)
-        if kind == 5:   # eta -> 1: stretch one column
-            W = Q.copy(); W[:, 0] *= np.sqrt(2.0 - 2.0 ** -int(rng.integers(2, 30)))
-        Wm, Hm = to_mp(W), to_mp(H)
-        eta = spec_norm(herm(Wm) * Wm - mp.eye(n))
-        if not eta < 1:
-            T.skip(); continue
-        # blocks: Hermitian part of the compression, perturbed for kind 3 (B far from the compression)
-        _blocks, off = [], 0
-        Bm = mp.zeros(n, n)
-        for d in dims:
-            Vs = Wm[:, off:off + d]
-            Hs = herm(Vs) * Hm * Vs
-            Hs = (Hs + herm(Hs)) / 2
-            if kind == 3:
-                Pm = to_mp(rng.standard_normal((d, d)) * float(rng.choice([0.1, 1.0, 10.0])))
-                Hs = Hs + (Pm + herm(Pm)) / 2
-            for a in range(d):
-                for b in range(d):
-                    Bm[off + a, off + b] = Hs[a, b]
-            off += d
-        D = fro_norm(Hm * Wm - Wm * Bm)
-        delta = 1 - mp.sqrt(1 - eta)
-        rho = D + (spec_norm(Hm) + spec_norm(Bm)) * delta
-        lamH, _ = eig_herm(Hm); lamB, _ = eig_herm(Bm)
-        worst = max(abs(x - y) for x, y in zip(lamH, lamB))
-        T.add(worst <= rho + SLACK * (1 + spec_norm(Hm)), kind != 0,
-              f"kind={kind} n={n} eta={mp.nstr(eta, 8)} worst={mp.nstr(worst, 12)} rho={mp.nstr(rho, 12)}")
+mp.mp.dps = 40
+rng = np.random.default_rng(31008)
+TOL = mp.mpf(10) ** -25
+viol, count, ctrl = [], {}, {}
 
 
-def part_b(rng, cases, T, T_need):
-    failed_without_T3, tried = 0, 0
-    done = 0
-    while done < cases:
-        m = int(rng.integers(1, 5))
-        spectra = [sorted(Fraction(int(v), 16) for v in rng.integers(-64, 64, size=int(rng.integers(1, 6)))) for _ in range(m)]
-        r = Fraction(int(rng.integers(0, 4)), 64)
-        E_cut = Fraction(int(rng.integers(-64, 64)), 16) + Fraction(1, 32)
-        betas = [Fraction(int(rng.integers(0, 3)), 128) for _ in range(m)]
-        claims, S, ok_T2 = [], [], True
-        for s, lam in enumerate(spectra):
-            ks = sum(1 for v in lam if v < E_cut - betas[s])        # Corollary 5: nu_s = k_s claimed below the cut
-            # claimed values within r of the k_s lowest, all enclosures below E_cut - beta_s
-            cs = [v + Fraction(int(rng.integers(-64, 65)), 64) * r for v in lam[:ks]]
-            if any(c + r >= E_cut - betas[s] for c in cs):
-                ok_T2 = False
-            claims += cs; S += lam[:ks]
-        if not ok_T2 or not claims:
-            continue
-        E_star = E_cut - max(betas)
-        T3 = max(c + r for c in claims) < E_star
-        allB = sorted(v for lam in spectra for v in lam)
-        K = len(claims)
-        concl = (all(abs(allB[j] - c) <= r for j, c in enumerate(sorted(claims)))
-                 and (K == len(allB) or allB[K] >= E_star))
-        if T3:
-            done += 1
-            T.add(concl, r == 0 or max(betas) > 0, f"spectra={[[str(v) for v in l] for l in spectra]} claims={[str(c) for c in claims]} r={r} E_cut={E_cut}")
-        else:
-            tried += 1
-            if not concl:
-                failed_without_T3 += 1
-    # deterministic control: sector 1 (beta = 0) claims an eigenvalue at E_cut - 1/16; sector 2 (beta = 1/4) has an
-    # unclaimed eigenvalue at E_cut - 1/8 >= E_cut - beta_2, so (T2) holds for both sectors, (T3) fails
-    # (E_cut - 1/16 + r >= E_cut - 1/4), and the pooled "K lowest" statement is false
-    E_cut = Fraction(0); spectra = [[Fraction(-1), E_cut - Fraction(1, 16)], [Fraction(-2), E_cut - Fraction(1, 8), Fraction(3)]]
-    betas = [Fraction(0), Fraction(1, 4)]; r = Fraction(0)
-    claims = [Fraction(-1), E_cut - Fraction(1, 16), Fraction(-2)]
-    ks = [sum(1 for v in lam if v < E_cut - b) for lam, b in zip(spectra, betas)]
-    assert ks == [2, 1] and all(c_ + r < E_cut - b for lam, b, k in zip(spectra, betas, ks) for c_ in lam[:k])
-    T3 = max(c_ + r for c_ in claims) < E_cut - max(betas)
-    allB = sorted(v for lam in spectra for v in lam)
-    concl = all(abs(allB[j] - c_) <= r for j, c_ in enumerate(sorted(claims)))
-    tried += 1
-    if not T3 and not concl:
-        failed_without_T3 += 1
-    T_need.add(failed_without_T3 > 0, True, f"(T3) broken: conclusion never failed in {tried} cases")
-    return failed_without_T3, tried
+def check(part, ok, msg=""):
+    count[part] = count.get(part, 0) + 1
+    if not ok:
+        viol.append((part, msg))
 
 
-def u1_sectors(spec, H, rng, perturb_V=0.0):
-    full = full_state_set(spec)
-    secs = []
+def control(name, detected):
+    a, b = ctrl.get(name, (0, 0))
+    ctrl[name] = (a + bool(detected), b + 1)
+
+
+def eigs(M):
+    return sorted(mp.re(x) for x in mp.eighe((M + M.H) / 2, eigvals_only=True))
+
+
+def nrm(M):
+    return mp.sqrt(max(eigs(M.H * M)[-1], mp.mpf(0)))
+
+
+def rnd(n, m, cplx):
+    return mp.matrix([[mp.mpc(rng.standard_normal(), rng.standard_normal() if cplx else 0) for _ in range(m)] for _ in range(n)])
+
+
+for it in range(400):
+    cplx, n = it % 2 == 0, int(rng.integers(1, 6))
+    U = mp.eighe(rnd(n, n, cplx) + rnd(n, n, cplx).H)[1]
+    B = mp.matrix(n, n)
+    a = 0
+    while a < n:
+        d = int(rng.integers(1, n - a + 1))
+        K = rnd(d, d, cplx)
+        K = K + K.H
+        for i in range(d):
+            for j in range(d):
+                B[a + i, a + j] = K[i, j]
+        a += d
+    kind = it % 4
+    t = mp.mpf(float(rng.uniform(.05, 1)))
+    if kind == 0:                                                # W = t U, H = U B U^H + shift: the bound is attained
+        c = mp.mpf(float(rng.uniform(.1, 2)))
+        W, H = t * U, U * B * U.H + c * mp.eye(n)
+    elif kind == 1:
+        W, H = U * (mp.eye(n) + mp.mpf(float(rng.uniform(0, .4))) * rnd(n, n, cplx) / n), rnd(n, n, cplx)
+        H = H + H.H
+    else:
+        W = U * mp.diag([mp.mpf(float(rng.choice([1, .7, 1e-3, 1.2]))) for _ in range(n)]) * mp.eighe(rnd(n, n, cplx) + rnd(n, n, cplx).H)[1]
+        E = rnd(n, n, cplx)
+        H = W * B * (W ** -1)                                    # nearest Hermitian matrix to a similar one
+        H = (H + H.H) / 2 + mp.mpf(10) ** float(-rng.uniform(0, 6)) * (E + E.H)
+    eta = max(abs(x - 1) for x in eigs(W.H * W))
+    if eta >= 1:
+        continue
+    D = nrm(H * W - W * B)
+    dev = max(abs(x - y) for x, y in zip(eigs(H), eigs(B)))
+    check("W", dev <= D / mp.sqrt(1 - eta) + TOL * (1 + nrm(H)), f"{kind} {dev}")
+    if kind == 0:
+        control("0.99 rho", dev > mp.mpf("0.99") * D / mp.sqrt(1 - eta))
+        control("D without 1/sqrt(1 - eta)", dev > D + TOL)
+
+
+def q(lo, hi, den=16):
+    return F(int(rng.integers(int(lo * den), int(hi * den) + 1)), den)
+
+
+# A: spectra of the blocks; claimed values within r of the k_s lowest; the others at or above E - beta_s
+for it in range(60000):
+    m, E, r, rho, sh = int(rng.integers(1, 4)), F(0), q(0, 1), q(0, 1), q(0, 1)
+    beta = [q(0, 1) for _ in range(m)]
+    bmax, claimed, spec = max(beta), [], []
+    omit = it % 5 == 0                                           # control: (T3) omitted, only c + r < E - beta_s holds
+    for b in beta:
+        top = -(b if omit else bmax)
+        for _ in range(int(rng.integers(0, 4))):
+            c = top - r - q(0, 2) - F(1, 1000)                   # c + r < E - max beta, close to equality
+            claimed.append(c)
+            spec.append(c + r * int(rng.integers(-1, 2)))
+        spec += [E - b + q(0, 1) * int(rng.integers(0, 2)) for _ in range(int(rng.integers(0, 4)))]
+    claimed.sort()
+    spec.sort()
+    lam = sorted(x + (rho + sh) * int(rng.integers(-1, 2)) for x in spec)      # any |lambda_j - spec_j| <= eps
+    eps, K = rho + sh, len(claimed)
+    ok = all(abs(l - c) <= r + eps for l, c in zip(lam, claimed)) and (K >= len(lam) or lam[K] >= E - bmax - eps)
+    if omit:
+        control("(T3) omitted", not ok)
+    else:
+        check("A", ok)
+        control("builder shift omitted in eps", any(abs(l - c) > r + rho for l, c in zip(lam, claimed)))
+
+
+def sectors(spec, H, dV, dH, dmu, rot):
+    full, out = full_state_set(spec), []
     for nup in range(spec.n_sites + 1):
         st = ce.u1_state_set(spec, nup)
         idx, _ = full.index_of(st.states_in_order())
-        Vs = sp.csr_matrix((np.ones(idx.size), (idx, np.arange(idx.size))), shape=(H.shape[0], idx.size))
-        if perturb_V:
-            Vs = sp.csr_matrix(Vs.toarray() + perturb_V * rng.standard_normal(Vs.shape))
-        Hs = (Vs.T @ H @ Vs).toarray(); Hs = (Hs + Hs.T) / 2
-        w, V = np.linalg.eigh(Hs)
-        secs.append(SectorResult(f"nup={nup}", Vs, sp.csr_matrix(Hs), w, V))
-    return secs
+        d = idx.size
+        R = np.linalg.qr(rng.standard_normal((d, d)))[0] if rot else np.eye(d)
+        V = np.zeros((H.shape[0], d))
+        V[idx] = R + dV * rng.standard_normal((d, d))
+        Hs = V.T @ H @ V
+        P = rng.standard_normal((d, d))
+        Hs = (Hs + Hs.T) / 2 + dH * (P + P.T)
+        w, Y = np.linalg.eigh(Hs)
+        out.append(SectorResult(str(nup), sp.csr_matrix(V), sp.csr_matrix(Hs), w + dmu * rng.uniform(-1, 1, d), Y))
+    return out
 
 
-def exact_mp(spec):
-    """The declared model as an exact mp matrix (spin-1/2: all weights 1, K = H = (re + i im)/den)."""
-    X = exact_matrix(spec)
-    assert all(int(w) == 1 for w in X.weights)
-    n = len(X.weights)
-    M = mp.zeros(n, n)
-    den = mp.mpf(int(X.den))
-    for r_, c_, re_, im_ in zip(X.rows, X.cols, X.re, X.im):
-        M[int(r_), int(c_)] += mp.mpc(mp.mpf(int(re_)) / den, mp.mpf(int(im_)) / den)
-    return M
+status = {}
+for N in (3, 4):
+    spec = ce.heisenberg_chain(N)
+    H = ce.build_bitwise(spec).toarray()
+    assert np.all(H * 4 == np.round(H * 4))                      # dyadic: the stored matrix is the declared model
+    lam = eigs(mp.matrix([[mp.mpf(float(x)) for x in row] for row in H]))
+    lev = sorted({round(float(x), 9) for x in lam})
+    for it in range(45):
+        dV, dH, dmu = (float(rng.choice([0, a, b])) for a, b in ((1e-14, 2e-12), (1e-14, 2e-12), (1e-12, 1e-4)))
+        secs = sectors(spec, H, dV, dH, dmu, bool(rng.random() < .5))
+        j = int(rng.integers(0, len(lev) - 1))
+        cut = (lev[j] + lev[j + 1]) / 2 + float(rng.choice([0, .4])) * (lev[j + 1] - lev[j])
+        Hg = None
+        if it % 3 == 0:                                          # a given matrix: the model plus a diagonal shift
+            g = float(rng.choice([0, 1e-13, 1e-12]))
+            Hg = sp.csr_matrix(H + g * np.eye(H.shape[0]))
+            for s in secs:
+                s.H = s.H + g * sp.identity(s.H.shape[0], format="csr")
+                s.eigenvalues = s.eigenvalues + g
+        out = certify_low_energy(spec, secs, cut, H_full=Hg)
+        status[out["status"]] = status.get(out["status"], 0) + 1
+        if out["status"] == "CERTIFIED":
+            K, rad = out["K"], mp.mpf(out["radius"])
+            ok = all(abs(l - mp.mpf(c)) <= rad for l, c in zip(lam, out["lowest"]))
+            check("E", ok and (K >= len(lam) or lam[K] >= mp.mpf(out["next_lower_bound"])), out["summary"])
+            if dmu == 1e-4:
+                control("radius of the certificate divided by 50", any(abs(l - mp.mpf(c)) > rad / 50 for l, c in zip(lam, out["lowest"])))
+    secs = sectors(spec, H, 0, 0, 0, False)
+    cut = (lev[0] + lev[1]) / 2
+    hit = [i for i, s in enumerate(secs) if s.eigenvalues[0] < cut][0]
+    drop = secs[:hit] + secs[hit + 1:]
+    check("E refused", certify_low_energy(spec, drop, cut)["status"] != "CERTIFIED", "missing sector")
+    s = secs[hit]
+    secs[hit] = SectorResult(s.label, s.V, s.H, s.eigenvalues[1:], s.eigenvectors[:, 1:])
+    check("E refused", certify_low_energy(spec, secs, cut)["status"] != "CERTIFIED", "missing eigenvalue")
 
+for it in range(1500):
+    n = int(rng.integers(1, 8))
+    N = int(rng.integers(1, 7))
+    k = rng.integers(0, n, N)
+    w = np.exp(2j * np.pi * k / n)
+    d = int(rng.integers(1, N + 1))
+    k0 = int(k[0])
+    Pin = np.diag((k == k0).astype(float))
+    V = Pin @ (rng.standard_normal((N, d)) + 1j * rng.standard_normal((N, d))) + 10.0 ** -rng.uniform(0, 5) * rng.standard_normal((N, d))
+    V = np.linalg.qr(V)[0] @ (np.eye(d) + .3 * rng.random() * rng.standard_normal((d, d)))
+    iota = np.linalg.norm(V.conj().T @ V - np.eye(d), 2)
+    if iota >= 1:
+        continue
+    om = np.exp(2j * np.pi * k0 / n)
+    Q = np.linalg.qr(V)[0]
+    leak = np.linalg.norm((np.eye(N) - Pin) @ Q, 2)
+    if n == 1:
+        check("L", leak == 0)
+        continue
+    b = np.linalg.norm(w[:, None] * V - om * V, 2) / ((1 - iota) * 2 * np.sin(np.pi / n))
+    check("L", leak <= b * (1 + 1e-10) + 1e-13, f"{leak} {b}")
+    control("Lemma L with half the bound", leak > b / 2 * (1 + 1e-10) + 1e-13)
 
-def part_c(rng, cases, T, T_neg):
-    for _i in range(cases):
-        N = int(rng.choice([4, 5, 6]))
-        spec = ce.heisenberg_chain(N, J=1.0, Delta=float(rng.choice([1.0, 0.5, 1.7])))
-        H = hermitian_part(build_bitwise(spec))
-        secs = u1_sectors(spec, H, rng)
-        wf = np.sort(np.concatenate([s.eigenvalues for s in secs]))
-        gaps = np.diff(wf)
-        j = int(np.argmax(gaps[: max(1, len(gaps) // 2)]))
-        E_cut = float((wf[j] + wf[j + 1]) / 2)
-        out = certify_low_energy(spec, secs, E_cut, H_full=H)
-        def check(out, tag, spec=spec, N=N):
-            if out["status"] != "CERTIFIED":
-                T.skip(); return
-            lam, _ = eig_herm(exact_mp(spec))
-            K = out["K"]
-            ok = all(abs(lam[k] - mpf(cv)) <= mpf(out["radius"]) for k, cv in enumerate(out["lowest"]))
-            ok = ok and (K == len(lam) or lam[K] >= mpf(out["next_lower_bound"]))
-            T.add(ok, tag != "gap cut", f"{tag} N={N} K={K} radius={out['radius']} next={out['next_lower_bound']}")
-        check(out, "gap cut")
-        # the cut exactly on an eigenvalue: CERTIFIED is legitimate (lambda_{K+1} = E_cut >= E_cut - beta - eps);
-        # whichever status results, a CERTIFIED conclusion must hold
-        check(certify_low_energy(spec, secs, float(wf[j + 1]), H_full=H), "cut on eigenvalue")
-        # negative controls
-        bad = u1_sectors(spec, H, rng, perturb_V=0.5)
-        T_neg.add(certify_low_energy(spec, bad, E_cut, H_full=H)["status"] != "CERTIFIED", True, f"N={N} perturbed V certified")
-        T_neg.add(certify_low_energy(spec, secs[:-1], E_cut, H_full=H)["status"] != "CERTIFIED", True, f"N={N} missing sector certified")
-        s0 = max(range(len(secs)), key=lambda q: np.sum(secs[q].eigenvalues < E_cut))
-        s = secs[s0]; keep = np.arange(s.eigenvalues.size) != 0
-        miss = SectorResult(s.label, s.V, s.H, s.eigenvalues[keep], s.eigenvectors[:, keep])
-        T_neg.add(certify_low_energy(spec, secs[:s0] + [miss] + secs[s0 + 1:], E_cut, H_full=H)["status"] != "CERTIFIED", True,
-                  f"N={N} missing lowest value certified")
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--cases", type=int, default=150)
-    ap.add_argument("--seed", type=int, default=13)
-    a = ap.parse_args()
-    rng = np.random.default_rng(a.seed)
-    T_a = Tally("spectral core |lambda_j(H) - lambda_j(B)| <= rho (mp)")
-    T_b = Tally("pooling argument, exact rationals")
-    T_need = Tally("necessity of (T3)")
-    T_c = Tally("certify_low_energy CERTIFIED outcomes vs mp eigenvalues of the exact spec matrix")
-    T_neg = Tally("negative controls not CERTIFIED")
-    part_a(rng, a.cases * 2, T_a)
-    f, t = part_b(rng, a.cases * 3, T_b, T_need)
-    part_c(rng, max(3, a.cases // 25), T_c, T_neg)
-    print(f"necessity: without (T3) the conclusion failed in {f} of {t} cases")
-    sys.exit(1 if report([T_a, T_b, T_need, T_c, T_neg]) else 0)
-
-
-if __name__ == "__main__":
-    main()
+for k, (a, b) in ctrl.items():
+    print(f"control {k}: detected {a} of {b}")
+    if a == 0:
+        viol.append(("control", k))
+print("certify_low_energy:", status, " checks:", count)
+for v in viol[:10]:
+    print("VIOLATION", v)
+print("violations:", len(viol))

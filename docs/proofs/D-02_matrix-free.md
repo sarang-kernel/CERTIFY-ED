@@ -68,7 +68,9 @@ a factor 2^L for such specs (Heisenberg chain: 4T + 6 against T + 3).
 
 **Hypotheses recorded in the certificate** (`amplitude_hypothesis`): the list of exact letters, ρ, w_row, L, W.
 The claim's S1 statement names them ("every local amplitude of the letters … is exactly representable in binary64;
-the letters … have amplitudes rounded once each, counted in W").
+the letters … have amplitudes rounded once each, counted in W"), also when the producer's operator is given as a
+product and compared with the declared one on random vectors (`certify._probe_comparison`, `certify._matrix_free_assumptions`); the radius then concerns
+the declared operator.
 
 **Complex data (Assumption C).** For complex data the constants γ̇ of `fp.gamma_dot` assume that the sparse and BLAS
 kernels form and round each complex product before they add it (Assumption C of `docs/proofs/labels_underflow.md`); the

@@ -177,7 +177,7 @@ def approximate_symmetry_label(ec: EigenspaceCertificate, X: np.ndarray, S, name
     S_2, ok_n = upper_float(S_norm, nonnegative=True) if given else (S_inf, True)
     c_up, ok_c = upper_float(c, nonnegative=True)
     hermitian = _is_hermitian(S)
-    width_S = n if not sp.issparse(S) else int(np.diff(sp.csr_matrix(S).indptr).max())
+    width_S = n if not sp.issparse(S) else max(1, int(np.diff(sp.csr_matrix(S).indptr).max()))
     t = symmetry_label_bound(ec.sin_theta, ec.eta, S_2, c_up, ec.separation, g, n, width_S, cplx, S_round=S_inf)
     rec = {"estimates": est.tolist() if finite_M else None, "bound": math.inf,
            "S_norm_bound": float(S_2) if math.isfinite(S_2) else math.inf, "S_norm_given": bool(given),
