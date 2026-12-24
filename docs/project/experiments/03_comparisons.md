@@ -113,7 +113,7 @@ tracked file instead of five folders; that change was made for 3.1.0 after its f
 (`docs/project/failures/04_failed_runs_and_attempts.md`), so both compared runs already copied every tracked file, and the
 count differs because the repository grew. The two E3 bounds are tighter, and a tighter bound is admitted only on the
 strength of a proof document (decision D-59). The document `docs/proofs/D-01_sparse-residual.md` has an independent
-verdict of AGREES-WITH-REMARKS and Sarang's check is pending; decision D-61 records that if his check finds a gap,
+verdict of AGREES-WITH-REMARKS and status under D-62 since 3.5.0; decision D-61 records that if his check finds a gap,
 these two bounds revert to the a-priori bound and a 3.2.2 needs its own run.
 
 The other classes are explained as follows. The 19 float-differs leaves (E1 1, E3 11, E4 7) are radii or bounds that

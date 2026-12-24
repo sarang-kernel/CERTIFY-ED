@@ -97,3 +97,19 @@ sentence, corrected).
 - `adversarial_C16_exact_bracket.py --cases 200 --seed 47`: `roots_in_bracket` 34 random + 166 adversarial
   (planted multiplicities up to n = 6 all equal, roots 2⁻⁶⁰ apart with the bracket between them, ends on roots,
   empty and full brackets, complex Hermitian with factor 2), `sturm_count` 270, nudging 200; 0 violations.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Derived: similarity, embedding squares chi_K, Yun parts, Sturm at ends that are not roots. The corrected decision rules hold: a nudge happens only if an end is an eigenvalue; for a CERTIFIED record that eigenvalue is in [a, b] and outside J, so [a, b] already holds more than g. Tested: Heisenberg N = 4, k = 3 (cut triplet): cluster INCONCLUSIVE, exact record INCONCLUSIVE with count 3, S8 INCONCLUSIVE. The nudge example x(2^201 x - 2^201 - 1) on [0, 1] reports count 2 with its used bracket.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| 9941aa8 | ERROR |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |
+
+The ERROR at 9941aa8 was the use of the exact count of the declared model against pairs of another stored matrix. Hypothesis (H4) and the code now exclude it.

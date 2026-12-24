@@ -1,25 +1,20 @@
 # C-07 (second part) Certified Chebyshev moments and bounds on the spectral distribution on a certified level
 
-Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 24b72fa (machine check:
-docs/proofs/runs/verify_C-07b_24b72fa.txt; independent re-derivation: VERDICTS.md row C-07b_spectral_bounds,
-AGREES-WITH-REMARKS at 05fa75e; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, GAP at 83b6907;
-further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at b1e3e76; further
-re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 06d6731; further re-derivation:
-docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_C-07b_ab7d1d7.txt; independent re-derivation: VERDICTS.md row C-07b_spectral_bounds,
+AGREES-WITH-REMARKS at 05fa75e; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, GAP at
+83b6907; further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at b1e3e76;
+further re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 06d6731; further
+re-derivation: docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
 docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/C-07b_spectral_bounds.md, AGREES at 78eb202; further re-derivation:
-docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: Lemma 7 has
-no control that isolates its rounding bound, which part A exercises inside the enclosure of Lemma 5; the Corollary (the
-envelope over several energies) is not exercised by the script; review: round 17c; rests on: Lemmas 1 and 3 of
-C-07_moments.md at 24b72fa, Lemmas V, W, M1 and M5 of moments_underflow.md at 24b72fa, Assumption C of
-labels_underflow.md at 24b72fa, Corollary 5 of cor5_pairing.md at 24b72fa, Theorem 2′ of thm2prime_eps-star.md at
-24b72fa and the growth of the S4 cluster bounds with the model shift (Theorems 2′ and 4 for the operator used,
-hypothesis √(1 + η) + δ < 2.5), which has no derivation document; remarks: all resolved except the open conditions; open
-conditions: Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library
-does not check); bounds on the extreme eigenvalues declared by the caller (Lemma 5 (b), recorded as declared by the
-caller and not checked); s and η given by the caller of `certified_chebyshev_moments` (Lemma 6; η is compared only with
-a lower bound from the vectors)). Not a human check. None of these is a re-derivation by an author. The record below
-keeps the status labels of D-12 that held when each entry was written.
+docs/proofs/independent/C-07b_spectral_bounds.md, AGREES-WITH-REMARKS at 24b72fa; further re-derivation:
+docs/proofs/independent/C-07b_spectral_bounds.md, AGREES at ab7d1d7; machine-check exceptions: Lemma 7 has no control
+that isolates its rounding bound; the Corollary (several energies) is not exercised by the script; review: round 18;
+rests on: the statements of the derivation documents that its content names, each of which has this status; remarks:
+all resolved except the open conditions; open conditions: bounds on the extreme eigenvalues, s and η, when the caller
+gives them; Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library
+does not check)). Not a human check.
 
 Independent re-derivation on 2026-12-08 (written before the original proof was read, not a human check;
 `docs/proofs/independent/C-07b_spectral_bounds.md`, adversarial script

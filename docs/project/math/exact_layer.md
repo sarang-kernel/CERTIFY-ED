@@ -100,7 +100,7 @@ and Weyl's inequality gives
 $$\#\{\lambda < g - \delta\} \le \nu \le \#\{\lambda < g + \delta\}.$$
 When a pivot sign is ambiguous the function returns no count, and the caller reports INCONCLUSIVE. Matrices with entries
 above about $2^{900}$ are scaled down by a power of two before the floating-point proposal, and the scaling is undone
-exactly in the residual. Status: UNVERIFIED in the manuscript, no derivation document.
+exactly in the residual. Derivation: `docs/proofs/exact_layer.md`.
 
 ## Symmetry sectors (Lemma 12)
 
@@ -127,8 +127,8 @@ with $\delta = \max_\chi \delta_\chi$.
 Non-abelian groups are allowed as long as every irreducible representation met is one-dimensional with Gaussian
 character values, for example translations at momentum 0 or $\pi$ together with reflection and spin flip. A translation
 of order L has the character values $e^{2\pi i j/L}$, which are all in $\{\pm 1, \pm i\}$ exactly when L is 1, 2 or 4;
-this is the origin of the scope "all momenta on lattices of side 1, 2 or 4" in the table above. Status: UNVERIFIED in
-the manuscript, no derivation document.
+this is the origin of the scope "all momenta on lattices of side 1, 2 or 4" in the table above. Derivation:
+`docs/proofs/exact_layer.md`.
 
 ## The "k lowest" decision (Proposition 13)
 
@@ -170,8 +170,8 @@ multiplet is INCONCLUSIVE rather than FAILED (`exact_checker.md`). The tests
 `test_exact_recheck_duplicated_vector_does_not_hide_a_missing_ground_state` and
 `test_exact_recheck_multiplet_gets_a_level_enclosure` in `tests/test_exact_s2.py` cover both halves. The E7 benchmark
 claims, the S = 1 printed-coupling check and the crown and AKLT counts use single values or counts only, so their
-results did not change in substance; they were re-run anyway (`code/certify-ed/results/run_full_20261021`). Status of
-Proposition 13: UNVERIFIED in the manuscript, no derivation document.
+results did not change in substance; they were re-run anyway (`code/certify-ed/results/run_full_20261021`). Derivation of
+Proposition 13: `docs/proofs/exact_layer.md`.
 
 ## How S6 enters a certificate
 
@@ -213,9 +213,5 @@ At commit `a814d28` the exact layer is tested by the following files of `code/ce
 
 Python's integers, FLINT's integer matrix product, and the code of these functions, which is reviewed and tested but not
 mechanically proved (`exact_checker.md`; mechanised proofs of the checker lemmas, item D9 of the horizons list, would
-remove the last item). On the mathematical side, Lemma 10 is classical and was re-derived as a check, while Lemmas 11
-and 12 and Proposition 13 are marked UNVERIFIED in `manuscript_v4/sections/appB_exact.tex` until a second person
-re-derives them (rule D-12), and none of them has a derivation document among the 22
-([derivation_documents.md](derivation_documents.md)). Results obtained with the exact layer are therefore stated as
-certified by the implementation, subject to the UNVERIFIED Lemmas 11 and 12 and Proposition 13, as in rows A1 and C3 of
-`project_docs/notes/claims_evidence_map.md` (finding RA-20).
+remove the last item). On the mathematical side, Lemma 10 is classical and was re-derived as a check, and Lemmas 11
+and 12 and Proposition 13 are derived in `docs/proofs/exact_layer.md` with the status of decision D-62 ([derivation_documents.md](derivation_documents.md)).

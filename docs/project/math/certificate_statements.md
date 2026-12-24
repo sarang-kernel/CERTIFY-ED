@@ -192,7 +192,7 @@ orbit sums (Lemma 12), and the "k lowest" statement is assembled by Proposition 
 eigenvectors, python-flint and a dimension of at most `Options.exact_max_dim` = 4 000; `window`, `all` and `subset`
 claims have no exact path (`UNSUPPORTED_CLAIM`). Implemented in `checker.exact_recheck_lowest`,
 `checker.certify_by_counts` and, for symmetry-adapted claims, `exact_sectors.exact_recheck_sector_lowest`. The
-mathematics of this layer (`theory.md`, section 7) is marked UNVERIFIED and has no derivation document among the 22.
+mathematics of this layer (`theory.md`, section 7) is derived in `docs/proofs/exact_layer.md` (3.5.0).
 What exactly is recomputed, by which function, at which sizes, and what remains trusted is set out in
 [exact_layer.md](exact_layer.md).
 
@@ -243,7 +243,7 @@ eigenvalue is at least -5.708271753 (`code/certify-ed/results/run_full_20261105/
 The items below were added on the branch `dev/3.2` for version 3.2.0 (tag `v3.2.0`, commit `55d9f61`). Each has a
 derivation document in `code/certify-ed/docs/proofs/` (described one by one in
 [derivation_documents.md](derivation_documents.md)), and each has the status: derived, machine-checked, independently
-re-derived (a second derivation written before the original proof was read, not a human check), Sarang's check pending. Some
+re-derived (a second derivation written before the original proof was read, not a human check), status under D-62 since 3.5.0. Some
 extend a statement of the certificate; four (E-03, E-04, E-05, C-07) produce standalone records, because they concern
 objects other than one claim of eigenpairs.
 

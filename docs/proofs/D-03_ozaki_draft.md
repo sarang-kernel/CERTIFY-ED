@@ -274,21 +274,17 @@ the same accuracy as `fp.exact_dot` (2u|s|).
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 24b72fa (machine check:
-docs/proofs/runs/verify_D-03_24b72fa.txt; independent re-derivation: VERDICTS.md row D-03_ozaki_draft,
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_D-03_ab7d1d7.txt; independent re-derivation: VERDICTS.md row D-03_ozaki_draft,
 AGREES-WITH-REMARKS at 05fa75e; further re-derivation: docs/proofs/independent/D-03_ozaki_draft.md, AGREES at 33a1226;
 further re-derivation: docs/proofs/independent/D-03_ozaki_draft.md, AGREES-WITH-REMARKS at 83b6907; further
 re-derivation: docs/proofs/independent/D-03_ozaki_draft.md, AGREES at b1e3e76; further re-derivation:
-docs/proofs/independent/D-03_ozaki_draft.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: (H1) to (H4) have
-no negative control, being exercised by refusals and adversarial cases only; the bound `upper` of Theorem R and its term
-corrected after the GAP have no control that perturbs them; `rel_bound` and the consequence (`residual_report`, the
-cluster bound) are not exercised by the script; review: round 17c; rests on: Theorem 2 of thm2_polar-factor.md at
-24b72fa and Theorem 2′ of thm2prime_eps-star.md at 24b72fa, for the cluster bounds that use the report; remarks: all
-resolved except the open conditions; open conditions: the standard model of floating-point arithmetic for the BLAS
-products (the order of evaluation, no Strassen-like products), recorded by fp.float_env_record but not checked; gradual
-underflow in the kernel threads (no flush-to-zero or denormals-are-zero mode), which fp.float_env_record does not probe
-there). Not a human check. None of these is a re-derivation by an author. The record below keeps the status labels of
-D-12 that held when each entry was written.
+docs/proofs/independent/D-03_ozaki_draft.md, AGREES-WITH-REMARKS at 24b72fa; further re-derivation:
+docs/proofs/independent/D-03_ozaki_draft.md, AGREES at ab7d1d7; machine-check exceptions: (H1) to (H4), `upper` of
+Theorem R and `rel_bound` have no negative control; review: round 18; rests on: the statements of the derivation
+documents that its content names, each of which has this status; remarks: all resolved except the open conditions; open
+conditions: the standard model for the BLAS products (no Strassen-like products) and gradual underflow in the kernel
+threads). Not a human check.
 
 Derived 11 November 2026 (draft); machine-checked (1000 random + 14 adversarial cases, 4 negative controls detected,
 0 violations); independent re-derivation: done 2026-12-08 (paragraph below).

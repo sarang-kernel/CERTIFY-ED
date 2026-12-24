@@ -2900,3 +2900,19 @@ Counterexample: none.
   not name the conjunct that fired (F2, F3).
 
 **Verdict: AGREES-WITH-REMARKS — the S1 conjunct at line 209 supplies, on both branches, exactly the hypothesis the earlier GAP identified as missing: on the matrix branch it certifies the ε the Weyl step consumes, on the spec branch it certifies that the declared-model radii were widened by a true shift, and it is evaluated only where a model shift enters, so it is fail-closed and costs no completeness elsewhere; the set-equality rewriting is logically identical to the conjunction it replaces, the content of section 1 and the quoted sentence of section 2 state the requirement as the code applies it, and the section 3 correction is confirmed by the given excerpt (line 326 of variational.py is the call of `_builder_shift`); the remarks are the stale docstring, two reason strings that misdiagnose or conflate the conjunct that fired, and the parts not given to this leg (Theorem A4, `_builder_shift`'s body, the full file for the line arithmetic), none of which affects a bound.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived Lemma 1, Temple by (H - lambda_1)(H - rho) >= 0, the four corners with 8u, the shift argument with r_stored + sigma, Lemmas 4, 5. Tested: 60 random Hermitian matrices (real and complex, n = 6) at 60 digits: V1, V2, V3 without violation, 60 Temple bounds; the non-Hermitian spec of A-1 is refused. No findings.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | ERROR |
+| 9941aa8 | GAP |
+| c40ae55 | AGREES-WITH-REMARKS |
+| ab7d1d7 | AGREES |
+
+The ERROR at 8ba080c and the GAP at 9941aa8 were one inequality in the proof of Lemma 4 (underflow); no computed bound was affected. The step now uses the factor 1 + 8g_j and counts five roundings.

@@ -9,8 +9,7 @@ D-61.
 ## The check of the derivation documents by Sarang Vehale
 
 All 22 documents in `code/certify-ed/docs/proofs/` are derived, machine-checked and independently re-derived (a second
-derivation written before the original proof was read, not a human check), with Sarang's check pending (decisions D-12
-and D-59). They are open in this sense until he has re-derived them or, since decision D-62 of 3 December 2026, until
+derivation written before the original proof was read, not a human check), status under D-62 since 3.5.0. They are open in this sense until he has re-derived them or, since decision D-62 of 3 December 2026, until
 they have the status `Verified under D-62` (machine check, independent re-derivation and review, none of them a check by
 a person); no document has that status at the merge of the decision. The handover suggests an order: first the documents
 that changed bounds (`thm2_polar-factor`, `thm1_fp-accounting`, `int05_underflow`, `appA_model-shift`), then the ERROR
@@ -184,7 +183,7 @@ stays Sarang's decision.
 Two new derivation documents are on `dev/3.3`. `docs/proofs/E-02_non_hermitian.md` (non-Hermitian eigenpairs:
 backward errors, a bound on the inverse of the eigenvector matrix, Bauer-Fike discs and a count per group of discs) is
 derived, machine-checked (`docs/proofs/runs/verify_E-02.txt`: 2696 random and 547 adversarial cases, 0 violations) and
-independently re-derived (verdict AGREES-WITH-REMARKS in `docs/proofs/VERDICTS.md`), with Sarang's check pending; the
+independently re-derived (verdict AGREES-WITH-REMARKS in `docs/proofs/VERDICTS.md`), status under D-62 since 3.5.0; the
 claim kind stays UNVERIFIED until then. `docs/proofs/D-03_ozaki_draft.md` (error-free residual and Gram products) is a
 draft without an independent re-derivation, and no default path uses it.
 

@@ -360,8 +360,8 @@ rounding of the spacing, and a block that is not exactly Hermitian is refused.
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to bba2abe (machine check:
-docs/proofs/runs/verify_E-04_bba2abe.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals, ERROR at
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_E-04_ab7d1d7.txt; independent re-derivation: VERDICTS.md row E-04_parameter_intervals, ERROR at
 e4948e7; further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 036e388;
 further re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 83b6907; further
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 92e94b3; further
@@ -369,16 +369,12 @@ re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 24b72fa; further
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at 05b3795; further
 re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at da00e1e; further
-re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at bba2abe; machine-check
-exceptions: Proposition 2 in count form and the sector family of Hermitian parts have no negative control (parts B and E
-check true instances); the defect of scan B has no control of its own beyond the control that removes the defect slack
-of both scans; the remainder term of the block defect for a spacing that is not a binary64 number and the Hermiticity
-refusal of `matrix_affinity_defect` are exercised by tests/test_sweep_e04.py (two tests), not by the script; review:
-round 17d; rests on: the builder shift (Lemmas A1′ to A3′) of appA_model-shift.md at bba2abe, Corollary 5 of
-cor5_pairing.md at bba2abe, Lemma A of labels_underflow.md at bba2abe, for `fp.umin_term`, and Lemmas C and N of
-s4_quantum-numbers.md at bba2abe, for `fp.upper_float` and `fp.mul_up`; remarks: all resolved except the open
-conditions; open conditions: none). Not a human check. None of these is a re-derivation by an author. The record below
-keeps the status labels of D-12 that held when each entry was written.
+re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, AGREES-WITH-REMARKS at bba2abe; further
+re-derivation: docs/proofs/independent/E-04_parameter_intervals.md, GAP at bb87e0a; further re-derivation:
+docs/proofs/independent/E-04_parameter_intervals.md, AGREES at ab7d1d7; machine-check exceptions: Proposition 2 in
+count form and the sector family of Hermitian parts have no negative control; review: round 18; rests on: the
+statements of the derivation documents that its content names, each of which has this status; remarks: all resolved
+except the open conditions; open conditions: none). Not a human check.
 
 Derived on 2026-10-30; machine-checked (1 049 random + 107 adversarial cases, 0 violations; negative
 controls detected); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md).

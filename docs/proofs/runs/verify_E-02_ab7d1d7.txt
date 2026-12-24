@@ -1,0 +1,60 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_E-02.py
+document: docs/proofs/E-02_non_hermitian.md
+date: 2026-12-24
+commit: ab7d1d7ade2218fb0d75e916c659111a532e2841
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 21 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction); mpmath at 60 digits
+fingerprint script docs/proofs/verify_E-02.py: f1b9c5f579d5e2ca3c7eeea630ee04df5a4979185434dacfc156a3df6c36380e
+fingerprint content docs/proofs/E-02_non_hermitian.md: 382d49fa272a5e79d6631ca9751f598848f8af84cc8aa02075ff257cbb1c714a
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::norm2_lower: 6028ee6b52922a640993d6a370cbfab5bb8fff1a718a826ce92c9e8b37366f59
+fingerprint function certify_ed/fp.py::norm2_upper: 3dd275c9302fde1f3b51db5a4f2f01fb9ecd5956563681dceac579178728abc2
+fingerprint function certify_ed/fp.py::sub_down: 8ccc164073a6321d5b35eda1d6951e435fc05cb1413bed2715ec1fae972a6a15
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/nonhermitian.py::DEFAULT_MAX_DIM: 4e960541b138b4e0f3b0fcc2ae52b1f842ec62005eac59ad9acb65b7faa36bc8
+fingerprint function certify_ed/nonhermitian.py::DERIVATION: a96f9983a28cd7b9c9653453e09c1dcba2e8bb16a8275bbb41e2cc09d31bc927
+fingerprint function certify_ed/nonhermitian.py::NONHERMITIAN_KINDS: 511afb9ebb625db6b83716a8f885556f69f8cef595b0d2e95c6119f6360ab418
+fingerprint function certify_ed/nonhermitian.py::NONHERMITIAN_SCHEMA: 595b308c45c8e929b8aa5f869551602ddd769b9e9e56aef692e025ea280d34f2
+fingerprint function certify_ed/nonhermitian.py::NONHERMITIAN_STATEMENT_IDS: 7fff2aa14c639075e09a992c9c3521c34ff9be68b6e0f30c651886e3fd906be7
+fingerprint function certify_ed/nonhermitian.py::STANDARD_MODEL: 19195de39e290bc8ed825715b03d3b78170ecd6ab0c08a25d5812e26dfc3dfef
+fingerprint function certify_ed/nonhermitian.py::_G12: a3246b3afc59d63b1b1a7d4ad844fd9f4a90b99c5d352cf1cd5cfd4ea90bc6e3
+fingerprint function certify_ed/nonhermitian.py::_G8: d7e6acef8bd2a4babfe9c093b647be560892c548ddbf94ff1d7a2bfce01c4901
+fingerprint function certify_ed/nonhermitian.py::_ONE_MINUS_2U: 75af80d618d630a22f1229e7bb6d8ca99bf938e996a794de2b25ec4053109ac2
+fingerprint function certify_ed/nonhermitian.py::__all__: 0faa898d59f705f6d104649413100a8295d20bcc1c7870165dc065a89e625f53
+fingerprint function certify_ed/nonhermitian.py::_bound_constants: de38c3594fb7236765ac33df1a2b9a2a79cb8299653cd9e1d24e8f6fd239f768
+fingerprint function certify_ed/nonhermitian.py::_cpair: 75340e3c30bb225fd18c259c94c7164a7fbe9f271063025e967845513c828477
+fingerprint function certify_ed/nonhermitian.py::_dense_square: 4302ae8b8037726553dde0c5fe67e50ae8ba4f023661654e499c178130f6e1aa
+fingerprint function certify_ed/nonhermitian.py::_finish: 03046c9aaf35910408bff1b30c0cbb701d804e133df2cb5855ca8f385b0d1c7f
+fingerprint function certify_ed/nonhermitian.py::_record_hash: 9b13b38bd0c1436c438f9e7f379b24a92d66ff2bed9d65ede96d3dbb87dbee5b
+fingerprint function certify_ed/nonhermitian.py::_stmt: 366db5824a8a292277958e0aafce338fa17b160103ba684feef29109a83257ee
+fingerprint function certify_ed/nonhermitian.py::_vectors: b9b456ad0d8893a81922229ee11349e9b1144acd51cd1e3bd96a10b872536c73
+fingerprint function certify_ed/nonhermitian.py::additive_term: 22cae6f8817695e2c2948c037691110cb6ef66040feda1ab7f8621b767897c92
+fingerprint function certify_ed/nonhermitian.py::certify_nonhermitian: 0f127e3b0868ee475377f67feb5275403dc6fc413bdc4e06024d97635236eebd
+fingerprint function certify_ed/nonhermitian.py::disc_groups: 807b7d03f8ab24cadab3e9b484a1e61c9e8cba038cf7c35ea4f579db0421b51f
+fingerprint function certify_ed/nonhermitian.py::format_nonhermitian: 979c405aa10dcddeb939e5b7a15777da69ec2d476f95b1a6a5bc1a2d67d7ae59
+fingerprint function certify_ed/nonhermitian.py::inverse_bound: b0cc84820e88347896fa06e18b03e9dac7670573614550b9a09244e01ead8bd7
+fingerprint function certify_ed/nonhermitian.py::matrix_norm2_upper: c11b20537676c12d4bbc0d3d8578018cba4f6c1971984a5a4018056e4ecd84a0
+fingerprint function certify_ed/nonhermitian.py::residual_bounds: 0513576ddd1ad242c61679487be06f2472af0c9a213c86a25bbca6876232c27b
+fingerprint function certify_ed/schema.py::RECORD_SCHEMAS: f56c52409a26721389c40bc3d02918d69c15e863525946686b748489cfbae6ef
+fingerprint function certify_ed/scope.py::REASON_CODES: d0b0c84f7b704c85d414263775cf041061ef1ce8f73660d51d1c201ebe670050
+output:
+A random matrices: Propositions 5-7 stages exactly, N1-N4 against mpmath: 529 random + 0 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+B planted exact spectra (distinct, complex, repeated, defective, clustered): N3, N4 exactly: 250 random + 0 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+C adversarial: Bauer-Fike equality, Jordan blocks, underflow, subnormal, singular V, overflow, companion, scalings, wrong eigenvalue, conjugate pairs: 0 random + 663 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+   certified statements checked: {'N1': 174, 'N2': 183, 'N3': 181, 'N4': 181}
+   Bauer-Fike equality family: rho / ||V^-1 R||_2 - 1 between 9.318e-10 and 3.500e+00
+   negative control D1_eps_as_radius: detected in 36/36 cases
+   negative control D2_no_conditioning: detected in 36/36 cases
+   negative control D3_half_radius: detected in 34/36 cases
+   negative control D4_zero_E: detected in 60/60 cases
+TOTAL: 779 random + 663 adversarial cases; violations: 0; negative controls detected: True
+
+stderr:
+<site-packages>/numpy/linalg/_linalg.py:2767: RuntimeWarning: overflow encountered in dot
+  sqnorm = x.dot(x)

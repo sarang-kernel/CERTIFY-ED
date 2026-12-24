@@ -1,0 +1,56 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_C-07.py
+document: docs/proofs/C-07_moments.md
+date: 2026-12-24
+commit: ab7d1d7ade2218fb0d75e916c659111a532e2841
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 19 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction); mpmath at 60 digits
+fingerprint script docs/proofs/verify_C-07.py: 0f372df45569dd0bb03c6559ed5c1b997d813a5bec87b4b03726dd2445cfeb47
+fingerprint content docs/proofs/C-07_moments.md: e59c467a45996162d9803d66ab479dc3eaa87948a66e78e3e8618bb8cd1af710
+fingerprint function certify_ed/eigenspace.py::certify_observable: 1b1dc2fd2c158b1dda9934a684a4a37a768dd32d73296255fe06ead8413bf5f0
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::exact_dot: cd21ac344908f709c1bcc5a7037424c0c2cb9b7c7c80a78edeedde6a16ee2def
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::norm2_upper: 3dd275c9302fde1f3b51db5a4f2f01fb9ecd5956563681dceac579178728abc2
+fingerprint function certify_ed/fp.py::sub_down: 8ccc164073a6321d5b35eda1d6951e435fc05cb1413bed2715ec1fae972a6a15
+fingerprint function certify_ed/fp.py::sub_up: 992fb4e82883d4d38c4b0b87fd5d18f7d6568626859f2df4ad9dd33ee1810a62
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/moments.py::CLUSTER_RECORD: 1811e3392564d5b5acf00aa6ef41135358e6427b9c1c42883a578f9d4d775326
+fingerprint function certify_ed/moments.py::DERIVATION: dcb633c0c049688c2bb5482e43f842dd8921aeb2c3b980c2155b3a802f201fe3
+fingerprint function certify_ed/moments.py::MOMENTS_SCHEMA: 6fe7c39e400a838a50b33875dffed724d6b917c783ace3f9f308be95db9f89ba
+fingerprint function certify_ed/moments.py::MOMENTS_STATEMENT_IDS: 90a9df89780b0593344f7da089cf0f3b385966ad7614c7d06822dc3ade69de0b
+fingerprint function certify_ed/moments.py::STANDARD_MODEL: d2ae90ba48ec36521818bebbdb4aa47bacdae1990155bc2c7c97ef03a771efa2
+fingerprint function certify_ed/moments.py::UNDERFLOW_MODEL: 41fe6af608029fa97dec9d030fd6fdb6b465c7b5eeaa24a849a2f5a3eea341d8
+fingerprint function certify_ed/moments.py::__all__: 53f0b4d983b2f349deeb20d51dcd8c90e5af5fc16ebe724bc32325f957ceb711
+fingerprint function certify_ed/moments.py::_abs: 2414720c9772e2537ee7779457b2266e7e3ab74e8718c5927d41696ac9519543
+fingerprint function certify_ed/moments.py::_apply_error_bounds: 905e888a52260182e95cfb2b83218881c07339f5351cae7aa4b14668f751d52f
+fingerprint function certify_ed/moments.py::_as_matrix: ca5cb0104c2cc9b16a928493be2a0d737a99151785b21b7af15905088d578ebb
+fingerprint function certify_ed/moments.py::_dense: 7464dee10fc87bfdc5322f5642501e9fb11a6a16093bff0dad84bdc264aa6945
+fingerprint function certify_ed/moments.py::_gram_defect_bounds: 3d19d494aebf0a1484bdfc625adaa7a9bec1f0c4d7d5fa67ab9d247eff10df36
+fingerprint function certify_ed/moments.py::_interval_mul: 6dda731482cb9637dc58ffd57868008ac1ba23675b8802f0ac3b1a75564b9019
+fingerprint function certify_ed/moments.py::_m4: 80800ba907a53358e20151636c8248cbef6f978c1a8133097259403c8e788ea4
+fingerprint function certify_ed/moments.py::_overlap: dd9975dc4f0c38b0b896a39792df028f89fa2295b4de968986dcc4d9fa3d6210
+fingerprint function certify_ed/moments.py::_rec_bound: 7473a2053da2421032dd62f36f8bab58f637647dd7ef1fe4bb384cb31a1faa01
+fingerprint function certify_ed/moments.py::_rec_interval: 98f074a220ff5bb6c7ee33c4c7faab1fd01c93fdd539a318c3a3362d0875a03b
+fingerprint function certify_ed/moments.py::_record_hash: 9b13b38bd0c1436c438f9e7f379b24a92d66ff2bed9d65ede96d3dbb87dbee5b
+fingerprint function certify_ed/moments.py::_rule_text: eeeffacbd39157b4dc86d7ec234c7a4e91a6e7b432c80313afaef94e9d380f8b
+fingerprint function certify_ed/moments.py::_sum_bounds: 63113bc5a0683ea9f2c119823fce9ea2453633e0ccb1c6b8b114466fa8655705
+fingerprint function certify_ed/moments.py::_sum_up: 24c9011f239df1dc945688c58c739082172992068d77d4bd1572b02a747f664a
+fingerprint function certify_ed/moments.py::_verdict: 255fa94396b33d862246ee142366989176d26d038bba60724f600481ee7430fb
+fingerprint function certify_ed/moments.py::_vstmt: 7e4b9f764fb625db54047995bea09821158214faa74e0e6fcc9537ee7b7cf32b
+fingerprint function certify_ed/moments.py::certified_moments: f8864098cadc953f3612c75c647b2ec85e320af14011b46c71168a86af22c0b7
+fingerprint function certify_ed/moments.py::format_moments: 5e651161104f7f9fcf6c97cc29461061023f4a8d97bc127b768a1ccc5896f42a
+fingerprint function certify_ed/moments.py::hermitian_matrix_with_bound: c13cc41c4d10c385dabafe6086d908b3dccdf3d075569c49a3d71486cd227a73
+fingerprint function certify_ed/moments.py::moments_from_certificate: 804f416a66a377269a0dd2e9264dc47a5bb1d73484cc74ba3143a7ba5ae076ac
+output:
+# verify_C-07.py --cases 40 --seed 20261030; commit ab7d1d7ade2218fb0d75e916c659111a532e2841; tracked changes False; Python 3.11.16, NumPy 2.4.4, mpmath 1.4.1
+A rounding term covers the exact rational tr(X^H O H^k O X)/g: 400 random + 0 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+B exact tr(P O H^k O)/g inside the intervals, sum rules consistent (planted clusters, tilted vectors, Heisenberg chains): 218 random + 152 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+C wrong level interval refuted by the first-moment sum rule: 0 random + 40 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+   negative control: s understated 10^4 x breaks the enclosure in 132/138 moments; a random orthonormal X with s = eta = 0 claimed breaks it in 138/138 moments
+TOTAL: 618 random + 192 adversarial cases; violations: 0

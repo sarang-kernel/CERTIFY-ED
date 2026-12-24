@@ -1,0 +1,95 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_C-03.py
+document: docs/proofs/C-03_entanglement.md
+date: 2026-12-24
+commit: ab7d1d7ade2218fb0d75e916c659111a532e2841
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 14 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction); mpmath at 50 digits
+fingerprint script docs/proofs/verify_C-03.py: 5f5aa96d760c175670af563910afc65e046b1f6f67bf5336008f49d3e93a3d5f
+fingerprint content docs/proofs/C-03_entanglement.md: 239a5a124d5cacef0f69d41d2851c07fc12812056f1d29972101a7208f73d74a
+fingerprint function certify_ed/certify.py::CLAIM_KINDS: 7d0e4c764b0eeac777a404e17b853be5e1e528daa972429c3bf408e81871355d
+fingerprint function certify_ed/certify.py::Claim.__post_init__: b171e83b36437510d95640a6393e4b5bbb7c0f2ad71da34ba5de0f82afaabb1e
+fingerprint function certify_ed/certify.py::DEFAULT_REL_ACCURACY: dd519d51a870f76dde096eff589a966e74aab0b9e701834a9510772f7e6c97ee
+fingerprint function certify_ed/certify.py::Options.from_preset: 17ea5a29aa8a32984bad1eaf9de2cc7e0a06e8bc289feca32deaa6b7cc7df93d
+fingerprint function certify_ed/certify.py::_GUARD_RANGE_MARK: afd05994d9e9e82185c3a4ca48449e6d2ea3c575828853104660d566066c438d
+fingerprint function certify_ed/certify.py::_NORMAL_MIN: 0147c95424d1308459e5612104f688c5ca4a43662a5db206373a5b930620e4c1
+fingerprint function certify_ed/certify.py::_NOT_HERMITIAN_ACTION: a1b8d621ddcfd6ca8a3449b46690ae1b1001c41638e8d2058e3a34beeb98ac89
+fingerprint function certify_ed/certify.py::_StatementLog.__init__: f5db4a7e82792187a90726440483d553217c8f3d2e99f4380f3e3531a75e7e2b
+fingerprint function certify_ed/certify.py::_StatementLog.append: e11b9a92db213fd21cdfe1c53659c3c4095f35e5fb116cbc187bddaf0246b86f
+fingerprint function certify_ed/certify.py::_as_given: 66e042795e3946c7d73e21f2e69da2f8424b338540a107e33a36a5607b6d65e7
+fingerprint function certify_ed/certify.py::_builder_shift: 13f47961401db8af8dd95b05d32dedf359f942978bf4f59aa9c78eb37fb90733
+fingerprint function certify_ed/certify.py::_builder_underflow_terms: 9098d15eb1b9d280ccebc2cd95f18a3353817ed7f20274f3915cdbfd4f3bcff0
+fingerprint function certify_ed/certify.py::_certify: b923f9ecb3b4b7397e61d150b2463af093e72ec55ec86df5b296b2b1dda908f5
+fingerprint function certify_ed/certify.py::_certify_as_given: eaad240d3cb09e4edeec5a8692955c15cd8234930963f48447117b0cfffdb351
+fingerprint function certify_ed/certify.py::_certify_lowest: ebb6392bba8fd230902af4806e0d149302c80dc0975cd087f81a1a2bfdb47c08
+fingerprint function certify_ed/certify.py::_certify_window: 3766d79eafd719281d016aee3f86a5c95879e7b8cc2ee1c0b74ef96b2ed68d35
+fingerprint function certify_ed/certify.py::_certify_window_vectorless: 32302acdf50fbd3066ba17de201e69cc6594de708dbe3ce3ad0b58b4826c1446
+fingerprint function certify_ed/certify.py::_check_model_fidelity: 56ed739e26015a03d84b00e133ed3b048e987def33d965ff3afba1579788e72e
+fingerprint function certify_ed/certify.py::_correlations: ca0131f785a93875fdb53e916d43ac8bc2ffddeac751e1e0e1ac000cd1e5c267
+fingerprint function certify_ed/certify.py::_decided_by_nonfinite_count: 28b2bc2843ee0c26901202326eece58fe41e463c6088ed61541b68c3dec7159e
+fingerprint function certify_ed/certify.py::_declared_drop: e60005a99e4134d4479532c9fb560ed7574d4521e88ea35ba0d01ca050608799
+fingerprint function certify_ed/certify.py::_declared_model_crosses: 58f0c1a3b180b4879605851b33f52326903e0c837b37ca33e11b908af8365d97
+fingerprint function certify_ed/certify.py::_diagnose_mismatch: 54f1fe8ad35e108bacf16cb7b99fdee0562985ac351e87a7d5f0da80cdd23376
+fingerprint function certify_ed/certify.py::_edge_count_exact: 8c103956a37ccaf26e4d664dd54694bca162fc8e8b8d39efc2a19a157c4990fe
+fingerprint function certify_ed/certify.py::_estimate_next: 9c075b32ba0341c90fb05ea613a18c2f85afeb4c5242d748a501dde2d5cc3973
+fingerprint function certify_ed/certify.py::_exact_statement: a3ad4a8167847cee18ea08d032ef50c9e2cbb7893df4cedbf57055fe1b0c8fce
+fingerprint function certify_ed/certify.py::_gate: 26f88020cba2f76ce01fec579dba2d0e7f7452849961ea679c2b2897354bebbb
+fingerprint function certify_ed/certify.py::_guard_range_note: 3892746b8ad4f792930e54e5e095197f487428dd37f83bec32ac77dbad199ab7
+fingerprint function certify_ed/certify.py::_have_flint: 80de94e792504e3cf91031d07f81e3ddc1439bce251860acd466b4ff1be37fb0
+fingerprint function certify_ed/certify.py::_hypothesis_failure: fb2fc0f47ff3a97cc49dbb69f9fc22d4ec46e123b1a9a4227f837faf9ba28307
+fingerprint function certify_ed/certify.py::_kt_block: e347d08a88f5c2bb95d1719a8a8b573168e969038042386e37a0338658f33b3e
+fingerprint function certify_ed/certify.py::_mb: 506f5103ac37e4f45c505fa120a3c63476f66a127b3780c06f1576835a340c67
+fingerprint function certify_ed/certify.py::_nonfinite_pairs: f3a5cf10b2914df6c8358944c79910ec51591ee487e0360f1c192d3d86f331e8
+fingerprint function certify_ed/certify.py::_nonfinite_text: a38632cd64e30756429beb3ed7712322dbbc5cfa7aa705c589a64a90a4802ad6
+fingerprint function certify_ed/certify.py::_options_as_given: 26592c8a86c614b20e722b33c955c3303aa94cea10ec0017f7259204a2e198fa
+fingerprint function certify_ed/certify.py::_pair_record: 565941e71cf880de016c7cc1a171cd4f5f84c38ff2184297b7d98bb41ade80c4
+fingerprint function certify_ed/certify.py::_private_copies: 0ce09ee5e8d73b209b698646b798e75cf0943dee8f172193d588eb0f947fc874
+fingerprint function certify_ed/certify.py::_probe_comparison: 42655f9d97bcbbf02ee156eddf0060e485e94292c052e1207608deef9e841305
+fingerprint function certify_ed/certify.py::_refute_window: 0a76e205c902ab0c59515295098a82a7718b5e9590f249ed2473f948210e2748
+fingerprint function certify_ed/certify.py::_spec_not_hermitian: 1e4731e9c50702623880d84339e699718dc235a89a744e0751e75e2476a88071
+fingerprint function certify_ed/certify.py::_stmt: 1a4ed44d49b4d5878d23446fb2507c3427cc3bc64a5f0c351ab7f11cec2f2786
+fingerprint function certify_ed/certify.py::_subspace_shift: d154d66d41476ebae21e06ac54102cd70fd4c6f8ad61cd0b9921403a2247ea3e
+fingerprint function certify_ed/certify.py::_symmetry_pair: a94c4b505cd9a2c18a55e6ed755e8f7980a0bee13271642b2afc38fb5168a5d3
+fingerprint function certify_ed/certify.py::_total_spin: 83e426665e2e0e7065672b235dbc63eddf1e76e09d76530950ff2a9482d8ab98
+fingerprint function certify_ed/certify.py::_underflow_operands: e2a50fd97c21df1957a81cc23cb144a94d23f1a6dc0183d1238c566f6ee522ed
+fingerprint function certify_ed/certify.py::_underflow_statement_note: 905ba93f268fb9b899d8d61866b147bd7428f7f7d4ec544d80744f169810c0b3
+fingerprint function certify_ed/certify.py::certify: aa1311665f4c305b79c563f0383892324ca066357b109f7999c3df89d269e33c
+fingerprint function certify_ed/certify.py::check_model_fidelity: 465acf59a83f0d33169328350b80b103d689522e1061d3c2533d173ef2dce0ba
+fingerprint function certify_ed/certify.py::parse_window: b9396897c076836103e3cc94845f4025c21423d882d043e2fa9beb2edad69ca7
+fingerprint function certify_ed/diagnostics.py::entanglement_next_action: 98e2b1d58c85ad19fd57fc4325acff01d14176a3fb73c6872414290aa5edabd1
+fingerprint function certify_ed/diagnostics.py::next_action: 5f2857a92d9048e2b8a946a3838083ff53911ffcb950d0df1dfc1f5746e23d8f
+fingerprint function certify_ed/entanglement.py::DEFAULT_MAX_DIM_A: 0c2b5727bc4d7d0072b925e47a09c037f68025078f508eb30db266239121811d
+fingerprint function certify_ed/entanglement.py::_P_MIN: 156139cc911b330a0703653446c3141c3e898ad5afb1faa6088010c73bf518bf
+fingerprint function certify_ed/entanglement.py::__all__: 957a8007b13bd1d378fad8ce90a1966cd951874db7f120d3a64ab897cf8357dc
+fingerprint function certify_ed/entanglement.py::_cH: 5824763a5b48900ea63002f06050598c2a594928f4d5fb4183f177e2dd18046c
+fingerprint function certify_ed/entanglement.py::_cmatmul: 00015428dc37fec41c274e926caf3e37502aeb4c436a0dd98fad88b7bb9ff990
+fingerprint function certify_ed/entanglement.py::_f_interval: 787fde79a7ee6c38a1712090c53183f0ac7b0778d89b929c28e39cfd6b4585b5
+fingerprint function certify_ed/entanglement.py::_f_point: 641e4202bb12740ca52632e7be4fe3aa1470790908c76c1d536b69906f060488
+fingerprint function certify_ed/entanglement.py::_frac_matrix: 6b62420d85038786b5ae74f410f07adfeced1827c01c668a3735133403c6453d
+fingerprint function certify_ed/entanglement.py::_frac_sqrt_upper: 75ea3564a704176e72b559d61ae15f23f0651304ab4311aed601fd76b89ce26d
+fingerprint function certify_ed/entanglement.py::_fro2: 2371c6d79a3d829fb99d31b7c04a444533775e9a6ee5dd031c686121bd1ff24d
+fingerprint function certify_ed/entanglement.py::_ints_common_scale: 71b34ac144e2e7d1a0c52785f0409d84102289f479c05c78cf954aa280c54537
+fingerprint function certify_ed/entanglement.py::_to_base: 4b03b9643b5becd08181560d1e5127972922ee5c17067a144635ebc56a566629
+fingerprint function certify_ed/entanglement.py::binary_entropy_upper: 87a4baa03bde553a55803e790cdaafe127987aea3bf09ecf2f7b43aaeada2f10
+fingerprint function certify_ed/entanglement.py::bipartition_indices: dcde0c597b350bb64aa5fb13fd13075925b37e4643e92d9b7131410fb8b47847
+fingerprint function certify_ed/entanglement.py::certify_entanglement: a5b79119034781d7fa317c0b561b109777bddb9d413cfbf749fabf2a496d15e1
+fingerprint function certify_ed/entanglement.py::enclose_psd_eigenvalues: b182268171c2b343c29988e7bdb3f3df8e73edd2374f3b1ec8597750ca2fdbd7
+fingerprint function certify_ed/entanglement.py::entanglement_records: add3e3fb52bc25d81ef4cc45913d96656c721e05d132a921495f67bfc7f6c960
+fingerprint function certify_ed/entanglement.py::entropy_interval: 7b89e9542a9b61b857a4b75aa860685aa36b9796b600cddff204b4698a802200
+fingerprint function certify_ed/entanglement.py::fannes_audenaert_bound: 74bb7f175753ac916c5399da3fe88d2a7d71a1ce495524b8fd792e20d44a3170
+fingerprint function certify_ed/entanglement.py::reduced_density_exact: fd11f2baee3af07255c6407b840118a1f757250a38659d64951ee56bee3057e3
+fingerprint function certify_ed/ivl.py::exp_interval: a6337de800e32b2677f91c0a2cb27b0d5509215c31386d6db8ace1992574b1e5
+output:
+verify_C-03: seed 20261030, mpmath dps 50
+A  Proposition 1 (trace-distance bound): 129 cases (120 random + 9 adversarial), 0 violations
+B  Lemma 3 (exact spectrum enclosure): 65 cases (60 random + 5 adversarial), 0 violations
+negative control: Fannes-Audenaert bound at half the trace distance: detected in 4/4 cases
+C  Fannes-Audenaert: 162 pairs (150 random + 12 equality cases), 0 violations; monotonicity of g on [0, 1 - 1/d]: 20000 grid steps, 0 violations; beyond-range adversarial case (T = 1/2 < T_up = 0.9, d = 2): |dS| = 0.69314718 > g(T_up) = 0.32508297: reproduced
+D  Weyl (entanglement spectrum): 80 random pairs, 0 violations
+E  interval functions: 700 cases, 0 violations; end to end (exact sin theta fed in): 40 cases, 0 violations
+negative control: the entropy interval of the claimed vector without the bound of Proposition 2: detected in 38 cases
+TOTAL: 21176 cases, 0 violations

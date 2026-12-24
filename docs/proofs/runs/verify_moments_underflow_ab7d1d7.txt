@@ -1,0 +1,51 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_moments_underflow.py
+document: docs/proofs/moments_underflow.md
+date: 2026-12-24
+commit: ab7d1d7ade2218fb0d75e916c659111a532e2841
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 10 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction)
+fingerprint script docs/proofs/verify_moments_underflow.py: ba6a464edfaa544e8760c012daeeedcba6949b2b74c1bc4745f4c1fc1ec821b0
+fingerprint content docs/proofs/moments_underflow.md: 42e8987d0ceb457d0d30af61315df2661cf16e4ecfaaa8ac2214a469b5a30094
+fingerprint function certify_ed/enclosure.py::ResidualReport.E: 5588bb279db74809accb7b7fd6980faa88f4fd13bc51258b9aa483c263304827
+fingerprint function certify_ed/fp.py::GUARD_RANGE_MAX: e4fde43afaee6ea479e28ec4db73fdfe60dd08272a5e7492e3289c811e919e2b
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::exact_dot: cd21ac344908f709c1bcc5a7037424c0c2cb9b7c7c80a78edeedde6a16ee2def
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::norm2_upper: 3dd275c9302fde1f3b51db5a4f2f01fb9ecd5956563681dceac579178728abc2
+fingerprint function certify_ed/fp.py::sub_down: 8ccc164073a6321d5b35eda1d6951e435fc05cb1413bed2715ec1fae972a6a15
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/generalized.py::STANDARD_MODEL: ec9a03f2a1c9a3c192da1c82d0cc672ed17980eb4f541287036b3002554cea53
+fingerprint function certify_ed/moments.py::STANDARD_MODEL: d2ae90ba48ec36521818bebbdb4aa47bacdae1990155bc2c7c97ef03a771efa2
+fingerprint function certify_ed/moments.py::UNDERFLOW_MODEL: 41fe6af608029fa97dec9d030fd6fdb6b465c7b5eeaa24a849a2f5a3eea341d8
+fingerprint function certify_ed/moments.py::_apply_error_bounds: 905e888a52260182e95cfb2b83218881c07339f5351cae7aa4b14668f751d52f
+fingerprint function certify_ed/moments.py::_gram_defect_bounds: 3d19d494aebf0a1484bdfc625adaa7a9bec1f0c4d7d5fa67ab9d247eff10df36
+fingerprint function certify_ed/moments.py::_sum_up: 24c9011f239df1dc945688c58c739082172992068d77d4bd1572b02a747f664a
+fingerprint function certify_ed/moments.py::certified_moments: f8864098cadc953f3612c75c647b2ec85e320af14011b46c71168a86af22c0b7
+fingerprint function certify_ed/nonhermitian.py::STANDARD_MODEL: 19195de39e290bc8ed825715b03d3b78170ecd6ab0c08a25d5812e26dfc3dfef
+fingerprint function certify_ed/spectral_bounds.py::_chebyshev_moments: a6bb2d6618030fc83f83526a8604f7cd27552b55aa508411cbd2fa03fff116fa
+fingerprint function certify_ed/spectral_bounds.py::_gershgorin: 75ce6979252134e4e0f96bc4a7e611cd29e0fea683859c3866c10049528542d7
+fingerprint function certify_ed/spectral_bounds.py::certified_chebyshev_moments: 0e582a57483411569da5243f157475a67e484e02fc1ffdba0bf556e3c8cb0caf
+fingerprint function certify_ed/spectral_bounds.py::chebyshev_interval: 0706b0e62c467a14a12a66d86224754db1fd6b2aa36dc29921b57459284edd2b
+fingerprint function certify_ed/variational.py::STANDARD_MODEL: 09766a77597fc241c6e19c974b5443672da74dba3b6f059bb19d3348e744871a
+output:
+python docs/proofs/verify_moments_underflow.py --cases 200 --seed 7; 2026-12-24; commit ab7d1d7; Linux; Python 3.11.16; NumPy 2.4.4
+Lemma P up(x y) + ULP_MIN >= x y                               cases    20000  violations      0  
+control (a) up(x y) alone below x y: detected                  cases    20000  violations      0  in 254 cases
+Lemma V componentwise |error| <= v_k + a u_min                 cases      200  violations      0  
+Lemma V bound >= ||fl(B z) - B z||                             cases      200  violations      0  
+Lemma W componentwise |error| <= v_k + a u_min                 cases      200  violations      0  
+Lemma W bound >= ||fl(A z) - A z||                             cases      200  violations      0  
+control (b) relative part alone below an error: detected       cases      400  violations      0  in 52 cases
+Lemma M1 exact moments inside the intervals                    cases       50  violations      0  
+Lemma M5 exact moments inside the intervals                    cases       50  violations      0  
+M1 and M5 CERTIFIED in every case (no scan of h_k)             cases      100  violations      0  
+projector term >= (2 g s + g eta) O_bar^2 h_k (M1, M5)         cases       50  violations      0  
+control (c) 3.3.1 projector term below exact: detected         cases       50  violations      0  in 84 cases
+control (d) TINY_BOUND 0, an interval misses: detected         cases        6  violations      0  in 6 cases
+violations 0; controls detected [254, 52, 84, 6]
+OK

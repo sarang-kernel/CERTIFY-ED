@@ -2872,3 +2872,19 @@ where e = 3/2⁵⁵ and the returned defect is ≥ 3/2⁵⁶ > 0 (B), and no exe
 the re-derivation at da00e1e carries over unchanged; the remarks are the docstring's condition being stated relative
 to the argument `dc` (F-2′), its example being an indication rather than a theorem (F-3′, h = 0.1, c_a = 3.0,
 c_b = 4.0), the zero-norm degeneracy of the converse (F-1′), and the carried-forward findings of the earlier legs.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived the Weyl tube, Lemmas 3 and 3', the crossing argument, bounds (i) and (ii), and the affinity defect; they hold under the hypothesis of the first paragraph, "at each c_k a certificate (S1 with model shift, S2, S3)".
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | GAP |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |
+
+The GAP at bb87e0a was the hypothesis S1 at each grid point, which the sweep did not read. It does now.

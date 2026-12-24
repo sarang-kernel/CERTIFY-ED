@@ -230,9 +230,14 @@ SuperLU.
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
-`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
-round with three APPROVE verdicts whose task named the document and its mapped functions.
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_D-01_ab7d1d7.txt; independent re-derivation: VERDICTS.md row D-01_sparse-residual,
+AGREES-WITH-REMARKS at 43bfc48; further re-derivation: docs/proofs/independent/D-01_sparse-residual.md, AGREES at
+ab7d1d7; machine-check exceptions: Lemma U has no control that isolates its underflow terms; review: round 18; rests
+on: the statements of the derivation documents that its content names, each of which has this status; remarks: all
+resolved except the open conditions; open conditions: (H1), a Hermitian matrix, which `build_bitwise` and `certify`
+make so and `inertia_sparse` tests on the stored entries; Assumption C for complex data (the order of evaluation of the
+sparse and BLAS kernels, which the library does not check)). Not a human check.
 
 Derived on 2026-10-31; machine-checked (400 random + 17 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md).
 Correction for complex moduli on 2026-11-18 (end of section 3).

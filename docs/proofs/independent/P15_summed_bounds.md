@@ -79,3 +79,19 @@ constants. Both valid.
   threshold, subnormal, 10²⁰⁰, zero component, modulus just below a rounding midpoint), Lemma B 20 + 100 (m up to
   20000, cancellation, scales 10^±100, complex v), (2) 20 + 101; 0 violations. (The first run at 300 cases
   reported one "violation" that was my test's: m = 0 gives B = 2⁻¹⁰⁷⁴ ≥ 0, correct.)
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived (1), (2), Lemma C ((a_i b_j)^H = a_j b_i exactly when b is the adjoint of a) and Lemma D (error at most doubled per squaring, 21 squarings). `_pair_rule`, `_per_state`, `_phase_coefficient` and `structure_factor` match. Tested: 3000 phases to |theta| = 2^20 at 700 bits: largest error 2^-229.7. S(q) through `certify` for zx, +z, xy, ++, +-, yy (spin) and +-, nn, -+, n+ (fermions), positions to about 1e3: 152 rows, 0 outside bound + 3e-13, the accuracy of my reference.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | GAP |
+| 9941aa8 | AGREES-WITH-REMARKS |
+| c40ae55 | AGREES-WITH-REMARKS |
+| ab7d1d7 | AGREES |
+
+The GAP at 8ba080c was the default list of positions, taken in the order of the listed sites and read by site number. It is now indexed by site number and recorded.

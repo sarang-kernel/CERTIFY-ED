@@ -1252,3 +1252,17 @@ Counterexample: none.
 
 **Verdict: AGREES — the passage does not rely on the corners of `rayleigh_interval`; it supplies the w ≤ 2²⁶
 hypothesis that the re-worded Lemma 3 (i) uses, and the change leaves it unaltered.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived Steps 1 to 5 with the counts w, w+1 (real), w+3 (complex) and the 3u slack of the norms. Tested in exact rationals: Lambda4 (N = n and 2n, squared form), Lambda5, Lambda5', Lambda6 at 335 widths up to 2^26: 0 failures.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES-WITH-REMARKS |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

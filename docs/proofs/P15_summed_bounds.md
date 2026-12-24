@@ -213,9 +213,14 @@ against Theorem 6 bounds of order 10^−10 but not against exact degeneracies, w
 
 ## 6. Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
-`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
-round with three APPROVE verdicts whose task named the document and its mapped functions.
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_P15_ab7d1d7.txt; independent re-derivation: VERDICTS.md row P15_summed_bounds, AGREES at
+aef8141; further re-derivation: docs/proofs/independent/P15_summed_bounds.md, GAP at 8ba080c; further re-derivation:
+docs/proofs/independent/P15_summed_bounds.md, AGREES at ab7d1d7; machine-check exceptions: none; review: round 18;
+rests on: the statements of the derivation documents that its content names, each of which has this status; remarks:
+all resolved except the open conditions; open conditions: (D1) and (D2), that the operators and coefficients are the
+stored ones; Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library
+does not check)). Not a human check.
 
 Derived on 2026-10-30; machine-checked (1111 random + 32 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES, docs/proofs/VERDICTS.md).

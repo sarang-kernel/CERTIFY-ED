@@ -56,7 +56,7 @@ by the triangle inequality.
 **Implementation.** Inside `enclosure._cluster_bound`, which computes $\eta$ from accurately rounded Gram entries
 (`fp.exact_gram`) or, above `enclosure.EXACT_GRAM_BUDGET` entries, from the $\gamma_n$ bound.
 
-**Status.** Marked UNVERIFIED in the manuscript scaffold; derived in `thm2_polar-factor.md` (verdict
+**Status.** Derived in `thm2_polar-factor.md` (verdict
 AGREES-WITH-REMARKS).
 
 ### Theorem 2, clusters with non-orthonormal vectors (`thm:cluster`)
@@ -191,9 +191,7 @@ inequality.
 **Implementation.** `certify._certify_lowest` and `certify._certify_window`, with the grouping of overlapping intervals
 in `enclosure.enclose`; every endpoint is rounded outward.
 
-**Status.** Marked UNVERIFIED in the manuscript scaffold (the sorted-pairing hypothesis was missing in the third
-scaffold, review findings M-03, MS-M09, MS-A05) and listed as classical in
-`code/certify-ed/docs/what_certified_means.md`; derived in `cor5_pairing.md` (verdict AGREES).
+**Status.** Derived in `cor5_pairing.md` (verdict AGREES).
 
 ![How inertia counts certify exactly k eigenvalues below a shift](figures/fig_inertia_completeness.png)
 
@@ -230,9 +228,7 @@ $\mathrm{rank}(Z) \lVert Z \rVert \le 2g \lVert Z \rVert$.
 is $\min(s_6, s_{DK})$, where $s_{DK}$ is the Frobenius-norm bound of E-07 (`davis_kahan.sin_theta_davis_kahan`); both
 are recorded under `sin_theta_bounds`.
 
-**Status.** Marked UNVERIFIED in the manuscript scaffold (the Davis-Kahan theorem applied to the polar factor, with the
-separation argument added after review findings M-14 and MS-M03) and listed as classical in `what_certified_means.md`.
-There is no derivation document for Theorem 6 itself; the E-07 bound that is used beside it is derived in
+**Status.** Derived in `thm6_projector.md` (3.5.0); the E-07 bound that is used beside it is derived in
 `E-07_davis_kahan.md`.
 
 ### Proposition 7, quantum numbers (`prop:qn`)
@@ -257,7 +253,7 @@ $\lVert N \rVert \le (1 + \eta)\lVert S \rVert$.
 (`sectors.audit_label`). Since 3.2 an operator that commutes with A only approximately is handled by C-12
 (`davis_kahan.approximate_symmetry_label`).
 
-**Status.** Marked UNVERIFIED in the manuscript scaffold; no derivation document.
+**Status.** Derived in `thm6_projector.md` (3.5.0).
 
 ## Symmetry sectors and the whole spectrum
 
@@ -288,7 +284,7 @@ $\rho$ suffices (review findings IMP-12, IMP-20).
 
 **Implementation.** `compose.certify_low_energy`.
 
-**Status.** Marked UNVERIFIED in the manuscript scaffold; derived in `thm8_rho.md` (verdict AGREES). The independent
+**Status.** Derived in `thm8_rho.md` (verdict AGREES). The independent
 derivation remarks that `sectors.audit_orthogonality` omits the rounding term of the computed product $V_a^H V_b$; that
 function feeds only `sectors.decomposition_shift`, which no certified path calls.
 
@@ -313,7 +309,7 @@ with a disjoint interval (pigeonhole).
 structure is what symveig 1.0.0 lacked (finding P2), and the count condition replaces symveig's unproved multiplicities
 (finding P1); see `docs/project/applications/symveig_e8.md`.
 
-**Status.** Marked UNVERIFIED in the manuscript scaffold; no derivation document. Proposition 16 and the S7 statement
+**Status.** Proved in `docs/theory.md`, section 6, by the count above. Proposition 16 and the S7 statement
 rest on it.
 
 ## The exact layer (statement S6)
@@ -357,7 +353,7 @@ exactly with FLINT, block of rows by block of rows.
 
 **Implementation.** `checker.inertia_exact`, `checker.inertia_exact_int`, `checker._weighted_shift_matrix`.
 
-**Status.** Marked UNVERIFIED; no derivation document.
+**Status.** Derived in `exact_layer.md` (3.5.0).
 
 ### Lemma 12, exact symmetry sectors (`lem:sectors`)
 
@@ -374,7 +370,7 @@ which every eigenvalue appears twice.
 representation met is one-dimensional, for example momentum 0 or $\pi$ with reflection and spin flip; this is how the
 crown application works (`docs/project/applications/crown_kranitz_penc.md`).
 
-**Status.** Marked UNVERIFIED; no derivation document.
+**Status.** Derived in `exact_layer.md` (3.5.0).
 
 ### Proposition 13, the exact "k lowest" statement (`prop:exactlowest`)
 
@@ -398,7 +394,7 @@ missing (decision D-46; now a test). FAILED is reported only when an unclaimed e
 **Implementation.** `checker.exact_recheck_lowest`, `checker.certify_by_counts`, `checker._plan_points`,
 `checker._decide`; for symmetry-adapted claims `exact_sectors.exact_recheck_sector_lowest`.
 
-**Status.** Marked UNVERIFIED; no derivation document.
+**Status.** Derived in `exact_layer.md` (3.5.0).
 
 ## Statements added in 3.1 (statements S7, S8 and the S4 extension)
 
@@ -629,36 +625,35 @@ at least 1.03 (`E4.log`).
 The status vocabulary is that of [README.md](README.md). "Derivation document" names the file in
 `code/certify-ed/docs/proofs/`. The counts are those of the document's status line, random plus adversarial cases, and
 every run reported 0 violations. The verdict is that of the independent second derivation recorded in
-`code/certify-ed/docs/proofs/VERDICTS.md`, which is an automated check, not a human check. "Sarang's check" is the check
-required by rule D-12; it is pending for every derivation document. Classical results taken from the literature need no
-such check; results marked UNVERIFIED without a derivation document are still waiting for both a derivation and the
-check.
+`code/certify-ed/docs/proofs/VERDICTS.md`, which is an automated check, not a human check. The last column gives the status of
+decision D-62, which every derivation document has since 3.5.0; the counts and verdicts in this table are those of the first check, and later
+ones are in each document. Classical results taken from the literature need none.
 
-| result | manuscript label and mark | derivation document | machine-check counts (random + adversarial) | independent verdict | Sarang's check (D-12) |
+| result | manuscript label and mark | derivation document | machine-check counts (random + adversarial) | independent verdict | status |
 |---|---|---|---|---|---|
 | Theorem 1 (residual bound) | `thm:residual`, classical | none (classical, Parlett 1998) | none | none | not required |
-| Theorem 1-fl (floating-point radius) | Appendix A text, to be rewritten (INT-04) | `thm1_fp-accounting.md` | 20 000 + 246 | GAP | pending |
-| Theorem 1 under underflow (INT-05) | not in the manuscript | `int05_underflow.md` | listed below the table, + 373 | ERROR (corrected in the code) | pending |
-| polar-factor lemma | `lem:polar`, UNVERIFIED | `thm2_polar-factor.md` | 17 224 + 600 | AGREES-WITH-REMARKS | pending |
-| Theorem 2 (cluster radius $\rho$) | `thm:cluster`, classical (Kahan) | `thm2_polar-factor.md` | 17 224 + 600 | AGREES-WITH-REMARKS | pending |
-| Theorem 2' ($\varepsilon^*$) | `lem:epsstar`, UNVERIFIED | `thm2prime_eps-star.md` | 17 094 + 621 | AGREES-WITH-REMARKS | pending |
+| Theorem 1-fl (floating-point radius) | Appendix A text, to be rewritten (INT-04) | `thm1_fp-accounting.md` | 20 000 + 246 | GAP | D-62 |
+| Theorem 1 under underflow (INT-05) | not in the manuscript | `int05_underflow.md` | listed below the table, + 373 | ERROR (corrected in the code) | D-62 |
+| polar-factor lemma | `lem:polar` | `thm2_polar-factor.md` | 17 224 + 600 | AGREES-WITH-REMARKS | D-62 |
+| Theorem 2 (cluster radius $\rho$) | `thm:cluster`, classical (Kahan) | `thm2_polar-factor.md` | 17 224 + 600 | AGREES-WITH-REMARKS | D-62 |
+| Theorem 2' ($\varepsilon^*$) | `lem:epsstar` | `thm2prime_eps-star.md` | 17 094 + 621 | AGREES-WITH-REMARKS | D-62 |
 | Theorem 3 (Kato-Temple) | `thm:kato`, classical | none (Kato 1949, Temple 1928) | none | none | not required |
-| Lemma 4 (inertia) | `lem:inertia`, classical | none; sparse $\beta$ in `D-01_sparse-residual.md` | D-01: 400 + 17 | D-01: AGREES-WITH-REMARKS | D-01: pending |
-| Corollary 5 and sorted pairing | `cor:complete`, UNVERIFIED | `cor5_pairing.md` | 20 347 + 900 | AGREES | pending |
-| Theorem 6 (projector) | `thm:dk`, UNVERIFIED | none | none | none | pending (no derivation document) |
-| Proposition 7 (quantum numbers) | `prop:qn`, UNVERIFIED | none | none | none | pending (no derivation document) |
-| Theorem 8 (sector assembly) | `thm:compose`, UNVERIFIED | `thm8_rho.md` | 240 + 49 | AGREES | pending |
-| Proposition 9 (whole spectrum) | `prop:spectrum`, UNVERIFIED | none | none | none | pending (no derivation document) |
-| Lemma 10 (scaled basis) | `lem:scaled`, classical, re-derived | none | none | none | not required |
-| Lemma 11 (exact count) | `lem:exactcount`, UNVERIFIED | none | none | none | pending (no derivation document) |
-| Lemma 12 (exact sectors) | `lem:sectors`, UNVERIFIED | none | none | none | pending (no derivation document) |
-| Proposition 13 (exact k lowest) | `prop:exactlowest`, UNVERIFIED | none | none | none | pending (no derivation document) |
-| Proposition 14 (bracketing count) | `theory.md` section 9.1, UNVERIFIED in 3.1 | `P14_degeneracy_bracketing.md` | 3060 + 1006 | AGREES | pending |
-| Proposition 15 (summed bounds) | `theory.md` section 9.2, UNVERIFIED in 3.1 | `P15_summed_bounds.md` | 1111 + 32 | AGREES | pending |
-| Proposition 16 (thermodynamics) | `theory.md` section 9.3, UNVERIFIED in 3.1 | `P16_thermo_intervals.md` | 4000 + 95 | AGREES-WITH-REMARKS | pending |
-| Proposition 16' (C-06) | not in the manuscript | `C06_truncated_thermodynamics.md` | 300 + 150 | AGREES-WITH-REMARKS | pending |
-| Lemma 17 (dyadic exp and ln) | `theory.md` section 9.3, UNVERIFIED in 3.1 | `L17_dyadic_exp_ln.md` | 6000 + 140 | AGREES | pending |
-| Appendix A (model shift) | Appendix A | `appA_model-shift.md` | 386 + 681 | AGREES-WITH-REMARKS | pending |
+| Lemma 4 (inertia) | `lem:inertia`, classical | none; sparse $\beta$ in `D-01_sparse-residual.md` | D-01: 400 + 17 | D-01: AGREES-WITH-REMARKS | D-01: D-62 |
+| Corollary 5 and sorted pairing | `cor:complete` | `cor5_pairing.md` | 20 347 + 900 | AGREES | D-62 |
+| Theorem 6 (projector) | `thm:dk` | `thm6_projector.md` | see the document | AGREES | D-62 |
+| Proposition 7 (quantum numbers) | `prop:qn` | `thm6_projector.md` | see the document | AGREES | D-62 |
+| Theorem 8 (sector assembly) | `thm:compose` | `thm8_rho.md` | 240 + 49 | AGREES | D-62 |
+| Proposition 9 (whole spectrum) | `prop:spectrum` | none (proof in `theory.md`, section 6) | none | none | proved by counting |
+| Lemma 10 (scaled basis) | `lem:scaled`, classical, re-derived | `exact_layer.md` | see the document | AGREES | D-62 |
+| Lemma 11 (exact count) | `lem:exactcount` | `exact_layer.md` | see the document | AGREES | D-62 |
+| Lemma 12 (exact sectors) | `lem:sectors` | `exact_layer.md` | see the document | AGREES | D-62 |
+| Proposition 13 (exact k lowest) | `prop:exactlowest` | `exact_layer.md` | see the document | AGREES | D-62 |
+| Proposition 14 (bracketing count) | `theory.md` section 9.1 | `P14_degeneracy_bracketing.md` | 3060 + 1006 | AGREES | D-62 |
+| Proposition 15 (summed bounds) | `theory.md` section 9.2 | `P15_summed_bounds.md` | 1111 + 32 | AGREES | D-62 |
+| Proposition 16 (thermodynamics) | `theory.md` section 9.3 | `P16_thermo_intervals.md` | 4000 + 95 | AGREES-WITH-REMARKS | D-62 |
+| Proposition 16' (C-06) | not in the manuscript | `C06_truncated_thermodynamics.md` | 300 + 150 | AGREES-WITH-REMARKS | D-62 |
+| Lemma 17 (dyadic exp and ln) | `theory.md` section 9.3 | `L17_dyadic_exp_ln.md` | 6000 + 140 | AGREES | D-62 |
+| Appendix A (model shift) | Appendix A | `appA_model-shift.md` | 386 + 681 | AGREES-WITH-REMARKS | D-62 |
 
 The counts of `int05_underflow.md` are, as its status line gives them, 2 500 residual, 2 500 monotonicity, 5 000
 dot-product, 5 000 `exact_dot` and 5 000 norm cases and 18 992 model operations (random), and 373 adversarial cases. The

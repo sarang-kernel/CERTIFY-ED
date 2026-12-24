@@ -17,7 +17,7 @@ the manuscript (INT-04), the underflow question INT-05 was open, Propositions 14
 3.1 before their code, and the roadmap for 3.2 added new statements. On 30 October 2026 Sarang Vehale asked that these
 derivations be written now and checked computationally and analytically. Decision D-59 (recorded on 3 November 2026 in
 `project_docs/DECISIONS_LOG.md`) set the regime, and it keeps D-12 in force: a derivation written in the project is not
-a second person's check, so every document carries "Sarang's check (D-12): pending".
+a second person's check, so every document carries "status under decision D-62 since 3.5.0".
 
 Each document has six fixed sections: the statement; the proof; where the code implements it, with the rounding
 direction of every computed quantity; a computational verification; an analytic cross-check (special cases, limits, or
@@ -50,7 +50,7 @@ the integration of 3 November 2026 (5 AGREES, 7 AGREES-WITH-REMARKS, 3 GAP, 2 ER
 Each entry below has four parts: what the document derives, its machine check (the script, the arguments of the recorded
 run where the document gives them, and the counts of its status line), the independent verdict with its remarks, and the
 outcome for the code. The status of every document is the same: derived, machine-checked, independently re-derived (a
-second derivation written before the original proof was read, not a human check), Sarang's check pending.
+second derivation written before the original proof was read, not a human check), status under D-62 since 3.5.0.
 
 ## Theorem 1 and the arithmetic
 
@@ -547,7 +547,7 @@ modulus hypothesis $h \ge 2$.
 | `D-02_matrix-free.md` | D-02 | `verify_D-02.py` | 182 + 18 | GAP | $\gamma_{w+3}$ for complex data (looser) |
 
 Every document has the status: derived, machine-checked, independently re-derived (a second derivation written before
-the original proof was read, not a human check), Sarang's check pending. The reduced runs of the original scripts and
+the original proof was read, not a human check), status under D-62 since 3.5.0. The reduced runs of the original scripts and
 the counts of the independent adversarial scripts are listed per row in `code/certify-ed/docs/proofs/VERDICTS.md`; all
 report 0 violations, except the two pre-correction counts quoted above for `int05_underflow.md` and
 `E-04_parameter_intervals.md`.
@@ -566,14 +566,15 @@ puts first the documents that changed a bound (`thm2_polar-factor.md`, `thm1_fp-
 `appA_model-shift.md`), then the ERROR and GAP documents, then the rest; each status line is to change from "pending" to
 "done" with a date when he has checked it.
 
-The exact layer of statement S6 (Lemmas 10 to 12 and Proposition 13), Theorem 6, Proposition 7 and Proposition 9 have no
-derivation document; they remain marked UNVERIFIED (see the table at the end of [theorems.md](theorems.md)).
+The exact layer of statement S6 (Lemmas 9 to 12 and Proposition 13), Theorem 6 with Proposition 7, and the kernel lemma of the AKLT
+application have the documents `exact_layer.md`, `thm6_projector.md` and `aklt_kernel.md` since 3.5.0. Since that release all 33 documents have the status of
+decision D-62 (`docs/proofs/REVIEW_ROUNDS.md`, round 18); the entries above describe the state of 3.2.
 
 <!-- lean-status begin -->
 
 ## Lean status of every derivation document
 
-The Lean re-verification in `lean/` (the project record of this repository) states the statements of the derivation documents as Lean theorems on Mathlib. The columns give the Lean statement ids of `docs/lean/VERIFICATION_REPORT.md`, whether the whole result has a Lean counterpart, its level (K2: accepted by the Lean kernel and by the independent kernel nanoda; K+: accepted by the Lean kernel and replayed by leanchecker) and the findings of that report that concern it. A Lean level is not the check by a person that rule D-12 asks for; every document keeps the status "Sarang's check pending".
+The Lean re-verification in `lean/` (the project record of this repository) states the statements of the derivation documents as Lean theorems on Mathlib. The columns give the Lean statement ids of `docs/lean/VERIFICATION_REPORT.md`, whether the whole result has a Lean counterpart, its level (K2: accepted by the Lean kernel and by the independent kernel nanoda; K+: accepted by the Lean kernel and replayed by leanchecker) and the findings of that report that concern it. A Lean level is not the check by a person that rule D-12 asks for; every document keeps the status "status under D-62 since 3.5.0".
 
 | derivation document | Lean statements | Lean | level | findings |
 |---|---|---|---|---|
@@ -599,7 +600,7 @@ The Lean re-verification in `lean/` (the project record of this repository) stat
 | `E-07_davis_kahan.md` | E-07-L1 (complete), E-07-L2 (complete), E-07-P1 (complete), E-07-L3 (complete), C-12 (partial), C-13 (complete), E-07-L5 (not formalized) | partial | K2 | L-11 |
 | `D-01_sparse-residual.md` | D-01 (partial) | partial | K2 | L-10 |
 | `D-02_matrix-free.md` | D-02 (partial) | partial | K2 | L-6 |
-| `E-02_non_hermitian.md` (branch `dev/3.3`, UNVERIFIED in the code) | E02-L1 (partial), E02-T2 (complete), E02-T2r (complete), E02-L3 (partial), E02-T4a (not formalized), E02-T4b (complete), E02-N2N3 (complete), E02-T4c (not formalized), E02-P5 (not formalized) | partial | K2 | none |
-| `D-03_ozaki_draft.md` (branch `dev/3.3`, draft, UNVERIFIED in the code) | none | not formalized | none | none |
+| `E-02_non_hermitian.md` (3.3) | E02-L1 (partial), E02-T2 (complete), E02-T2r (complete), E02-L3 (partial), E02-T4a (not formalized), E02-T4b (complete), E02-N2N3 (complete), E02-T4c (not formalized), E02-P5 (not formalized) | partial | K2 | none |
+| `D-03_ozaki_draft.md` (3.3, prototype) | none | not formalized | none | none |
 
 <!-- lean-status end -->

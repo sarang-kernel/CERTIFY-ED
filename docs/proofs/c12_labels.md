@@ -254,24 +254,19 @@ normal range (call site 0 in 120 records), the subnormal case at 0 of 196, J wit
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 24b72fa (machine check:
-docs/proofs/runs/verify_c12_labels_24b72fa.txt; independent re-derivation: VERDICTS.md row c12_labels, GAP at e19a1c9;
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_c12_labels_ab7d1d7.txt; independent re-derivation: VERDICTS.md row c12_labels, GAP at e19a1c9;
 further re-derivation: docs/proofs/independent/c12_labels.md, GAP at 074da9b; further re-derivation:
 docs/proofs/independent/c12_labels.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
 docs/proofs/independent/c12_labels.md, AGREES at b1e3e76; further re-derivation: docs/proofs/independent/c12_labels.md,
 AGREES-WITH-REMARKS at 3cd2d34; further re-derivation: docs/proofs/independent/c12_labels.md, AGREES-WITH-REMARKS at
-3cd2d34; further re-derivation: docs/proofs/independent/c12_labels.md, AGREES at 24b72fa; machine-check exceptions:
-Corollary C12 is not exercised by the verify script and has no negative control there (its parts are Lemma D, which the
-script exercises with controls, and the checks of the code: the Hermitian test, the scan of S and the finiteness of M̂);
-review: round 17c; rests on: Lemmas F, K and X, Corollary C12′ and Assumption C of labels_underflow.md at 24b72fa, the
-model shift (Theorem A4) of appA_model-shift.md at 24b72fa, Theorem 2′ of thm2prime_eps-star.md at 24b72fa, Theorem 4 of
-docs/theory.md (no derivation document) and the growth of the S4 cluster bounds with the model shift (Theorems 2′ and 4
-for the operator used, hypothesis √(1 + η) + δ < 2.5), which has no derivation document; remarks: all resolved except
-the open conditions; open conditions: the eigensolver allowance; the norm of S given by the caller; a commutator bound
-given by the caller, checked for sign and real type only; g < 2²⁴ and (w_S + n + 8)u < 1/2 of Lemma D, which no test
-exercises; the parts of (M-RN) that the probes do not test; Assumption C for complex data). Not a human check. None of
-these is a re-derivation by an author. The record below keeps the status labels of D-12 that held when each entry was
-written.
+3cd2d34; further re-derivation: docs/proofs/independent/c12_labels.md, AGREES at 24b72fa; further re-derivation:
+docs/proofs/independent/c12_labels.md, AGREES at ab7d1d7; machine-check exceptions: Corollary C12 is not exercised by
+the script; its parts are Lemma D, which is, and the checks of the code; review: round 18; rests on: the statements of
+the derivation documents that its content names, each of which has this status; remarks: all resolved except the open
+conditions; open conditions: the eigensolver allowance (LAPACK); the norm of S and a commutator bound, when the caller
+gives them; Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library
+does not check)). Not a human check.
 
 Derived on 2026-12-02; machine-checked (sampled, exact rational checks: 37 701 + 55 000 cases, 0 violations; six
 negative controls detected, section 4); independent re-derivation: done 2026-12-02 (written before the original proof

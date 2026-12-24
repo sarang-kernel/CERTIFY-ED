@@ -219,9 +219,11 @@ Closed-form special cases, all reproduced by the enclosures (part of the adversa
 
 ## 6. Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
-`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
-round with three APPROVE verdicts whose task named the document and its mapped functions.
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_L17_ab7d1d7.txt; independent re-derivation: VERDICTS.md row L17_dyadic_exp_ln, AGREES at
+44b6b56; further re-derivation: docs/proofs/independent/L17_dyadic_exp_ln.md, AGREES at ab7d1d7; machine-check
+exceptions: none; review: round 18; rests on: the statements of the derivation documents that its content names, each
+of which has this status; remarks: all resolved except the open conditions; open conditions: none). Not a human check.
 
 Derived on 2026-10-30; machine-checked (6000 random + 140 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES, docs/proofs/VERDICTS.md).

@@ -1620,3 +1620,16 @@ that the previous round could not check (F8, now closed); the remarks are the su
 docstring (F9), the unargued `_GUARD` form of the same combination in `ozaki_gram` (F10), the stronger inequality
 Theorem R's two-guard inflation line needs and the text does not restate (F11), and the scope of the
 gradual-underflow clause (F12).**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: slices (S1 to S3), exact products (L 2^(2 beta) <= 2^53, units >= -537), Sum2 with the bound solved for |v|, the four remainder terms of the residual and the two of the Gram matrix, signs of the complex parts. Same as section 2; Sum2's Proposition 4.5 is cited, as the document says. Test 159 inputs in exact rationals (1, 2 and 8 slices, real and complex, dense and sparse, columns from 2^-1070 to 2^470): R, E, upper and Gram, 0 violations. No first-round report covers this document; its diff is empty. No finding.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

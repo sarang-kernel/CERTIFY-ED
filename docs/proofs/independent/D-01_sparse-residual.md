@@ -113,3 +113,17 @@ and the shift term 2u·max|S_ii| is exact (power-of-two scaling). No code change
   block sizes; entrywise (a) with t_ij ≤ min(c_i, c_j); mp inertia sandwich at random shifts and at shifts 10⁻⁹/10⁻¹³
   from an eigenvalue; β identical for threads 1 and 4; corrupted L / flipped pivot / wrong permutation keep the
   sandwich); re-run of the committed file after a cosmetic edit with `--cases 16 --seed 104`: 0 violations.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Derived: t+1 (real) or t+5 (complex) factors, 1/(1-u) for the subtraction, mirrored row sums, and Lemma U term by term (sqrt2 l + 3w, times 1.01, <= 2(l + 2w); evaluation (l + w + 12); T_u at least 24 grid units). (L-R1) and (L-R2) hold exactly at my grid up to m = 2^27, n = 2^26, with 4.0u and 10.0u to spare. Tested: 400 factor sets (n <= 5, real and complex, L up to 2^500, D down to 2^-1074, many blocks) against the exact rational row sums: 0 violations, largest exact/beta 0.999999999999997.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES-WITH-REMARKS |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.

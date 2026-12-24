@@ -486,9 +486,14 @@ A spin-1 pair with couplings of size 10⁻²⁰⁰ shows the same in a milder fo
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
-`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
-round with three APPROVE verdicts whose task named the document and its mapped functions.
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_appA_model-shift_ab7d1d7.txt; independent re-derivation: VERDICTS.md row appA_model-shift,
+AGREES-WITH-REMARKS at e2775d0; further re-derivation: docs/proofs/independent/appA_model-shift.md, GAP at bb87e0a;
+further re-derivation: docs/proofs/independent/appA_model-shift.md, AGREES at ab7d1d7; machine-check exceptions: none;
+review: round 18; rests on: the statements of the derivation documents that its content names, each of which has this
+status; remarks: all resolved except the open conditions; open conditions: the correct rounding of the elementary
+operations of the builder; that `u1_state_set`, `index_of` and `_finalize` list and find the states correctly). Not a
+human check.
 
 Derived on 2026-10-30; machine-checked (386 random + 681 adversarial cases, 0 violations; run of 2026-11-03, `docs/proofs/runs/appA_model-shift.txt`); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md).
 Correction for complex moduli on 2026-11-18 (end of section 3).

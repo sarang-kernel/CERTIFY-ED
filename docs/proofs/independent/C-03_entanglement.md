@@ -103,3 +103,17 @@ in (H2) is a 2-norm; the code's η_V in Lemma 3 is a Frobenius norm (‖·‖₂
   (exact-eigenspace oracle at 60 digits) 8 cases; 0 violations (81 s). Two oracle defects were fixed on the way
   (binary64 eigenvectors as "exact" eigenspace; mp roundoff of exactly-zero eigenvalues against the clamp at 0) —
   both were test artefacts, not code findings.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: T <= s + eta/(1 - eta), T <= s for g = 1, Ostrowski and Weyl for the enclosure, monotone Fannes-Audenaert term. Same as section 2. Tests 3 000 values of f and of the Fannes-Audenaert term down to 2^-360, 0 wrong; x = (1,0,0,v), v = 1e-40, 1e-30, 5e-324, is now CERTIFIED; a row count that differs gives NOT_CHECKED; the singlet with s = 1e-18 prints an interval that contains ln 2. A m1, B S5 and minor, C C3-1, C3-2 are resolved. C's minor (no control for Proposition 1 and Lemma 3 in verify_C-03.py) is still open; it does not touch the statement.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES-WITH-REMARKS |
+| 8ba080c | AGREES-WITH-REMARKS |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

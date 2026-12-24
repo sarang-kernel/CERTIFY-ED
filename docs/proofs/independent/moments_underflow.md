@@ -472,3 +472,17 @@ Findings:
   the M1 form "the intervals of τ_0..τ_j".
 - R-15 (Remark). Removing the h_k scan also lifts the INCONCLUSIVE verdicts of M2 and M3 in the cases where it
   fired; this is harmless (section 6). UNDERFLOW_THRESHOLD is outside the excerpts. Suggested edit: say so.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived Lemma P, V, W (coefficients gamma_{w+2}, 1 - gamma_{w+1}, w = 0 separately), M1 and M5. The margin of V4 is positive up to w = 2^26 (about half of it is used in real arithmetic). Document unchanged, code changed in comments and printed text only; no new test. No findings.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.

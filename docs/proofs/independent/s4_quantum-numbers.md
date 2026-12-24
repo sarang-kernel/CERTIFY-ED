@@ -1406,3 +1406,17 @@ bound is violated).
 certificate used by V3 and leaves every quantity of Lemma V and of the Lemma C conversions bit-for-bit as before,
 so no statement or step of s4_quantum-numbers.md is affected; the remarks (the fragile `float(... or 0.0)` and the
 stored-versus-shifted radius in the Lemma 5 numerator) concern E-05, not s4.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: N (faithful rounding), G, Q ((1 + kappa)^2 - 1 = eta/(1 - eta)), C, E by monotonicity, V from (psi)^H(H - theta)(psi) expanded in d. Same as section 2. Code of `quantum_number_bound` and of the Lemma V block read step by step. Test 20 000 argument sets of Lemma E in exact rationals, scales 2^-1040 to 2^500, eta up to 1 - 2^-53: 0 below. No first-round report covers this document; its diff is empty. No finding.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

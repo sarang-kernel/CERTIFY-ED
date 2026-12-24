@@ -1,0 +1,38 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_D-01.py
+document: docs/proofs/D-01_sparse-residual.md
+date: 2026-12-24
+commit: ab7d1d7ade2218fb0d75e916c659111a532e2841
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 39 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction); mpmath at 60 digits for eigenvalues
+fingerprint script docs/proofs/verify_D-01.py: 6f97ccdd2079acd0a4011f3bd6fda3fa208e9090d5421b0239a076fe210c837c
+fingerprint content docs/proofs/D-01_sparse-residual.md: db30adddd6cbe8931828dd0c978146e49ff892cf259a18f9c10563f95c9d3a50
+fingerprint function certify_ed/certify.py::_certify_lowest: ebb6392bba8fd230902af4806e0d149302c80dc0975cd087f81a1a2bfdb47c08
+fingerprint function certify_ed/certify.py::_certify_window: 3766d79eafd719281d016aee3f86a5c95879e7b8cc2ee1c0b74ef96b2ed68d35
+fingerprint function certify_ed/certify.py::_edge_count_exact: 8c103956a37ccaf26e4d664dd54694bca162fc8e8b8d39efc2a19a157c4990fe
+fingerprint function certify_ed/cost.py::sparse_inertia_mb: ef700484fda27629ac7b591f8d2b77f6cbfa2b744f6045ea3288660d28a4da57
+fingerprint function certify_ed/degeneracy.py::degeneracy_counts: 838008b6993485439979d6e97e7d14dd1ea4f2d39169ad7b23cfd8f540ee0845
+fingerprint function certify_ed/fp.py::abs_up: 922b0bc5c6d66c5774e9d07cf9c5ff0c0d81330ad1ae0703c945da60cc8fe71c
+fingerprint function certify_ed/fp.py::modulus_up: dc8575ea24e197f9776e23479d091cb93d887a68912558e956ce9606b3b20da8
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/inertia.py::InertiaResult.to_dict: ec4a9cec393466920630384e348f495c02235e1582464d080914d81cb939544d
+fingerprint function certify_ed/inertia.py::NONFINITE_NOTE: 58910813233a3a32848be2f0ed80933bc22915c0871940c168a64d844c6d2a04
+fingerprint function certify_ed/inertia.py::_count_block_diagonal: cb5c65321ffc8994588340263a8d6dc70f1d849f035862ba93d5ace11682d4f8
+fingerprint function certify_ed/inertia.py::_exact_sign: c99ff9d2dc9d65ed6aa3b580de1adbeefe91a0f426244061e3fd4e51994295c2
+fingerprint function certify_ed/inertia.py::_no_count_on_nonfinite: e898c00da2a2379cbd7578441fe7a841f8471bcdcb8f59506a2efff24fd965d3
+fingerprint function certify_ed/inertia.py::count_bounds: ca02e86c53c1b20c0393410aca999244143d2fbaf7209de3d33bd1351a0f9a88
+fingerprint function certify_ed/inertia.py::inertia: 29028200f4464a5fcef25480ebbb42a9a7a54c6bf76242482370b950ab95f3ab
+fingerprint function certify_ed/inertia.py::inertia_dense: 4b52f813de14ebe23d42db28e207edc3945e7319c119b30260a1c2300c56d812
+fingerprint function certify_ed/inertia.py::inertia_sparse: e91ea04547c3d845a9acfeeb1c44e02353b265b21e332108450edd0a5f33d508
+fingerprint function certify_ed/ldl_residual.py::DEFAULT_BLOCK_MB: c3d5003a444942818fa141fb270fa4df04e90bba3ce617d265f945b5fa4a7172
+fingerprint function certify_ed/ldl_residual.py::ResidualBound.to_dict: 268eb87a5f95fe2425353bfe16e3bcfc071d9301bde97b4f6d4d4795e4dbf776
+fingerprint function certify_ed/ldl_residual.py::_MIN_BLOCK_ROWS: ca1a36a237e3e2d8fcf2867aff96a33ea87456f345423d6c0b564403e69cd930
+fingerprint function certify_ed/ldl_residual.py::_row_blocks: 37e25575d5f3410c4e19d150a50b17eabc5107232d982e124b98e399553e7a27
+fingerprint function certify_ed/ldl_residual.py::sparse_ldl_residual_bound: a1e647eae440efd3c90ebfd0bb4978fee4c4f5007818f2bcb5948368c416dafb
+output:
+D-01 sparse residual: 400 random + 120 adversarial cases, 4 skipped (hypothesis not met), 0 violations
+negative control: one pivot changed by 1e-9, residual above the bound: detected in 20/20 cases

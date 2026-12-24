@@ -432,24 +432,20 @@ of x matters, not of the residual: x = (10¹⁵⁴, 0) has ‖x‖² = 10³⁰�
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 24b72fa (machine check:
-docs/proofs/runs/verify_int05_underflow_24b72fa.txt; independent re-derivation: VERDICTS.md row int05_underflow, ERROR
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_int05_underflow_ab7d1d7.txt; independent re-derivation: VERDICTS.md row int05_underflow, ERROR
 at 90730ad; further re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 036e388; further
 re-derivation: docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 33a1226; further re-derivation:
 docs/proofs/independent/int05_underflow.md, GAP at 83b6907; further re-derivation:
 docs/proofs/independent/int05_underflow.md, AGREES at 06d6731; further re-derivation:
 docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
 docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
-docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: (M-U), Lemmas U1,
-U2, U2b and U4, Theorem U6 and the corrected slack of Theorem U5 have no negative control in this script, whose controls
-cover U3 and U5; Corollary U7 is not exercised by the script; review: round 17c; rests on: the rounding counts of
-Theorem 2 of thm2_polar-factor.md at 24b72fa, Theorem 2′ of thm2prime_eps-star.md at 24b72fa and Theorem 8 of
-thm8_rho.md at 24b72fa, which Corollary U7 uses; remarks: all resolved except the open conditions; open conditions:
-(M-U) for the kernels; the hypotheses (H1) and (H2) of Lemma U2b (CPython division and math.fsum); for Corollary U7, the
-standard-model hypothesis of the η of `compose.certify_low_energy` and of the audit defects of `sectors.audit_sector`,
-and the no-underflow hypothesis of the remaining standard-model bounds, which the scan checks on the stored operands
-only). Not a human check. None of these is a re-derivation by an author. The record below keeps the status labels of
-D-12 that held when each entry was written.
+docs/proofs/independent/int05_underflow.md, AGREES-WITH-REMARKS at 24b72fa; further re-derivation:
+docs/proofs/independent/int05_underflow.md, AGREES at ab7d1d7; machine-check exceptions: Lemmas U1, U2, U2b and U4 and
+Theorem U6 have no negative control; Corollary U7 is not exercised by the script; review: round 18; rests on: the
+statements of the derivation documents that its content names, each of which has this status; remarks: all resolved
+except the open conditions; open conditions: the arithmetic model (M-U) for the kernels, which the probe of every run
+tests in part; the hypotheses (H1) and (H2) of Lemma U2b (CPython division and math.fsum)). Not a human check.
 
 Derived on 2026-10-30; machine-checked (2 500 residual + 2 500 monotonicity + 5 000 dot + 5 000 exact_dot + 5 000 norm + 18 992 model operations random + 373 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict ERROR, docs/proofs/VERDICTS.md).
 Correction for complex moduli on 2026-11-18 (end of section 3).

@@ -1,0 +1,68 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_exact_layer.py
+document: docs/proofs/exact_layer.md
+date: 2026-12-24
+commit: ab7d1d7ade2218fb0d75e916c659111a532e2841
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 36 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction); FLINT characteristic polynomials; mpmath at 60 digits
+fingerprint script docs/proofs/verify_exact_layer.py: 98512123c9249a875575940baa2446f1c44c9d77a4d9a99c887bc188622e5ecf
+fingerprint content docs/proofs/exact_layer.md: 1eaa4fea6c42c4bf3eb2605b56fb40e5cb13651e50e272d434dfcc265b300e51
+fingerprint function certify_ed/checker.py::_check_claim_shape: dee631e99469f30008b03cf31e08ea0b6c4889055b75c7b96228f6b868649eec
+fingerprint function certify_ed/checker.py::_components: 51d8f7478d7a73284f8a5042545ed941f56965313c9770645efe15edfe8b227b
+fingerprint function certify_ed/checker.py::_decide: 67fd223b883fa9e55d420f3f252251ba93e540d949f5c16690fa2f174b83f22d
+fingerprint function certify_ed/checker.py::_float_out: d8acf070aadb288a0305a7f7944e8fbf58f45afb29898ea3c4d3b16259bf4029
+fingerprint function certify_ed/checker.py::_float_vector_to_int: d3931e38627ea4265633ce5d54aed931bc7c12ea7fb01f8fbde0481506a9b9bd
+fingerprint function certify_ed/checker.py::_neighbours: eac21d650f7d5682f32a45357243d58af769fe29b2aed340d73368b89ab5c802
+fingerprint function certify_ed/checker.py::_plan_points: ffc4e1e9936f9c5652d5a02383ef1a6d88aaf94987670b059b9697b47f0bcac8
+fingerprint function certify_ed/checker.py::_round_up_float: 93e42dc54a6802470b768ff6119b18272c73e068b52064204212607b481ad819
+fingerprint function certify_ed/checker.py::_simplify_point: 70aabdf7827e13d484987075d2918ed4eb053c30a72e12d0f4429c009f65bd66
+fingerprint function certify_ed/checker.py::_status: aeddc8d76edb858ce616fc249e7ac9e5f26af39c0c04cc2b78f01562508b7a57
+fingerprint function certify_ed/checker.py::_weighted_shift_matrix: 856a06179cdb1dd9216e441e3847793b68ab850366c03616c79156d53753c062
+fingerprint function certify_ed/checker.py::certify_by_counts: fb70d2069f6ead7be94d62394ef35fb92ff145d92d3d0be157fbb82382589cc6
+fingerprint function certify_ed/checker.py::exact_matrix: b09be6371a5ac4bd0e2b1a4d704bcb9be159b437369783592095113e22520832
+fingerprint function certify_ed/checker.py::exact_recheck_lowest: 79d5acaa6b565c7484c2a3f3fcfb51c2c225c4c67803fa4e4f2d4d0d06d30d6e
+fingerprint function certify_ed/checker.py::inertia_exact: 1714e7da77259149b3323eca45dae2c6b16eb0c786ab3de0ff2028c380b17f6d
+fingerprint function certify_ed/checker.py::is_hermitian_exact: b5cd32b6b18039d9d28ab9474773e017972ed70bfc7266f83e5064c5ded44659
+fingerprint function certify_ed/checker.py::negative_count_exact: b799950a47ac143af6558ee4dec3adc5895de81c7c2873f668bbf883744eb587
+fingerprint function certify_ed/checker.py::radius_exact: f8fc11abd15327334c89eab5deec3093a47a8f12b9ec2cafb6f9198ae4990455
+fingerprint function certify_ed/checker.py::scaled_test_vector: fc899ae8cca4649d586887583f2add200c4f8026b8006a3ed4df21be62358fba
+fingerprint function certify_ed/exact_sectors.py::FiniteGroup.__init__: 4ed0bd0389ea622ba40eb9a64d2e9d1359fe3dddc9d1104b851caf3a270da5cc
+fingerprint function certify_ed/exact_sectors.py::FiniteGroup.character: 453f625e0622ea615e6cb4179adcd7dba921e263f1510066c8b7a96aa2164b92
+fingerprint function certify_ed/exact_sectors.py::FiniteGroup.order: a8d20fe024161f350d91e6aaf3f8dca9d283dfc1accd6345ec42ad09e5eb692e
+fingerprint function certify_ed/exact_sectors.py::_count_sector_below: 0153064af6dbb916aab514e37300aaba5651361e1b0760366f4e4101766050e5
+fingerprint function certify_ed/exact_sectors.py::check_commutes: cddf4ff245e0414d6fbee94c3d8a84be9b9be6a09705ea7eb992c77901c1f45f
+fingerprint function certify_ed/exact_sectors.py::exact_count_below: 216da19b5bc263a94bc2aa8104be0444342ed948218f71759c2c2d5f91c3bcf7
+fingerprint function certify_ed/exact_sectors.py::exact_recheck_sector_lowest: e9cf89caade8e542c4c4ba9583b89c613e122d0d02e43c6818e78c8bffdd36b3
+fingerprint function certify_ed/exact_sectors.py::orbit_columns: ea2482f1b14b8db3ad6e647827816e5357632347e1b62ec880907dadc19b2f81
+fingerprint function certify_ed/exact_sectors.py::sector_integer_matrix: 98e91b91a76d1eff61f60ab86d9cbb78e8d6cf998abe0c083f841a0414e83983
+fingerprint function certify_ed/exact_sectors.py::sector_matrices: a2d70ecc345db96fc166aefa761015dc30b5f7cd143f0770314662fac8ef692b
+fingerprint function certify_ed/localops.py::LocalSpace.exact_scaled_components: ebd8be043f9e8f871f2bc15307bf7226ded32f2090df5147f82e77891026df64
+fingerprint function certify_ed/localops.py::LocalSpace.exact_weights: 8104c99c91f8ccca7753e46c21d58644aa6009eae40e0ffb1325a95dd36a7b5f
+output:
+references: mpmath 60 digits (A), fractions.Fraction (B, E), FLINT characteristic polynomials (B, C, D)
+C without a count (singular pivot): 178
+E results: {'INCONCLUSIVE': 18708, 'CERTIFIED': 5819, 'FAILED': 5473}
+  A.fermion            18 checks, 0 violations
+  A.hermitian          30 checks, 0 violations
+  A.scaled             30 checks, 0 violations
+  A.weights            30 checks, 0 violations
+  B.eigenvalue        150 checks, 0 violations
+  B.radius            150 checks, 0 violations
+  B.zero                1 checks, 0 violations
+  C.count            1022 checks, 0 violations
+  C.exact              61 checks, 0 violations
+  D.count              53 checks, 0 violations
+  D.dimension          15 checks, 0 violations
+  E.certified        5819 checks, 0 violations
+  E.failed           5473 checks, 0 violations
+  E.inconclusive    18708 checks, 0 violations
+  negative control: merge in the order of the claimed values: detected in 125 cases
+  negative control: (P3) dropped: no points next to multiplets: detected in 3 cases
+  negative control: points rounded to a denominator of 2^40: detected in 1 cases
+  negative control: a count read without delta: detected in 85 cases
+  negative control: weights replaced by 1: detected in 1 cases
+TOTAL: 31560 checks, 0 violations, controls missed: 0

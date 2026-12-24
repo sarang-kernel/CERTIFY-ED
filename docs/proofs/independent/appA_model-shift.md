@@ -127,3 +127,19 @@ Lemma A3 uses — the average form (a + aᵀ)/2 should be stated in A2; two unna
 - `adversarial_appA_model-shift.py --cases 16 --seed 17`: N1 4 random + 12 adversarial, W1 4 + 12, D1 4 + 12,
   A5 transfer 4 + 12, negative controls 16; 0 violations (1235 s: the mp eigendecompositions of the 81 × 81
   spin-1 cases dominate; a second batch `--cases 24 --seed 18` is reported in VERDICTS.md if it finished).
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Checked: gamma_{m+2L-1} per entry, one more for the symmetrisation, e_hat, the partial-injection count, branches (a) to (d), Lemma H1 (basis with I and P, sigma(B*) = 1/sigma(B)), Lemma H2. The lemmas hold. Tested: Lemma H1 against the exact dense matrix, 1500 random specs (8 local spaces, strings to length 3, repeated sites, complex couplings; 925 Hermitian): 0 disagreements. `_builder_shift` >= B of Lemma A3' at 300 bits, 6000 cases with row and column sums from 2^-1074 to 2^1000: 0 violations.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | GAP |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES-WITH-REMARKS |
+| ab7d1d7 | AGREES |
+
+The GAP at bb87e0a was Hypothesis H, which S1 tested and S2 did not use for an operator formed from the specification. The code tests it on every such path. Lemma H1 (i) to (iii) was derived from the statement and the code before its proof was read, and compared with exact dense matrices on 12009 random models.

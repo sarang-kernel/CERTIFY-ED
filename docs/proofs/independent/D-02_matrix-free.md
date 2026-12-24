@@ -1275,3 +1275,17 @@ Counterexample: none (slack is in the safe direction).
   width being the smaller of the two counts; all are monotone in the safe direction.
 
 **Verdict: AGREES-WITH-REMARKS — every changed part of D-02 is established with the stated constants under H-uf; the remarks are the one spare count in the real case of (a), the `max(1, W − 2)` clamp that the statement writes as W − 2, and the `_NOT_HERMITIAN_ACTION` row that names a constant the matrix-free branch does not reach.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived W (real w_row+L+rho+1, complex w_row+3L+rho+3), Lemma M3 with (Lambda5^0), the second-order inequality of the erratum, Lemma N. Tested: both inequalities in exact rationals at 335 widths, 0 failures; 176 radii (spin 1 and 1/2, bosons, complex hopping) against the exact spec operator at 60 digits: 0 violations, largest ratio 0.198.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES-WITH-REMARKS |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.

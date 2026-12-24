@@ -287,6 +287,12 @@ def _final_e04(rests, round_="T1"):
     return _with_status(text, line), record, rounds, fields["commit"]
 
 
+def _without_status(name):
+    """The document as it would stand without the status of D-62; every document of the tree has it since 3.5.0, so the
+    negative controls of the 'rests on' field remove it."""
+    return _with_status(_read(f"docs/proofs/{name}.md"), "Status: derived; the evidence of D-62 is not complete.")
+
+
 def _all_rests(name, commit, documents=None):
     """A 'rests on' field that names every document the content of name names, and every cited THEORY_ONLY label. A
     named document whose content changed after commit cannot be named there; it stands in documents (when given) with
@@ -358,7 +364,8 @@ def test_the_rests_on_field_is_checked():
     full, record, rounds, ev = _final_e04(rests)
     assert RR.check_document(E04, text=full, record=record, rounds=rounds) == ("final", [])
     left = full.replace(f"the statements used of appA_model-shift.md at {ev}, ", "")
-    problems = RR.check_document(E04, text=left, record=record, rounds=rounds)[1]
+    problems = RR.check_document(E04, text=left, record=record, rounds=rounds,
+                                 documents={"appA_model-shift": _without_status("appA_model-shift")})[1]
     assert any("appA_model-shift.md is named in the content but neither" in p for p in problems), problems
     other = full.replace(f"appA_model-shift.md at {ev}", "appA_model-shift.md at a787a29")
     problems = RR.check_document(E04, text=other, record=record, rounds=rounds)[1]
@@ -369,9 +376,8 @@ def test_the_rests_on_field_is_checked():
                                  documents={"appA_model-shift": changed})[1]
     assert any("appA_model-shift.md, named under 'rests on', changed after" in p for p in problems), problems
     carried = full.replace(f", the statements used of fp_modulus-up.md at {ev}", "")
-    fp_final = RR.parse_status(RR.status_paragraph(_read("docs/proofs/fp_modulus-up.md")))["form"] == "final"
-    # in a tree where fp_modulus-up has the status (the status commit) the entry is not needed
-    assert bool(RR.check_document(E04, text=carried, record=record, rounds=rounds)[1]) != fp_final
+    assert RR.check_document(E04, text=carried, record=record, rounds=rounds,
+                             documents={"fp_modulus-up": _without_status("fp_modulus-up")})[1]
     status = "Status: Verified under D-62 on 2026-12-09; " + RR.status_paragraph(full).split("2026-12-09; ", 1)[1]
     fp_text = _with_status(_read("docs/proofs/fp_modulus-up.md"), status)
     assert RR.parse_status(RR.status_paragraph(fp_text))["form"] == "final"
@@ -406,6 +412,9 @@ def test_the_rests_on_field_sees_statements_cited_by_label():
         assert len(kept) == len(rests.split(", ")) - 1, (name, entry)
         less = ", ".join(kept)
         fields = {"commit": commit, "rests": less, "rests_on": RR._REST.findall(less)}
+        other = entry[:-len(".md")]
+        assert RR.check_rests_on(path, fields, text, documents=documents) == [], (name, entry)       # it has the status
+        documents[other] = _without_status(other)
         assert any(problem in p for p in RR.check_rests_on(path, fields, text, documents=documents)), (name, entry)
 
 
@@ -423,7 +432,7 @@ def test_documents_named_only_as_users_are_declared_as_such():
     assert RR.check_rests_on(path, fields, text) == []
     fewer = rests.replace("C-07_moments.md, ", "")
     fields = {"commit": commit, "rests": fewer, "rests_on": RR._REST.findall(fewer)}
-    problems = RR.check_rests_on(path, fields, text)
+    problems = RR.check_rests_on(path, fields, text, documents={"C-07_moments": _without_status("C-07_moments")})
     assert any("C-07_moments.md is named in the content but neither" in p for p in problems), problems
 
 

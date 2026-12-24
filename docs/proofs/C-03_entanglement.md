@@ -206,9 +206,13 @@ limit; bad subsets; no spec; sector claim).
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
-`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
-round with three APPROVE verdicts whose task named the document and its mapped functions.
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_C-03_ab7d1d7.txt; independent re-derivation: VERDICTS.md row C-03_entanglement,
+AGREES-WITH-REMARKS at f68c7ae; further re-derivation: docs/proofs/independent/C-03_entanglement.md, AGREES at ab7d1d7;
+machine-check exceptions: Propositions 1 and 3 and Lemmas 3 and 5 have no negative control; review: round 18; rests on:
+the statements of the derivation documents that its content names, each of which has this status; remarks: all resolved
+except the open conditions; open conditions: the eigensolver allowance (LAPACK); Assumption C for complex data (the
+order of evaluation of the sparse and BLAS kernels, which the library does not check)). Not a human check.
 
 Derived on 2026-10-30; machine-checked (1 150 random + 20 026 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md).

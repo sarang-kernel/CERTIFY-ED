@@ -1,7 +1,7 @@
 """Error-free products by integer splitting (Ozaki scheme): roadmap D-03, prototype, NOT the default path.
 
 The bounds below are derived in docs/proofs/D-03_ozaki_draft.md (draft; machine-checked by
-docs/proofs/verify_D-03.py and tests/test_ozaki.py; independent re-derivation and Sarang's check pending). Nothing
+docs/proofs/verify_D-03.py and tests/test_ozaki.py; independent re-derivation and status under D-62 since 3.5.0). Nothing
 in certify() calls this module; it is reached only by direct calls and by experiments/d03_ozaki_tightness.py.
 
 Idea (Ozaki, Ogita, Oishi and Rump 2012). Split every operand into slices whose entries are integers times a power

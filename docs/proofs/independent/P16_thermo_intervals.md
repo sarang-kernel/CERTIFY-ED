@@ -90,3 +90,17 @@ arithmetic between `from_float` and `.floats()`. ✓
   (members at the ends, midpoints, spread; degenerate levels, counts 10⁶, scales 10^±150, offset 10²⁰⁰, T at
   2⁻¹⁹² and 10³⁰⁰, adjacent-float ends, n = 1, 40 narrow intervals); negative controls 80; no-value cases 100
   (ValueError only when β̂.hi·b_k > 130 for every interval); 0 violations.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Derived: shift, termwise enclosure, quotient, Var >= 0. The hypothesis sum c_k = n also excludes an eigenvalue shared by touching intervals. Tested with C06: 920 quantities at 1200 bits, T down to 2^-192, spectra scaled 2^-60 to 2^60: 0 violations, 98 inputs refused.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

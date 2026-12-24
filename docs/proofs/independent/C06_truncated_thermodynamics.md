@@ -83,3 +83,17 @@ are unaffected).
   μ − ℓ = 10⁻¹⁵ with T between); negative controls 30; no-value cases 44 (all legitimate); 0 violations. (Two
   earlier runs reported violations that were artifacts of my test: an exact-equality check at 120 digits and
   a generator with k > n.)
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Derived: unimodal envelopes, clamp for the supremum, an end for the infimum, conservative regime tests, tail weight on both sides. Tested: as P16, with and without M. The wide ground interval [0, 200] at T = 1 raises ValueError, as the corrected text says.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

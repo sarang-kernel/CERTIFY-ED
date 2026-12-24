@@ -277,22 +277,18 @@ words were put in after the run (the script prints the commit since 96502f1).
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 05b3795 (machine check:
-docs/proofs/runs/verify_s4_quantum-numbers_05b3795.txt; independent re-derivation: VERDICTS.md row s4_quantum-numbers,
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_s4_quantum-numbers_ab7d1d7.txt; independent re-derivation: VERDICTS.md row s4_quantum-numbers,
 GAP at 34eaf64; further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS at 7bced5b;
 further re-derivation: docs/proofs/independent/s4_quantum-numbers.md, AGREES at 83b6907; further re-derivation:
 docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
-docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS at 05b3795; machine-check exceptions: Lemma G and
-Lemma C have no negative control (the controls (a) to (d) cover Lemmas N, Q, E and V); (M-RN), Corollary S4 with its
-INT-01 term and the refusals of Lemma V for nan and float32 values are not exercised by the script; review: round 17d;
-rests on: Lemmas F, X and A, Corollary S4′ and Assumption C of labels_underflow.md at 05b3795, the model shift (Theorem
-A4) of appA_model-shift.md at 05b3795 for the declared-model case, Theorem 2′ of thm2prime_eps-star.md at 05b3795,
-Proposition 7 of docs/theory.md (no derivation document) and the growth of the S4 cluster bounds with the model shift
-(Theorems 2′ and 4 for the operator used, hypothesis √(1 + η) + δ < 2.5), which has no derivation document; remarks: all
-resolved except the open conditions; open conditions: the parts of (M-RN) that the probes do not test; the eigensolver
-allowance; g < 2²⁴, which no test exercises; the norm of S given by the caller; Assumption C for complex data). Not a
-human check. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that held
-when each entry was written.
+docs/proofs/independent/s4_quantum-numbers.md, AGREES-WITH-REMARKS at 05b3795; further re-derivation:
+docs/proofs/independent/s4_quantum-numbers.md, AGREES at ab7d1d7; machine-check exceptions: Lemmas G and C have no
+negative control; Corollary S4 is not exercised by the script; review: round 18; rests on: the statements of the
+derivation documents that its content names, each of which has this status; remarks: all resolved except the open
+conditions; open conditions: the eigensolver allowance (LAPACK); the norm of S, when the caller gives it; Assumption C
+for complex data (the order of evaluation of the sparse and BLAS kernels, which the library does not check)). Not a
+human check.
 
 Derived on 2026-12-01; machine-checked (sampled, exact rational checks:
 1 200 000 + 11 998 + 20 037 + 20 037 + 20 100 + 38 980 cases, 0 violations; four negative controls detected, section 4);

@@ -2119,3 +2119,17 @@ Counterexample: none inside the hypotheses.
 
 **Verdict: AGREES — the passages do not rely on the corners of `rayleigh_interval`, so the widening from 4u to 8u
 leaves Corollary U7 and its proof unchanged.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Checked M-U, U1 to U5, U2b, c_w (w+1 and 4w+2 products, at most w+1 later additions) and the new clause of U6. That clause holds with 2^54 T_N as stated: T_N carries 1 + 2 gamma_{N+2} and (1+8u)^2, which exceeds the loss (1 - gamma_{n+2})/(1+8u) of the lower norm. Tested: 165990 vectors with computed norm just above 2^54 T_N, n = 1 to 128: `norm2_upper` and `norm2_lower` equal the values without T_N in every case. B-I1 is resolved.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES-WITH-REMARKS |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

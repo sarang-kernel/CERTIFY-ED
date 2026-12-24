@@ -111,3 +111,17 @@ corollary, filed under thm8_rho).
   η ≥ 1), Kahan 36 + 355, Theorem 2 36 + 355, implemented bounds 26 + 225 (140 skipped, Frobenius η ≥ 1),
   `_subspace_shift` 36 + 355, negative controls 10 + 119 (duplicate columns and η ≥ 1: code returns None, exact
   matching distance > 0); 0 violations.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: ||M - I|| <= delta by concavity, AQ - Q Lambda = R + A(Q - X) - (Q - X)Lambda, matching by the interval lemma and Hall. Same as section 2. Code: both Gram paths, delta (+4u) and rho (three roundings, ULP_MIN) are upward. Test: 236 clusters, real and complex, scales 2^-300, 1, 2^300: 0 violations.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.

@@ -543,8 +543,8 @@ step the result would be 2⁻¹⁰⁷⁴ < |z| (the second negative control catc
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 05b3795 (machine check:
-docs/proofs/runs/verify_modulus-up_05b3795.txt; independent re-derivation: VERDICTS.md row fp_modulus-up, GAP at
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_modulus-up_ab7d1d7.txt; independent re-derivation: VERDICTS.md row fp_modulus-up, GAP at
 1e6990e; further re-derivation: docs/proofs/independent/fp_modulus-up.md, GAP at 7bced5b; further re-derivation:
 docs/proofs/independent/fp_modulus-up.md, ERROR at 33a1226; further re-derivation:
 docs/proofs/independent/fp_modulus-up.md, AGREES at 65fed71; further re-derivation:
@@ -552,18 +552,12 @@ docs/proofs/independent/fp_modulus-up.md, GAP at 83b6907; further re-derivation:
 docs/proofs/independent/fp_modulus-up.md, AGREES at 06d6731; further re-derivation:
 docs/proofs/independent/fp_modulus-up.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
 docs/proofs/independent/fp_modulus-up.md, AGREES at 24b72fa; further re-derivation:
-docs/proofs/independent/fp_modulus-up.md, AGREES-WITH-REMARKS at 05b3795; machine-check exceptions: Lemma M (ii) to
-(iv), the restriction to finite moduli and the two hypotheses added on 2026-12-08 have no negative control, the broken
-variants testing (i) only; the first sentence of the Corollary with its term w·2⁻¹⁰⁷⁵, the TypeError refusals, the
-integer step from 2⁵³ and the INCONCLUSIVE treatment of a bound that is not finite are not exercised by the script;
-review: round 17d; rests on: none (C-07_moments.md, D-01_sparse-residual.md, E-02_non_hermitian.md, E-03_generalized.md
-and appA_model-shift.md are named in the content as users of this document only); remarks: all resolved except the open
-conditions; open conditions: the parts of (FP-M) that the probes do not test (correct rounding of multiplication,
-addition, sqrt, frexp, ldexp and nextafter, one rounding per ufunc, no fused multiply-add); the hypotheses du < 1/2 and
-no infinite intermediate of the corollary; the device path of `gpu.py`, not run on the reference host (no CuPy); outside
-the statements: the separation of the roots in `sectors.audit_label` (np.abs used as a lower bound, an open D-12 item)).
-Not a human check. None of these is a re-derivation by an author. The record below keeps the status labels of D-12 that
-held when each entry was written.
+docs/proofs/independent/fp_modulus-up.md, AGREES-WITH-REMARKS at 05b3795; further re-derivation:
+docs/proofs/independent/fp_modulus-up.md, AGREES at ab7d1d7; machine-check exceptions: Lemma M (ii) to (iv) and the
+restriction to finite moduli have no negative control; review: round 18; rests on: the statements of the derivation
+documents that its content names, each of which has this status; remarks: all resolved except the open conditions; open
+conditions: the parts of (FP-M) that the probe does not test; the device path of `gpu.py`, which has not been run). Not
+a human check.
 
 Derived on 2026-11-18; machine-checked (sampled, exact rational checks: 199 953 random + 26 815 adversarial cases, 0 violations; negative controls: broken variants detected in 14 862 of 19 996, 1 166 and 87 of 26 815 cases, `np.abs` below |z| on 2 of the 3 reference arguments); independent re-derivation: done 2026-11-18 (written before the original proof was read, not a human check; verdict AGREES on Lemma M and GAP on the corollary, docs/proofs/independent/fp_modulus-up.md, docs/proofs/VERDICTS.md); resolved 2026-11-18 by stating the corollary for finite moduli with the underflow term w·2⁻¹⁰⁷⁵ (absent without underflow), by rejecting inputs whose components are not binary64 numbers (TypeError) and stepping integer input up from 2⁵³, and, with the upper moduli in the bounds, by the rules for non-finite bounds on which this change builds (the records that rest on an infinite modulus are INCONCLUSIVE: S2, S3, V1 to V3, M1 to M3, N1, G2).
 

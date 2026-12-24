@@ -853,3 +853,17 @@ Counterexample: none.
   changed only in the text of an assumption string, which no statement or step of C-04 uses.
 
 **Verdict: AGREES — only `certify._check_model_fidelity` changed among C-04's mapped functions, and only in the text of an assumption string that no statement or step of C-04 uses.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: cyclicity; ||V P V^H - Q P Q^H||_1 <= g delta(1 + sqrt(1 + iota)), half the stated bound; compression error with c_{w_O}, c_{w_V} composed. Same as section 2. Test 120 lifts, scales 2^-1070 to 2^600, fields and printed intervals for Pi_V and Pi_Q: 0 wrong, largest ratio 0.15. B S6 and C C4-1 are resolved. The scripts' missing controls (C) are still open and do not touch the statement.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES-WITH-REMARKS |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES-WITH-REMARKS |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

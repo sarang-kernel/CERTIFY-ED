@@ -1921,3 +1921,17 @@ two step lines of `rayleigh_interval` (the constant 4 → 8) and to the comment 
 
 **Verdict: AGREES — the passage is independent of the Rayleigh-quotient corners, so the widening from 4u to 8u
 leaves Lemma 5 (a), (c) unchanged in statement and constants.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: Lemma 1' (midpoint), Lemma 2, Proposition 1 with the shift in the spectral norm, Proposition 2 from (A - m)S phi = S(A - m)phi + [A,S]phi, Lemma 3 (s + s^2), Proposition 3 by Hoelder, Lemma 5. Same as section 2. Test 400 fidelity statements parsed from the text, 0 wrong.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

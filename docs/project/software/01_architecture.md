@@ -149,7 +149,7 @@ generalized eigenproblems with a positive definite B, certified moments and sum 
 the sparse factorization (roadmap item D-01) and a matrix-free S2 path up to dimension 2^24 (roadmap item D-02). The
 finite-size extrapolation report (`extrapolation.py`) is presentation only and says that nothing in it is certified.
 Every new result that rests on new mathematics carries a derivation document in `code/certify-ed/docs/proofs/` and the
-status "derived, machine-checked, independently re-derived, Sarang's check pending" (decisions D-12 and D-59); the
+status "derived, machine-checked, independently re-derived, status under D-62 since 3.5.0" (decisions D-12 and D-59); the
 code marks such statements `UNVERIFIED`.
 
 According to `code/certify-ed/results/run_full_20261105/paper/numbers.tex`, the core package of 3.2.1 has 51 modules

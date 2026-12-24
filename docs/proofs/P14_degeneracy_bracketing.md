@@ -137,9 +137,14 @@ counts reproduce the planted multiplicities exactly, as Section 4 records.
 
 ## 6. Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
-`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
-round with three APPROVE verdicts whose task named the document and its mapped functions.
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_P14_ab7d1d7.txt; independent re-derivation: VERDICTS.md row P14_degeneracy_bracketing, AGREES
+at 2111a10; further re-derivation: docs/proofs/independent/P14_degeneracy_bracketing.md, AGREES at ab7d1d7;
+machine-check exceptions: (c) to (e) have no negative control of their own; the controls cover (a) and (b); review:
+round 18; rests on: the statements of the derivation documents that its content names, each of which has this status;
+remarks: all resolved except the open conditions; open conditions: the backward error bounds of the two inertia counts,
+which D-01_sparse-residual.md proves for the sparse path and docs/theory.md, section 3, states for the dense path). Not
+a human check.
 
 Derived on 2026-10-30; machine-checked (3060 random + 1006 adversarial cases, 0 violations);
 independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES, docs/proofs/VERDICTS.md).

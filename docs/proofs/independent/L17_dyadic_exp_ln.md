@@ -108,3 +108,17 @@ on `dev/3.2`).
   the m_hi = 2·2ᴾ family with u_hi = ⌈2ᴾ/3⌉, v = 1), float conversion 300 + 300 (halfway points, just above
   powers of two), tightness 392 + 11 (relative width < 2⁻¹⁵⁰ for |x| ≤ 1); 0 violations; the OverflowError
   above 2¹⁶ is raised.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Derived: nested ceilings, directed Taylor sum, tail <= 2 t T_N/(N+1), monotone squarings, 2 atanh with 8/7, conversions. Tested: 4132 points (halving boundary, 1000 +- 1 unit, powers of two +- 1) at 1200 bits: 0 violations. One unit past the largest float gives +inf / -inf; from_float(5e-324) is (0, 1): both as (v) now says.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

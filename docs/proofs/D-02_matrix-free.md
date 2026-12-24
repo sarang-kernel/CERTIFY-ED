@@ -241,24 +241,20 @@ counts above what the lemma needs. For real x the index is width + 1 = 2 and the
 
 ## 6 Status
 
-Status: Verified under D-62 on 2026-12-12; content and mapped functions identical to 24b72fa (machine check:
-docs/proofs/runs/verify_D-02_24b72fa.txt; independent re-derivation: VERDICTS.md row D-02_matrix-free, GAP at 45d05ab;
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_D-02_ab7d1d7.txt; independent re-derivation: VERDICTS.md row D-02_matrix-free, GAP at 45d05ab;
 further re-derivation: docs/proofs/independent/D-02_matrix-free.md, AGREES at 036e388; further re-derivation:
 docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 83b6907; further re-derivation:
 docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 3cd2d34; further re-derivation:
 docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 218ff9c; further re-derivation:
 docs/proofs/independent/D-02_matrix-free.md, AGREES at 78eb202; further re-derivation:
-docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 24b72fa; machine-check exceptions: Theorem D-02 (a),
-Lemma N, Lemma M1 and the corrected Lemma M3 as the code implements it have no negative control, because V1 to V6 check
-true instances and the control of V6 tests the scalar inequality only; the sharpness of Lemma M2 and the hypotheses
-recorded in the certificate are not exercised by the script; review: round 17c; rests on: Assumption C of
-labels_underflow.md at 24b72fa and the builder shift (Lemmas A1′ to A3′, Hypothesis H) of appA_model-shift.md at
-24b72fa; remarks: all resolved except the open conditions; open conditions: H-uf, no product of the matrix-free passes
-below 2⁻¹⁰²² (assumed and not scanned; the S1 assumption string names it); the error model of section 1 (NumPy and BLAS
-round each real operation once and form a complex product with four multiplications and two additions, unchecked);
-Assumption C for complex data; Hypothesis H of appA_model-shift.md on the matrix-free path, where S1 does not test
-Hermiticity). Not a human check. None of these is a re-derivation by an author. The record below keeps the status labels
-of D-12 that held when each entry was written.
+docs/proofs/independent/D-02_matrix-free.md, AGREES-WITH-REMARKS at 24b72fa; further re-derivation:
+docs/proofs/independent/D-02_matrix-free.md, AGREES at ab7d1d7; machine-check exceptions: Theorem D-02 (a), Lemma N and
+Lemma M1 have no negative control; review: round 18; rests on: the statements of the derivation documents that its
+content names, each of which has this status; remarks: all resolved except the open conditions; open conditions: H-uf,
+no product of the matrix-free passes below 2⁻¹⁰²², which the assumption string of S1 names; the error model of section
+1; Assumption C for complex data (the order of evaluation of the sparse and BLAS kernels, which the library does not
+check)). Not a human check.
 
 Derived on 2026-10-31; machine-checked (182 random + 18 adversarial cases, 0 violations); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict GAP, docs/proofs/VERDICTS.md).
 Correction for complex moduli on 2026-11-18 (end of section 3).

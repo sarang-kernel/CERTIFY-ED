@@ -70,3 +70,17 @@ one sentence would make it explicit. Code mapping as in section 3 (current file 
   or less); code 39 random + 123 adversarial (47 not CERTIFIED: close levels / shift cases), every CERTIFIED
   count checked against the exact eigenvalues of the declared model A + E; negative controls 77 (duplicated
   vector, omitted level member) never certified with the claimed g; 0 violations.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Derived (a) to (e) from the two count inequalities; I_in non-empty is implied by the code's strict test of J inside I_in; `add_up`/`sub_down` move strictly past the exact ends. `_probe` now returns the shift that was counted. Tested: the earlier counterexample (four loose betas) now gives INCONCLUSIVE with shifts equal to the counted ones. 1500 random diagonal cases with an adversary choosing any count and beta that (H2) allows: 845 CERTIFIED, 655 INCONCLUSIVE, 0 wrong. `text_toward`: 20000 pairs, ends down to one ulp apart, 0 texts outside [x, limit).
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.

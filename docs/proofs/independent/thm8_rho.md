@@ -78,3 +78,17 @@ kept public, is `orth = up(fro_upper(M) + gamma_dot(w, cplx) * fro_upper(Va) * f
   exact spec matrix 6 + 6 (cut in a gap; cut exactly on an eigenvalue — CERTIFIED there is legitimate since
   λ_{K+1} = E_cut ≥ E_cut − β_max − ε, and the conclusion held); negative controls 18 (perturbed non-orthonormal
   bases, missing sector, missing lowest claimed value) never CERTIFIED; 0 violations.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: k_s lowest per block, T3 makes the pooled values the K lowest of B, unitary polar factor, Weyl twice. Lemma L: ||(U - omega)x|| <= Delta||y||, ||y|| <= (1 - iota)^(-1/2). Same as section 2. T0, one H for all sectors and the shift of a given matrix are in the code as stated. Tests: non-Hermitian spec FAILED; H_full = H + I gives radius 1.00 and contains the declared spectrum; mixed sectors in both orders correct. without H_full, spin 1/2 (N=4) and spin 1 (N=3), half mixed, two runs on workers: 80 CERTIFIED, 0 violations. Root bounds for 43 orders: 0 wrong; leakage bound against the exact projector: 120 cases, 0 violations, largest ratio 1.0 to six digits (attained). verify_thm8_rho.py --cases 12: 0 violations. `iso = 0.0` for an empty computed Gram defect in `audit_label` is not a bound on iota, but the (N + 2)u slack of `fro_upper` in Delta covers it: no change.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES-WITH-REMARKS |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.

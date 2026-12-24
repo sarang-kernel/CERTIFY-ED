@@ -1,0 +1,41 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_thm8_rho.py
+document: docs/proofs/thm8_rho.md
+date: 2026-12-24
+commit: ab7d1d7ade2218fb0d75e916c659111a532e2841
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 293 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: mpmath at 60 digits on the exact rational matrix
+fingerprint script docs/proofs/verify_thm8_rho.py: 19137dc298edf5494f64d51bf7182e94306acbd1e20fee9310a9b5daebb0dde5
+fingerprint content docs/proofs/thm8_rho.md: db0efa5835dd92d7dfc3479295461a8f9cf41ed685c2273783096a1102ff4858
+fingerprint function certify_ed/certify.py::_builder_shift: 13f47961401db8af8dd95b05d32dedf359f942978bf4f59aa9c78eb37fb90733
+fingerprint function certify_ed/compose.py::_UNSET: 1decfba305088f0213850310d7f6470962633da69df97f84c40be888640a64a5
+fingerprint function certify_ed/compose.py::_binary64_sector: 5ba633a951d5e86f2268e24f7c3940c363d580afdd30ba2d4757ec49ead09254
+fingerprint function certify_ed/compose.py::_sector_job: a3f68693cb4ad103533d4a19e1ffd9543a45a502b430059ed69c9b317727241a
+fingerprint function certify_ed/compose.py::_sector_predicted_mb: c9a927f739730323449488a5d340e77b4cf6d75e63cc16997b4cc67d05a7f781
+fingerprint function certify_ed/compose.py::_sector_record: 774b55b22f959d9b00cae2d0c24508d1d8d8e200669ec402e0d6eda9054c21a4
+fingerprint function certify_ed/compose.py::_sector_resource_reason: e84f9e7122be5ee7e9f6f74b5201a5e13911d09f1365c5cce82ca0044120513e
+fingerprint function certify_ed/compose.py::certify_low_energy: 5c8d7a422c853d0734edce5dc6230fb3701c160da325396da2d2dafd91b52af7
+fingerprint function certify_ed/construct.py::hermitian_part: 969e32938421fcdfe3828f913c18b3028c4d14f27c226718d7abf0e544165f92
+fingerprint function certify_ed/declared.py::spec_hermitian: 0284cf8d333cb1662e105db56266ef1705747d189eacd484124d877a4406c055
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::probe_float_environment: 0fea6d8dd524a7e81aa3e918fe82af08623ac932cf51ac5d3941e65666abd56b
+fingerprint function certify_ed/fp.py::up: a29a6e52672b15681a68eaef8e0d253c1eda48d1072160851e63e46c3f60ef9e
+fingerprint function certify_ed/sectors.py::DecompositionAudit.to_dict: 251e8f2fcc6ed666e3d01bf3129587e03986d362d3b254ecb896a35d90c0e71f
+fingerprint function certify_ed/sectors.py::_root_bounds: 3ebe4d44fe13bea8a3e871a7964aec77451a8c43b50533142936dad6cbebbc0a
+fingerprint function certify_ed/sectors.py::audit_label: c97c42b92c5ccbee4674488999f0a0946d7689873114df35f67cef41540cb05c
+fingerprint function certify_ed/sectors.py::audit_sector: 02c24f1880ac48c748e27150070c9acc96a423cbb317a5a19b4a07c88375cb32
+fingerprint function certify_ed/sectors.py::decomposition_shift: 95ff45385fd6d3578b6f9b7b2de7a3d99aee79421ba698bfb5ac654564bb61d7
+fingerprint function certify_ed/sectors.py::restrict_to_u1: e612b2b3e1b616e0ad9b0f2652f766c2cb7ca158248ec824dc447dc2a3006968
+output:
+negative control: the leakage bound halved: detected in 80 cases
+Lemma L: leakage and isometry defect against exact values: 200 random + 0 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+Theorem 8 statement against the exact spectrum: 375 random + 126 adversarial cases, 34 skipped (hypothesis not met), 0 violations
+Steps 2-3 inequalities in mp: 250 random + 41 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+negative controls not CERTIFIED: 0 random + 6 adversarial cases, 0 skipped (hypothesis not met), 0 violations
+negative control: planted decomposition errors not CERTIFIED: detected 6/6
+RESULT: 0 violations

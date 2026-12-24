@@ -88,3 +88,17 @@ Directions all outward. The section 3 table agrees with the code.
   H1a: conclusion failed in 41 of 300 cases; H1c (touching): 277 of 300; H3 at equality: 42 of 300);
   `_certify_lowest` CERTIFIED outcomes vs mpmath eigenvalues of A + E 13 + 82 (85 skipped: not CERTIFIED);
   negative controls 107 (missing eigenvalue, duplicated vector) never CERTIFIED; 0 violations.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Derived: disjoint groups give one injection, nu = k identifies its image, exchange inside a group, Weyl twice. The new inversion argument is right, ties included (for c between a and b the number of inversions with c cannot grow). The FAILED argument is right: an eigenvalue <= s_low + beta < lo_top is some lambda_i with i < k, so its enclosure starts at or below s_low + beta. Tested: the earlier counterexample gives INCONCLUSIVE; 1500 adversarial true claims: 879 CERTIFIED, 621 INCONCLUSIVE, 0 FAILED, 0 wrong.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

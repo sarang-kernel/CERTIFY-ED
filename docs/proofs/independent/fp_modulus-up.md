@@ -2388,3 +2388,17 @@ does not record V3 statuses, so nothing here contradicts it. Counterexample: non
   from CERTIFIED to INCONCLUSIVE).
 
 **Verdict: AGREES-WITH-REMARKS — every changed part is established under the hypotheses named (H-conv, H-sum, H-upper, H-mulup, H-canon, H-dyadic, H-shift, H-hash); no bound is below the exact quantity and no rounding is in the unsafe direction; the remarks concern the unstated exactness hypotheses of the two precision helpers, the `tocsr()` normalisation that precedes the widening, the overlapping line-number sets of section 3, and one computational check (F2) that the quoted code does not close.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Checked: (1-u)^3(1+8u) >= 1+4u, upper factor 1+11u+O(u^2), the scaled branch and its upward step, the zero, inf and nan rules, the corollary with d1+d2+1 at a product. The code follows it. Document unchanged, code changed in comments only; no new test. No findings.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

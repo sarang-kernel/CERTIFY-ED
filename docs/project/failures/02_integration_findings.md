@@ -78,7 +78,7 @@ an additive underflow term, fl(z) = z(1 + δ) + η, and adds the corresponding t
 products and the Gram and cluster products. Radii never shrink under this change (Theorem U6 of the document) and are
 bit-identical above about 1e-145; the `UNDERFLOW_RISK` scan covers the stored inputs and the model shift only. The
 independent re-derivation of this document found an error (Theorem U5 was false as stated for overflowing squared
-norms), which was corrected by looser code (`03_review_and_derivation_findings.md`). Sarang's check is pending.
+norms), which was corrected by looser code (`03_review_and_derivation_findings.md`). status under D-62 since 3.5.0.
 
 ## What the five findings have in common
 

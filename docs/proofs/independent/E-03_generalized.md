@@ -109,3 +109,19 @@ hypothesis from theory.md Lemma 4 here, not re-derived.
   inconclusive) + 62 indefinite-B negative controls, Lemma 3 160 shifts (80 next to an eigenvalue), end to end 80 (G3
   CERTIFIED in all 80: exactly the k lowest, λ_{k+1} ≥ the recorded bound), 172 negative controls (skipped eigenvalue,
   duplicated vector, false declared λ_min(B) on a near-singular B: never CERTIFIED); 0 violations (207 s).
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Derived: Lemmas 1 to 3 (collar from bI <= (b/beta_c)B), Propositions 1 and 3 agree. In Proposition 2 the result agrees, the text does not. Tested: 70 random pencils through the driver, 0 violations; 13122 radii with subnormal beta_c and 1623 diagonal pencils over the whole range with beta_c = lambda_min(B), in exact arithmetic: no radius below ||s||/(sqrt(beta_c) ||x||_B). The overflow example gives r = inf.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | GAP |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The GAP at bb87e0a was the statement of Proposition 2: the old formula of the radius, a quotient that can be subnormal, and no account of underflow. Lemma 4 and the quotient of Proposition 2 resolve it; the resolution was derived from the statement before its proof was read.
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.

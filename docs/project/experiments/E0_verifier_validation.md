@@ -54,7 +54,7 @@ The backward errors of part (b) are the quantities that differ between versions.
 (3.0.0) and 5.4e-3 (3.1.0) to 4.4e-7 in 3.2.1, and the median from 6.5e-12 to 3.4e-12. In 3.2 the sparse path measures
 β by the a-posteriori residual of roadmap item D-01 instead of the a-priori SuperLU bound; a smaller β is a tighter
 but still certified count, admitted on the strength of `docs/proofs/D-01_sparse-residual.md` (verdict
-AGREES-WITH-REMARKS, Sarang's check pending). The 3.2.0 run's E0 record is identical to the 3.2.1 record in every leaf
+AGREES-WITH-REMARKS, status under D-62 since 3.5.0). The 3.2.0 run's E0 record is identical to the 3.2.1 record in every leaf
 except four timings (`03_comparisons.md`).
 
 ## What the result shows and does not show

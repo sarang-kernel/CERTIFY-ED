@@ -196,9 +196,15 @@ the dense size limit, JSON round trip and the record schema.
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
-`tools/run_record.py`, the commit of the content that each of its independent re-derivations covered, and a review
-round with three APPROVE verdicts whose task named the document and its mapped functions.
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_E-03_ab7d1d7.txt; independent re-derivation: VERDICTS.md row E-03_generalized,
+AGREES-WITH-REMARKS at 25084a1; further re-derivation: docs/proofs/independent/E-03_generalized.md, GAP at bb87e0a;
+further re-derivation: docs/proofs/independent/E-03_generalized.md, AGREES at ab7d1d7; machine-check exceptions: Lemmas
+1 and 3 have no negative control; review: round 18; rests on: the statements of the derivation documents that its
+content names, each of which has this status; remarks: all resolved except the open conditions; open conditions: the
+backward error of the dense Bunch-Kaufman factorization; a lower bound on the smallest eigenvalue of B, when the caller
+gives it (status CERTIFIED_UNDER_HYPOTHESIS); Assumption C for complex data (the order of evaluation of the sparse and
+BLAS kernels, which the library does not check)). Not a human check.
 
 Derived on 2026-10-30; machine-checked (303 random + 100 adversarial cases, 0 violations; negative control
 undercut 40/40); independent re-derivation: done 2026-10-30 (written before the original proof was read, not a human check; verdict AGREES-WITH-REMARKS, docs/proofs/VERDICTS.md).

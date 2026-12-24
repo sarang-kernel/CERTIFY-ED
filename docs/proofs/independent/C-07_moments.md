@@ -83,3 +83,17 @@ code mapping, the rounding directions and the `fsum` remark agree. No gap found.
   eigenspace at 60 digits), M2/M3 60 (CERTIFIED in all; Theorem-6 and lhs intervals contain the exact quantities);
   informational: with random orthonormal vectors and the claimed s the sum rules reported FAILED in 47 of 60 records;
   0 violations (147 s).
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived Lemmas 1 to 4 and Propositions 1 and 2; constants agree with the code. The code changed in printed text only: `text_up` and `text_down` on 60000 numbers, 1 to 17 digits, styles g and e: 0 on the wrong side. The first-round remark on printed ends is resolved.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES-WITH-REMARKS |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

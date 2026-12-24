@@ -119,8 +119,7 @@ R = AX − XΛ and η = ‖Xᴴ X − I‖ < 1. Set δ = 1 − √(1 − η) and
 (proof by the Courant–Fischer interval count and Hall's theorem) — gives the matching. For orthonormal
 Ritz pairs this is Kahan's theorem with ρ = ‖R‖. Until track/backlog-proofs the radius was
 ε = (w + √(w² + 4ρ²))/2 ≥ ρ (the Weyl-perturbation proof of the manuscript appendix); ρ is never worse.
-Derivation, rounding accounting and verification: `docs/proofs/thm2_polar-factor.md` (D-59; Sarang's check
-D-12 pending).
+Derivation, rounding accounting and verification: `docs/proofs/thm2_polar-factor.md` (D-59; status under D-62).
 
 **Theorem 2′ (sharper cluster radius; since 3.1.0, review finding IMP-13).** Under the hypotheses of
 Theorem 2 (η < 1; Λ Hermitian, in the implementation Λ = diag(μ) real), with δ = 1 − √(1 − η) and
@@ -185,7 +184,7 @@ exactly: 2 × 2 blocks by the sign of a rational determinant.
 they enclose λ₁…λ_k, and λ_{k+1} ≥ σ − β. The pairing is the sorted one — λ_j in the j-th sorted enclosure —
 because the enclosure groups have disjoint union intervals and the members of a cluster group share the
 cluster radius (sorted-pairing lemma; it fails for non-uniform radii). With a model shift Δ the radii and β
-grow by Δ (Weyl). Derivation and verification: `docs/proofs/cor5_pairing.md` (D-59; Sarang's check D-12 pending).
+grow by Δ (Weyl). Derivation and verification: `docs/proofs/cor5_pairing.md` (D-59; status under D-62).
 
 **Backward error β of the sparse path (D-01, since 3.2; `inertia.inertia_sparse`, `ldl_residual.py`).** For the
 SuperLU symmetric-mode factorization the 3.1 code bounded β a priori by γ_{w+1}‖L‖_F‖U‖_F + ‖L‖_F‖U − DLᴴ‖_F + …
@@ -246,7 +245,7 @@ Q̂ᴴ H Q̂ has the spectrum of H, so Weyl's inequality pairs the sorted eigenv
 `compose.py` therefore uses ε = ρ (+ the builder shift) where it used (1 + √5)/2 · ρ before. Here H is the
 symmetrised built matrix (`construct.hermitian_part`), whose distance to the declared model is the builder
 shift (Appendix A). Derivation (with Corollary 5 for each sector and the sorted-pairing lemma) and
-verification: `docs/proofs/thm8_rho.md` (D-59; Sarang's check D-12 pending). `sectors.decomposition_shift` and
+verification: `docs/proofs/thm8_rho.md` (D-59; status under D-62). `sectors.decomposition_shift` and
 `certify._subspace_shift` (a single sector against the full operator, Theorem 2 with X = V) also return ρ since
 track/backlog-proofs.
 
@@ -507,7 +506,7 @@ heuristic that is not part of the proof: the Hermite interpolant of the step at 
 
 Each statement below has a derivation document with exactly the sections Statement, Proof, Where the code
 implements it, Computational verification, Analytic cross-check and Status, and a verification script
-`docs/proofs/verify_<id>.py`. All are **[derived; independent re-derivation done (not a human check, `docs/proofs/VERDICTS.md`); Sarang's check pending, D-12]**.
+`docs/proofs/verify_<id>.py`. All are **[derived; independent re-derivation done (not a human check, `docs/proofs/VERDICTS.md`); status under D-62 since 3.5.0]**.
 
 ### 10.1 Entanglement entropy and spectrum (C-03, `entanglement.py`, `docs/proofs/C-03_entanglement.md`)
 

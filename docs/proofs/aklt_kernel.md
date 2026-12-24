@@ -99,6 +99,9 @@ that ω_e and ω_f are not proportional.
 
 ## 6 Status
 
-Status: UNVERIFIED (D-12). Missing under D-62: a run record of its machine check made from a clean checkout by
-`tools/run_record.py`, an independent re-derivation, and a review round with three APPROVE verdicts whose task named the
-document and its mapped functions.
+Status: Verified under D-62 on 2026-12-24; content and mapped functions identical to ab7d1d7 (machine check:
+docs/proofs/runs/verify_aklt_kernel_ab7d1d7.txt; independent re-derivation: VERDICTS.md row aklt_kernel, AGREES at
+bb87e0a; further re-derivation: docs/proofs/independent/aklt_kernel.md, AGREES at ab7d1d7; machine-check exceptions:
+the refusals of the graph constructor are exercised by the tests, not by the script; review: round 18; rests on: the
+statements of the derivation documents that its content names, each of which has this status; remarks: all resolved
+except the open conditions; open conditions: the integer and rational arithmetic of python-flint). Not a human check.

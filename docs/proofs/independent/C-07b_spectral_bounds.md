@@ -2259,3 +2259,17 @@ the one independently checkable new claim (Lemma 5 (a) in any range) re-derived 
 Lemma-M5 citations taken as given; the remarks are the wording of the divisor clause (F1), the ℓ/h asymmetry of the
 provenance clause (F2), and the fact that after the change this document no longer establishes the computed interval
 itself (F3).**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived Lemma 5, e_j = sum U_{j-l}(A) f_l, positivity of the measure, the sign conditions at xi and xi = -1, and Lemma 8 (floors only lower the coefficients); `_split`, `_bernstein_int`, `_bound_from` and the envelope match. Tested: 15 energies on 3 diagonal operators against the exact distribution, one energy on an eigenvalue: 0 violations. No findings.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.

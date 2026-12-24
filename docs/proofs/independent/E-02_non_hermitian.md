@@ -122,3 +122,19 @@ sentences in (FP)); no constant, bound or status changed. Remarks (4) and (5) ar
   σ_min is below about 10⁻³⁰‖A − μI‖; on a matrix with subnormal complex entries it reported σ_min = 7.9e-31 against
   ε = 1.2e-32 although the exact checks ε ≥ ‖r‖/‖x‖ held. The script now uses mpmath's SVD, and the recorded runs are
   from the corrected script. No bound of the code was involved.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. For this document section 2 was seen before the statement had been derived, so this is a check of every step and not a blind derivation.
+
+Derived: Lemma 1, Bauer-Fike, Neumann bound, homotopy count, Propositions 5 and 7 agree. Proposition 6 (iii) agrees with the new proof and code (roots first, `mul_up`), which hold for every magnitude. Tested: `matrix_norm2_upper` on 3000 matrices from 2^-1074 to 2^1000, real and complex: 0 below the largest entry or the norm. 70 records with A and V scaled by 1e-150 to 1e150: 0 violations of N3 or N4 in the 61 that were certified.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | ERROR |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The ERROR at bb87e0a was the statement of Proposition 6 (iii), which still gave the formula that its own proof replaces. The statement now gives the formula of the code.
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.

@@ -651,3 +651,19 @@ changed to treat B < 0 as a refusal (one line, not committed), the same run give
   what the scan must do.
 - R-16 (C12′). The bound of Lemma K concerns the summed, exactly widened H_ref. Via `labels_hook`, S_norm is not
   given, so S_2 = S_r and no norm hypothesis remains. Suggested: say this in C12′.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: X (2B < 2h), A, I (exact subnormal sums), K (w_H w_S products per row, kappa + 2), F (2^-952 against 2^-1032), S4' and C12' with 2 sigma||S||. Same as section 2. The citation of Lemma S is correct, and it closes the open item; A's first-round minor is resolved. verify_labels_underflow.py --cases 1000: 0 violations, every control detected. No finding.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES |
+| 8ba080c | GAP |
+| 9941aa8 | GAP |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |
+
+The GAPs at 8ba080c and 9941aa8 are those of `thm6_projector.md` on the total spin, seen from Corollary S4′; they are resolved there.

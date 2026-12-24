@@ -69,7 +69,7 @@ and 235 minutes of wall time. The scripts of `docs/proofs/independent/` belong t
 before the original proof was read, and search for counterexamples at the boundaries of the hypotheses; their verdicts are
 collected in `docs/proofs/VERDICTS.md`. These are machine checks. The status of every derivation is: derived,
 machine-checked, independently re-derived (a second derivation written before the original proof was read, not a human check),
-Sarang's check pending (decision D-12).
+status under D-62 since 3.5.0.
 
 As a check that the scripts run from a fresh clone, `python docs\proofs\verify_thm8_rho.py --cases 10 --seed 1` was
 run; it took about one minute and reported 0 violations in each of its three parts.

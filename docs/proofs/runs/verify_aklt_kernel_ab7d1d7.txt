@@ -1,0 +1,44 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_aklt_kernel.py
+document: docs/proofs/aklt_kernel.md
+date: 2026-12-24
+commit: ab7d1d7ade2218fb0d75e916c659111a532e2841
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 7 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact integers and rationals (python-flint, fractions.Fraction)
+fingerprint script docs/proofs/verify_aklt_kernel.py: 214d16176be46c53a5bda02df6099e5f3bcbd1ff03118e6f5ab4904e6d0120b6
+fingerprint content docs/proofs/aklt_kernel.md: 474680d6cb720e58ddd21654494dfd5828ce0288bc60c2ee10a4c0e15d171568
+fingerprint function certify_ed/apps/aklt/eta.py::_slot_image: 63c2586c9001db5768e9f0bf614cb1e76fbceb659eac540a6c8450278635e9d2
+fingerprint function certify_ed/apps/aklt/eta.py::_sqrt_up: cee4c56890842473fb133e326564d3b791bee71755efc47f75131ab12ec7f13d
+fingerprint function certify_ed/apps/aklt/eta.py::certify_eta: 40f8b983fbbe96b836dc404ad93754ddf2683e72bf52767e454c5ef34d645cd3
+fingerprint function certify_ed/apps/aklt/eta.py::reduced_perm: f8209133dbf70effd4e5862ce8e455f95a8d07ebd098a9e6cf7dde175c0e9c03
+fingerprint function certify_ed/apps/aklt/graph.py::Graph.__init__: c62acdfb5d6f54a50250ecfe2f229c03944e226a0b8c1b758b7ddce25a2516d0
+fingerprint function certify_ed/apps/aklt/graph.py::Graph.boundary_slots: 8861e41d91fe028504a3f9eb59eb9d109b3b131d778cb04f1bd4e6bd2935c044
+fingerprint function certify_ed/apps/aklt/graph.py::region_map: fdfc200656ab2bbc03278043fbecaa4853c764e8fdbe471ff72293cc4c4dbc0a
+fingerprint function certify_ed/apps/aklt/graph.py::site_amp: 040c9637f25095d796c28cd49ac548add84bf3c54ab721fc5dca2a56ca4dda53
+fingerprint function certify_ed/apps/aklt/graph.py::site_weight: f65590e8b64fd23ce9d1196f64fb0208a33cf8377ff22e890721ecb176fe3e43
+fingerprint function certify_ed/apps/aklt/graph.py::slot_reduction: 9c68ff040c07fd5588e03dc5d8283d4eca54e1b5051760b2416fe10fb46d14b6
+fingerprint function certify_ed/apps/aklt/kernel.py::_scaled_ops: 352e2fceb33a54c20f1ea1335f4dd20bd7bb3cf22f4c2dbf301d9c678cfbdcc1
+fingerprint function certify_ed/apps/aklt/kernel.py::hamiltonian_region: a9f0233e17b71b281a3dea00b07f9e2b4d4bd795119ba7480227b57b834f460f
+fingerprint function certify_ed/apps/aklt/kernel.py::kernel_check: e6b78e401bc2fc8dab93444ad30a5a6fcefeb1764517603132ab0188454c3b24
+fingerprint function certify_ed/apps/aklt/kernel.py::nullity_mod_p: 49c5146804a7f5e1bc2bf86541164046c6a3e419a92c64cc8cb3dcfbafb987de
+fingerprint function certify_ed/apps/aklt/kernel.py::scaled_pmax: e2a8aab8662991bccb379dd4d2647e45df06000280917f0cfa44333a11a650d7
+output:
+reference arithmetic: exact integers and rationals (python-flint, fractions.Fraction)
+  K'.columns        46 checks, 0 violations
+  K.annihilated     46 checks, 0 violations
+  K.independent     46 checks, 0 violations
+  K.kernel          46 checks, 0 violations
+  N.rank           300 checks, 0 violations
+  P.invariant       16 checks, 0 violations
+  P.projector       16 checks, 0 violations
+  P.symmetric       16 checks, 0 violations
+  negative control: amplitudes without the binomials: detected: true
+  negative control: a triplet in place of one singlet: detected: true
+  negative control: a missing edge: detected: true
+  negative control: the constructor refuses a double edge: detected: true
+  negative control: a double edge (kernel 9, VBS space 4): detected: true
+TOTAL: 532 checks, 0 violations, controls missed: 0

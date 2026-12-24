@@ -1662,3 +1662,17 @@ neither is `adapter.width`. Counterexample: none.
   changed part; a larger upstream width only enlarges t['bound'], which can lose a label but not mislabel one.
 
 **Verdict: AGREES — no statement or step of c12 uses a changed part, and in particular none uses the text of the assumption string.**
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: Lemma L by negation, Lemma D by monotonicity with one step per operation, Corollary C12 for s < 1 and s >= 1. Same as section 2. Test 400 cases A = diag(0, gamma), S = c sigma_x, where the deviation is attained: bound and printed text both >= c. B S4 and C C12-1 are resolved.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES-WITH-REMARKS |
+| 8ba080c | AGREES |
+| 9941aa8 | AGREES |
+| c40ae55 | AGREES |
+| ab7d1d7 | AGREES |

@@ -1,0 +1,51 @@
+run record (tools/run_record.py)
+command: python docs/proofs/verify_labels_underflow.py
+document: docs/proofs/labels_underflow.md
+date: 2026-12-24
+commit: ab7d1d7ade2218fb0d75e916c659111a532e2841
+checkout: clean git worktree of the commit (/certify_ed/, /docs/proofs/, /tools/, /pyproject.toml, /setup.cfg, /setup.py)
+tracked changes: none
+exit status: 0
+wall time: 23 s
+environment: Linux; Python 3.11.16; numpy 2.4.4; scipy 1.17.1; mpmath 1.4.1; flint 0.9.0
+reference arithmetic: exact rationals (fractions.Fraction)
+fingerprint script docs/proofs/verify_labels_underflow.py: 30aa67ef15ea740ff6fbce401ad653d246051f97573a38771c817db028367ffa
+fingerprint content docs/proofs/labels_underflow.md: 1e2999dc3df9d2c32b81373128888386175949cacd2cfae668c061552e49f039
+fingerprint function certify_ed/certificate_v2.py::Certificate.statement: 351c96ca58393e49d79909ac864d39efe739efc6f2d620ec6abc80c868d5655c
+fingerprint function certify_ed/certify.py::_declared_model_crosses: 58f0c1a3b180b4879605851b33f52326903e0c837b37ca33e11b908af8365d97
+fingerprint function certify_ed/certify.py::certify: aa1311665f4c305b79c563f0383892324ca066357b109f7999c3df89d269e33c
+fingerprint function certify_ed/checker.py::exact_matrix: b09be6371a5ac4bd0e2b1a4d704bcb9be159b437369783592095113e22520832
+fingerprint function certify_ed/construct.py::contributions_cross: 46b7ed2265a7c0784c54d6fc00e5838b326994a39f1a44919bfe7c4578e35d74
+fingerprint function certify_ed/davis_kahan.py::_infinite_commutator_reason: f873a35baad94190c7ac3a4fd1f3ee1d37a20a24a9ee1b567128c778ab3bb930
+fingerprint function certify_ed/davis_kahan.py::approximate_symmetry_label: 72f86c49c396922f7f32bed22bc5c5cf807c99a75ee05b20bb88aa2245793fd4
+fingerprint function certify_ed/davis_kahan.py::commutator_bound: 5938214fb6aaeaeb256a0c9308497d17558bd31bc801573acac06dc1db539a1b
+fingerprint function certify_ed/davis_kahan.py::labels_hook: 673d6ec6b8a428572f3ea38673977f6c2cf774b9a05ad0458492236c5effd9a1
+fingerprint function certify_ed/eigenspace.py::_exact_real: 61b1c4afe73b8d30ee1a63dfb1bea7369620f90364a5b954aac14f301f0902f9
+fingerprint function certify_ed/eigenspace.py::_is_hermitian: f0cbd6983b13e3fe3599f0166b135bf69747f8b81f0ad49810b91281ca7ef5e2
+fingerprint function certify_ed/eigenspace.py::_label_decision: b4121c64a55ac3d48e558562f7277db9d412b3a3a09fd2de40164b8b764b462a
+fingerprint function certify_ed/eigenspace.py::_record_labels: d324d5171b4ca8797779416f22ad9d482fa856b76cd05be582c48ddf765434cd
+fingerprint function certify_ed/eigenspace.py::certify_quantum_numbers: 04586da4deec1825e2cac569b285e069bd8bba3a1fb696d3c46934a2cf327896
+fingerprint function certify_ed/fp.py::GUARD_RANGE_MAX: e4fde43afaee6ea479e28ec4db73fdfe60dd08272a5e7492e3289c811e919e2b
+fingerprint function certify_ed/fp.py::add_up: bc05e4ba07caeda1c7c7b6df872172691575d5f564e64ebd3c2101ca12dd6483
+fingerprint function certify_ed/fp.py::inf_norm_upper: cb48b941d700f04d9d65ea9081948442e89e6502fb05ed966032f203fb75c541
+fingerprint function certify_ed/fp.py::umin_term: a4a1b39b39e95b5ce0c2abd32cbb0e9d5878f04dc699780a2cd40286bb8189ce
+fingerprint function certify_ed/fp.py::underflow_scan: 09535f42f7dc19deac3af5ada840d8516491778bc2db6a6c4c9c6d4b2a52115b
+fingerprint function certify_ed/fp.py::upper_float: 241a69e30de20cbca498cd3519ba897f553b0c0ea02fb7714ec45211e1f9b548
+output:
+python docs/proofs/verify_labels_underflow.py --cases 20000 --seed 7; 2026-12-24; commit ab7d1d7; Linux; Python 3.11.16; NumPy 2.4.4
+Lemma X decision equals the exact oracle                       cases    20000  violations      0  
+Lemma X labels are the nearest lattice points or values        cases    20000  violations      0  
+Lemma X consequence: no other declared point within B          cases    20000  violations      0  
+Lemma X equals 3.3.1 on 1/2, 1 and S(S+1) (decision, values)   cases     7223  violations      0  
+control (a) 3.3.1 decision wrong on a general set: detected    cases    20000  violations      0  in 687 cases
+Lemma A umin_term(c) >= c 2^-1075                              cases    20000  violations      0  
+control (b) ldexp without + ULP_MIN is below: detected         cases    20000  violations      0  in 3560 cases
+Lemma I inf_norm_upper(W) >= ||W||_inf                         cases     2000  violations      0  
+control (c) numpy.abs row sums below ||W||_inf: detected       cases     2000  violations      0  in 498 cases
+Lemma K commutator_bound >= ||HS - SH||_inf                    cases      424  violations      0  
+control (d) 3.3.1 commutator bound below: detected             cases      424  violations      0  in 79 cases
+control (e) umin_term set to 0, bound below: detected          cases      424  violations      0  in 14 cases
+Lemma F ||M_hat - X^H S X||_F <= gamma S_r (1 + eta) g         cases      200  violations      0  largest ratio 7.744e-02
+control (f) subnormal S, error above the bound: detected       cases        1  violations      0  in 1 cases
+violations 0; controls detected [687, 3560, 498, 79, 14, 1]
+OK

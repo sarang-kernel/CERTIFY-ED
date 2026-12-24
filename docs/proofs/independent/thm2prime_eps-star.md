@@ -78,3 +78,17 @@ the bound holds).
 - `adversarial_thm2prime_eps-star.py --cases 400 --seed 5`: theorem 29 random + 254 adversarial (117 skipped,
   η ≥ 1), intermediate bounds 22 + 232, implemented ε* ≥ exact and radius = min 22 + 232 (29 skipped, Frobenius
   η ≥ 1), remark checks 80; 0 violations.
+
+## Re-derivation of 23 and 24 December 2026
+
+By an automated reader that had not written the document; not a human check. Sections 1 and 3 and the code were read and the statement derived before section 2 was read.
+
+Derived: ||(I - QQ^H)RM^-1|| and H' - Lambda = M^-1 X^H R M^-1 + [M - I, Lambda - c]M^-1, then Kahan and Weyl. Same as section 2.
+
+| content of commit | verdict |
+|---|---|
+| bb87e0a | AGREES-WITH-REMARKS |
+| 8ba080c | AGREES |
+| ab7d1d7 | AGREES |
+
+The reading at ab7d1d7 compared the text word by word with the content read before; only labels and sentences about closed open items differ.
