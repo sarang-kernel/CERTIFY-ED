@@ -51,6 +51,9 @@ PURPOSE = {
     "experiments/figures/fig_crown_sectors.py": (
         "Figure of the pyrochlore-crown S = 1 pair-spin classes (lowest eigenvalue of each class at the "
         "re-optimised couplings) and of the named sectors at the printed couplings."),
+    "experiments/ball_counts.py": (
+        "Counts the eigenvalues of a stored Hermitian matrix below a shift in Arb ball arithmetic, as a reference for E0 that "
+        "uses no code of the package."),
     "experiments/harness.py": (
         "Shared reproducibility layer of all experiments: each run writes a record directory with `data.json`, "
         "`environment.json`, `run.log` and figures."),
