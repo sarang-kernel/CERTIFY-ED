@@ -256,6 +256,20 @@ def main(check=False):
                                                      f"auxiliary theorems, {r['nonstandard']} with any other axiom"
                                                      for r in rec34["final_audit"]),
                      f"K+; K2 for {rec34['nanoda_accepted']}"])
+    r35 = load("records_3_5.json")
+    c35 = r35["cecheck"]
+    rows.append([f"build and axiom audit of 3.5.0 ({r35['date']})",
+                 f"`{r35['build']}` and `Audit/AxiomAudit.lean` at `{r35['commit']}`, {r35['host']}",
+                 f"exit code {r35['build_exit']}, {r35['jobs']} jobs; " + "; ".join(
+                     f"{r['library']}: {r['theorems']} named and {r['auxiliary']} auxiliary theorems, "
+                     f"{r['nonstandard']} with an axiom other than the standard three" for r in r35["audit"]), "K"])
+    rows.append(["`cecheck` on certificates of 3.5.0",
+                 "the validation set and its forgeries made again with 3.5.0, whose cluster radii are smaller",
+                 f"{c35['passed']} of {c35['certificates']} certificates pass; {c35['certified_S2_confirmed']} CERTIFIED S2 and "
+                 f"{c35['certified_S3_confirmed']} CERTIFIED S3 statements and {c35['recorded_counts_equal']} of "
+                 f"{c35['recorded_counts_recomputed']} recorded inertia counts confirmed; {c35['failed_statuses_reproduced']} FAILED "
+                 f"statuses reproduced; {c35['forgeries_rejected']} of {c35['forgeries']} forgeries rejected; agreement with the C "
+                 f"verifier on {c35['agreement_rows_agree']} of {c35['agreement_rows']} rows", "N"])
     w(table(["Part", "What", "Result", "Level"], rows))
     w("")
     la = integ.get("leanchecker_attempt")
@@ -644,6 +658,7 @@ def main(check=False):
          "axiom audit and the axioms of a sample of 12 changed theorems at d0ff608, the core-Lean check of the "
          "controls, the second checks of 9 December 2026 (mutants, replays, nanoda, final audit) and the level of "
          "each changed or new term"],
+        ["`results/records_3_5.json`, `results/records_3_5/`", "build, axiom audit and the `cecheck` validation of 3.5.0"],
         ["`CORE.md`, `ENCLOSURE.md`, `COUNTING.md`, `APPS.md`, `NONHERMITIAN.md`, `LEAN_PRODUCT.md`, `APPS_NEXT.md`",
          "the full account of each part"],
     ]

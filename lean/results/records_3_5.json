@@ -1,0 +1,47 @@
+{
+ "date": "24 December 2026",
+ "commit": "0cfd7a5",
+ "host": "Linux, Intel Xeon Platinum 8481C, 16 cores",
+ "build": "lake build CertifyCore CertifyMathlib CertifyApps cecheck ceapps",
+ "build_exit": 0,
+ "jobs": 2891,
+ "audit": [
+  {
+   "library": "CertifyCore",
+   "theorems": 174,
+   "auxiliary": 275,
+   "nonstandard": 0
+  },
+  {
+   "library": "CertifyMathlib",
+   "theorems": 942,
+   "auxiliary": 562,
+   "nonstandard": 0
+  },
+  {
+   "library": "CertifyApps",
+   "theorems": 87,
+   "auxiliary": 0,
+   "nonstandard": 0
+  }
+ ],
+ "cecheck": {
+  "certificates": 56,
+  "passed": 56,
+  "certified_S2_confirmed": 32,
+  "certified_S3_confirmed": 25,
+  "S8_brackets_confirmed": 43,
+  "cluster_radii_confirmed": 56,
+  "recorded_counts_recomputed": 77,
+  "recorded_counts_equal": 77,
+  "exact_counts": 212,
+  "failed_statuses_reproduced": 18,
+  "failed_statuses_refuted": 15,
+  "forgeries": 80,
+  "forgeries_rejected": 80,
+  "forgeries_rejected_by_integrity_check": 40,
+  "agreement_rows": 136,
+  "agreement_rows_agree": 136
+ },
+ "what": "certificates and forgeries made with version 3.5.0 (verifier/make_validation_set.py, lean/export/make_mutants.py) and read by cecheck built from the same commit; files agreement.csv, agreement_stats.json and axiom_audit.txt in results/records_3_5/"
+}

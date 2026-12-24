@@ -176,6 +176,11 @@ What happened (`results/core/agreement.csv`, `results/core/agreement_stats.json`
 | CERTIFIED degeneracy brackets (S8) confirmed by exact counts | 42 |
 | Kato-Temple records confirmed exactly | 15 |
 
+The whole test was repeated on 24 December 2026 with certificates and forgeries of version 3.5.0, whose cluster radii are
+those of the sharper Theorem 2 (`results/records_3_5.json`): all 56 certificates pass (one more than
+above), 32 CERTIFIED S2 and 25 CERTIFIED S3 statements and all 77 recorded counts are confirmed, the 18 FAILED
+statuses are reproduced, the 80 forgeries are rejected, and both checkers agree on all 136 rows.
+
 The two categories of a FAILED status have fixed meanings. REPRODUCED means that the checker finds, on the
 stored numbers, the reason that certify-ed recorded: for S2 a pair whose residual radius plus the model shift
 exceeds the accuracy target, for S3 more eigenvalues below the witness shift (or inside the claimed window) than

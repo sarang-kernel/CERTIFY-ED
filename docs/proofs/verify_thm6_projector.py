@@ -1,6 +1,7 @@
 """Computational verification of docs/proofs/thm6_projector.md (Theorem 6, Proposition 7, Lemmas R and S).
 
-T  Theorem 6: random Hermitian matrices with a planted cluster, exact projector at 60 digits;
+T  Theorem 6: random Hermitian matrices with a planted cluster, exact projector at 60 digits; the bounds of
+   eigenspace.certify_eigenspace for the outward rounded inputs against the same projector (T.code);
 Q  Proposition 7: operators that share the eigenvectors of A;
 S  Lemma S: the bound for a matrix that differs from A by a given norm;
 R  Lemma R: eigenspace.certify_observable against the trace in exact rational arithmetic;
@@ -22,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.getcwd())
 from _common import TOL, eigh, herm, norm2, to_mp  # noqa: E402
 
-from certify_ed.eigenspace import (EigenspaceCertificate, certify_observable, shifted_cluster_bound,  # noqa: E402
+from certify_ed.eigenspace import (EigenspaceCertificate, certify_eigenspace, certify_observable, shifted_cluster_bound,  # noqa: E402
                                    trace_rounding)  # noqa: E402
 from certify_ed.fp import ULP_MIN, gamma_dot  # noqa: E402
 
@@ -121,6 +122,11 @@ def part_t(rng, cases):
         tally("T.projector", norm2(q["Q"] * herm(q["Q"]) - q["P"]) <= s + TOL, k)
         D = X * herm(X) - q["P"]
         tally("T.stored", norm2(D) <= s + q["eta"] + TOL, k)
+        up1 = lambda v: float(np.nextafter(float(v), np.inf))  # noqa: E731
+        c = certify_eigenspace(np.zeros((A.rows, g)), list(range(g)), mu, up1(q["rho"]), up1(q["eta"]),
+                               float(np.nextafter(float(dist), 0)))
+        if c is not None:
+            tally("T.code", q["Y"] <= mp.mpf(c.sin_theta) + TOL and norm2(D) <= mp.mpf(c.projector_error) + TOL, k)
         n = A.rows
         O = to_mp(rng.standard_normal((n, n)))
         O = (O + herm(O)) / 2
@@ -135,6 +141,9 @@ def part_t(rng, cases):
         q = quantities(A, X, [0.0], mp.eye(2), [0])
         s = q["rho"] / 3
         tally("T.equality", q["Y"] <= s + TOL and abs(q["Y"] - s) <= TOL, str((r, t)))
+        up1 = lambda v: float(np.nextafter(float(v), np.inf))  # noqa: E731
+        c = certify_eigenspace(np.zeros((2, 1)), [0], np.zeros(1), up1(q["rho"]), up1(q["eta"]), 3.0)
+        tally("T.code", c is not None and q["Y"] <= mp.mpf(c.sin_theta) + TOL, "equality " + str((r, t)))
     return used
 
 

@@ -222,7 +222,7 @@ The statements and the proof also rely on these functions and module-level const
   factor (1 + 4u) fails on all of them. Run of 2026-12-03 (`--cases 40 --seed 20261203`,
   `docs/proofs/runs/verify_D-02.txt`): 72 random + 21 adversarial cases, 0 violations; the negative control is
   detected on 3 060 of 3 060 widths.
-- **Scale (timing, not a correctness check; `experiments/d02_matrixfree_scale.py`):** S2 CERTIFIED at every point with the radius at rounding level and the memory under 3.2 GB: d = 2^16: S2 8 s (one matvec 3 s), radius 3.96e-14, peak 67 MB, W = 51; d = 2^20: S2 169 s (one matvec 40 s), radius 6.34e-14, peak 257 MB, W = 63; d = 2^22: S2 653 s (one matvec 210 s), radius 7.71e-14, peak 869 MB, W = 69; d = 2^24: S2 1896 s (one matvec 734 s), radius 9.21e-14, peak 3160 MB, W = 75. The time is the Python-level term-by-term application (about 60 vectorised passes per product at N = 20–24); the bound itself costs one extra pass (|H|_abs|x|) and the norm pass. Records: `results/d02_matrixfree_scale.json`.
+- **Scale (timing, not a correctness check; `experiments/d02_matrixfree_scale.py`, experiment E11):** the ground states of the periodic Heisenberg chain for N = 16, 20, 22 and 24, computed by ARPACK from QuSpin's matrix-free product, are certified in every evidence run; radii, times and memory are in `docs/project/experiments/E11_matrix_free.md`.
 
 ## 5 Analytic cross-check
 

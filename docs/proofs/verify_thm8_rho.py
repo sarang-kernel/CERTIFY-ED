@@ -5,7 +5,7 @@ A  Heisenberg chains (spin-1/2, N = 4 and 6, exact dyadic matrices) in U(1) and 
    plus the intermediate inequalities of the proof (Steps 2-3) in mp.
 B  spin-1 chain (N = 3, irrational amplitudes, builder shift m > 0): eigenvalues of the declared model from
    checker.exact_matrix (D^-1 (W K) D^-1, Hermitian, exact rationals times sqrt of integer weights).
-Adversarial: sector bases perturbed by 1e-14 .. 3e-11 (eta > 0) and blocks by 1e-13 (D > 0), within the audit tolerance: the statement must hold whenever CERTIFIED;
+Adversarial: fp.lifted_residual, which forms rho from D and eta, for eta up to 0.99 (the audit admits only eta near 0); sector bases perturbed by 1e-14 .. 3e-11 (eta > 0) and blocks by 1e-13 (D > 0), within the audit tolerance: the statement must hold whenever CERTIFIED;
 negative controls must not be CERTIFIED.
 Usage: python docs/proofs/verify_thm8_rho.py [--cases 300] [--seed 4]
 """
@@ -30,6 +30,7 @@ from certify_ed.basis import cyclic_isometry, reflection, translation  # noqa: E
 from certify_ed.checker import exact_matrix  # noqa: E402
 from certify_ed.compose import SectorResult, certify_low_energy  # noqa: E402
 from certify_ed.construct import full_state_set, hermitian_part  # noqa: E402
+from certify_ed.fp import lifted_residual  # noqa: E402
 from certify_ed.sectors import audit_label  # noqa: E402
 
 
@@ -198,6 +199,10 @@ def main():
         wf = [float(v) for v in np.linalg.eigvalsh(Hw.toarray())]
         out = certify_low_energy(spec, u1_sectors(spec, Hw, rng), gap_cut(wf, rng), H_full=Hw)
         check_statement(out, lam, counters, True, f"{name} other matrix {e}")
+    # rho = D / sqrt(1 - eta) as the code forms it, with eta far from 0
+    for i in range(args.cases):
+        D, e = float(10.0 ** rng.uniform(-12, 2)), float(rng.uniform(0, 0.99))
+        counters["S"].add(True, mp.mpf(lifted_residual(D, e)) >= mp.mpf(D) / mp.sqrt(1 - mp.mpf(e)), f"S lifted_residual({D}, {e})")
     # negative controls
     name, spec, H, lam, Hm = models[1]
     wf = [float(v) for v in lam]

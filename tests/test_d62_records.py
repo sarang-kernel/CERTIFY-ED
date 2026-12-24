@@ -236,18 +236,19 @@ def test_the_gate_ties_the_record_to_the_content_and_the_mapped_functions():
 
 def test_the_content_is_sections_1_to_3_up_to_wrapping_line_numbers_dates_and_labels():
     text = _read("docs/proofs/E-07_davis_kahan.md")
+    text = text.replace("(b): `commutator_bound` (since", "(b): `commutator_bound` (davis_kahan.py 55–80) (since", 1)
     base = RR.content_fingerprint(text)
     assert "(davis_kahan.py 55–80)" in text
     assert RR.content_fingerprint(text.replace("(davis_kahan.py 55–80)", "(davis_kahan.py 56–82)")) == base
     head, sep, _ = text.partition("## 4 Computational verification")
     assert RR.content_fingerprint(head + sep + "\n\nAnything.\n") == base
-    k = text.index("\n", text.index("**Lemma 1"))
+    k = text.index("\n", text.index("**Lemma 3"))
     assert RR.content_fingerprint(text[:k] + " " + text[k + 1:]) == base
     assert "2026-11-18" in head
     labelled = text.replace("**Correction (2026-11-18), complex moduli.**", "**Correction (2026-11-18), complex moduli; UNVERIFIED (D-12).**", 1)
     assert labelled != text and RR.content_fingerprint(labelled) == RR.content_fingerprint(labelled.replace("UNVERIFIED (D-12)", "Verified under D-62"))
     assert RR.content_fingerprint(text.replace("2026-11-18", "2026-12-24", 1)) == base
-    assert RR.content_fingerprint(text.replace("Frobenius form", "spectral form", 1)) != base
+    assert RR.content_fingerprint(text.replace("every bound is rounded up", "every bound is rounded down", 1)) != base
 
 
 def test_a_file_named_in_a_mapping_maps_every_function_in_it():

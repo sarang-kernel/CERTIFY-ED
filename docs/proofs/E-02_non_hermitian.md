@@ -42,12 +42,12 @@ invertible, V̂⁻¹ = (I − G)⁻¹W, and ‖V̂⁻¹‖ ≤ ‖W‖/(1 − θ
 fl(z) = z(1 + δ) + η with |δ| ≤ u, |η| ≤ u_min, and every rounded addition or subtraction obeys fl(z) = z(1 + δ) (it is
 exact when the result is subnormal): the underflow-tolerant model (M-U) of `docs/proofs/int05_underflow.md`. BLAS inner
 products of m terms are within γ̇_m times the sum of the moduli of the terms, in any order (`fp.py`, Higham 2002 §3.1
-and §3.6). The modulus of a complex number (`np.abs`, C `hypot`) has relative error at most 3u (H-mod, the hypothesis
-of `docs/proofs/D-01_sparse-residual.md`; moduli of real numbers are exact). `fp.gamma(m)` is within a factor (1 − u)² of
+and §3.6). The modulus of a complex number is taken with `fp.modulus_up`, which returns at least the exact modulus (Lemma M of
+`docs/proofs/fp_modulus-up.md`); H-mod below is the weaker statement that the returned value is at least (1 − 3u) times it. `fp.gamma(m)` is within a factor (1 − u)² of
 γ_m (two roundings; `gamma_dot` doubles exactly). Elementwise complex products of NumPy may be contracted to fused
 multiply-adds by the compiler; their error is then at most 2u|xy| (Jeannerod, Kornerup, Louvet and Muller 2017), below
-the γ₃|xy| used here. With `underflow_check=False`, (FP) and H-mod are assumed also for stored numbers with subnormal
-components, whose computed moduli are rounded to the subnormal grid. An overflow produces ±∞, which the code treats as
+the γ₃|xy| used here. With `underflow_check=False`, (FP) is assumed also for stored numbers with subnormal
+components. An overflow produces ±∞, which the code treats as
 "no bound".
 
 **Proposition 5 (residual bounds of N1 and N3; `nonhermitian.residual_bounds`).** For a column x of V̂ (n entries), a

@@ -114,7 +114,7 @@ Rounding direction: every quantity is rounded towards +∞ relative to the exact
 ## 4 Computational verification
 
 `docs/proofs/verify_thm2_polar-factor.py` (mpmath at 60 decimal digits, 120 when η is within 10⁻⁶ of 1, on the binary64
-inputs taken exactly, with a slack of 10⁻²⁴ relative to the scale of the data). Per case it checks
+inputs taken exactly, with a slack of 10⁻⁴⁰ relative to the scale of the data). Per case it checks
 
 - T2: the bottleneck matching distance d* = min over injections of max_j |λ_{i_j} − μ_j| (brute force) is at most
   ‖R‖/σ_min(X);

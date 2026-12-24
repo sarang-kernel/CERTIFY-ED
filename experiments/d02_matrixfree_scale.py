@@ -2,9 +2,9 @@
 
 Model: Heisenberg chain of N = 16, 20, 22, 24 sites (periodic, J = 1), full Hilbert space d = 2^N.
 
---vector eigsh (default): the claim is the output of a producer that shares no code with the certifier. ARPACK (scipy
+--vector eigsh (default): the claim is the output of another code. ARPACK (scipy
 eigsh, k = 1, which = 'SA', tol = 1e-10, a random start vector) runs on QuSpin's matrix-free product
-(spin_basis_general.inplace_Op, the Hamiltonian applied term by term), and its eigenvalue and vector are certified as they
+(spin_basis_general.inplace_Op, the operator list of the model applied term by term), and its eigenvalue and vector are certified as they
 are; S1 compares QuSpin's product with the declared operator on three random vectors, S2 is formed with the declared one.
 --producer own uses CERTIFY-ED's own matrix-free operator in ARPACK (no producer operator to compare).
 --vector magnon: the k = pi
@@ -123,14 +123,13 @@ def main():
 
 def measure(args, run):
     rows = []
+    sizes = [N for N in (16, 20, 22, 24) if args.min_N <= N <= args.max_N]
+    if not sizes:
+        raise SystemExit("the sizes are 16, 20, 22 and 24; none lies between --min-N and --max-N")
     env = dict(os.environ)
     env.pop("PYTHONSAFEPATH", None)
     env["PYTHONPATH"] = ROOT
-    for N in (16, 20, 22, 24):
-        if N < args.min_N:
-            continue
-        if N > args.max_N:
-            break
+    for N in sizes:
         with tempfile.TemporaryDirectory() as d:
             cfg = {"N": N, "vector": args.vector, "producer": args.producer, "vec": os.path.join(d, f"magnon_{N}.npy").replace("\\", "/")}
             t = time.time()

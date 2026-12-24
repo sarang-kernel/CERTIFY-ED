@@ -376,7 +376,7 @@ numbers, since the file moves with every change).
 | sector claim | `H_full_ref = hermitian_part(H_full_ref)`; `_builder_shift(spec, st_u1 or None)` | Theorem 8 / Theorem 2 need a Hermitian full operator |
 | S2 transfer | `eps_shift = model_shift`; `enc.radius.max() + eps_shift` (accuracy presumption), `add_up(enc.radius, eps_s3)` in the exported radii (INT-03) and in `gaps.py` | Theorem A5 (S2) |
 | S3 transfer | `_certify_lowest(..., eps_shift)`: `rad = add_up(radius, eps_shift)`, `beta = add_up(r.beta, eps_shift)`; `_certify_window`, `_certify_window_vectorless` likewise | Theorem A5 (S3), outward rounding |
-| compose | `m_build = max(_builder_shift(spec, st_a))` over audit spaces; `eps = up(rho + m_build)` | Theorem 8 Step 4 |
+| compose | `m_build = max(_builder_shift(spec, st_a))` over audit spaces; `eps = up(rho + m_build + given_shift)`, `given_shift` ≥ the norm of the difference between a matrix from the caller and the reference, 0 without one | Theorem 8 Step 4 |
 
 Rounding direction: Δ is rounded towards +∞ relative to ‖H_h − H_spec‖₂ at every step.
 

@@ -4,8 +4,9 @@ E1 shows one instance of each failure on one spin chain. Here every fault is inj
 five models (spin-1/2 XXZ, frustrated spin-1/2 J1-J2, spin 1, spinless fermions, soft-core bosons).
 
   P1  residual      max_i ||H_p x_i - l_i x_i|| / ||x_i|| <= tol * scale with the producer's own operator H_p
-  P2  eigenvalues   ARPACK in an independent code (QuSpin) on the intended model, from a random start vector of its own;
-                    the eigenvalues agree to tol * scale
+  P2  eigenvalues   all eigenvalues of an independent code's matrix of the intended model (QuSpin, LAPACK); the lowest agree with
+                    the reported ones to tol * scale. This is the strongest comparison of eigenvalues: an iterative second solver
+                    can miss copies of a degenerate level itself (E5)
   P2+ hand checks   what a careful user can do with QuSpin's matrix H_q of the intended model and no error bounds: the
                     entries of H_p and H_q agree to 1e-12 * scale; the residual of the producer's vectors with H_q;
                     orthonormality; and one count of the negative pivots of L D L^T of H_q - s I just above the highest
@@ -21,8 +22,8 @@ with an error between 1e-10 and 1e-2, Rayleigh quotients as values); start (the 
 ones, which misses levels of other symmetry).
 
 The truth is the full diagonalization of the intended matrix with LAPACK: 'effect' is the largest of the eigenvalue
-error, the residual norm with that matrix and the defect of orthonormality. A practice that repeats the full
-diagonalization would agree with it by construction, so none of the four does. A fault with an effect below tol * scale
+error, the residual norm with that matrix and the defect of orthonormality. P2 therefore sees every fault that changes the reported
+eigenvalues, by construction; what it cannot see are faults of the vectors and of the matrix that leave them unchanged. A fault with an effect below tol * scale
 is counted apart, because no practice with this tolerance has to report it.
 """
 import time
@@ -138,7 +139,9 @@ def negative_pivots(H, s):
 def case(name, spec, total, mk_basis, fault, rng):
     st = u1_state_set(spec, total)
     basis = mk_basis()
+    a = time.perf_counter()
     Hq = quspin_matrix(spec, basis)
+    t_build = time.perf_counter() - a             # the second matrix is part of P2 and P2+, as the reference matrix is of P3
     w, V = la.eigh(ce.build_bitwise(spec, st).toarray())
     scale = max(1.0, float(np.max(np.abs(w))))
     tol = TOL * scale
@@ -149,16 +152,15 @@ def case(name, spec, total, mk_basis, fault, rng):
     p1 = residual(Hp, lam, X) <= tol
     t["P1"] = time.perf_counter() - a
     a = time.perf_counter()
-    wa = np.sort(spla.eigsh(Hq, k=k, which="SA", v0=rng.standard_normal(Hq.shape[0]), tol=1e-12, return_eigenvectors=False))
-    p2 = bool(np.max(np.abs(wa - np.sort(lam))) <= tol)
-    t["P2"] = time.perf_counter() - a
+    p2 = bool(np.max(np.abs(la.eigvalsh(Hq.toarray())[:k] - np.sort(lam))) <= tol)
+    t["P2"] = time.perf_counter() - a + t_build
     a = time.perf_counter()
     entries = bool(abs(Hp - Hq).max() <= 1e-12 * scale)
     vectors = residual(Hq, lam, X) <= tol and float(np.max(np.abs(X.T @ X - np.eye(k)))) <= TOL
     # with a cut at a gap of more than 1e-6 the shift lies in it when the list is right
     count = negative_pivots(Hq, float(np.max(lam)) + 5e-7) == k
     p2p = entries and vectors and count
-    t["P2+"] = time.perf_counter() - a
+    t["P2+"] = time.perf_counter() - a + t_build
     # the truth, not timed: LAPACK on the intended matrix
     dl = float(np.max(np.abs(w[:k] - np.sort(lam))))
     Hs = ce.build_bitwise(spec, st)

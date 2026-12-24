@@ -243,7 +243,7 @@ and lists a grid point in `defect_points` only when one of its two defects is po
 writes a relation from a tube without certified ranks as one about the eigenvalue in that tube and names
 every withheld crossing. The basis text of the crossing record names both conditions. Bound (i): `h1_norm_bound`
 (builder shift); sector scans: `certified_sweep` (`hermitian_part`);
-`tube_at` (the rank test). Tests: `tests/test_sweep_e04.py`, eleven test functions (section 4).
+`tube_at` (the rank test). Tests: `tests/test_sweep_e04.py` (section 4).
 
 *Sector scans.* With `sector_fn` the scan concerns the stored block family F_k(c) = H_s(c_k) + (c − c_k) H1_s
 (H_s and H1_s the Hermitian parts of V₀ᴴHV₀ and V₀ᴴH1V₀ in floating point): the ranks are ranks within the block,

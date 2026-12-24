@@ -50,8 +50,8 @@ returns R̂ and E with |R̂_ic − R_ic| ≤ E_ic for every i, c, and `upper[c]`
 `upper[c]`/‖x_c‖₂ (the Theorem-1 radius of the pair, rounded upward as in `enclosure.residuals`). E has no term in
 |H||X| + |X||μ| of first order in u; its leading term is u|R̂_ic|.
 
-**Consequence.** `ozaki.residual_report` packs R̂, E and these bounds into an `enclosure.ResidualReport`; Theorems 1
-and 2 (`enclose`, `_cluster_bound`) use only `upper` and `rel_bound`, upper bounds on ‖R_c‖₂ and ‖R_c‖₂/‖x_c‖₂, which
+**Consequence.** `ozaki.residual_report` packs R̂, E and these bounds into an `enclosure.ResidualReport`; Theorem 1
+and Theorem 2 (`enclose`, `_cluster_bound`) use only `upper` and `rel_bound`, upper bounds on ‖R_c‖₂ and ‖R_c‖₂/‖x_c‖₂, which
 Theorem R provides. The cluster bound therefore holds unchanged with the D-03 report.
 
 ## 2 Proof
@@ -163,7 +163,7 @@ complete (every E2 point below).
 | residual slice products, μ terms | `ozaki_residual`, lines 513 and 521 | exact |
 | residual remainder | `ozaki_residual`, line 541 | upward |
 | Theorem-1 upper bound and radius | `ozaki_residual`, lines 553 and 555 | upward |
-| hook into Theorems 1 and 2 | `residual_report` 562; `enclosure.enclose(..., residual_report=...)` | as the default path |
+| hook into Theorem 1 and Theorem 2 | `residual_report` 562; `enclosure.enclose(..., residual_report=...)` | as the default path |
 
 **Correction (2026-11-18), complex moduli.** Theorem R's remainder bound counts "moduli rounded once
 each for complex data" for |H|, taken with `numpy.abs`, whose error is not bounded (`docs/proofs/fp_modulus-up.md`). Since 3.3.0.dev0

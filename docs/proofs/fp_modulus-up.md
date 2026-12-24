@@ -409,7 +409,7 @@ change: CuPy is not installed on the reference host. `tests/test_gpu.py` runs th
 The module-level constants of `certify_ed/fp.py`, which the bounds contain, count as named with the file:
 `fp.EXACT_SUM_MIN_TERMS`, `fp.GUARD_RANGE_MAX`, `fp.HUGE_FACTOR`, `fp.HUGE_PRODUCT`, `fp.TINY_BOUND`,
 `fp.TINY_PRODUCT`, `fp.U`, `fp.ULP_MIN`, `fp.UNDERFLOW_THRESHOLD`, `fp._CHUNK`, `fp._GUARD`, `fp._HUGE_SCALE`,
-`fp._MIN_NORMAL`, `fp._SAFE_HI`, `fp._SAFE_LO`, `fp._SCAN_CHUNK_BYTES`, `fp._SMALLEST_NORMAL`, `fp._SPLITTER`,
+`fp._MIN_NORMAL`, `fp._PROBE_ENTRIES`, `fp._PROBE_N`, `fp._SAFE_HI`, `fp._SAFE_LO`, `fp._SCAN_CHUNK_BYTES`, `fp._SMALLEST_NORMAL`, `fp._SPLITTER`,
 `fp._SQRT_HALF_2M537`, `fp._WIDE_CHUNK`, `fp._WIDE_RUN`, `inertia._no_count_on_nonfinite`, `invariants._site_factors`,
 `moments._abs`, `moments.hermitian_matrix_with_bound`, `nonhermitian._G12`, `nonhermitian._G8`, `ozaki.MAX_TERMS`,
 `precision.summed`. The statements and the proof also rely on `inertia._no_count_on_nonfinite`,

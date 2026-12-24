@@ -89,6 +89,8 @@ def count_below_block(A, s, block=32, tries=((256, 0), (2400, 0), (4800, 1))):
     at random, which removes a singular leading block that the given order has."""
     import scipy.sparse as sp
     A0 = sp.csr_matrix(A)
+    if np.iscomplexobj(A0) or (A0 != A0.T).nnz:
+        raise ValueError("count_below_block: a real symmetric matrix is required")
     n = A0.shape[0]
     cuts = list(range(0, n, block)) + [n]
     m = len(cuts) - 1
@@ -131,6 +133,46 @@ def count_below_block(A, s, block=32, tries=((256, 0), (2400, 0), (4800, 1))):
         finally:
             flint.ctx.prec = old
     return None
+
+
+def reference_eigenvalue(A, x, lam, isolated, others_above, prec=256, steps=4):
+    """A ball that holds the lowest eigenvalue of the real symmetric matrix A, far narrower than binary64 resolves.
+
+    (lam, x) is an approximate eigenpair from any solver. x is refined by inverse iteration with binary64 solves and residuals in
+    balls; then with theta = x^T A x / x^T x and r = ||A x - theta x|| / ||x||, both balls, Theorem 3 (Kato-Temple) gives
+    theta - r^2/(b - theta) <= lambda_1 <= theta, where b = others_above is a lower bound on lambda_2 and exactly one
+    eigenvalue lies below `isolated` <= b; the caller establishes that with count_below_block. Returns an arb."""
+    import scipy.linalg as la
+    import scipy.sparse as sp
+    M = sp.csr_matrix(A)
+    n = M.shape[0]
+    old = flint.ctx.prec
+    flint.ctx.prec = prec
+    try:
+        ent = [[(int(j), flint.arb(float(v))) for j, v in zip(M.indices[M.indptr[i]:M.indptr[i + 1]],
+                                                              M.data[M.indptr[i]:M.indptr[i + 1]])] for i in range(n)]
+        z = np.asarray(x, dtype=float)
+        # the bordered matrix [[A - lam I, z], [z^T, 0]] is well conditioned when lam is a simple eigenvalue
+        lu = la.lu_factor(np.block([[M.toarray() - lam * np.eye(n), z[:, None]], [z[None, :], np.zeros((1, 1))]]))
+        y = [flint.arb(float(v)) for v in z]
+        for step in range(steps + 1):
+            yy = sum((v * v for v in y), flint.arb(0))
+            Ay = [sum((v * y[j] for j, v in row), flint.arb(0)) for row in ent]
+            theta = sum((a * b for a, b in zip(y, Ay)), flint.arb(0)) / yy
+            r = [a - theta * b for a, b in zip(Ay, y)]
+            rr = sum((v * v for v in r), flint.arb(0)) / yy
+            if step == steps:
+                break
+            sc = float(rr.upper().sqrt().upper()) or 1.0
+            d = la.lu_solve(lu, np.concatenate([[float((v / sc).mid()) for v in r], [0.0]]))[:n]
+            y = [(v - sc * float(e)).mid() for v, e in zip(y, d)]
+        gap = flint.arb(float(others_above)) - theta
+        if not (gap > 0 and theta < flint.arb(float(isolated))):
+            raise ValueError("reference_eigenvalue: theta is not below the isolating shift")
+        low = theta - rr / gap
+        return low.union(theta)
+    finally:
+        flint.ctx.prec = old
 
 
 def _pivots_balls(P):

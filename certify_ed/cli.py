@@ -43,7 +43,7 @@ import time
 # name: (script, quick args or None to skip in quick mode, full args, (minutes quick, minutes full) on one
 #        core, purpose)
 EXPERIMENTS = {
-    "E0": ("e0_verifier_validation.py", ["quick"], [], (4, 40), "verifier vs Arb balls, exact counts, QuSpin construction"),
+    "E0": ("e0_verifier_validation.py", ["quick"], [], (12, 40), "verifier vs Arb balls, exact counts, QuSpin construction"),
     "E1": ("e1_failure_matrix.py", [], [], (1, 1), "planted errors: which statement catches which failure"),
     "E2": ("e2_cost.py", None, ["--large"], (0, 90), "cost and memory of S2/S3 against problem size"),
     "E3": ("e3_tightness.py", [], [], (1, 1), "radii against Arb reference enclosures"),

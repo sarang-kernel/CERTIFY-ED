@@ -1,13 +1,13 @@
-# The experiments E0 to E10
+# The experiments E0 to E12
 
-The evidence for what certify-ed does comes from eleven experiments, E0 to E10, each a script in
+The evidence for what certify-ed does comes from thirteen experiments, E0 to E12, each a script in
 `code/certify-ed/experiments/` that writes a record (`data.json`, `environment.json`, `run.log`) into a run directory.
 The reproduction driver (`certify-ed reproduce`, the same as `python run.py`) runs the test suite, the experiments and
 the two number scripts into one directory; the number scripts turn the records into the macros, tables and figures of
 the manuscript and check every qualitative sentence the text makes about them. This folder describes why each
 experiment exists, how it is designed, how its instrument is checked, and what every evidence run recorded.
 
-## Why there are eleven experiments
+## Why there are thirteen experiments
 
 Each experiment answers one question that an earlier result, an open question or a cost argument made necessary. E0
 asks whether the bounds hold, using references that share no code with certify-ed (ball arithmetic, exact counts, an
@@ -21,7 +21,9 @@ suit the method (decision D-27). E6 measures how many deliberate faults in the c
 (decision D-35). E7 re-derives the benchmark values of E4 with no floating-point assumption (decision D-41). E8
 compares the whole-spectrum enclosure with the symveig package it replaced (decision D-42). E9 and E10 are the
 applications to published proofs: the pyrochlore crown cluster of Kránitz and Penc (decisions D-34, D-40, D-51) and
-the AKLT gap criteria of Pomata and Wei (decisions D-36 to D-41).
+the AKLT gap criteria of Pomata and Wei (decisions D-36 to D-41). E11 certifies ground states that ARPACK computes from a
+product with the Hamiltonian, without a stored matrix, up to dimension 2^24. E12 widens E1: random faults on five models,
+and among the practices the checks that a careful user can make by hand with a second code.
 
 | Experiment | Script | Question | Document |
 |---|---|---|---|
@@ -36,14 +38,14 @@ the AKLT gap criteria of Pomata and Wei (decisions D-36 to D-41).
 | E8 | `e8_symveig_comparison.py` | how does the new whole-spectrum enclosure compare with symveig? | `E8_symveig_comparison.md` |
 | E9 | `e9_pyrochlore.py` | are the cluster eigenvalues of the pyrochlore bound certified? | `E9_pyrochlore.md` |
 | E10 | `e10_aklt.py` | do the AKLT gap criteria hold in exact arithmetic? | `E10_aklt.md` |
+| E11 | `d02_matrixfree_scale.py` | how far do S1 and S2 reach without a stored matrix? | `E11_matrix_free.md` |
+| E12 | `e12_practices.py` | which practice catches random faults on several models? | `E12_practices.md` |
 
 Three further documents cover the runs as a whole: `01_run_history.md` lists every run directory in the archive and
 why each was made, `02_evidence_runs.md` describes the three evidence runs of 3.1.0, 3.2.0 and 3.2.1 step by step,
 including the failed first attempt of 22 October 2026 and the E4 crash of the 3.2.0 run, and `03_comparisons.md` gives
-the record-by-record comparisons between runs with every MISMATCH leaf explained. Two scripts outside E0 to E10
-reproduce single results of the 3.2 scale work: `experiments/e2_s3_reach.py` (the reach of the sparse S3 path with the
-a-posteriori residual) and `experiments/d02_matrixfree_scale.py` (S2 radii for claims whose matrix is never stored, up
-to dimension 2^24); they are listed in `docs/project/CODE_INDEX.md` and are not part of the evidence runs.
+the record-by-record comparisons between runs with every MISMATCH leaf explained. The script `experiments/e2_s3_reach.py` (the
+reach of the sparse S3 path with the a-posteriori residual, from the 3.2 scale work) is outside the evidence runs.
 
 ## Rules that every run follows
 

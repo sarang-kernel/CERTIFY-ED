@@ -28,8 +28,9 @@ documents, replaces three bounds by sharper ones, and repeats the evidence run w
   rational arithmetic, which a product by a fast algorithm (Strassen) fails.
 - Experiments: E0 adds counts on eight many-body blocks up to dimension 3432 against ball arithmetic; E2 records the time
   of a full diagonalization next to the certificate and one larger point; E3 takes the separator of the Kato-Temple
-  interval from S3; E11 takes its product from QuSpin's matrix-free operator; the second practice of E12 starts from a random vector
-  and a new one adds the checks that can be done by hand; the operator of the structure factor in the M6 scripts is
+  interval from S3 and measures the actual error against a reference in ball arithmetic of radius below 1e-24 (a LAPACK value has an error of
+  7e-15 itself); E11 takes its product from QuSpin's matrix-free operator; the second practice of E12 compares all eigenvalues of
+  QuSpin's matrix instead of an ARPACK run, which rejected correct lists, and a new one adds the checks that can be done by hand; the operator of the structure factor in the M6 scripts is
   normalized as N^(-1/2) sum_j cos(q r_j) S^z_j.
 
 - A FAILED verdict of S3 for a `window` claim now rests on counts at two shifts strictly inside the window. The counts
