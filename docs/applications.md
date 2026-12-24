@@ -20,7 +20,7 @@ c1 = n1/10⁷ and c3 = n3/10⁷, and c17 is fixed by the embedding constraint
 An unprinted coupling cannot explain the S = 1 discrepancy: the paper states that c5 is neglected, and a cutting-plane
 bound shows that no value of c5 raises the max-min above about −1.6342. The published −1.632985 is reproduced at the
 printed couplings in the two pair-spin sectors the paper names; the all-singlet sector, 5.0e-3 lower, was evidently not
-part of the published search. The authors are asked before anything about it is stated publicly.
+part of the published search.
 
 ### Nine-coupling model, S = 1/2 (roadmap item N-11)
 

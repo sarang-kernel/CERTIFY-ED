@@ -596,6 +596,19 @@ def _jacobi_from_moments(tau_hat: np.ndarray, tol: float = 1e-11):
     return alpha, beta
 
 
+def _gauss_nodes(jacobi):
+    """The Gauss nodes of the recurrence coefficients (a heuristic). When the recurrence stopped because the measure has few
+    atoms, they are the atoms."""
+    from scipy.linalg import eigh_tridiagonal
+    alpha, beta = jacobi
+    if not alpha:
+        return None
+    try:
+        return eigh_tridiagonal(np.array(alpha, dtype=float), np.sqrt(np.array(beta[1:], dtype=float)), eigvals_only=True)
+    except Exception:
+        return None
+
+
 def _radau_hermite(tau_hat: np.ndarray, xi: float, upper: bool, n: Optional[int] = None, jacobi=None,
                    return_nodes: bool = False):
     """Chebyshev coefficients of the Hermite interpolant of the step at the Gauss-Radau nodes through xi (a heuristic):
@@ -727,6 +740,11 @@ def _one_side(tau_hat, intervals, T, xi_f: Fraction, upper: bool, grid: Optional
             res = _radau_hermite(tau_hat, xi, upper, n=n, jacobi=jac, return_nodes=True)
             if res is not None and res[0] is not None and np.all(np.isfinite(res[0])):
                 cands.append((_estimate(res[0], tau_hat, rho, xi, upper, tau0_hi), "radau-hermite", n, res[0], res[1]))
+        x = _gauss_nodes(jac)                           # the atoms, when the moments are those of a few atoms
+        if x is not None and np.min(np.abs(x - xi)) >= 1e-12 and 2 * len(x) <= K:
+            d = _hermite_step(x, xi, upper, K + 1)
+            if d is not None:
+                cands.append((_estimate(d, tau_hat, rho, xi, upper, tau0_hi), "radau-hermite", len(x), d, x))
     if "chebyshev-hermite" in _HEURISTICS:
         for n in sorted({K // 2, K // 4} - {0}, reverse=True):
             x = _chebyshev_free_nodes(n, xi)
