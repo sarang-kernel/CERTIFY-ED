@@ -12,8 +12,10 @@ the case (the assembly of sectors).
 
 The script is `experiments/e3_tightness.py`. Part (a) takes `eigsh` results of decreasing tolerance and compares the
 certified radius of Theorem 1, the Kato-Temple interval of Theorem 3 and the actual error of the claimed eigenvalue,
-the actual error being the distance of the Rayleigh quotient to the reference eigenvalue of a dense LAPACK solution of
-the same matrix (`w_ref` in the script). Part (b) compares the float64 residual bounds of the standard floating-point
+the actual error being the distance of the Rayleigh quotient to a reference eigenvalue. Since 3.5.0 the reference is a ball of
+radius below 10⁻²⁴: a count in ball arithmetic proves that one eigenvalue lies below a shift, and Theorem 3 is applied in balls to
+a refined eigenvector (`ball_counts.reference_eigenvalue`). Before, it was a LAPACK value, whose own error of about 7·10⁻¹⁵ limited the
+ratios at the smallest errors. Part (b) compares the float64 residual bounds of the standard floating-point
 model with residuals computed in Arb without any model assumption. Part (c) compares the certified lower bound on the
 next eigenvalue with the true next eigenvalue, and records how many factorizations the shift placement needed.
 Part (d) compares the radius of the sector assembly with the actual deviation of the pooled sector values from the full

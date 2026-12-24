@@ -133,6 +133,11 @@ MEM_CAP_BYTES = int(4.5 * 2 ** 30)   # each child process is capped; exceeding i
 THREADS = "1"                         # single-threaded BLAS for producer and certifier alike
 
 
+# the longest certificate of a point under the default cap takes 1000 to 1700 s on the evidence host, by its load (4x4, J2 = 0.5); before 3.5.0
+# the limit was 900 s, and that point ended without S3
+CERT_TIMEOUT = 7200
+
+
 def run_child(code, cfg, timeout, cap=MEM_CAP_BYTES):
     t = time.time()
     env = dict(os.environ, OMP_NUM_THREADS=THREADS, OPENBLAS_NUM_THREADS=THREADS, MKL_NUM_THREADS=THREADS,
@@ -158,7 +163,7 @@ def main():
              ([dict(model="chain", block="u1", N=18, large=True)] if "--large" in sys.argv else [])
     with Run("e2_cost") as run:
         run.record("settings", {"threads": int(THREADS), "memory_cap_GiB": MEM_CAP_BYTES / 2 ** 30,
-                                "producer_timeout_s": 1800, "certifier_timeout_s": 900})
+                                "producer_timeout_s": 1800, "certifier_timeout_s": CERT_TIMEOUT})
         rows = []
         for i, pt in enumerate(points):
             cfg = dict(pt, k=8, seed=run.seed + i, npz=os.path.join(run.dir, f"point{i}.npz"))
@@ -177,13 +182,13 @@ def main():
                         + (cert["error"][-200:] if "error" in cert else f"S3 {cert['statements']['S3.completeness']['status']} in "
                            f"{cert['statements']['S3.completeness']['seconds']:.0f}s, mem {cert['maxrss_mb']:.0f}MB"))
                 continue
-            cert, tc = run_child(CERTIFIER, cfg, 900)
+            cert, tc = run_child(CERTIFIER, cfg, CERT_TIMEOUT)
             rec = dict(label=label, cfg=pt, producer=prod, certifier=cert)
             s3_status = cert.get("statements", {}).get("S3.completeness", {}).get("status")
             if "error" in cert or s3_status == "NOT_CHECKED":
                 # completeness (S3) did not fit in memory: measure S1+S2 alone (time and peak memory)
                 cfg2 = dict(cfg, inertia_max_dim=0)
-                cert2, _ = run_child(CERTIFIER, cfg2, 900)
+                cert2, _ = run_child(CERTIFIER, cfg2, CERT_TIMEOUT)
                 rec["certifier_without_S3"] = cert2
                 why = cert["error"][-120:] if "error" in cert else cert["statements"]["S3.completeness"]["summary"][:160]
                 run.log(f"{label}: S3 not completed ({why}); without S3: "

@@ -18,7 +18,7 @@ peak resident memory. The points are Heisenberg chains in S^z = 0 blocks (N = 12
 (N = 16 to 24), and the 4x4 square at J2 = 0 and 0.5. Every child runs with one BLAS thread and a memory cap of 4.5
 GiB, an address-space limit on Linux and a job object on Windows (`experiments/portable.py`), and the certifier has a
 limit of 900 s per point; the settings are stored in the record (`settings`: `threads` 1, `memory_cap_GiB` 4.5,
-`producer_timeout_s` 1800, `certifier_timeout_s` 900). When S3 cannot run, the certifier is also run without S3, so
+`producer_timeout_s` 1800, `certifier_timeout_s` 900; 7200 since 3.5.0, so that the 4 × 4 block at J2 = 0.5 is decided). When S3 cannot run, the certifier is also run without S3, so
 that S1 and S2 are measured alone.
 
 ## How the instrument is checked
