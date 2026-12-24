@@ -41,9 +41,9 @@ def draw(e9):
     i_big = max(range(len(cls)), key=lambda i: dims[i])
     from matplotlib.lines import Line2D
     handles = []
-    for i, col, txt in ((i_min, C.BLUE, f"lowest class {label(cls[i_min]['pair_spins2'])}, dim {dims[i_min]:,}, index {i_min}"),
-                        (i_sing, C.ORANGE, f"all-singlet class {label(cls[i_sing]['pair_spins2'])}, dim {dims[i_sing]}, index {i_sing}"),
-                        (i_big, C.PURPLE, f"largest class {label(cls[i_big]['pair_spins2'])}, dim {dims[i_big]:,}, index {i_big}")):
+    for i, col, txt in ((i_min, C.BLUE, f"lowest class {label(cls[i_min]['pair_spins2'])}, dim {dims[i_min]:,}"),
+                        (i_sing, C.ORANGE, f"all-singlet class {label(cls[i_sing]['pair_spins2'])}, dim {dims[i_sing]}"),
+                        (i_big, C.PURPLE, f"largest class {label(cls[i_big]['pair_spins2'])}, dim {dims[i_big]:,}")):
         axa.scatter([i], [es[i]], s=18, fc=col, ec="white", lw=0.5, zorder=5)
         handles.append(Line2D([], [], marker="o", ls="none", color=col, label=txt))
     handles.append(Line2D([], [], marker="o", ls="none", mfc="none", mec=C.INK2, label="other classes; marker area grows with dim"))
@@ -76,10 +76,10 @@ def draw(e9):
              linespacing=1.1)
     axb.set_xlim(-0.6, 3.9)
     axb.set_xticks([0, 0.95, 2.65])
-    axb.set_xticklabels(["all-singlet", "named A", "named B"])
+    axb.set_xticklabels(["all-singlet", "config. 1", "config. 2"])
     axb.set_ylim(up - 0.003, pub + 0.0028)
-    axb.set_ylabel("eigenvalue (S^z = 0 block)")
-    axb.set_title("printed couplings: certified ≤ published")
+    axb.set_ylabel(r"eigenvalue ($S^z=0$ block)")
+    axb.set_title("at the printed couplings")
     C.panel_letter(axb, "b", dx=-0.42)
     numbers = {"landscape": {"classes": len(cls), "couplings": land["couplings"], "min_class": cls[i_min],
                              "all_singlet_class": cls[i_sing], "largest_class": cls[i_big]},
