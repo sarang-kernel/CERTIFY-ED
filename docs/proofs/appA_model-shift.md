@@ -346,7 +346,7 @@ Hermitian. (i) and (ii): on one site (D o D⁻¹)ᴴ = D o^♯ D⁻¹ for o^♯ 
 terms with conjugated coefficients and factors M^♯; H_spec = H_specᴴ if and only if K − K^♯ = 0, and collecting equal products does not change
 the operator. (iii) The rows of the matrix are the coordinates of the left products, so Σ_t a_t L_t ⊗ N_t = 0 if and only if Σ_t a_t A_{tc} N_t = 0 for
 every column c; the dropped columns are linear combinations of the kept ones, with coefficients that do not depend on t, so the conditions for the kept columns imply the others. At the last site N_t = 1. ∎
-The code tests (i) first; then κ, which names an operator; and (iii) in place of κ when the expansion would have more than 2²⁰ products. When the full operator is not Hermitian, its restriction to a proper subset can still be; that is decided
+The code tests (i) first; then κ, which names an operator; and (iii) in place of κ when an upper count of the products of the expansion, Σ Π (entries + q), exceeds 2²⁰. When the full operator is not Hermitian, its restriction to a proper subset can still be; that is decided
 on the exact matrix up to `Options.exact_max_dim` states (D is real, diagonal and positive and (D⁻¹MD⁻¹)ᴴ = D⁻¹MᴴD⁻¹, so
 H_spec = D⁻¹(W K)D⁻¹ is Hermitian if and only if W K is, which `is_hermitian_exact` tests entry by entry), and above that
 dimension S1 is INCONCLUSIVE.

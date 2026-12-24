@@ -33,7 +33,7 @@ UNDERFLOW_RISK). That scan is a partial proxy. Quantities of the bound can still
 small ‖H‖ with a large k together with a small ‖O‖). `tests/test_underflow_observations.py` (since 3.3.1.dev0)
 records such inputs: the exact moments, in exact rationals, lie inside the intervals, and where they are subnormal
 the intervals are carried by the additive terms of INT-05 (2⁻⁹⁶⁶ for every product that `exact_dot` leaves out, and
-T_N in `norm2_upper`): with those terms set to zero they fail. This is an observation; the derivation is `moments_underflow.md`. With a tiny ‖O‖ the products ‖O‖²h_k (the field M_norm_upper) and the projector term also round to zero. `moments_underflow.md`
+T_N in `norm2_upper`): with those terms set to zero they fail. This is an observation; the derivation is `moments_underflow.md`. With a tiny ‖O‖ the products ‖O‖²h_k (the field M_norm_upper) and the projector term also rounded to zero before 3.4.0; they are now rounded up. `moments_underflow.md`
 proves the interval for intermediate quantities of any magnitude.
 The certified interval of M1 is m̂_k ± b_k with b_k = up((projector term + rounding terms)/g) + 2u|m̂_k|, the last
 addition rounded upward (2u|m̂_k| is one more rounding than the division needs); the three rounding terms of each

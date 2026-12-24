@@ -2476,7 +2476,7 @@ def _correlations(ec, X, spec, claim, requests, rec, audit=None):
                 cr["positions"] = [[float(x) for x in np.atleast_1d(r)] for r in pos]
                 cr["structure_factor"] = structure_factor(cr, pos, req["q"], n_sites=req.get("n_sites"))
             out[name] = cr
-        except (ValueError, TypeError, KeyError, IndexError) as e:            # a request that cannot be read
+        except (ValueError, TypeError, KeyError, IndexError, ArithmeticError) as e:   # a request that cannot be read
             out[name] = {"status": "INCONCLUSIVE", "reason": f"{type(e).__name__}: {e}" if not isinstance(e, ValueError) else str(e)}
     return out
 

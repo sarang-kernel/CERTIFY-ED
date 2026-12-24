@@ -341,7 +341,7 @@ commit). They hold 243 calls of `abs()`, `np.abs` and `np.absolute` (an AST coun
 92 lines; complex data in a rigorous bound 66; not part of a bound (heuristic, display, selection) 24. Of the 66, 60
 lines now use `modulus_up` or `abs_up`; 3 form the squares of the components for values that are enclosed from both
 sides (`davis_kahan` fidelity, `invariants` Frobenius sums); 2 are Arb ball arithmetic (`rigorous.py`, already
-rigorous); 1 needs a lower bound and is unchanged (`sectors.audit_label`, What is not claimed). The 119 unchanged
+rigorous); 1 needed a lower bound and was left (`sectors.audit_label`; bounds on the exact roots have replaced it since, What is not claimed). The 119 unchanged
 lines hold 145 calls. `tests/abs_audit_allowlist.txt` lists the 157 moduli left: the 145, three real scalars on
 changed lines (`abs(mu[i])`, `abs(sigma)`, `abs(dc)`), seven calls inside `modulus_up`, `_modulus_up_into` and
 `abs_up` (the real and integer branches and the components), one `np.allclose` on real data (an exact symmetry test in
@@ -382,7 +382,7 @@ terms), "lower" where it would need m ≤ |z|.
 | `eigenspace.certify_observable`, `correlations.compress_operator`, `moments` | \|O\|\|X\|, \|V\|ᵀ\|O\|\|V\|, the moment chains | upper | `docs/theory.md`, Theorem 6; `C-04_correlation_lift.md`, Lemma 1; `C-07_moments.md`, Lemmas 3–4 |
 | `davis_kahan.commutator_bound`, `certified_fidelity` | \|H\|\|S\|, \|C\| + E; ‖C‖_F² as Σ(Re² + Im²) | upper; two-sided (squares) | `E-07_davis_kahan.md`, Lemma 5 (a), (c) |
 | `sectors.audit_sector`, `audit_label` (‖V‖_F and the rounding terms) | \|H\|\|V\|, \|V\|ᵀ\|H\|\|V\|, ‖V‖_F | upper | `docs/theory.md`, section 5 |
-| `sectors.audit_label`, separation of the roots | min_{l≠k} \|λ_l − λ_k\| (unchanged, `np.abs`) | lower (open) | What is not claimed |
+| `sectors.audit_label`, separation of the roots | min_{l≠k} \|λ_l − λ_k\| (`sectors._root_bounds`: a lower bound on 2 sin(π/n)) | lower | `thm8_rho.md`, Lemma L |
 | `generalized.pencil_residual_radii`, `pencil_count_below` | \|A\|\|x\|, \|B\|\|x\|, \|ŝ\|, u\|σ\|\|B\| + u\|M\| | upper | `E-03_generalized.md`, Proposition 2, G3 |
 | `nonhermitian.residual_bounds`, `inverse_bound` | \|A\|\|X\|, \|X\|\|μ\|, \|W\|\|V\|, \|Ĝ_ii\| (the term 4u\|diag Ĝ\| added to the entrywise bound B) | upper | `E-02_non_hermitian.md`, Propositions 5–6 |
 | `sweep.term_norm_bound`, `h1_norm_bound`, `matrix_affinity_defect` | letter and coupling moduli, \|Hb\| + \|Ha\| + \|dc\|\|H1\| | upper | `E-04_parameter_intervals.md`, bound (ii), affinity defect |

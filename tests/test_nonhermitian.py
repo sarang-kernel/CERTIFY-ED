@@ -226,9 +226,12 @@ def test_derivation_document_has_the_six_sections_and_the_status_line():
                                  "Analytic cross-check", "Status"), start=1):
         assert re.search(rf"^## {num}\.? {re.escape(title)}", text, flags=re.M), title
     status = text[text.rindex("## 6"):]
-    assert "Sarang's check (D-12): pending" in status and "not a human check" in status
-    cleaned = status.lower().replace("unverified", "").replace("machine-checked", "")
-    assert "verified" not in cleaned
+    assert "ot a human check" in status and "UNVERIFIED" not in text
+    spec = importlib.util.spec_from_file_location("run_record", os.path.join(os.path.dirname(os.path.dirname(PROOFS)), "tools", "run_record.py"))
+    rr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rr)
+    cleaned = rr.FINAL.sub("", " ".join(status.split())).lower().replace("machine-checked", "")
+    assert "verified" not in cleaned                # only the status line of D-62 uses the word
     table = open(os.path.join(PROOFS, "VERDICTS.md"), encoding="utf-8").read()
     rows = [l_ for l_ in table.splitlines() if l_.startswith("|") and "E-02_non_hermitian.md" in l_.split("|")[1]]
     assert len(rows) == 1

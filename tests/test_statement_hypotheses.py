@@ -698,6 +698,15 @@ def test_site_numbers_outside_the_model_are_refused(sites):
     assert cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["correlations"]["C"]["status"] == "INCONCLUSIVE"
 
 
+def test_a_wave_vector_that_is_not_finite_gives_a_record():
+    spec = _bonds([(0, 1)], 2)
+    w, V = np.linalg.eigh(build_bitwise(spec).toarray())
+    for q in ([[float("inf")]], [[float("nan")]]):
+        cert = certify(Claim(eigenvalues=w[:1], eigenvectors=V[:, :1], kind="lowest"), spec,
+                       Options(eigenspaces="all", correlations={"C": {"q": q}}))
+        assert cert.statement("S4.eigenspaces")["evidence"]["clusters"][0]["correlations"]["C"]["status"] == "INCONCLUSIVE"
+
+
 def test_a_list_of_positions_that_misses_a_site_is_refused():
     spec = _bonds([(0, 1), (1, 2), (2, 3)], 4)
     w, V = np.linalg.eigh(build_bitwise(spec).toarray())

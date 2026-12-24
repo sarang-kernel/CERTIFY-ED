@@ -223,8 +223,8 @@ def non_hermitian_part(spec: ModelSpec) -> Optional[dict]:
     (labels 'P' or [r, c] for the matrix unit |r><c| of the digits; coefficients of D^-1 H D as binary64 numbers).
 
     The formal difference decides every spec whose terms come with their adjoints, in a time linear in the number of
-    letters. Otherwise the expansion of _coefficients decides and names an operator; when it would have more than
-    EXPANSION_MAX products (a string of many letters), the elimination of _formal_sum_is_zero decides, and `operator`
+    letters. Otherwise the expansion of _coefficients decides and names an operator; when an upper count of its products exceeds
+    EXPANSION_MAX (a string of many letters), the elimination of _formal_sum_is_zero decides, and `operator`
     names the sites of a product that is left over (its coefficients are None)."""
     monomials, matrix = _site_factors(spec)
     R = _formal_difference(spec, monomials, matrix)
