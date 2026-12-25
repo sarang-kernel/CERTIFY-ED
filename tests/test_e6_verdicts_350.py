@@ -17,7 +17,7 @@ from certify_ed.basis import CyclicSymmetry
 from certify_ed.certify import Claim, Options
 from certify_ed.construct import full_state_set
 from certify_ed.enclosure import OperatorAdapter, residuals
-from certify_ed.fp import ULP_MIN, U, gamma, gamma_dot, up
+from certify_ed.fp import U, gamma, gamma_dot, up
 from certify_ed.localops import LocalSpace
 from certify_ed.spec import ModelSpec
 from conftest import needs_flint
@@ -561,3 +561,10 @@ def test_a_kato_temple_interval_wider_than_the_residual_interval_is_left_out(mon
     kt = ce.certify(claim, None, Options()).body["kato_temple"]
     monkeypatch.setattr(CERTIFY, "kato_temple", lambda *a, **k: (-0.5, 0.5, 0.0, 0.0))
     assert ce.certify(claim, None, Options()).body["kato_temple"] in (None, []) and kt is not None
+
+
+def test_square_lattice_couplings_scale_with_the_exchange():
+    """heisenberg_square, '0.5 * Jr' of the '+-' terms, Mult->Div."""
+    spec = ce.heisenberg_square(4, 4, J=3.0, J2=0.5)
+    got = {(t.op, complex(c)) for t in spec.terms for c, _ in t.couplings}
+    assert got == {("+-", 1.5), ("-+", 1.5), ("zz", 3.0), ("+-", 0.25), ("-+", 0.25), ("zz", 0.5)}
