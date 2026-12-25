@@ -32,7 +32,7 @@ import certify_ed as ce  # noqa: E402
 from certify_ed.basis import u1_state_set  # noqa: E402
 
 BITS = 300
-SITES = {"spin-1/2 XXZ ring": 8, "spin-1/2 J1-J2 ring": 8, "spinless fermion ring": 9}
+SITES = {"spin-1/2 XXZ ring": 8, "spin-1/2 J1-J2 ring": 8, "spinless fermion ring": 8}
 TOLS = (1e-6, 1e-8, 1e-10, 1e-12, 1e-13, 1e-14, 1e-15)
 
 
@@ -117,7 +117,7 @@ def ring(family, v, b0, m):
         t = [1.0 + (e if i == b0 else 0.0) for i in range(n)]
         static = [["+-", [[-t[i], a, b] for i, (a, b) in enumerate(bonds)]], ["-+", [[t[i], a, b] for i, (a, b) in enumerate(bonds)]],
                   ["nn", [[v, a, b] for a, b in bonds]]]
-        return ce.ModelSpec.from_static(n, ce.spinless_fermion_chain(4).local, static), 4, n
+        return ce.ModelSpec.from_static(n, ce.spinless_fermion_chain(4).local, static), 3, n
     static = [["+-", [[0.5, a, b] for a, b in bonds]], ["-+", [[0.5, a, b] for a, b in bonds]]]
     zz = [[(v if "XXZ" in family else 1.0) + (e if i == b0 else 0.0), a, b] for i, (a, b) in enumerate(bonds)]
     if "J1-J2" in family:
@@ -153,8 +153,8 @@ def degenerate(family, m, rng):
     cert = ce.certify(ce.Claim(w[:k], V[:, :k], operator=H, kind="lowest", states=st), spec, ce.Options(cluster_tol=0.05, exact_recheck=True))
     sec = time.perf_counter() - a
     s8 = cert.statement("S8.degeneracy")
-    recs = [r for r in s8["evidence"].get("clusters", []) if r.get("degeneracy") == 2 or len(r.get("indices", [])) == 2]
-    x = next((r.get("exact_bracket") for r in recs if j in r.get("indices", [j])), None) or {}
+    # the record of this level: another pair of levels closer than cluster_tol may lie below it
+    x = next((r.get("exact_bracket") for r in s8["evidence"].get("clusters", []) if sorted(r["members"]) == [j, j + 1]), None) or {}
     verdict = {True: "degenerate", False: "split"}.get(x.get("equal")) if x.get("status") == "CERTIFIED" else None
     return {"model": family, "dim": len(w), "coupling": v, "m": m, "level": j, "true_split": split, "truth": "degenerate" if split < 1e-60 else "split",
             "second_code_split": float(second[j + 1] - second[j]), "producer_split": float(w[j + 1] - w[j]),
@@ -186,6 +186,7 @@ def main():
             r = degenerate(f, m, rng)
             if r is not None:
                 B.append(r)
+                run.log(f"{len(B)} {f} m={m} true split {r['true_split']:.2e} certificate {r['certificate']} ({r['seconds']:.1f} s)")
         run.record("degeneracy", B)
         summ = {"n": len(B), "degenerate": sum(r["truth"] == "degenerate" for r in B), "split": sum(r["truth"] == "split" for r in B),
                 "smallest_split": min(r["true_split"] for r in B if r["truth"] == "split"),
