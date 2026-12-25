@@ -121,7 +121,7 @@ def main():
     paths = C.save(fig, a.out, NAME, a.png_only)
     C.write_numbers(a.out, NAME, numbers)
     for f in findings:
-        print("layout:", f)
+        print("layout:", ascii(f))
     print(numbers)
     print("\n".join(paths))
 

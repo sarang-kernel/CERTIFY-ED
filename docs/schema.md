@@ -149,7 +149,7 @@ so that a reader knows what to expect; it does not forbid additional ones. The i
 * S2: `n_pairs`, `max_radius`, `median_radius`, `max_existence_radius`, `model_shift`, `sector_lift_shift`,
   `radius_refers_to`, `rigorous`, `accuracy_target`, `groups` (cluster records with `bound.eps`, the radius of Theorem 2, and `bound.R_fro`; until 3.4.1 also `bound.rho`, `bound.eps_star`, `bound.used`, `bound.XR`, `bound.delta`, `bound.spread`).
 * S3: `dimension`, `count_from_inertia`, `claimed_certified_inside`, `missing_at_least`, `gap_lower_bound`,
-  `next_eigenvalue_lower_bound`, `certified_window`, `window`, `beta_*` (backward-error bounds), `counts`;
+  `next_eigenvalue_lower_bound`, `certified_window` (the interval in which no eigenvalue is missing; for a `window` claim the claimed window less the backward errors at its edges), `window`, `beta_*` (backward-error bounds), `counts`;
   since 3.2 `gap_interval` (`[gap_lower_bound, "inf"]`: the gap above the highest claimed level of a 'lowest'
   claim has no upper bound because the next eigenvalue is not claimed; written only when S2 and S3 are CERTIFIED);
   for an eigenvalue-only window claim (C-02) `vectorless: true`, `n_claimed`, `count_in_window`, `count_statement`,

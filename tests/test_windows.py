@@ -202,14 +202,23 @@ def test_correct_window_claim_with_an_eigenvalue_at_an_edge_is_never_failed():
     assert _s3_window(A, w, V, [1], (1.25, 2.5))["status"] == "CERTIFIED"      # the edge moved off the spectrum
 
 
-def test_wrong_window_claim_is_still_refuted_and_never_certified():
+def test_wrong_window_claim_is_refuted_or_certified_without_the_omitted_eigenvalue():
     """Negative control: an eigenvalue omitted from the claim is found when it lies inside the window by more than
-    the backward error, and the claim is never CERTIFIED when it lies at an edge."""
-    for seed in range(20):
+    the backward error. When it lies at an edge, the claim is INCONCLUSIVE or CERTIFIED for a smaller window, the
+    recorded `certified_window`, which does not contain the omitted eigenvalue; which of the two depends on the
+    rounding of the linear algebra library, so more seeds are used than one library needs."""
+    mpmath = pytest.importorskip("mpmath")
+    for seed in range(60):
         A, w, V, side = _edge_case(seed)
         s3 = _s3_window(A, w, V, [0], (0.5, 2.5))                              # omits 2, well inside
         assert s3["status"] == "FAILED" and s3["evidence"]["missing_at_least"] == 1
         lo, hi = s3["evidence"]["inner_shifts"]
         assert 0.5 < lo < hi < 2.5
-        if side > 0:
-            assert _s3_window(A, w, V, [1], (1.0, 2.5))["status"] != "CERTIFIED"  # omits 1 + O(u), inside the window
+        if side > 0:                                                          # omits 1 + O(u), inside the window
+            s3 = _s3_window(A, w, V, [1], (1.0, 2.5))
+            assert s3["status"] != "FAILED"
+            if s3["status"] == "CERTIFIED":
+                lo, hi = s3["evidence"]["certified_window"]
+                with mpmath.workdps(60):
+                    lam = mpmath.eigsy(mpmath.matrix(A.tolist()), eigvals_only=True)
+                    assert 1.0 < lo < hi < 2.5 and sum(lo < x < hi for x in lam) == 1

@@ -133,7 +133,7 @@ def main():
     paths = C.save(fig, a.out, NAME, a.png_only)
     C.write_numbers(a.out, NAME, {"data": "concept figure, no data (illustrative positions)"})
     for f in findings:
-        print("layout:", f)
+        print("layout:", ascii(f))
     print("\n".join(paths))
 
 
