@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `a9c36a1` (revision `a9c36a1` of
-`archive_v5/code/certify-ed`): 489 files ending in `.py`, `.c` or `.sh`, with 139810 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `d8283ae` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 489 files ending in `.py`, `.c` or `.sh`, with 139825 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -27,7 +27,7 @@ Of these program files, 105 count in the source fingerprint, 41 are excluded by 
 |---|---|---|
 | The package `certify_ed/` | 86 | 29161 |
 | Experiments `experiments/` | 60 | 11409 |
-| Tests `tests/` | 131 | 32473 |
+| Tests `tests/` | 131 | 32488 |
 | Verifier, corpus and conformance | 10 | 3084 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 99 | 46268 |
@@ -297,7 +297,7 @@ The test suite; its files form the test fingerprint.
 | `tests/test_ozaki_upper.py` | 15 | D-03 (draft), Theorem R: the stored `upper` bounds the exact sum of the two norm bounds (rounded up since 2026-12-08; docs/proofs/D-03_ozaki_draft.md and its independent re-derivation). | 1 test functions; imports `ozaki` | tests |
 | `tests/test_packaging.py` | 164 | Packaging metadata (A-03), CI workflows (H-01) and container recipes (H-05): the files parse and agree with each other and with the documented evidence-run stack. | 10 test functions; reads files | tests |
 | `tests/test_paper_numbers.py` | 110 | Tests of paper/make_paper_numbers.py: the outward rounding of printed bounds and the macro parser. | 5 test functions; reads files; writes files | tests |
-| `tests/test_parallel.py` | 151 | D-04 (certify_ed/parallel.py, compose.certify_low_energy(workers=...)): every bound and status is the same for 1, 2 and 4 workers, and the scheduler's rules (budget per worker from the process cap, deferral, serial retry after a worker failure) hold. | 6 test functions; imports `certify_ed`, `compose`, `construct`, `parallel`; names E4 | tests |
+| `tests/test_parallel.py` | 166 | D-04 (certify_ed/parallel.py, compose.certify_low_energy(workers=...)): every bound and status is the same for 1, 2 and 4 workers, and the scheduler's rules (budget per worker from the process cap, deferral, serial retry after a worker failure) hold. | 6 test functions; imports `certify_ed`, `compose`, `construct`, `parallel`; names E4 | tests |
 | `tests/test_pauli_specs.py` | 280 | F-05: ModelSpec from Pauli strings, OpenFermion QubitOperator and Qiskit SparsePauliOp. | 14 test functions; imports `certify_ed`, `integrations.pauli`, `spec` | tests |
 | `tests/test_perf_regression.py` | 76 | Performance regression tests from E2 points (roadmap H-04). | 2 test functions; reads files; names E2 | tests |
 | `tests/test_planner.py` | 185 | Planner (roadmap D-08): predicted memory against measured peaks, the dense/sparse choice of inertia_method='auto', and the rule that the plan never changes a status. | 8 test functions; reads files; writes files; imports `certificate_v2`, `certify_ed`, `cli`, `cost`, `schema` | tests |
