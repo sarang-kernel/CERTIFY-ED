@@ -86,7 +86,7 @@ documents, replaces three bounds by sharper ones, and repeats the evidence run w
   10.5281/zenodo.20066565 as the concept DOI of every version (it was described as the DOI of the v1.0.0 archive).
 - `packaging/RELEASE_CHECKLIST.md`: the run archive that goes with the release assets is made from a copy of the run
   directory whose logs have the user-specific path components of the host replaced, and the copy is searched for
-  them before the upload (reviewer B, F24d-1; F25-A-1, F25-B-5). No run archive of an earlier version was published
+  them before the upload. No run archive of an earlier version was published
   as a release asset (the GitHub releases v1.0.0 and v3.4.1 had none on 16 December). The benchmark step names the
   settings of the page (`--arb-eig-max-dim 256`) and its record.
 - `docs/results/E6_verdicts.md` reads the one survivor of the E6 run of 3.4.1 (`sectors.py:175`, `lift_radius`,
@@ -108,12 +108,11 @@ documents, replaces three bounds by sharper ones, and repeats the evidence run w
   printed output beginning with FAILED or ERROR is not taken for it (a lone word no longer raises IndexError).
 - E6's baseline runs on the target modules written through `ast.unparse` (unmutated), as each mutant's module is
   written: a test that depends on the formatting of the source now aborts the baseline with its name instead of
-  killing every mutant of the modules it reads (reviewer B, F25b-B-1). `experiments/e6_recheck_first_failure.py`
+  killing every mutant of the modules it reads. `experiments/e6_recheck_first_failure.py`
   re-runs the mutants of an E6 record whose first failing test lies in a given file, with `TEXT_TESTS` left out;
   it repeated the re-run of `docs/results/e6_recheck_pin_20261216.json` with the same status for all 26 mutants and
-  named the test that kills `fp.py:111` (F25b-B-4, F25b-C-2). It uses E6's file list and removal, runs its baseline on
-  the unparsed targets first, as E6 does, stops if it fails, and writes the provenance block of the record
-  (F25b2-A-1, F25b2-A-2, F25b2-B-2). The test of E6's baseline writes its record to a temporary folder (F25b2-B-1).
+  named the test that kills `fp.py:111`. It uses E6's file list and removal, runs its baseline on
+  the unparsed targets first, as E6 does, stops if it fails, and writes the provenance block of the record. The test of E6's baseline writes its record to a temporary folder.
 - `docs/results/RESULT_evidence_run_3.4.1.md` and `docs/results/run_full_20261216_joblogs.txt`: the evidence run of 3.4
   (`results/run_full_20261216`, every step ok) against the 3.4.0 run and, for E6, the 3.3.0 run.
 - `docs/project/CODE_INDEX.md` is regenerated: the copy in the tag `v3.4.1` names commit e33eb6e, which the history
