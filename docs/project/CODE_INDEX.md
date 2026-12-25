@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `f295263` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 487 files ending in `.py`, `.c` or `.sh`, with 139479 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `c0604e9` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 487 files ending in `.py`, `.c` or `.sh`, with 139481 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -35,7 +35,7 @@ Of these program files, 104 count in the source fingerprint, 41 are excluded by 
 | Paper scripts `paper/` | 2 | 1314 |
 | Scripts of committed result folders `results/` | 3 | 99 |
 | Packaging `packaging/` | 1 | 256 |
-| Repository tools `tools/` | 10 | 3132 |
+| Repository tools `tools/` | 10 | 3134 |
 | Legacy code `legacy/` | 57 | 8900 |
 
 ## The package `certify_ed/`
@@ -546,7 +546,7 @@ documentation lint, the roadmap, the Lean status tables and the verification rep
 | `tools/changelog/build.py` | 291 | Assemble docs/project/CHANGELOG_PROJECT.md from the tables in tools/changelog/ and check it. | defines `arg`, `tsv`, `show_date`, `month_key`, `main`; runs as a script; reads `intro.md`; writes files | none |
 | `tools/changelog/collect.py` | 118 | Machine-readable tables of the dated sources of CERTIFY-ED, for docs/project/CHANGELOG_PROJECT.md. | defines `arg`, `git`, `write`, `main`; runs as a script; reads `HASH_MAP.csv`, `DECISIONS_LOG.md`, `README.md`; writes files | none |
 | `tools/codeindex/make_code_index.py` | 429 | Write docs/project/CODE_INDEX.md, one row for every program file of certify-ed at one revision. | defines `git`, `non_computational`, `fingerprint`, `first_sentence`, `sanitize`, `literal_name`, `scan_io`, `io_text` (+9); runs as a script; reads files; writes files; names S1, S8 | none |
-| `tools/codeindex/purposes.py` | 110 | Hand-written sentences for docs/project/CODE_INDEX.md, used by make_code_index.py instead of the docstring's first sentence. | no top-level definitions | none |
+| `tools/codeindex/purposes.py` | 112 | Hand-written sentences for docs/project/CODE_INDEX.md, used by make_code_index.py instead of the docstring's first sentence. | no top-level definitions | none |
 | `tools/codeindex/source_hash.py` | 69 | Recompute the computational source hash and the test-suite hash of certify-ed at any commit. | defines `git`, `non_computational`, `ls_files_form`, `hashes`; runs as a script | none |
 | `tools/lint_docs.py` | 179 | House-style and safety checks for the documents of the project record. | defines `strip_inline_code`, `lint`, `files`; runs as a script; reads files | none |
 | `tools/make_development_roadmap.py` | 239 | Write docs/project/roadmap/DEVELOPMENT_ROADMAP.md. | defines `clean`, `main`; runs as a script; reads files; writes files | none |
