@@ -12,7 +12,7 @@ same faults as the certificate. E13 asks the two questions that such checks answ
     certificate counts the eigenvalues of the declared model exactly (S8 with C-16). The couplings are dyadic numbers chosen so that every matrix
     element is a binary64 number: the stored matrix is the model, and QuSpin's matrix with 300-bit eigenvalues gives the truth.
 
-Nothing of certify_ed enters the truth of (a) or (b).
+certify_ed builds the stored matrix of (a) and contributes nothing else to the truth of (a) or (b).
 """
 import functools
 import sys
@@ -36,14 +36,26 @@ SITES = {"spin-1/2 XXZ ring": 8, "spin-1/2 J1-J2 ring": 8, "spinless fermion rin
 TOLS = (1e-6, 1e-8, 1e-10, 1e-12, 1e-13, 1e-14, 1e-15)
 
 
-def eigenvalues_300(A):
-    """The eigenvalues of a real symmetric matrix of binary64 numbers, in 300-bit arithmetic (FLINT's approximate QR)."""
+def eigenvalues_300(A, near, tries=12):
+    """The eigenvalues of a real symmetric matrix of binary64 numbers, in 300-bit arithmetic (FLINT's approximate QR).
+
+    FLINT's QR can stop at a wrong value when eigenvalues coincide. The result is therefore compared with the LAPACK values `near`;
+    when one differs by more than 1e-11, the rows are reordered and the computation is repeated."""
+    A, near = np.asarray(A), np.sort(near)
     old = flint.ctx.prec
     flint.ctx.prec = BITS
     try:
-        M = flint.acb_mat([[flint.acb(float(v)) for v in r] for r in np.asarray(A)])
-        w = [z.real.mid() for z in M.eig(algorithm="approx")]
-        return sorted(w, key=functools.cmp_to_key(lambda a, b: -1 if a < b else (1 if a > b else 0)))
+        for t in range(tries):
+            p = np.arange(len(A)) if t == 0 else np.random.default_rng(t).permutation(len(A))
+            M = flint.acb_mat([[flint.acb(float(v)) for v in r] for r in A[np.ix_(p, p)]])
+            try:
+                w = [z.real.mid() for z in M.eig(algorithm="approx")]
+            except ValueError:
+                continue
+            w = sorted(w, key=functools.cmp_to_key(lambda a, b: -1 if a < b else (1 if a > b else 0)))
+            if max(abs(float(x) - y) for x, y in zip(w, near)) < 1e-11:
+                return w
+        raise RuntimeError("E13: no 300-bit eigenvalues")
     finally:
         flint.ctx.prec = old
 
@@ -76,7 +88,7 @@ def error_bars(name, spec, total, mk, rng):
     H = ce.build_bitwise(spec, st)
     Hq = quspin_matrix(spec, mk())
     d = H.shape[0]
-    truth = eigenvalues_300(H.toarray())
+    truth = eigenvalues_300(H.toarray(), la.eigvalsh(H.toarray()))
     gap = diff(truth[1], truth[0])
     second = float(la.eigvalsh(Hq.toarray())[0])
     out = []
@@ -133,11 +145,9 @@ def degenerate(family, m, rng):
     basis = spinless_fermion_basis_1d(n, Nf=total) if "fermion" in family else spin_basis_1d(n, Nup=total, pauli=0)
     H, Hq = ce.build_bitwise(spec, st), quspin_matrix(spec, basis)
     w, V = la.eigh(H.toarray())
-    truth = eigenvalues_300(Hq.toarray())
-    split = diff(truth[j + 1], truth[j])
     second = la.eigvalsh(Hq.toarray())
-    if max(abs(float(t) - x) for t, x in zip(truth, second)) > 1e-9:
-        raise RuntimeError("E13: the 300-bit eigenvalues do not agree with LAPACK")
+    truth = eigenvalues_300(Hq.toarray(), second)
+    split = diff(truth[j + 1], truth[j])
     k = j + 2
     a = time.perf_counter()
     cert = ce.certify(ce.Claim(w[:k], V[:, :k], operator=H, kind="lowest", states=st), spec, ce.Options(cluster_tol=0.05, exact_recheck=True))
