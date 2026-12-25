@@ -7,12 +7,10 @@ step bit for bit; the record of approximate_symmetry_label (the exact Hermitian 
 of a commutator bound, the infinity norm in the rounding term, the record fields).
 """
 import decimal
-import json
 import math
 from fractions import Fraction as F
 
 import numpy as np
-import pytest
 import scipy.sparse as sp
 
 from certify_ed.davis_kahan import approximate_symmetry_label, symmetry_label_bound

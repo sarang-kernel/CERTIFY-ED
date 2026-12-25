@@ -414,7 +414,6 @@ def test_no_bound_for_a_spec_operator_that_is_not_hermitian(kw):
 
 def test_a_hermitian_spec_is_still_certified_without_s1():
     from certify_ed import Claim, Options, certify, heisenberg_chain
-    import certify_ed as ce
     spec = heisenberg_chain(4)
     w, V = np.linalg.eigh(ce.build_bitwise(spec).toarray())
     for kw in ({"skip": ("S1",)}, {"matrix_free": True}):

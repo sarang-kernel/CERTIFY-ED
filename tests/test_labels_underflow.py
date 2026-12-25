@@ -481,7 +481,6 @@ def test_labels_hook_adds_the_model_shift_term_only_when_sigma_is_positive():
     H = sp.csr_matrix(np.array([[0.0, 0.25], [0.25, 1.0]]))
     S = np.array([0.0, 1.0])
     X = np.eye(2)
-    J = [F(0), F(0)]
     r0, r1 = _ec(), _ec()
     dk.labels_hook(r0, X, {"S": (S, 1.0)}, H)
     dk.labels_hook(r1, X, {"S": (S, 1.0)}, H, model_shift=0.0)

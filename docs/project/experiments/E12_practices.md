@@ -50,6 +50,6 @@ The median times are 0.0003 s, 0.08 s, 0.04 s and 0.5 s.
 ## What the result shows and does not show
 
 The residual with the producer's matrix misses every fault of the matrix and of completeness. The checks by hand find the same faults
-as the certifier. What the certifier adds is not a higher detection rate: its answer has proven error bounds, covers degenerate levels and
+as the certifier. What the certifier adds is not a higher detection rate: its answer has error bounds with proofs, covers degenerate levels and
 sectors with stated hypotheses, and is a record that another person can check. The faults are of the listed kinds, on five
 one-dimensional models of dimension at most 924.

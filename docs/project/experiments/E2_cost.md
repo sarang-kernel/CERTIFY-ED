@@ -104,15 +104,15 @@ the certifier wherever it fits.
 | chain N=12 u1 J2=0.0 | 924 | 0.01 | CERTIFIED | 0.9 | 84 | 0.1 | 63 |
 | chain N=14 u1 J2=0.0 | 3432 | 0.04 | CERTIFIED | 6.9 | 184 | 6.5 | 148 |
 | chain N=16 u1 J2=0.0 | 12870 | 0.14 | CERTIFIED | 149.5 | 1025 | 362.6 | 1324 |
-| chain N=18 u1 J2=0.0 | 48620 | 1.20 | NOT_CHECKED | 1.7 | 184 | — | — |
+| chain N=18 u1 J2=0.0 | 48620 | 1.20 | NOT_CHECKED | 1.7 | 184 | not run | not run |
 | chain N=16 k0 J2=0.0 | 810 | 0.01 | CERTIFIED | 0.9 | 92 | 0.1 | 62 |
 | chain N=18 k0 J2=0.0 | 2704 | 0.04 | CERTIFIED | 3.5 | 195 | 3.5 | 113 |
 | chain N=20 k0 J2=0.0 | 9252 | 0.12 | CERTIFIED | 45.0 | 929 | 128.1 | 714 |
-| chain N=22 k0 J2=0.0 | 32066 | 0.62 | NOT_CHECKED | 25.8 | 2149 | — | — |
-| chain N=24 k0 J2=0.0 | 112720 | 3.08 | NOT_CHECKED | 37.7 | 3818 | — | — |
+| chain N=22 k0 J2=0.0 | 32066 | 0.62 | NOT_CHECKED | 25.8 | 2149 | not run | not run |
+| chain N=24 k0 J2=0.0 | 112720 | 3.08 | NOT_CHECKED | 37.7 | 3818 | not run | not run |
 | square N=16 u1 J2=0.0 | 12870 | 0.38 | CERTIFIED | 438.6 | 1720 | 351.4 | 1325 |
 | square N=16 u1 J2=0.5 | 12870 | 0.35 | CERTIFIED | 3532.2 | 3747 | 410.4 | 1327 |
-| chain N=18 u1 J2=0.0 (64 GiB) | 48620 | 1.59 | CERTIFIED | 5026.4 | 17617 | — | — |
+| chain N=18 u1 J2=0.0 (64 GiB) | 48620 | 1.59 | CERTIFIED | 5026.4 | 17617 | not run | not run |
 
 At dimension 12,870 the certificate takes 0.4 (chain), 1.2 (square) and 8.6 times (square at J2 = 0.5) the time of the complete diagonalization, and 0.8 to 2.8
 times its memory. The solver is much cheaper than either.

@@ -6,7 +6,6 @@ import scipy.sparse as sp
 
 import certify_ed as ce
 from certify_ed.basis import translation, cyclic_isometry
-from certify_ed.fp import inf_norm_upper
 from certify_ed.sectors import audit_decomposition, decomposition_shift, trace_moments_check
 
 

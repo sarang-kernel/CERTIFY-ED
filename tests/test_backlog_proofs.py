@@ -15,8 +15,7 @@ from certify_ed.certify import Options, _builder_shift, _certify_lowest, _subspa
 from certify_ed.checker import _float_vector_to_int
 from certify_ed.construct import SpecOperator, build_bitwise, full_state_set, hermitian_part
 from certify_ed.enclosure import OperatorAdapter, _cluster_bound, enclose, residuals
-from certify_ed.fp import (U, ULP_MIN, TINY_BOUND, _GUARD, exact_dot, fro_upper, gamma, gamma_dot, inf_norm_upper,
-                           lifted_residual, norm2_lower, norm2_upper, norm_underflow_term, residual_additive_term, sub_up, up)
+from certify_ed.fp import (U, ULP_MIN, TINY_BOUND, _GUARD, exact_dot, fro_upper, gamma, gamma_dot, lifted_residual, norm2_lower, norm2_upper, norm_underflow_term, residual_additive_term, up)
 from certify_ed.sectors import audit_label, decomposition_shift
 from conftest import eigh_dense
 

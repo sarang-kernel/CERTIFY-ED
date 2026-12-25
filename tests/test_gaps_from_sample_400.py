@@ -1,12 +1,10 @@
 """Tests for the gaps that a mutation sample of 400 found on 23 December 2026 (E6, seed 777; docs/results/E6_verdicts.md).
 Each test names the site whose mutant survived."""
-import math
 import types
 from fractions import Fraction
 
 import numpy as np
 import pytest
-import scipy.sparse as sp
 
 import certify_ed as ce
 from certify_ed import checker, enclosure, fp, inertia
@@ -61,7 +59,7 @@ def test_rayleigh_interval_takes_every_corner(monkeypatch):
     x = np.array([1.0, 0.5])
     for num in (1.0, -1.0, 0.05, -0.05):
         vals = iter([(num, 0.1), (1.0, 0.25)])
-        monkeypatch.setattr(enclosure, "exact_dot", lambda a, b: next(vals))
+        monkeypatch.setattr(enclosure, "exact_dot", lambda a, b, vals=vals: next(vals))
         lo, hi, _th, _r = enclosure.rayleigh_interval(enclosure.OperatorAdapter(A), x)
         for a in (-0.1, 0.1):
             for b in (-0.25, 0.25):

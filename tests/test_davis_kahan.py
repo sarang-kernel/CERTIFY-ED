@@ -81,7 +81,7 @@ def test_theorem6_bounds_the_exact_sin_theta_on_planted_matrices():
         gap = rng.uniform(0.5, 3.0)
         A, X, P, lam = _planted(rng, n, g, gap, 10.0 ** rng.uniform(-6, -1.5), 10.0 ** rng.uniform(-6, -1.5), cplx)
         others = lam[g:]
-        s = _theorem6(A, X, lambda mu: float(np.min(np.abs(others - np.clip(others, mu.min(), mu.max())))) * (1 - 1e-12))
+        s = _theorem6(A, X, lambda mu, o=others: float(np.min(np.abs(o - np.clip(o, mu.min(), mu.max())))) * (1 - 1e-12))
         assert s is not None and _sin_theta(X, P) <= s, (trial, _sin_theta(X, P), s)
         n_ok += 1
     assert n_ok == 40
