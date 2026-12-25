@@ -42,6 +42,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install certify-ed with every optional layer and the test extra
         run: pip install -e .[all,test]
+      # the macOS wheels of quspin-extensions load Homebrew's OpenMP library
+      - if: runner.os == 'macOS'
+        run: brew install libomp
       # QuSpin 1.0.1 declares the obsolete `importlib` backport; install its real dependencies, then the wheel
       # without dependency resolution (docs/reproducibility.md, "Installing QuSpin 1.0.1")
       - name: Install QuSpin 1.0.1
