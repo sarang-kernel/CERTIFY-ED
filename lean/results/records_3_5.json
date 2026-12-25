@@ -14,8 +14,8 @@
   },
   {
    "library": "CertifyMathlib",
-   "theorems": 942,
-   "auxiliary": 562,
+   "theorems": 1029,
+   "auxiliary": 618,
    "nonstandard": 0
   },
   {
@@ -47,9 +47,17 @@
  "replay": {
   "tool": "leanchecker of the toolchain Lean 4.35.0",
   "date": "25 December 2026",
-  "modules": 86,
-  "exit_0": 86,
-  "empty_output": 86,
+  "modules": 90,
+  "exit_0": 90,
+  "empty_output": 90,
   "files": "results/records_3_5/replay: head.txt (sources compared by SHA-256, lake build), replay.txt (one line per module), lean350.sha, replay350.sh"
- }
+ },
+ "audit_date": "25 December 2026",
+ "nanoda_20261225": {
+  "theorems": 38,
+  "accepted": 38,
+  "file": "results/records_3_5/nanoda_20261225.jsonl",
+  "memory_limit_mib": 12288
+ },
+ "audit_jobs": 2899
 }

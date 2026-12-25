@@ -34,17 +34,19 @@ A kernel-checked Lean proof is a formal proof of the statement as written in Lea
 | E-07 Lemma 2, polar identities | `E-07_davis_kahan.md` until 3.4.1 | `e07_lemma2_i`, `e07_lemma2_ii` | `E07.lean` | proved | K2 |
 | E-07 Proposition 1, s_DK | `E-07_davis_kahan.md` until 3.4.1 | `e07_prop1_proj` | `E07.lean` | proved | K2 |
 | E-07 Lemma 3, alignment | `E-07_davis_kahan.md` §1 | `e07_lemma3` | `E07.lean` | proved | K2 |
-| E-07 Proposition 2 (C-12), approximate-symmetry labels | `E-07_davis_kahan.md` §1 | `c12_prop2_b` | `Ostrowski.lean`, `Labels.lean` | partial | K2 |
+| E-07 Proposition 2 (C-12), approximate-symmetry labels | `E-07_davis_kahan.md` §1 | `c12_prop2_a`, `c12_prop2_b`, `c12_label` | `Ostrowski.lean`, `Labels.lean`, `Complements.lean` | proved | K2 |
 | E-07 Proposition 3 (C-13), overlap of two certified eigenspaces | `E-07_davis_kahan.md` §1 | `c13_prop3` | `Labels.lean` | proved | K2 |
-| E-07 Lemma 5, rounding | `E-07_davis_kahan.md` §1 | none | none | not attempted |  |
+| E-07 Lemma 5, rounding | `E-07_davis_kahan.md` §1 | `e07_lemma5_entry`, `e07_lemma5_fidelity` | `Complements.lean` | partial | K2 |
 | Proposition 14, degeneracy bracketing | `P14_degeneracy_bracketing.md`; `theory.md` §9.1 | `bracket_count`, `bracket_exact`, `bracket_ge` | `Lemma4.lean` | proved | K2 |
-| C-16 exact bracket | `C16_exact_bracket.md` | none | none | not attempted |  |
+| C-16 exact bracket, with Sturm's theorem | `C16_exact_bracket.md` | `sturm`, `c16_multiplicity`, `c16_distinct`, `c16_count`, `c16_all_equal`, `c16_not_equal` | `Sturm.lean` | proved | K2 |
 | Proposition 15, summed bounds | `P15_summed_bounds.md` | `summed_bound`, `modulusUpper_ge`, `dotFlC_error`, `p15_fl`, `p15_fl_zero` | `Thermo.lean`, `P15Float.lean` | proved | K2 |
 | Proposition 16, thermodynamic intervals | `P16_thermo_intervals.md`; `theory.md` §9.3 | `thermo_Z`, `thermo_energy`, `thermo_second`, `free_energy_bounds`, `heat_capacity_bounds`, `variance_shift` | `Thermo.lean`, `Variance.lean`, `Truncated.lean` | partial | K2 |
 | C-06 truncated thermodynamics (Proposition 16') | `C06_truncated_thermodynamics.md` | `tail_weight`, `phiT_ge_min`, `psiT_ge_min`, `phiT_le_max`, `psiT_le_max`, `c06_sums_noM` | `Thermo.lean`, `Truncated.lean` | partial | K2 |
 | C-04 correlation lift | `C-04_correlation_lift.md` | `c04_conclusion` | `Observables.lean` | partial | K2 |
 | C-07 moments and sum rules | `C-07_moments.md` | `c07_lemma2`, `c07_prop2_identity`, `c07_prop2_bounds` | `Observables.lean` | partial | K2 |
-| E-04 parameter intervals | `E-04_parameter_intervals.md`; `theory.md` §10.3 | `weyl_affine_right`, `sampling_criterion`, `weyl_affine_sorted` | `Inertia.lean`, `Parameter.lean`, `Sorted.lean` | partial | K2 |
+| E-04 parameter intervals | `E-04_parameter_intervals.md`; `theory.md` §10.3 | `weyl_affine_right`, `sampling_criterion`, `weyl_affine_sorted`, `e04_crossing` | `Inertia.lean`, `Parameter.lean`, `Sorted.lean`, `Complements.lean` | partial | K2 |
+| Lemmas 10 to 12 and Proposition 13, the exact layer | `exact_layer.md` | `scaled_hermitian_iff`, `exact_radius`, `lemma11`, `lemma12_congr`, `prop13_a`, `prop13_b`, `prop13_c`, `prop13_d` | `ExactLayer.lean` | partial | K2 |
+| C-07b, Chebyshev moments and spectral bounds | `C-07b_spectral_bounds.md` | `prop3_upper`, `prop3_lower`, `envelope`, `recurrence_error`, `bernstein_coeff`, `bernstein_min`, `casteljau_left`, `casteljau_right` | `SpectralBounds.lean` | partial | K2 |
 
 All Lean names are in the namespace `CertifyMathlib.Counting`. The library has 297 theorems in 22 modules; the list with their axioms is in `lean/results/mathlib_counting.json`. Theorems per module: `QuadForm` 27, `Inertia` 21, `Completeness` 9, `Assembly` 6, `Lemma4` 12, `Parameter` 3, `Thermo` 8, `Eigenspace` 4, `Norms` 4, `Variance` 4, `Compose` 15, `DavisKahan` 30, `Theorem6` 18, `E07` 21, `Ostrowski` 8, `Truncated` 25, `Observables` 13, `Sorted` 22, `Labels` 7, `D01Float` 24, `P15Float` 10, `Sharp` 6. The level of a statement that is not attempted is empty.
 
@@ -203,6 +205,18 @@ python Drafts/Counting/nanoda_counting.py --lean-bin <folder of the Lean binarie
 
 The `leanchecker` command above lists all modules at once; the four runs of the table each listed a part of them. The list of the main theorems for `nanoda` is the field `main` of the statements in `lean/results/mathlib_counting.json`, each with the module that contains it.
 
+## The parts of 25 December 2026
+
+Sturm's theorem and C-16 (`Sturm.lean`). Mathlib v4.35.0 defines the Sturm sequence of two polynomials and the number of sign variations of a list. The theorem itself is proved here: for a squarefree real polynomial and `a ≤ b`, `V(a) - V(b)` is the number of distinct roots in `(a, b]`. The proof shows that `V(x)` plus the number of roots in `(-∞, x]` is locally constant. The half-open interval needs no hypothesis on the ends; the document moves its ends off the roots, and then `(a, b]` and `[a, b]` hold the same eigenvalues. The characteristic polynomial of a Hermitian matrix enters as `c ∏ s_j ^ j` with squarefree and pairwise coprime `s_j`, which is what hypothesis (H2) of the document takes from python-flint.
+
+The exact layer (`ExactLayer.lean`). `lemma11` is Lemma 11 for real and complex matrices with `|xᴴ E x| ≤ β ‖x‖²`, which `abs_qf_le_rowSum` derives from `‖E‖_∞ ≤ β`. `prop13_a` treats a run of single intervals between two gates, which is how (P3) isolates them; the lower gate may be missing, with count 0. Of Lemma 12 the congruence is proved; the statement that the orbit sums span the isotypic subspace and the halving of the count for a complex block are not.
+
+Spectral bounds (`SpectralBounds.lean`). Proposition 3 of `C-07b_spectral_bounds.md` for the distribution function of a Hermitian matrix with spectrum in `[-1, 1]`, the error of the Chebyshev recurrence, and Lemma 8 with the coefficients rounded down at every step of de Casteljau's algorithm.
+
+Parts of E-02, E-04 and E-07 (`Complements.lean`). The commutator bound of C-12 (a) with the combined label bound, two parts of Lemma 5 of E-07, the crossing of two eigenvalue branches (E-04), and Lemma 1 with the exact norm, Lemma 3 with the formula for the inverse and Theorem 4 (a) of E-02 (see `NONHERMITIAN.md`).
+
+The replay of all modules by `leanchecker`, the runs of `nanoda` on the main theorems of these files and the axiom audit are in `lean/results/records_3_5/`.
+
 ## Open items
 
-First, part (c) of D-01 and its count for complex data: the rounded moduli `fl(|z|) ≥ |z| (1 - u)³` of the complex residual entries and the complex products in `G1` are the steps left. Second, the floating-point lemmas that were not attempted: Lemma 5 of E-07, Lemma 1 of C-04 and Lemmas 3 and 4 of C-07; the standard model of `CertifyMathlib.Enclosure.FloatModel`, used here for D-01 and Proposition 15, would serve for them. Third, part (a) of C-12 and the combined bound `D`. Fourth, Lemma 17 (the dyadic `exp` and `ln`) for Proposition 16 and part (iii) of C-06, and Lemma 4 and the continuity argument of E-04. Fifth, C-16, which needs Sturm's theorem in Mathlib. Sixth, Sarang Vehale's check under D-12 is pending for every derivation document named here, and the corrections listed under "Findings for the documents" are for the authors of those documents to make.
+First, part (c) of D-01 and its count for complex data: the rounded moduli `fl(|z|) ≥ |z| (1 - u)³` of the complex residual entries and the complex products in `G1` are the steps left. Second, floating-point lemmas: part (b) of Lemma 5 of E-07, Lemma 1 of C-04, Lemmas 3 and 4 of C-07 and the rounding terms of Lemma 7 of C-07b; the standard model of `CertifyMathlib.Enclosure.FloatModel` would serve for them. Third, Lemma 17 (the dyadic `exp` and `ln`) for Proposition 16 and part (iii) of C-06, and Lemma 4 of E-04.

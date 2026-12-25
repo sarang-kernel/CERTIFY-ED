@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `c0604e9` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 487 files ending in `.py`, `.c` or `.sh`, with 139481 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `a47595d` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 488 files ending in `.py`, `.c` or `.sh`, with 139687 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -20,13 +20,13 @@ analysis. Fingerprint says whether the file counts in the source fingerprint of 
 is excluded from it by `NON_COMPUTATIONAL` (`excluded`), counts in the test fingerprint (`tests`), or is outside both
 (`none`); see `docs/project/software/05_provenance.md`.
 
-Of these program files, 104 count in the source fingerprint, 41 are excluded by the 29 entries of `NON_COMPUTATIONAL`,
+Of these program files, 105 count in the source fingerprint, 41 are excluded by the 29 entries of `NON_COMPUTATIONAL`,
 131 count in the test fingerprint and 211 are outside both.
 
 | Group | Files | Lines |
 |---|---|---|
 | The package `certify_ed/` | 86 | 29160 |
-| Experiments `experiments/` | 59 | 11199 |
+| Experiments `experiments/` | 60 | 11405 |
 | Tests `tests/` | 131 | 32425 |
 | Verifier, corpus and conformance | 10 | 3084 |
 | Examples and the driver | 5 | 90 |
@@ -44,7 +44,7 @@ The library itself: the statements, the arithmetic they rest on, the importers, 
 
 | File | Lines | What it does | Contents | Fingerprint |
 |---|---|---|---|---|
-| `certify_ed/__init__.py` | 64 | Package entry point of CERTIFY-ED (certificates for exact-diagonalization results): the public names of the package. | imports `api`, `basis`, `certificate_v2`, `certify`, `checker`, `construct` (+17); imported by 187 files; names S1, S5 | source |
+| `certify_ed/__init__.py` | 64 | Package entry point of CERTIFY-ED (certificates for exact-diagonalization results): the public names of the package. | imports `api`, `basis`, `certificate_v2`, `certify`, `checker`, `construct` (+17); imported by 188 files; names S1, S5 | source |
 | `certify_ed/_linalg.py` | 47 | Compatibility helpers for the declared version floors: the eigenvalues of a 1 x 1 Hermitian matrix. | defines `eigh`; imported by 8 files | source |
 | `certify_ed/api.py` | 59 | One-call entry point: `quick(H, w, V, spec, kind, **options)` builds the Claim and the Options and returns the Certificate. | defines `quick`; imports `certify`, `external`, `spec`; imported by 1 file | excluded |
 | `certify_ed/apps/aklt/__init__.py` | 144 | Certified Pomata-Wei spectral-gap criteria for 2D AKLT models (arXiv:1911.01410). | defines `eta_float`, `certify_lattice`, `square_octagon_criterion`; imports `apps.aklt.eta`, `apps.aklt.graph`, `apps.aklt.lattices`; imported by 4 files | source |
@@ -58,7 +58,7 @@ The library itself: the statements, the arithmetic they rest on, the importers, 
 | `certify_ed/apps/pyrochlore/nine_coupling.py` | 529 | Nine-coupling spin-1/2 crown of Kranitz & Penc (arXiv:2601.07800, Appendix D): roadmap item N-11. | defines `printed_value`, `free_couplings`, `check_embedding`, `couplings`, `check_orbit_table`, `bonds`, `scale_for`, `spec_for` (+10); imports `apps.pyrochlore.model`, `basis`, `checker`, `construct`, `exact_sectors`, `inertia` (+2); imported by 2 files | source |
 | `certify_ed/apps/pyrochlore/spin_half.py` | 73 | S = 1/2 crown: certified lower bound on lambda_min(H_crown), hence on e_GS of the pyrochlore Heisenberg antiferromagnet (Kranitz & Penc's Anderson-type argument, M = N). | defines `estimate_e0`, `certify_crown`; imports `apps.pyrochlore.model`, `basis`, `construct`, `exact_sectors`; imported by 2 files | source |
 | `certify_ed/apps/pyrochlore/spin_one.py` | 156 | S = 1 crown, reduced model (c3 = c12, c5 = 0), decomposed by the conserved spin S~ of each outer pair. | defines `sz0_basis`, `heisenberg_mixed`, `config_hamiltonian`, `canonical`, `landscape`, `printed_coupling_check`; imports `certify`, `checker`, `construct`, `spec`; imported by 5 files | source |
-| `certify_ed/basis.py` | 174 | Reference symmetry sectors, built as explicit isometries. | defines `digit_sum`, `u1_state_set`, `magnetization_state_set`, `CyclicSymmetry`, `translation`, `spin_flip`, `reflection`, `cyclic_isometry` (+1); imports `construct`, `precision`, `spec`; imported by 48 files | source |
+| `certify_ed/basis.py` | 174 | Reference symmetry sectors, built as explicit isometries. | defines `digit_sum`, `u1_state_set`, `magnetization_state_set`, `CyclicSymmetry`, `translation`, `spin_flip`, `reflection`, `cyclic_isometry` (+1); imports `construct`, `precision`, `spec`; imported by 49 files | source |
 | `certify_ed/certificate_v2.py` | 455 | Certificate format v2: a machine-readable record of what was checked. | defines `array_sha256`, `matrix_sha256`, `environment_record`, `Certificate`; reads files; writes files; imports `certify_ed`, `envcapture`, `precision`, `provenance`, `report`, `schema` (+2); imported by 39 files | source |
 | `certify_ed/certify.py` | 2522 | Orchestration: turn a claimed ED result into a certificate of explicit statements. | defines `Claim`, `parse_window`, `Options`, `check_model_fidelity`, `certify`; imports `_linalg`, `certificate_v2`, `checker`, `construct`, `correlations`, `corroborate` (+24); imported by 45 files; names S1, S2, S3, S4, S5, S6, S7, S8 | source |
 | `certify_ed/checker.py` | 706 | Independent checks of stored factorizations in ball arithmetic (Arb via python-flint). | defines `negative_count_exact`, `residual_inf_norm_upper`, `check_semidefinite_lower_bound`, `residual_inf_norm_exact`, `check_semidefinite_exact`, `exact_matrix`, `exact_dense`, `is_hermitian_exact` (+8); imports `construct`, `precision`; imported by 39 files | source |
@@ -149,6 +149,7 @@ of runs and the figure scripts.
 | `experiments/e0_verifier_validation.py` | 345 | E0: validate the verifier against independent references. | defines `random_spec_letters`, `rand_herm`, `spectrum`, `workers`, `held`, `check_a`, `part_a`, `check_b` (+7); runs as a script; imports `certify_ed`, `construct`, `enclosure`, `inertia`, `localops`, `rigorous` (+2); names E0 | source |
 | `experiments/e10_aklt.py` | 47 | E10: Pomata-Wei spectral-gap criteria for 2D AKLT models (arXiv:1911.01410), certified in exact arithmetic (certify_ed.apps.aklt), with the kernel lemma checked exactly where feasible. | defines `main`; runs as a script; imports `apps.aklt.kernel`, `apps.aklt.lattices`; names E10 | source |
 | `experiments/e12_practices.py` | 222 | E12: four practices of checking an eigenvalue result, compared on five models with random faults. | defines `models`, `quspin_matrix`, `altered`, `lowest_cut`, `produce`, `residual`, `negative_pivots`, `case` (+1); runs as a script; imports `basis`, `certify_ed`; names E1 | source |
+| `experiments/e13_bounds.py` | 206 | E13: what the proved bounds add to checks made in floating point. | defines `eigenvalues_300`, `diff`, `small_models`, `error_bars`, `ring`, `degenerate`, `main`; runs as a script; imports `basis`, `certify_ed` | source |
 | `experiments/e1_failure_matrix.py` | 375 | E1: which verification practice detects which realistic ED failure? | defines `qs_H`, `residual_only`, `P2`, `recompute`, `lanczos_single_vector`, `k_at_gap`, `statuses`, `main`; runs as a script; imports `basis`, `certify_ed`, `compose`; names E1 | source |
 | `experiments/e2_cost.py` | 217 | E2: cost of certification relative to the solve it certifies (time and peak memory). | defines `run_child`, `main`; runs as a script; names E2, S1, S3 | source |
 | `experiments/e2_s3_reach.py` | 113 | E2 reproduction for D-01: reach of the sparse S3 path with the a-posteriori residual bound. | defines `run_child`, `main`; arguments `--out`, `--budget-mb`, `--max-N`, `--k`; runs as a script; writes files; names E2, S1, S3 | source |

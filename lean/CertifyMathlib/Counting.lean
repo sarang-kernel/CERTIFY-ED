@@ -20,6 +20,10 @@ import CertifyMathlib.Counting.Labels
 import CertifyMathlib.Counting.D01Float
 import CertifyMathlib.Counting.P15Float
 import CertifyMathlib.Counting.Sharp
+import CertifyMathlib.Counting.Sturm
+import CertifyMathlib.Counting.SpectralBounds
+import CertifyMathlib.Counting.ExactLayer
+import CertifyMathlib.Counting.Complements
 
 /-!
 # Counting, assembly and eigenspace statements of CERTIFY-ED on Mathlib

@@ -40,6 +40,7 @@ and among the practices the checks that a careful user can make by hand with a s
 | E10 | `e10_aklt.py` | do the AKLT gap criteria hold in exact arithmetic? | `E10_aklt.md` |
 | E11 | `d02_matrixfree_scale.py` | how far do S1 and S2 reach without a stored matrix? | `E11_matrix_free.md` |
 | E12 | `e12_practices.py` | which practice catches random faults on several models? | `E12_practices.md` |
+| E13 | `e13_bounds.py` | what do the proved bounds add to checks in floating point? (run after the evidence run of 3.5.0; records in `results/e13_350/`) | `E13_bounds.md` |
 
 Three further documents cover the runs as a whole: `01_run_history.md` lists every run directory in the archive and
 why each was made, `02_evidence_runs.md` describes the three evidence runs of 3.1.0, 3.2.0 and 3.2.1 step by step,

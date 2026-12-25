@@ -22,17 +22,17 @@ The statuses and levels are those of `ENCLOSURE.md`. A statement is "proved" whe
 
 | statement | source | Lean theorem (main) | status | level |
 |---|---|---|---|---|
-| Lemma 1, backward error of a right residual | `E-02_non_hermitian.md` §1 | `backward_error` | partial | K2 |
+| Lemma 1, backward error of a right residual | `E-02_non_hermitian.md` §1 | `backward_error`, `e02_lemma1`, `e02_lemma1_left` | partial | K2 |
 | Theorem 2, Bauer-Fike | `E-02_non_hermitian.md` §1 | `bauerFike_core`, `bauerFike`, `bauerFike_matrix`, `bauerFike_matrix_sharp` | proved | K2 |
 | Theorem 2, residual form | `E-02_non_hermitian.md` §1 | `bauerFike_residual`, `bauerFike_residual_matrix` | proved | K2 |
-| Lemma 3, the inverse from a computed inverse | `E-02_non_hermitian.md` §1 | `neumann_bound`, `neumann_inverse` | partial | K2 |
-| Theorem 4 (a), similarity | `E-02_non_hermitian.md` §1 | none | not attempted | none |
+| Lemma 3, the inverse from a computed inverse | `E-02_non_hermitian.md` §1 | `neumann_bound`, `neumann_inverse`, `e02_lemma3` | proved | K2 |
+| Theorem 4 (a), similarity | `E-02_non_hermitian.md` §1 | `e02_thm4a` | proved | K2 |
 | Theorem 4 (b), discs | `E-02_non_hermitian.md` §1 | `similarity_inclusion`, `disc_inclusion_matrix` | proved | K2 |
 | Theorem 4 (b) with Lemma 3, statements N2 and N3 | `E-02_non_hermitian.md` §1 | `disc_inclusion_certified` | proved | K2 |
 | Theorem 4 (c) to (e), counting | `E-02_non_hermitian.md` §1 | none | not attempted | none |
 | Propositions 5 to 7, floating point | `E-02_non_hermitian.md` §1 and §2 | none | not attempted | none |
 
-All Lean names are in the namespace `CertifyMathlib.NonHermitian`. The results file lists all sixteen theorems of the file with their axioms.
+All Lean names are in the namespace `CertifyMathlib.NonHermitian`, except those that begin with `e02_`: they were added on 25 December 2026 in `CertifyMathlib/Counting/Complements.lean`, namespace `CertifyMathlib.Counting`. The results file lists all sixteen theorems of the file with their axioms.
 
 ## The common framework
 
@@ -76,7 +76,7 @@ Independent kernel `nanoda`. `leanchecker` runs the toolchain's own kernel a sec
 
 ## What is not formalized, and why
 
-Theorem 4 (a) is not stated because the Lean proof of (b) does not need it. Theorem 4 (c) to (e), the count of eigenvalues in each connected group of discs, is not attempted. The document's proof follows the eigenvalues of `diag(μ) + t F` for `t` from 0 to 1 and uses the continuity of the roots of a polynomial in a real parameter, counted with algebraic multiplicity (Kato 1995, Chapter II); a Lean proof would have to build that continuity statement, or a matrix form of Rouché's theorem, before the count could be stated. Statement N4 of the code rests on this part, so it remains supported by the derivation document and its machine checks only. Propositions 5 to 7, the floating-point accounting of `ρ`, of the backward errors and of `β`, are not attempted; the floating-point model of `ENCLOSURE.md` (`FloatModel.lean`) is the natural base for them. The inequality between the Frobenius norm and the spectral norm, which links the code's `‖R‖_F` to the hypothesis `‖R‖ ≤ r`, is classical and is not restated here.
+Theorem 4 (c) to (e), the count of eigenvalues in each connected group of discs, is not attempted. The document's proof follows the eigenvalues of `diag(μ) + t F` for `t` from 0 to 1 and uses the continuity of the roots of a polynomial in a real parameter, counted with algebraic multiplicity (Kato 1995, Chapter II); a Lean proof would have to build that continuity statement, or a matrix form of Rouché's theorem, before the count could be stated. Statement N4 of the code rests on this part, so it remains supported by the derivation document and its machine checks only. Propositions 5 to 7, the floating-point accounting of `ρ`, of the backward errors and of `β`, are not attempted; the floating-point model of `ENCLOSURE.md` (`FloatModel.lean`) is the natural base for them. The inequality between the Frobenius norm and the spectral norm, which links the code's `‖R‖_F` to the hypothesis `‖R‖ ≤ r`, is classical and is not restated here.
 
 ## Commands
 

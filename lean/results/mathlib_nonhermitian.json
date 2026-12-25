@@ -155,10 +155,12 @@
    "statement": "Lemma 1, backward error of a right residual",
    "source": "docs/proofs/E-02_non_hermitian.md section 1",
    "theorems": [
-    "CertifyMathlib.NonHermitian.backward_error"
+    "CertifyMathlib.NonHermitian.backward_error",
+    "CertifyMathlib.Counting.e02_lemma1",
+    "CertifyMathlib.Counting.e02_lemma1_left"
    ],
    "status": "partial",
-   "missing": "equality of the norm of E (Lean has the upper bound), the singular value form, the left residual form and the two by two example",
+   "missing": "the singular value form and the two by two example",
    "level": "K2"
   },
   {
@@ -191,20 +193,23 @@
    "source": "docs/proofs/E-02_non_hermitian.md section 1",
    "theorems": [
     "CertifyMathlib.NonHermitian.neumann_bound",
-    "CertifyMathlib.NonHermitian.neumann_inverse"
+    "CertifyMathlib.NonHermitian.neumann_inverse",
+    "CertifyMathlib.Counting.e02_lemma3"
    ],
-   "status": "partial",
-   "missing": "invertibility of W and the formula for the inverse of V (the code uses only the bound)",
+   "status": "proved",
+   "missing": null,
    "level": "K2"
   },
   {
    "id": "E02-T4a",
    "statement": "Theorem 4 (a), similarity",
    "source": "docs/proofs/E-02_non_hermitian.md section 1",
-   "theorems": [],
-   "status": "not attempted",
-   "missing": "not needed by the Lean proof of (b)",
-   "level": "none"
+   "theorems": [
+    "CertifyMathlib.Counting.e02_thm4a"
+   ],
+   "status": "proved",
+   "missing": null,
+   "level": "K2"
   },
   {
    "id": "E02-T4b",

@@ -26,6 +26,10 @@
   "CertifyMathlib.Counting.D01Float",
   "CertifyMathlib.Counting.P15Float",
   "CertifyMathlib.Counting.Sharp",
+  "CertifyMathlib.Counting.Sturm",
+  "CertifyMathlib.Counting.SpectralBounds",
+  "CertifyMathlib.Counting.ExactLayer",
+  "CertifyMathlib.Counting.Complements",
   "CertifyMathlib.Counting"
  ],
  "toolchain": "leanprover/lean4:v4.35.0",
@@ -68,23 +72,24 @@
   "module_seconds_note": "elaboration times reported by lake, each module's last build after its last edit (10 November 2026); machine shared with other builds",
   "warnings": "QuadForm and Theorem6 import Mathlib modules designed for the module system (no `module` keyword); no other warning from the counting files",
   "total_seconds_last_build": 176,
-  "note_24_december_2026": "Sharp was added; `lake build CertifyMathlib.Counting` on the Linux host built Sharp (3.0 s) and the root module (2.8 s), 2765 jobs, exit code 0"
+  "note_24_december_2026": "Sharp was added; `lake build CertifyMathlib.Counting` on the Linux host built Sharp (3.0 s) and the root module (2.8 s), 2765 jobs, exit code 0",
+  "note_25_december_2026": "Sturm, SpectralBounds, ExactLayer and Complements were added; `lake build CertifyCore CertifyMathlib CertifyApps` on the Linux host, 2899 jobs, exit code 0"
  },
  "level_K_check": {
-  "files_searched": 23,
+  "files_searched": 27,
   "draft_files_searched": 4,
   "sorry": 0,
   "admit": 0,
   "native_decide": 0,
   "axiom_declarations": 0,
   "set_option": 0,
-  "method": "text search of the 23 library files (root and 22 modules) and of the four Lean files in Drafts/Counting"
+  "method": "text search of the 27 library files (root and 26 modules) and of the four Lean files in Drafts/Counting"
  },
  "axioms_check": {
   "script": "reverification_lean/Drafts/Counting/PrintAxioms.lean",
   "command": "lake env lean Drafts/Counting/PrintAxioms.lean",
   "output": "reverification_lean/Drafts/Counting/print_axioms_output.txt",
-  "theorems": 297,
+  "theorems": 373,
   "all_depend_on": [
    "Classical.choice",
    "Quot.sound",
@@ -92,7 +97,7 @@
   ],
   "sorryAx": 0,
   "date": "10 November 2026",
-  "note": "the 6 theorems of Sharp by Drafts/Counting/PrintAxiomsSharp.lean, 24 December 2026"
+  "note": "the 6 theorems of Sharp by Drafts/Counting/PrintAxiomsSharp.lean, 24 December 2026; the later modules by Audit/AxiomAudit.lean, 25 December 2026 (results/records_3_5/axiom_audit.txt)"
  },
  "second_checker": [
   {
@@ -176,12 +181,27 @@
    "date": "24 December 2026"
   },
   {
+   "tool": "leanchecker (toolchain lean-4.35.0, Linux)",
+   "command": "lake env leanchecker <module>, for each of the 90 modules of the three libraries (results/records_3_5/replay)",
+   "modules": [
+    "CertifyMathlib.Counting.Sturm",
+    "CertifyMathlib.Counting.SpectralBounds",
+    "CertifyMathlib.Counting.ExactLayer",
+    "CertifyMathlib.Counting.Complements",
+    "CertifyMathlib.Counting"
+   ],
+   "exit_code": 0,
+   "output": "none",
+   "date": "25 December 2026",
+   "seconds": 59.0
+  },
+  {
    "tool": "nanoda (nanoda_bin of toolchain lean-4.35.0-windows, input from leanexport)",
    "command": "leanexport <module> -- <theorem> > export.ndjson; nanoda_bin config.json (permitted_axioms propext, Classical.choice, Quot.sound; unpermitted_axiom_hard_error, nat_extension, string_extension true)",
    "driver": "reverification_lean/Drafts/Counting/nanoda_counting.py",
    "procedure": "one theorem per run; the export contains the theorem and every declaration it depends on, including the Lean core and Mathlib declarations; LEAN_PATH as given by lake env; a run is stopped when a process exceeds 4 GiB (4096 MiB) of private memory or 30 minutes; the export file is removed after each run",
-   "theorems": 73,
-   "accepted": 73,
+   "theorems": 111,
+   "accepted": 111,
    "rejected": 0,
    "not_run": 0,
    "seconds": 10318.8,
@@ -1062,16 +1082,17 @@
      "output": "Checked 35719 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n",
      "note": "Linux host, 24 December 2026"
     }
-   ]
+   ],
+   "note_25_december_2026": "38 of these theorems were checked on the Linux host on 25 December 2026 with a memory limit of 12 GiB (results/records_3_5/nanoda_20261225.jsonl)"
   }
  ],
  "status_counts": {
-  "proved": 20,
-  "partial": 7,
-  "not attempted": 2
+  "proved": 22,
+  "partial": 9,
+  "not attempted": 0
  },
  "level_counts": {
-  "K2": 27
+  "K2": 31
  },
  "statements": [
   {
@@ -1699,22 +1720,30 @@
     "CertifyMathlib.Counting.ostrowski_sorted",
     "CertifyMathlib.Counting.eigAsc_conj",
     "CertifyMathlib.Counting.abs_eigAsc_le",
-    "CertifyMathlib.Counting.c12_prop2_b"
+    "CertifyMathlib.Counting.c12_prop2_b",
+    "CertifyMathlib.Counting.mul_eigCols",
+    "CertifyMathlib.Counting.c12_core",
+    "CertifyMathlib.Counting.c12_prop2_a",
+    "CertifyMathlib.Counting.c12_label"
    ],
    "main": [
-    "CertifyMathlib.Counting.c12_prop2_b"
+    "CertifyMathlib.Counting.c12_prop2_b",
+    "CertifyMathlib.Counting.c12_prop2_a",
+    "CertifyMathlib.Counting.c12_label"
    ],
-   "file": "CertifyMathlib/Counting/Ostrowski.lean, CertifyMathlib/Counting/Labels.lean",
-   "status": "partial",
-   "missing": "part (a) (an eigenvalue of S within c/sep of each m_i, from the commutator bound) and the combined bound D",
-   "correspondence": "Part (b): for the sorted eigenvalues m_hat_j of X^H S X and m_j of the exact compression Q^H S Q (Q with Q^H Q = 1 spanning range P, ||(I - Q Q^H) Qhat|| <= s < 1, S Hermitian), |m_hat_j - m_j| <= (2 s + 2 s^2 + eta) ||S|| (c12_prop2_b), from Lemma 3, Weyl, the unitary invariance of sorted eigenvalues (eigAsc_conj) and Ostrowski's theorem for X^H S X = M (Qhat^H S Qhat) M (ostrowski_polar in counting form, ostrowski_sorted: |m_hat_j - k_j| <= eta |k_j|).",
+   "file": "CertifyMathlib/Counting/Ostrowski.lean, CertifyMathlib/Counting/Labels.lean, CertifyMathlib/Counting/Complements.lean",
+   "status": "proved",
+   "missing": null,
+   "correspondence": "Part (b): for the sorted eigenvalues m_hat_j of X^H S X and m_j of the exact compression Q^H S Q (Q with Q^H Q = 1 spanning range P, ||(I - Q Q^H) Qhat|| <= s < 1, S Hermitian), |m_hat_j - m_j| <= (2 s + 2 s^2 + eta) ||S|| (c12_prop2_b), from Lemma 3, Weyl, the unitary invariance of sorted eigenvalues (eigAsc_conj) and Ostrowski's theorem for X^H S X = M (Qhat^H S Qhat) M (ostrowski_polar in counting form, ostrowski_sorted: |m_hat_j - k_j| <= eta |k_j|). Part (a), c12_prop2_a: if the cluster T lies within w of c0, every other eigenvalue of A at distance at least w + sep, and ||(A S - S A) v|| <= c ||v||, every eigenvalue m of Q^H S Q (Q the eigenvectors of T) has an eigenvalue of S within c/sep. The combined bound D is c12_label.",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
     "propext"
    ],
    "nanoda": {
-    "CertifyMathlib.Counting.c12_prop2_b": "accepted"
+    "CertifyMathlib.Counting.c12_prop2_b": "accepted",
+    "CertifyMathlib.Counting.c12_prop2_a": "accepted",
+    "CertifyMathlib.Counting.c12_label": "accepted"
    },
    "level": "K2",
    "trust_level": "K2"
@@ -1750,15 +1779,29 @@
    "id": "E-07-L5",
    "name": "E-07 Lemma 5, rounding",
    "source": "code/certify-ed/docs/proofs/E-07_davis_kahan.md §1",
-   "lean": [],
-   "main": [],
-   "file": null,
-   "status": "not attempted",
-   "missing": "Lemma 5 (floating-point evaluation of the commutator, the labels and the fidelity); not attempted, the floating-point parts formalized so far are those of D-01 and Proposition 15, and the standard model of CertifyMathlib.Enclosure.FloatModel would serve for it",
-   "correspondence": "Statements about the floating-point evaluation of the commutator, the labels and the fidelity; not attempted, for the reason given under D-01.",
-   "nanoda": {},
-   "level": null,
-   "trust_level": null
+   "lean": [
+    "CertifyMathlib.Counting.e07_lemma5_entry",
+    "CertifyMathlib.Counting.e07_lemma5_fidelity"
+   ],
+   "main": [
+    "CertifyMathlib.Counting.e07_lemma5_entry",
+    "CertifyMathlib.Counting.e07_lemma5_fidelity"
+   ],
+   "file": "CertifyMathlib/Counting/Complements.lean",
+   "status": "partial",
+   "missing": "the norm of the commutator from its entries and part (b), the rounding of the label matrix",
+   "correspondence": "Part (a) for one entry of the commutator: two computed inner products within gamma_a P and gamma_b Q of the exact ones give a rounded difference within gamma_(a+1) P + gamma_(b+1) Q (e07_lemma5_entry, standard model). Part (c): | ||C_hat||^2 - ||C||^2 | <= (2 ||C_hat|| + e) e when ||C_hat - C|| <= e, in any normed group (e07_lemma5_fidelity).",
+   "nanoda": {
+    "CertifyMathlib.Counting.e07_lemma5_entry": "accepted",
+    "CertifyMathlib.Counting.e07_lemma5_fidelity": "accepted"
+   },
+   "level": "K2",
+   "trust_level": "K2",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
   },
   {
    "id": "P14",
@@ -1797,15 +1840,50 @@
    "id": "C-16",
    "name": "C-16 exact bracket",
    "source": "code/certify-ed/docs/proofs/C16_exact_bracket.md",
-   "lean": [],
-   "main": [],
-   "file": null,
-   "status": "not attempted",
-   "missing": "Sturm's theorem and Yun's squarefree factorization on Mathlib; hypothesis (H2) (exactness of python-flint) is outside Lean",
-   "correspondence": "Not attempted.",
-   "nanoda": {},
-   "level": null,
-   "trust_level": null
+   "lean": [
+    "CertifyMathlib.Counting.sturm",
+    "CertifyMathlib.Counting.sturmVar_at_root",
+    "CertifyMathlib.Counting.seqVar_eventually",
+    "CertifyMathlib.Counting.rootsLe_eventually",
+    "CertifyMathlib.Counting.map_realCharpoly",
+    "CertifyMathlib.Counting.card_eigenvalues_eq",
+    "CertifyMathlib.Counting.rootMultiplicity_of_factor",
+    "CertifyMathlib.Counting.c16_multiplicity",
+    "CertifyMathlib.Counting.c16_mem",
+    "CertifyMathlib.Counting.c16_distinct",
+    "CertifyMathlib.Counting.c16_count",
+    "CertifyMathlib.Counting.c16_all_equal",
+    "CertifyMathlib.Counting.c16_not_equal"
+   ],
+   "main": [
+    "CertifyMathlib.Counting.sturm",
+    "CertifyMathlib.Counting.card_eigenvalues_eq",
+    "CertifyMathlib.Counting.c16_multiplicity",
+    "CertifyMathlib.Counting.c16_distinct",
+    "CertifyMathlib.Counting.c16_count",
+    "CertifyMathlib.Counting.c16_all_equal",
+    "CertifyMathlib.Counting.c16_not_equal"
+   ],
+   "file": "CertifyMathlib/Counting/Sturm.lean",
+   "status": "proved",
+   "missing": null,
+   "correspondence": "Mathlib v4.35.0 defines the Sturm sequence; Sturm's theorem is proved here (sturm): for a squarefree real polynomial and a <= b, V(a) - V(b) is the number of distinct roots in (a, b], with no hypothesis on the ends. For a Hermitian matrix whose characteristic polynomial is c prod_j s_j^j with squarefree, pairwise coprime s_j: d_j = V_j(a) - V_j(b) is the number of distinct eigenvalues of multiplicity j in (a, b] (c16_multiplicity), sum d_j the number of distinct eigenvalues (c16_distinct), sum j d_j the number of eigenvalues (c16_count); the decision rules are c16_all_equal and c16_not_equal. The code moves its ends off the roots, so that (a, b] and [a, b] hold the same eigenvalues. The factorization is a hypothesis: the document takes the polynomials that python-flint computes as exact (H2).",
+   "nanoda": {
+    "CertifyMathlib.Counting.sturm": "accepted",
+    "CertifyMathlib.Counting.card_eigenvalues_eq": "accepted",
+    "CertifyMathlib.Counting.c16_multiplicity": "accepted",
+    "CertifyMathlib.Counting.c16_distinct": "accepted",
+    "CertifyMathlib.Counting.c16_count": "accepted",
+    "CertifyMathlib.Counting.c16_all_equal": "accepted",
+    "CertifyMathlib.Counting.c16_not_equal": "accepted"
+   },
+   "level": "K2",
+   "trust_level": "K2",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
   },
   {
    "id": "P15",
@@ -2027,17 +2105,20 @@
     "CertifyMathlib.Counting.qf_triangle",
     "CertifyMathlib.Counting.sampling_criterion",
     "CertifyMathlib.Counting.qf_smul",
-    "CertifyMathlib.Counting.weyl_affine_sorted"
+    "CertifyMathlib.Counting.weyl_affine_sorted",
+    "CertifyMathlib.Counting.eigAsc_continuous",
+    "CertifyMathlib.Counting.e04_crossing"
    ],
    "main": [
     "CertifyMathlib.Counting.weyl_affine_right",
     "CertifyMathlib.Counting.sampling_criterion",
-    "CertifyMathlib.Counting.weyl_affine_sorted"
+    "CertifyMathlib.Counting.weyl_affine_sorted",
+    "CertifyMathlib.Counting.e04_crossing"
    ],
-   "file": "CertifyMathlib/Counting/Inertia.lean, CertifyMathlib/Counting/Parameter.lean, CertifyMathlib/Counting/Sorted.lean",
+   "file": "CertifyMathlib/Counting/Inertia.lean, CertifyMathlib/Counting/Parameter.lean, CertifyMathlib/Counting/Sorted.lean, CertifyMathlib/Counting/Complements.lean",
    "status": "partial",
-   "missing": "Lemma 4 of the document (term-wise bound on ||H1||_2, norms of Kronecker products) and the continuity argument for crossings",
-   "correspondence": "Proposition 1 both tubes and Proposition 2 in counting form; Lemma 3 for a margin 2B-Lipschitz on the whole sample interval (the hypothesis fails across a tube jump, the case of the ERROR verdict in VERDICTS.md). Sorted form of Proposition 1: |lambda_j(F) - lambda_j(H0)| <= B |s| (weyl_affine_sorted).",
+   "missing": "Lemma 4 of the document (term-wise bound on ||H1||_2, norms of Kronecker products)",
+   "correspondence": "Proposition 1 both tubes and Proposition 2 in counting form; Lemma 3 for a margin 2B-Lipschitz on the whole sample interval (the hypothesis fails across a tube jump, the case of the ERROR verdict in VERDICTS.md). Sorted form of Proposition 1: |lambda_j(F) - lambda_j(H0)| <= B |s| (weyl_affine_sorted). Crossings: the eigenvalue branches of an affine family are continuous (eigAsc_continuous), and two branches in opposite order at the ends of an interval are equal inside it (e04_crossing).",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -2046,10 +2127,127 @@
    "nanoda": {
     "CertifyMathlib.Counting.weyl_affine_right": "accepted",
     "CertifyMathlib.Counting.sampling_criterion": "accepted",
-    "CertifyMathlib.Counting.weyl_affine_sorted": "accepted"
+    "CertifyMathlib.Counting.weyl_affine_sorted": "accepted",
+    "CertifyMathlib.Counting.e04_crossing": "accepted"
    },
    "level": "K2",
    "trust_level": "K2"
+  },
+  {
+   "id": "EXACT",
+   "name": "Lemmas 10 to 12 and Proposition 13, the exact layer",
+   "source": "docs/proofs/exact_layer.md section 1",
+   "lean": [
+    "CertifyMathlib.Counting.scaled_raise",
+    "CertifyMathlib.Counting.scaled_lower",
+    "CertifyMathlib.Counting.scaled_create",
+    "CertifyMathlib.Counting.scaled_annihilate",
+    "CertifyMathlib.Counting.scaled_hermitian_iff",
+    "CertifyMathlib.Counting.exact_radius",
+    "CertifyMathlib.Counting.lemma11",
+    "CertifyMathlib.Counting.lemma12_congr",
+    "CertifyMathlib.Counting.prop13_a",
+    "CertifyMathlib.Counting.prop13_b",
+    "CertifyMathlib.Counting.prop13_c",
+    "CertifyMathlib.Counting.prop13_d"
+   ],
+   "main": [
+    "CertifyMathlib.Counting.scaled_raise",
+    "CertifyMathlib.Counting.scaled_lower",
+    "CertifyMathlib.Counting.scaled_create",
+    "CertifyMathlib.Counting.scaled_annihilate",
+    "CertifyMathlib.Counting.scaled_hermitian_iff",
+    "CertifyMathlib.Counting.exact_radius",
+    "CertifyMathlib.Counting.lemma11",
+    "CertifyMathlib.Counting.lemma12_congr",
+    "CertifyMathlib.Counting.prop13_a",
+    "CertifyMathlib.Counting.prop13_b",
+    "CertifyMathlib.Counting.prop13_c",
+    "CertifyMathlib.Counting.prop13_d"
+   ],
+   "nanoda": {
+    "CertifyMathlib.Counting.scaled_raise": "accepted",
+    "CertifyMathlib.Counting.scaled_lower": "accepted",
+    "CertifyMathlib.Counting.scaled_create": "accepted",
+    "CertifyMathlib.Counting.scaled_annihilate": "accepted",
+    "CertifyMathlib.Counting.scaled_hermitian_iff": "accepted",
+    "CertifyMathlib.Counting.exact_radius": "accepted",
+    "CertifyMathlib.Counting.lemma11": "accepted",
+    "CertifyMathlib.Counting.lemma12_congr": "accepted",
+    "CertifyMathlib.Counting.prop13_a": "accepted",
+    "CertifyMathlib.Counting.prop13_b": "accepted",
+    "CertifyMathlib.Counting.prop13_c": "accepted",
+    "CertifyMathlib.Counting.prop13_d": "accepted"
+   },
+   "file": "CertifyMathlib/Counting/ExactLayer.lean",
+   "status": "partial",
+   "missing": "that the orbit sums of a signed permutation group span the isotypic subspace, and the halving of the count of the real embedding of a complex block (Lemma 12)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "level": "K2",
+   "trust_level": "K2",
+   "correspondence": "Lemma 10: the entries k + 1 and 2S - k of the scaled spin letters, 1 and k + 1 of the scaled boson letters (scaled_raise, scaled_lower, scaled_create, scaled_annihilate) and the criterion w_r K_rc = conj(w_c K_cr) (scaled_hermitian_iff). Radii: exact_radius, the weighted residual. Lemma 11: with L Delta L^H = P (c D (H - g) D) P^H + E, D >= 1, c = b den and |x^H E x| <= beta ||x||^2 (from ||E||_inf by abs_qf_le_rowSum), N(g - beta/c) <= nu <= N(g + beta/c). Lemma 12: V^H D^2 K V = N (Q^H H Q) N for Q N = D V (lemma12_congr), so that Lemma 11 applies to the block; the sum over sectors is cnt_blockDiagonal'. Proposition 13 (a) for a run of single intervals between two gates (prop13_a), (b) to (d) as in the document."
+  },
+  {
+   "id": "C-07b",
+   "name": "C-07b, certified Chebyshev moments and spectral bounds",
+   "source": "docs/proofs/C-07b_spectral_bounds.md section 1",
+   "lean": [
+    "CertifyMathlib.Counting.aeval_eq",
+    "CertifyMathlib.Counting.qf_aeval",
+    "CertifyMathlib.Counting.sum_moment",
+    "CertifyMathlib.Counting.prop3_upper",
+    "CertifyMathlib.Counting.prop3_lower",
+    "CertifyMathlib.Counting.trace_projector",
+    "CertifyMathlib.Counting.distr_mono",
+    "CertifyMathlib.Counting.envelope",
+    "CertifyMathlib.Counting.norm_aeval_le",
+    "CertifyMathlib.Counting.abs_eval_U_le",
+    "CertifyMathlib.Counting.recurrence_sum",
+    "CertifyMathlib.Counting.recurrence_error",
+    "CertifyMathlib.Counting.bernstein_coeff",
+    "CertifyMathlib.Counting.bernstein_min",
+    "CertifyMathlib.Counting.casteljau_left",
+    "CertifyMathlib.Counting.casteljau_right"
+   ],
+   "main": [
+    "CertifyMathlib.Counting.prop3_upper",
+    "CertifyMathlib.Counting.prop3_lower",
+    "CertifyMathlib.Counting.trace_projector",
+    "CertifyMathlib.Counting.distr_mono",
+    "CertifyMathlib.Counting.envelope",
+    "CertifyMathlib.Counting.recurrence_error",
+    "CertifyMathlib.Counting.bernstein_coeff",
+    "CertifyMathlib.Counting.bernstein_min",
+    "CertifyMathlib.Counting.casteljau_left",
+    "CertifyMathlib.Counting.casteljau_right"
+   ],
+   "nanoda": {
+    "CertifyMathlib.Counting.prop3_upper": "accepted",
+    "CertifyMathlib.Counting.prop3_lower": "accepted",
+    "CertifyMathlib.Counting.trace_projector": "accepted",
+    "CertifyMathlib.Counting.distr_mono": "accepted",
+    "CertifyMathlib.Counting.envelope": "accepted",
+    "CertifyMathlib.Counting.recurrence_error": "accepted",
+    "CertifyMathlib.Counting.bernstein_coeff": "accepted",
+    "CertifyMathlib.Counting.bernstein_min": "accepted",
+    "CertifyMathlib.Counting.casteljau_left": "accepted",
+    "CertifyMathlib.Counting.casteljau_right": "accepted"
+   },
+   "file": "CertifyMathlib/Counting/SpectralBounds.lean",
+   "status": "partial",
+   "missing": "the floating-point terms of Lemma 7 (one application, the inner products) and the outward evaluation of Lemma M5",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "level": "K2",
+   "trust_level": "K2",
+   "correspondence": "Proposition 3: for a Hermitian A with spectrum in [-1, 1], F(xi) = Re tr(Y^H E(xi) Y) with E(xi) the spectral projector and tau_j = Re tr(Y^H T_j(A) Y), a polynomial sum d_j T_j that is >= 1 on [-1, xi] and >= 0 on [xi, 1] gives F(xi) <= sum max(d_j lo_j, d_j hi_j), and the lower bound in the same way (prop3_upper, prop3_lower); trace_projector identifies tr(P O M O) with tr(Y^H M Y) for P = Q Q^H and Y = O Q. Corollary: envelope, distr_mono. Lemma 7, recurrence: z_j - T_j(A) y = sum U_(j-1-l)(A) f_(l+1) and ||z_j - T_j(A) y|| <= sum (j - l + 1) delta_l (recurrence_error). Lemma 8 (a) to (c): bernstein_coeff, bernstein_min, casteljau_left, casteljau_right, with the coefficients rounded down at every step."
   }
  ],
  "theorems": [
@@ -5227,6 +5425,441 @@
     "Quot.sound",
     "propext"
    ]
+  },
+  {
+   "name": "CertifyMathlib.Counting.seqVar",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.sturmVar",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.signVar_opposite",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.eventually_sign_eq",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.eval_neg_mod",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.coprime_step",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.seqVar_cons",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.seqVar_eventually",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.sq_root_deriv",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.sturmVar_at_root",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.rootsLe",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.rootsLe_eventually",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.sturm",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.realCharpoly",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.map_realCharpoly",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.card_eigenvalues_eq",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.rootMultiplicity_of_factor",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.exists_factor_root",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.levels",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.eval_realCharpoly_eq_zero",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.c16_multiplicity",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.c16_mem",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.c16_distinct",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.c16_count",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.c16_all_equal",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.c16_not_equal",
+   "module": "CertifyMathlib.Counting.Sturm",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.eq_unitary_dg",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.aeval_eq",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.qf_aeval",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.specLe",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.qf_specLe",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.re_trace_eq_sum_qf",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.trace_projector",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.distr",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.moment",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.sum_moment",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.prop3_upper",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.prop3_lower",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.distr_mono",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.envelope",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.norm_aeval_le",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.abs_eval_U_le",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.recurrence_sum",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.recurrence_error",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.bern",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.sum_bern",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.bernstein_min",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.pow_eq_bern",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.bernstein_coeff",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.shiftOp",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.castOp",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "definition"
+  },
+  {
+   "name": "CertifyMathlib.Counting.castOp_apply",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.shiftOp_pow",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.pow_mix",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.castOp_commute",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.castOp_commute_shift",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.bern_eq_castOp",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.casteljau_le",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.bern_mono",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.casteljau_left",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.casteljau_right",
+   "module": "CertifyMathlib.Counting.SpectralBounds",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.scaled_raise",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.scaled_lower",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.scaled_create",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.scaled_annihilate",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.dg_mul_inv",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.dg_inv_mul",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.scaled_hermitian_iff",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.exact_radius",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.lemma11",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.lemma12_congr",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.prop13_a",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.prop13_b",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.prop13_c",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.prop13_d",
+   "module": "CertifyMathlib.Counting.ExactLayer",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.mul_eigCols",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.c12_core",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.c12_prop2_a",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.c12_label",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.e07_lemma5_entry",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.e07_lemma5_fidelity",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.eigAsc_continuous",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.e04_crossing",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.e02_lemma1",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.e02_lemma1_left",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.e02_lemma3",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
+  },
+  {
+   "name": "CertifyMathlib.Counting.e02_thm4a",
+   "module": "CertifyMathlib.Counting.Complements",
+   "kind": "theorem"
   }
  ],
  "drafts": {
@@ -5237,7 +5870,7 @@
   "reverification_lean/Drafts/Counting/print_axioms_output.txt": "its output",
   "reverification_lean/Drafts/Counting/nanoda_counting.py": "the nanoda driver (one theorem per run, memory and time limits)"
  },
- "trust_note": "Every theorem listed is level K: kernel-checked by the build, no sorry, admit or native_decide, axioms printed. Every module, and the root module, was replayed and accepted by leanchecker (four runs, see second_checker), so every theorem is at least K+. Level K2 means that the theorem, exported with all its dependencies by leanexport, was accepted by the independent kernel nanoda; nanoda was run on the main theorems of each statement (field main) and a statement is K2 when all its main theorems were accepted. A theorem that is only used inside an accepted export is still listed as K+.",
+ "trust_note": "Every theorem listed is level K: kernel-checked by the build, no sorry, admit or native_decide, axioms printed. Every module, and the root module, was replayed and accepted by leanchecker (see second_checker), so every theorem is at least K+. Level K2 means that the theorem, exported with all its dependencies by leanexport, was accepted by the independent kernel nanoda; nanoda was run on the main theorems of each statement (field main) and a statement is K2 when all its main theorems were accepted. A theorem that is only used inside an accepted export is still listed as K+.",
  "floating_point_note": "D01Float and P15Float use the standard model of CertifyMathlib.Enclosure.FloatModel with eta = 0 (no underflow) and arbitrary summation trees; constants 1 + 4u and 1 + 8u exact, every product rounded; gamma(k) as gamHat of FloatAccounting; add_up as any succ with z <= succ(fl(z)).",
- "second_checker_note": "every module and the root module were replayed by leanchecker in one of four runs and accepted (level K+ for every theorem); nanoda accepted all 71 main theorems (level K2 for the 25 statements that are proved or partial)"
+ "second_checker_note": "every module and the root module were replayed by leanchecker and accepted (level K+ for every theorem); nanoda accepted all 111 main theorems"
 }

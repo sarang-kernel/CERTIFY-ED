@@ -194,7 +194,7 @@ def main(check=False):
          f"{enc['axioms_check']['theorems']} theorems; nanoda accepted {enc_nanoda.get('accepted')} of "
          f"{enc_nanoda.get('theorems')} main theorems", enc_level],
         ["CertifyMathlib.Counting", "Sylvester, Lemma 4, Corollary 5, D-01, Theorems 6 and 8, E-07, P14 to P16, "
-         "C-04, C-06, C-07, C-12, C-13, E-04",
+         "C-04, C-06, C-07, C-07b, C-12, C-13, C-16 with Sturm's theorem, E-04, the exact layer",
          f"{len(cnt_st)} statements: {cnt_n['proved']} complete, {cnt_n['partial']} partial, "
          f"{cnt_n['not attempted']} not formalized; {cnt['axioms_check']['theorems']} theorems; nanoda accepted "
          f"{cnt_nanoda['accepted']} of {cnt_nanoda['theorems']} main theorems", "K2"],
@@ -260,7 +260,7 @@ def main(check=False):
     c35 = r35["cecheck"]
     rows.append([f"build and axiom audit of 3.5.0 ({r35['date']})",
                  f"`{r35['build']}` and `Audit/AxiomAudit.lean` at `{r35['commit']}`, {r35['host']}",
-                 f"exit code {r35['build_exit']}, {r35['jobs']} jobs; " + "; ".join(
+                 f"exit code {r35['build_exit']}, {r35['jobs']} jobs; audit of {r35['audit_date']} after a build of {r35['audit_jobs']} jobs: " + "; ".join(
                      f"{r['library']}: {r['theorems']} named and {r['auxiliary']} auxiliary theorems, "
                      f"{r['nonstandard']} with an axiom other than the standard three" for r in r35["audit"]), "K"])
     rows.append(["`cecheck` on certificates of 3.5.0",
@@ -585,20 +585,19 @@ def main(check=False):
       "supported by the runtime probe of certify-ed, not by Lean. Second, the programs: `cecheck` and `ceapps` are "
       "compiled Lean programs (level N), and no theorem states that a program computes what a Mathlib theorem "
       "assumes; their site-by-site elimination for the AKLT kernels, for example, is argued in a docstring. Third, "
-      "statements that need mathematics that Mathlib v4.35.0 does not have: C-16 needs Sturm's theorem and squarefree "
-      "factorization, C-04 and C-07 need the trace norm and Hölder's inequality for traces (the Lean proofs use a rank "
+      "statements that need mathematics that Mathlib v4.35.0 does not have: C-04 and C-07 need the trace norm and Hölder's inequality for traces (the Lean proofs use a rank "
       "bound instead, with the documents' constants), and the Pomata and Wei gap theorem was cited, not formalized. "
       "Fourth, parts that were not attempted for time: Theorem U5 and D-01 part (c) for complex data, the "
-      "floating-point lemmas of E-07 Lemma 5, C-04 Lemma 1 and C-07 Lemmas 3 and 4, C-12 part (a), E-03 Propositions "
-      "1 to 3, E-05 Lemma 3 (the computed bound) and Lemma 4, E-04 Lemma 4 and the continuity argument, the code-level "
+      "floating-point lemmas of E-07 Lemma 5 (b), C-04 Lemma 1, C-07 Lemmas 3 and 4 and C-07b Lemma 7, E-03 Propositions "
+      "1 to 3, E-05 Lemma 3 (the computed bound) and Lemma 4, E-04 Lemma 4, the code-level "
       "evaluation of the model shift in A4, and the bit-length decomposition of Lemma 17. Statement S1 (that the "
       "operator is the declared physical model) is outside the reach of any of these checks beyond the entrywise "
-      "comparison of the rebuilt models. Lemmas 11 and 12 and Proposition 13 of the exact layer "
-      "(`manuscript_v4/sections/appB_exact.tex`) have no Lean theorem; `cecheck` recomputes the counts they justify.")
+      "comparison of the rebuilt models. Of Lemma 12 of the exact layer the step from the orbit sums to the isotypic "
+      "subspace is not formalized.")
     w("")
     w("Of the parts added on 11 November 2026, the following are not formalized: from E-02, "
       + "; ".join(f"{s['statement']} ({s['missing']})" for s in nh_st if s["status"] != "proved")
-      + "; from the refinement of the kernel checks, " + "; ".join(lp["not_done"])
+      + "; from the refinement of the kernel checks, " + "; ".join(lp["not_done"]).replace("C-12 (a), E-07 Lemma 5", "E-07 Lemma 5 (b)")
       + ". The applications N-11 and N-12 have no Lean counterpart.")
     w("")
 

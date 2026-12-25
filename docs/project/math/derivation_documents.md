@@ -556,17 +556,17 @@ The Lean re-verification in `lean/` (the project record of this repository) stat
 | `P15_summed_bounds.md` | P15 (complete) | complete | K2 | none |
 | `P16_thermo_intervals.md` | P16 (partial) | partial | K2 | none |
 | `C06_truncated_thermodynamics.md` | C-06 (partial) | partial | K2 | none |
-| `C16_exact_bracket.md` | C-16 (not formalized) | not formalized | none | none |
+| `C16_exact_bracket.md` | C-16 (complete) | complete | K2 | none |
 | `C-03_entanglement.md` | none | not formalized | none | none |
 | `C-04_correlation_lift.md` | C-04 (partial) | partial | K2 | none |
 | `C-07_moments.md` | C-07 (partial) | partial | K2 | none |
 | `E-03_generalized.md` | E-03 (partial) | partial | K2 | none |
 | `E-04_parameter_intervals.md` | E-04 (partial) | partial | K2 | none |
 | `E-05_variational.md` | E-05 (partial) | partial | K2 | none |
-| `E-07_davis_kahan.md` | E-07-L3 (complete), C-12 (partial), C-13 (complete), E-07-L5 (not formalized) | partial | K2 | L-11 |
+| `E-07_davis_kahan.md` | E-07-L3 (complete), C-12 (complete), C-13 (complete), E-07-L5 (partial) | partial | K2 | L-11 |
 | `D-01_sparse-residual.md` | D-01 (partial) | partial | K2 | L-10 |
 | `D-02_matrix-free.md` | D-02 (partial) | partial | K2 | L-6 |
-| `E-02_non_hermitian.md` (non-Hermitian claims) | E02-L1 (partial), E02-T2 (complete), E02-T2r (complete), E02-L3 (partial), E02-T4a (not formalized), E02-T4b (complete), E02-N2N3 (complete), E02-T4c (not formalized), E02-P5 (not formalized) | partial | K2 | none |
+| `E-02_non_hermitian.md` (non-Hermitian claims) | E02-L1 (partial), E02-T2 (complete), E02-T2r (complete), E02-L3 (complete), E02-T4a (complete), E02-T4b (complete), E02-N2N3 (complete), E02-T4c (not formalized), E02-P5 (not formalized) | partial | K2 | none |
 | `D-03_ozaki_draft.md` (draft, not used by `certify()`) | none | not formalized | none | none |
 
 <!-- lean-status end -->

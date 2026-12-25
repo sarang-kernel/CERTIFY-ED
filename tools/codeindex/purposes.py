@@ -11,6 +11,7 @@ PURPOSE = {
         "Compares the Lean sources with those of 3.5.0, builds the three libraries and replays each module with leanchecker.",
     "results/m6_341/job.sh": "Runs the spectral-bound experiments M5 and M6 (Heisenberg ring and J1-J2 square lattice) with version 3.4.1.",
     "results/m6_350/mk.py": "Writes the table macros of the spectral-bound experiments from the records of results/m6_350.",
+    "results/e13_350/mk.py": "Writes the macros and the Markdown tables of experiment E13 from the records of results/e13_350.",
     "results/m6_341/mk.py": "Writes the table macros of the spectral-bound experiments from the records of results/m6_341.",
     # the first sentence of the docstring names the script by its role only
     "docs/proofs/independent/adversarial_D-03_ozaki_draft.py": (

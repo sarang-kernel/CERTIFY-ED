@@ -1,8 +1,9 @@
 sources:
-the 86 source files are those of version 3.5.0
+the 90 source files are those of version 3.5.0
 lake build:
-warning: CertifyMathlib/Counting/Theorem6.lean: imports `Mathlib.Analysis.InnerProductSpace.Trace` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
-Build completed successfully (2865 jobs).
-Fri Dec 25 06:41:42 UTC 2026
-Fri Dec 25 06:43:48 UTC 2026
+✔ [2898/2899] Built CertifyMathlib (1.7s)
+Build completed successfully (2899 jobs).
+Fri Dec 25 09:28:31 UTC 2026
+Fri Dec 25 09:30:00 UTC 2026
 DONE
+ALLDONE
