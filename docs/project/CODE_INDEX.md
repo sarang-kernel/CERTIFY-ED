@@ -1,7 +1,7 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `a47595d` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 488 files ending in `.py`, `.c` or `.sh`, with 139687 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `379b740` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 488 files ending in `.py`, `.c` or `.sh`, with 139691 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
@@ -26,12 +26,12 @@ Of these program files, 105 count in the source fingerprint, 41 are excluded by 
 | Group | Files | Lines |
 |---|---|---|
 | The package `certify_ed/` | 86 | 29160 |
-| Experiments `experiments/` | 60 | 11405 |
+| Experiments `experiments/` | 60 | 11406 |
 | Tests `tests/` | 131 | 32425 |
 | Verifier, corpus and conformance | 10 | 3084 |
 | Examples and the driver | 5 | 90 |
 | Scripts under `docs/` | 99 | 46268 |
-| Scripts under `lean/` | 24 | 3552 |
+| Scripts under `lean/` | 24 | 3555 |
 | Paper scripts `paper/` | 2 | 1314 |
 | Scripts of committed result folders `results/` | 3 | 99 |
 | Packaging `packaging/` | 1 | 256 |
@@ -149,7 +149,7 @@ of runs and the figure scripts.
 | `experiments/e0_verifier_validation.py` | 345 | E0: validate the verifier against independent references. | defines `random_spec_letters`, `rand_herm`, `spectrum`, `workers`, `held`, `check_a`, `part_a`, `check_b` (+7); runs as a script; imports `certify_ed`, `construct`, `enclosure`, `inertia`, `localops`, `rigorous` (+2); names E0 | source |
 | `experiments/e10_aklt.py` | 47 | E10: Pomata-Wei spectral-gap criteria for 2D AKLT models (arXiv:1911.01410), certified in exact arithmetic (certify_ed.apps.aklt), with the kernel lemma checked exactly where feasible. | defines `main`; runs as a script; imports `apps.aklt.kernel`, `apps.aklt.lattices`; names E10 | source |
 | `experiments/e12_practices.py` | 222 | E12: four practices of checking an eigenvalue result, compared on five models with random faults. | defines `models`, `quspin_matrix`, `altered`, `lowest_cut`, `produce`, `residual`, `negative_pivots`, `case` (+1); runs as a script; imports `basis`, `certify_ed`; names E1 | source |
-| `experiments/e13_bounds.py` | 206 | E13: what the proved bounds add to checks made in floating point. | defines `eigenvalues_300`, `diff`, `small_models`, `error_bars`, `ring`, `degenerate`, `main`; runs as a script; imports `basis`, `certify_ed` | source |
+| `experiments/e13_bounds.py` | 207 | E13: what the proved bounds add to checks made in floating point. | defines `eigenvalues_300`, `diff`, `small_models`, `error_bars`, `ring`, `degenerate`, `main`; runs as a script; imports `basis`, `certify_ed` | source |
 | `experiments/e1_failure_matrix.py` | 375 | E1: which verification practice detects which realistic ED failure? | defines `qs_H`, `residual_only`, `P2`, `recompute`, `lanczos_single_vector`, `k_at_gap`, `statuses`, `main`; runs as a script; imports `basis`, `certify_ed`, `compose`; names E1 | source |
 | `experiments/e2_cost.py` | 217 | E2: cost of certification relative to the solve it certifies (time and peak memory). | defines `run_child`, `main`; runs as a script; names E2, S1, S3 | source |
 | `experiments/e2_s3_reach.py` | 113 | E2 reproduction for D-01: reach of the sparse S3 path with the a-posteriori residual bound. | defines `run_child`, `main`; arguments `--out`, `--budget-mb`, `--max-N`, `--k`; runs as a script; writes files; names E2, S1, S3 | source |
@@ -507,7 +507,7 @@ checkers and the second kernel, and the scripts that write the audit and result 
 | `lean/export/run_cecheck.py` | 58 | Run `cecheck` on every exported certificate directory and collect the reports. | defines `one`, `main`; arguments `--exported`, `--out`, `--workers`, `--only`, `--exe`; runs as a script; reads files; writes `index.json` | none |
 | `lean/export/run_cev.py` | 51 | Run the C verifier of certify-ed (`verifier/src/cev.c`, built with `verifier/build.py --out ...`) on the validation certificates and on the forgeries, the way `verifier/validation/run_validation.py` runs it (the producer bundle's `operator.npz` is passed with --operator when the bundle has one), and collect the results for the agreement table. | defines `main`; arguments `--cev`, `--index`, `--certs`, `--out`, `--summary`; runs as a script; reads files; writes files | none |
 | `lean/export/second_kernel.py` | 157 | Checks the compiled CertifyCore library a second time, after `lake build CertifyCore cecheck`. | defines `modules`, `theorems`, `env`, `run`, `tool`, `per_module`, `nanoda`, `save` (+1); arguments `--lean-bin`, `--timeout`, `modes`; runs as a script; reads `axioms.txt`; writes files | none |
-| `lean/results/records_3_5/replay/replay350.sh` | 10 | Compares the Lean sources with those of 3.5.0, builds the three libraries and replays each module with leanchecker. | no top-level definitions | none |
+| `lean/results/records_3_5/replay/replay350.sh` | 13 | Compares the Lean sources with those of 3.5.0, builds the three libraries and replays each module with leanchecker. | no top-level definitions | none |
 
 ## Paper scripts `paper/`
 
@@ -547,12 +547,12 @@ documentation lint, the roadmap, the Lean status tables and the verification rep
 | `tools/changelog/build.py` | 291 | Assemble docs/project/CHANGELOG_PROJECT.md from the tables in tools/changelog/ and check it. | defines `arg`, `tsv`, `show_date`, `month_key`, `main`; runs as a script; reads `intro.md`; writes files | none |
 | `tools/changelog/collect.py` | 118 | Machine-readable tables of the dated sources of CERTIFY-ED, for docs/project/CHANGELOG_PROJECT.md. | defines `arg`, `git`, `write`, `main`; runs as a script; reads `HASH_MAP.csv`, `DECISIONS_LOG.md`, `README.md`; writes files | none |
 | `tools/codeindex/make_code_index.py` | 429 | Write docs/project/CODE_INDEX.md, one row for every program file of certify-ed at one revision. | defines `git`, `non_computational`, `fingerprint`, `first_sentence`, `sanitize`, `literal_name`, `scan_io`, `io_text` (+9); runs as a script; reads files; writes files; names S1, S8 | none |
-| `tools/codeindex/purposes.py` | 112 | Hand-written sentences for docs/project/CODE_INDEX.md, used by make_code_index.py instead of the docstring's first sentence. | no top-level definitions | none |
+| `tools/codeindex/purposes.py` | 113 | Hand-written sentences for docs/project/CODE_INDEX.md, used by make_code_index.py instead of the docstring's first sentence. | no top-level definitions | none |
 | `tools/codeindex/source_hash.py` | 69 | Recompute the computational source hash and the test-suite hash of certify-ed at any commit. | defines `git`, `non_computational`, `ls_files_form`, `hashes`; runs as a script | none |
 | `tools/lint_docs.py` | 179 | House-style and safety checks for the documents of the project record. | defines `strip_inline_code`, `lint`, `files`; runs as a script; reads files | none |
 | `tools/make_development_roadmap.py` | 239 | Write docs/project/roadmap/DEVELOPMENT_ROADMAP.md. | defines `clean`, `main`; runs as a script; reads files; writes files | none |
 | `tools/make_lean_status_tables.py` | 147 | Insert the Lean status of every result into docs/project/math/theorems.md and docs/project/math/derivation_documents.md. | defines `load`, `index`, `summary`, `cell`, `replace`, `main`; runs as a script; reads files; writes files | none |
-| `tools/make_verification_report.py` | 745 | Write docs/lean/VERIFICATION_REPORT.md from the result files. | defines `load`, `cell`, `short`, `names`, `table`, `num`, `main`, `n_theorems` (+1); runs as a script; reads files; writes files | none |
+| `tools/make_verification_report.py` | 744 | Write docs/lean/VERIFICATION_REPORT.md from the result files. | defines `load`, `cell`, `short`, `names`, `table`, `num`, `main`, `n_theorems` (+1); runs as a script; reads files; writes files | none |
 | `tools/run_record.py` | 805 | Run records of the verify scripts of docs/proofs and the check of a D-62 Status line against them. | defines `unlabel`, `mapping_text`, `content_text`, `content_fingerprint`, `mapped_functions`, `definition_source`, `function_fingerprint`, `fingerprints` (+14); runs as a script; reads files; writes files | none |
 
 ## Legacy code `legacy/`

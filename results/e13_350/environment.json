@@ -1,0 +1,256 @@
+{
+  "experiment": "e13_bounds",
+  "seed": 12345,
+  "python": "3.11.16 (main, Sep  1 2026, 14:18:37) [Clang 22.1.3 ]",
+  "platform": "Linux-6.17.0-1020-gcp-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "cpu_count": 208,
+  "numpy": "2.4.4",
+  "git_commit": "379b7402b95dd203266ce24e5bdfc1ae43d72f4f",
+  "source_hash": "b0c7f676991c9b6f",
+  "source_dirty": false,
+  "tests_hash": "70e49d07cc7bebc5",
+  "tests_dirty": false,
+  "started": "2026-12-25T10:36:36",
+  "scipy": "1.17.1",
+  "quspin": "1.0.1",
+  "mpmath": "1.4.1",
+  "flint": "0.9.0",
+  "matplotlib": "3.11.2",
+  "flint_c_library": "3.6.0",
+  "certify_ed": "3.5.0",
+  "blas": [
+    {
+      "internal_api": "openblas",
+      "version": "0.3.30",
+      "num_threads": 1
+    },
+    {
+      "internal_api": "openblas",
+      "version": "0.3.31.188.0",
+      "num_threads": 1
+    },
+    {
+      "internal_api": "openmp",
+      "version": null,
+      "num_threads": 1
+    }
+  ],
+  "cpu_model": "Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz",
+  "memory_GiB": 1842.6,
+  "float_environment": {
+    "standard_model_hypotheses_hold": true,
+    "checks": {
+      "gradual_underflow": true,
+      "subnormal_operands": true,
+      "round_to_nearest_up": true,
+      "round_to_nearest_down": true,
+      "round_to_nearest_not_toward_zero_pos": true,
+      "round_to_nearest_not_toward_zero_neg": true,
+      "ties_to_even": true,
+      "blas_full_precision": true,
+      "gemm_full_precision": true,
+      "gemm_componentwise": true,
+      "sparse_product_componentwise": true
+    },
+    "failed": []
+  },
+  "threads_env": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": null
+  },
+  "capture": {
+    "blas": {
+      "numpy_build": {
+        "blas": {
+          "detection_method": "pkgconfig",
+          "name": "scipy-openblas",
+          "openblas_configuration": "OpenBLAS 0.3.31.188.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+          "version": "0.3.31.188.0"
+        },
+        "lapack": {
+          "detection_method": "pkgconfig",
+          "name": "scipy-openblas",
+          "openblas_configuration": "OpenBLAS 0.3.31.188.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+          "version": "0.3.31.188.0"
+        }
+      },
+      "other_runtime": {
+        "openmp:libgomp": {
+          "architecture": null,
+          "internal_api": "openmp",
+          "num_threads": 1,
+          "prefix": "libgomp",
+          "threading_layer": null,
+          "user_api": "openmp",
+          "version": null
+        }
+      },
+      "runtime": [
+        {
+          "architecture": "SkylakeX",
+          "internal_api": "openblas",
+          "num_threads": 1,
+          "prefix": "libscipy_openblas",
+          "threading_layer": "pthreads",
+          "user_api": "blas",
+          "version": "0.3.30"
+        },
+        {
+          "architecture": "SkylakeX",
+          "internal_api": "openblas",
+          "num_threads": 1,
+          "prefix": "libscipy_openblas",
+          "threading_layer": "pthreads",
+          "user_api": "blas",
+          "version": "0.3.31.188.0"
+        }
+      ],
+      "scipy_build": {
+        "blas": {
+          "detection_method": "pkgconfig",
+          "name": "scipy-openblas",
+          "openblas_configuration": "OpenBLAS 0.3.30 DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+          "version": "0.3.30"
+        },
+        "lapack": {
+          "detection_method": "pkgconfig",
+          "name": "scipy-openblas",
+          "openblas_configuration": "OpenBLAS 0.3.30 DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+          "version": "0.3.30"
+        }
+      }
+    },
+    "cpu": {
+      "logical_cpus": 208,
+      "machine": "x86_64",
+      "model": "Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz"
+    },
+    "float_probe": {
+      "checks": {
+        "blas_full_precision": true,
+        "gemm_componentwise": true,
+        "gemm_full_precision": true,
+        "gradual_underflow": true,
+        "round_to_nearest_down": true,
+        "round_to_nearest_not_toward_zero_neg": true,
+        "round_to_nearest_not_toward_zero_pos": true,
+        "round_to_nearest_up": true,
+        "sparse_product_componentwise": true,
+        "subnormal_operands": true,
+        "ties_to_even": true
+      },
+      "standard_model_hypotheses_hold": true
+    },
+    "libraries": {
+      "certify_ed": "3.5.0",
+      "flint_c_library": "3.6.0",
+      "h5py": "3.16.0",
+      "jsonschema": "4.26.0",
+      "matplotlib": "3.11.2",
+      "mpmath": "1.4.1",
+      "numpy": "2.4.4",
+      "python_flint": "0.9.0",
+      "quspin": "1.0.1",
+      "scipy": "1.17.1",
+      "threadpoolctl": "3.8.0"
+    },
+    "memory_cap": {
+      "active": false,
+      "cap_mb": null,
+      "mechanism": null,
+      "platform_mechanism": "RLIMIT_AS"
+    },
+    "numpy_cpu_features": [
+      "AVX",
+      "AVX2",
+      "AVX512BF16",
+      "AVX512BITALG",
+      "AVX512BW",
+      "AVX512CD",
+      "AVX512DQ",
+      "AVX512F",
+      "AVX512FP16",
+      "AVX512IFMA",
+      "AVX512VBMI",
+      "AVX512VBMI2",
+      "AVX512VL",
+      "AVX512VNNI",
+      "AVX512VPOPCNTDQ",
+      "AVX512_CLX",
+      "AVX512_CNL",
+      "AVX512_ICL",
+      "AVX512_SKX",
+      "AVX512_SPR",
+      "BMI",
+      "BMI2",
+      "CX16",
+      "F16C",
+      "FMA3",
+      "GFNI",
+      "LAHF",
+      "LZCNT",
+      "MMX",
+      "MOVBE",
+      "POPCNT",
+      "SSE",
+      "SSE2",
+      "SSE3",
+      "SSE41",
+      "SSE42",
+      "SSSE3",
+      "VAES",
+      "VPCLMULQDQ",
+      "X86_V2",
+      "X86_V3",
+      "X86_V4"
+    ],
+    "os": {
+      "byteorder": "little",
+      "libc": "glibc 2.39",
+      "machine": "x86_64",
+      "release": "6.17.0-1020-gcp",
+      "system": "Linux",
+      "version": "#22~24.04.1-Ubuntu SMP Mon Jun 22 20:24:13 UTC 2026"
+    },
+    "package": {
+      "archive": null,
+      "archive_sha256": null,
+      "content_files": null,
+      "content_mismatches": null,
+      "content_sha256": null,
+      "hash": "b0c7f676991c9b6f",
+      "hash_kind": "source_hash",
+      "installed_as": "checkout",
+      "name": "certify-ed",
+      "source_dirty": false,
+      "source_hash": "b0c7f676991c9b6f",
+      "version": "3.5.0"
+    },
+    "python": {
+      "build": "main Sep  1 2026 14:18:37",
+      "compiler": "Clang 22.1.3 ",
+      "implementation": "CPython",
+      "version": "3.11.16"
+    },
+    "schema": "certify-ed/environment/1.0",
+    "thread_settings": {
+      "GOTO_NUM_THREADS": null,
+      "KMP_DETERMINISTIC_REDUCTION": null,
+      "MKL_CBWR": null,
+      "MKL_DYNAMIC": null,
+      "MKL_ENABLE_INSTRUCTIONS": null,
+      "MKL_NUM_THREADS": null,
+      "NPY_DISABLE_CPU_FEATURES": null,
+      "NPY_ENABLE_CPU_FEATURES": null,
+      "NUMEXPR_NUM_THREADS": null,
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_CORETYPE": null,
+      "OPENBLAS_NUM_THREADS": "1",
+      "OPENBLAS_VERBOSE": null,
+      "VECLIB_MAXIMUM_THREADS": null
+    },
+    "capture_sha256": "aa1618cf3a93142ecf99ecc427e22e17f5144832edd66722941db49dc3bd6062"
+  }
+}
