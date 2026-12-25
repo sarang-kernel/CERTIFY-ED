@@ -1,23 +1,24 @@
 {
  "set": "head",
  "provenance": {
-  "git_commit": "1961d6e4f66083b70d4701a91f173a7ddf928348",
-  "source_hash": "ed9e50823aa5ee4d",
+  "git_commit": "c786425aa425067ec0f16f7c24304c16d7a98ada",
+  "source_hash": "7e39c98c91bda330",
   "source_dirty": false,
-  "tests_hash": "b618fd043ecb1470",
+  "tests_hash": "c9f425fd17736454",
   "tests_dirty": false,
-  "written": "2026-12-17T11:47:12"
+  "written": "2026-12-25T11:55:32"
  },
  "baseline": {
   "files": [
    "tests/test_cluster_square.py",
    "tests/test_e6_pins.py",
-   "tests/test_e6_verdicts.py"
+   "tests/test_e6_verdicts.py",
+   "tests/test_e6_verdicts_350.py"
   ],
   "returncode": 0,
   "failures": [],
-  "summary": "90 passed in 1.91s",
-  "seconds": 2.7
+  "summary": "143 passed in 2.69s",
+  "seconds": 3.5
  },
  "mutants": [
   {
@@ -49,8 +50,8 @@
     "tests/test_e6_verdicts.py::test_hermitian_part_symmetrises_a_single_nonreal_diagonal_entry",
     "tests/test_e6_verdicts.py::test_low_energy_audit_bounds_the_defect_of_the_hermitian_part"
    ],
-   "summary": "2 failed, 57 passed in 0.86s",
-   "seconds": 1.6,
+   "summary": "2 failed, 57 passed in 0.98s",
+   "seconds": 1.7,
    "outcome": "killed"
   },
   {
@@ -82,8 +83,8 @@
     "tests/test_e6_verdicts.py::test_popcount_fallback_counts_the_set_bits",
     "tests/test_e6_verdicts.py::test_fermion_signs_do_not_depend_on_the_popcount_path"
    ],
-   "summary": "2 failed, 57 passed in 0.85s",
-   "seconds": 1.6,
+   "summary": "2 failed, 57 passed in 0.97s",
+   "seconds": 1.7,
    "outcome": "killed"
   },
   {
@@ -95,8 +96,8 @@
     "tests/test_e6_verdicts.py::test_s3_keeps_the_unclaimed_count_when_the_claim_is_not_distinct"
    ],
    "survivors": "3.2.1:640",
-   "site": 61,
-   "line": 903,
+   "site": 60,
+   "line": 935,
    "returncode": 1,
    "failures": [
     {
@@ -108,8 +109,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_s3_keeps_the_unclaimed_count_when_the_claim_is_not_distinct"
    ],
-   "summary": "1 failed, 58 passed in 0.86s",
-   "seconds": 1.7,
+   "summary": "1 failed, 58 passed in 0.94s",
+   "seconds": 1.6,
    "outcome": "killed"
   },
   {
@@ -121,8 +122,8 @@
     "tests/test_e6_verdicts.py::test_s3_keeps_the_unclaimed_count_when_the_claim_is_not_distinct"
    ],
    "survivors": "3.2.3:650",
-   "site": 237,
-   "line": 903,
+   "site": 240,
+   "line": 935,
    "returncode": 1,
    "failures": [
     {
@@ -134,8 +135,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_s3_keeps_the_unclaimed_count_when_the_claim_is_not_distinct"
    ],
-   "summary": "1 failed, 58 passed in 0.88s",
-   "seconds": 1.6,
+   "summary": "1 failed, 58 passed in 0.96s",
+   "seconds": 1.7,
    "outcome": "killed"
   },
   {
@@ -147,8 +148,8 @@
     "tests/test_e6_pins.py::test_witness_window_meeting_the_top_component_is_not_separated"
    ],
    "survivors": "3.2.1:535",
-   "site": 512,
-   "line": 577,
+   "site": 542,
+   "line": 618,
    "returncode": 1,
    "failures": [
     {
@@ -180,7 +181,7 @@
     "tests/test_e6_verdicts.py::test_exact_recheck_refuses_a_non_hermitian_declared_model"
    ],
    "survivors": "3.2.1:234",
-   "site": 169,
+   "site": 177,
    "line": 237,
    "returncode": 1,
    "failures": [
@@ -197,15 +198,15 @@
     {
      "test": "tests/test_e6_verdicts.py::test_sector_recheck_of_complex_claimed_vectors",
      "kind": "FAILED",
-     "message": "AssertionError: assert ('CERTIFIED' == 'CERTIFIED'"
+     "message": "AssertionError: assert ('FAILED' == 'CERTIFIED'"
     }
    ],
    "named_failed": [
     "tests/test_e6_verdicts.py::test_exact_matrix_keeps_a_unit_imaginary_entry",
     "tests/test_e6_verdicts.py::test_exact_recheck_refuses_a_non_hermitian_declared_model"
    ],
-   "summary": "3 failed, 56 passed in 0.85s",
-   "seconds": 1.6,
+   "summary": "3 failed, 56 passed in 0.97s",
+   "seconds": 1.7,
    "outcome": "killed"
   },
   {
@@ -217,8 +218,8 @@
     "tests/test_e6_verdicts.py::test_probe_vectors_are_gaussian_in_both_parts"
    ],
    "survivors": "3.2.1:519",
-   "site": 551,
-   "line": 780,
+   "site": 575,
+   "line": 802,
    "returncode": 1,
    "failures": [
     {
@@ -230,8 +231,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_probe_vectors_are_gaussian_in_both_parts"
    ],
-   "summary": "1 failed, 58 passed in 0.85s",
-   "seconds": 1.6,
+   "summary": "1 failed, 58 passed in 0.99s",
+   "seconds": 1.7,
    "outcome": "killed"
   },
   {
@@ -244,7 +245,7 @@
    ],
    "survivors": "3.2.1:57",
    "site": 1,
-   "line": 62,
+   "line": 63,
    "returncode": 1,
    "failures": [
     {
@@ -268,7 +269,7 @@
     "tests/test_e6_pins.py::test_audit_sector_uses_complex_constants_when_any_input_is_complex[V]",
     "tests/test_e6_pins.py::test_audit_sector_uses_complex_constants_when_any_input_is_complex[Hs]"
    ],
-   "summary": "3 failed, 15 passed in 0.19s",
+   "summary": "3 failed, 15 passed in 0.18s",
    "seconds": 0.9,
    "outcome": "killed"
   },
@@ -281,8 +282,8 @@
     "tests/test_e6_verdicts.py::test_model_shift_compares_the_hermitian_part_of_the_producer_matrix"
    ],
    "survivors": "3.2.1:493",
-   "site": 687,
-   "line": 754,
+   "site": 717,
+   "line": 769,
    "returncode": 1,
    "failures": [
     {
@@ -294,7 +295,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_model_shift_compares_the_hermitian_part_of_the_producer_matrix"
    ],
-   "summary": "1 failed, 58 passed in 0.85s",
+   "summary": "1 failed, 58 passed in 0.94s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -307,8 +308,8 @@
     "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support"
    ],
    "survivors": "3.2.1:179",
-   "site": 16,
-   "line": 196,
+   "site": 14,
+   "line": 195,
    "returncode": 1,
    "failures": [
     {
@@ -326,7 +327,7 @@
     "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support[0-1]",
     "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support[2-6]"
    ],
-   "summary": "2 failed, 57 passed in 0.83s",
+   "summary": "2 failed, 57 passed in 0.89s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -339,8 +340,8 @@
     "tests/test_e6_verdicts.py::test_plan_points_bracket_a_multiplet_next_to_a_single_value"
    ],
    "survivors": "3.2.1:443",
-   "site": 300,
-   "line": 485,
+   "site": 323,
+   "line": 506,
    "returncode": 1,
    "failures": [
     {
@@ -352,7 +353,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_plan_points_bracket_a_multiplet_next_to_a_single_value"
    ],
-   "summary": "1 failed, 58 passed in 0.84s",
+   "summary": "1 failed, 58 passed in 0.93s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -365,8 +366,8 @@
     "tests/test_e6_verdicts.py::test_trace_check_tolerance_scales_with_the_frobenius_norm"
    ],
    "survivors": "3.2.1:120",
-   "site": 68,
-   "line": 137,
+   "site": 71,
+   "line": 139,
    "returncode": 1,
    "failures": [
     {
@@ -378,7 +379,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_trace_check_tolerance_scales_with_the_frobenius_norm"
    ],
-   "summary": "1 failed, 58 passed in 0.84s",
+   "summary": "1 failed, 58 passed in 0.93s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -391,8 +392,8 @@
     "tests/test_e6_pins.py::test_complex_sector_block_count_through_real_embedding"
    ],
    "survivors": "3.2.1:202",
-   "site": 27,
-   "line": 203,
+   "site": 26,
+   "line": 198,
    "returncode": 1,
    "failures": [
     {
@@ -416,7 +417,7 @@
     "tests/test_e6_pins.py::test_complex_sector_block_count_through_real_embedding[g2-1]",
     "tests/test_e6_pins.py::test_complex_sector_block_count_through_real_embedding[g3-2]"
    ],
-   "summary": "3 failed, 15 passed in 0.19s",
+   "summary": "3 failed, 15 passed in 0.18s",
    "seconds": 0.9,
    "outcome": "killed"
   },
@@ -429,8 +430,8 @@
     "tests/test_e6_verdicts.py::test_minimal_margin_is_sixteen_radii"
    ],
    "survivors": "3.1.0:403 3.2.1:558",
-   "site": 406,
-   "line": 819,
+   "site": 422,
+   "line": 850,
    "returncode": 1,
    "failures": [
     {
@@ -442,8 +443,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_minimal_margin_is_sixteen_radii"
    ],
-   "summary": "1 failed, 58 passed in 0.84s",
-   "seconds": 1.6,
+   "summary": "1 failed, 58 passed in 0.94s",
+   "seconds": 1.7,
    "outcome": "killed"
   },
   {
@@ -473,8 +474,8 @@
    "named_failed": [
     "tests/test_e6_pins.py::test_fermion_letter_amplitudes_are_pinned"
    ],
-   "summary": "2 failed, 16 passed in 0.19s",
-   "seconds": 1.0,
+   "summary": "2 failed, 16 passed in 0.18s",
+   "seconds": 0.9,
    "outcome": "killed"
   },
   {
@@ -486,8 +487,8 @@
     "tests/test_e6_verdicts.py::test_s2_records_the_sector_lift_shift_of_a_sector_claim"
    ],
    "survivors": "3.2.1:1054",
-   "site": 727,
-   "line": 1520,
+   "site": 761,
+   "line": 1610,
    "returncode": 1,
    "failures": [
     {
@@ -499,7 +500,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_s2_records_the_sector_lift_shift_of_a_sector_claim"
    ],
-   "summary": "1 failed, 58 passed in 0.79s",
+   "summary": "1 failed, 58 passed in 0.89s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -525,33 +526,33 @@
    "named_failed": [
     "tests/test_e6_pins.py::test_merged_interval_is_counted_only_when_both_parts_are"
    ],
-   "summary": "1 failed, 17 passed in 0.18s",
-   "seconds": 0.9,
+   "summary": "1 failed, 17 passed in 0.17s",
+   "seconds": 0.8,
    "outcome": "killed"
   },
   {
-   "module": "certify.py",
-   "line_text": "lip = max(3.5, math.sqrt((1 + eta) / (1 - eta)) + (1 + eta) / (1 - eta))",
+   "module": "eigenspace.py",
+   "line_text": "return up(rho + math.sqrt((1 + eta) / (1 - eta)) * sigma) + ULP_MIN",
    "mutation": "Add->Sub",
-   "nth": 1,
+   "nth": 2,
    "tests": [
     "tests/test_e6_verdicts.py::test_s4_bound_moves_by_the_proven_lipschitz_factor"
    ],
    "survivors": "3.2.3:1393",
-   "site": 1072,
-   "line": 1878,
+   "site": 163,
+   "line": 106,
    "returncode": 1,
    "failures": [
     {
      "test": "tests/test_e6_verdicts.py::test_s4_bound_moves_by_the_proven_lipschitz_factor",
      "kind": "FAILED",
-     "message": "assert 2.144860164662296e-13 == 2.925651139739465e-13"
+     "message": "assert 6.64864731674064e-14 == 1.0150668606131193e-13"
     }
    ],
    "named_failed": [
     "tests/test_e6_verdicts.py::test_s4_bound_moves_by_the_proven_lipschitz_factor"
    ],
-   "summary": "1 failed, 58 passed in 0.86s",
+   "summary": "1 failed, 58 passed in 0.93s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -564,8 +565,8 @@
     "tests/test_e6_verdicts.py::test_tiny_nonzero_indices_of_a_chunked_complex_scan"
    ],
    "survivors": "3.2.3:292",
-   "site": 343,
-   "line": 575,
+   "site": 358,
+   "line": 576,
    "returncode": 1,
    "failures": [
     {
@@ -577,7 +578,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_tiny_nonzero_indices_of_a_chunked_complex_scan"
    ],
-   "summary": "1 failed, 58 passed in 0.86s",
+   "summary": "1 failed, 58 passed in 0.91s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -590,8 +591,8 @@
     "tests/test_e6_verdicts.py::test_default_accuracy_target_of_the_zero_operator"
    ],
    "survivors": "3.2.3:1109",
-   "site": 611,
-   "line": 1547,
+   "site": 645,
+   "line": 1637,
    "returncode": 1,
    "failures": [
     {
@@ -603,8 +604,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_default_accuracy_target_of_the_zero_operator"
    ],
-   "summary": "1 failed, 58 passed in 0.89s",
-   "seconds": 1.7,
+   "summary": "1 failed, 58 passed in 0.93s",
+   "seconds": 1.6,
    "outcome": "killed"
   },
   {
@@ -629,7 +630,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_exact_recheck_fails_a_claim_that_omits_the_lowest_eigenvalue"
    ],
-   "summary": "1 failed, 58 passed in 0.86s",
+   "summary": "1 failed, 58 passed in 0.93s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -642,8 +643,8 @@
     "tests/test_e6_verdicts.py::test_quantum_number_certified_below_half_the_lattice_spacing"
    ],
    "survivors": "3.2.3:169",
-   "site": 88,
-   "line": 261,
+   "site": 97,
+   "line": 296,
    "returncode": 1,
    "failures": [
     {
@@ -655,7 +656,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_quantum_number_certified_below_half_the_lattice_spacing"
    ],
-   "summary": "1 failed, 58 passed in 0.83s",
+   "summary": "1 failed, 58 passed in 0.91s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -668,8 +669,8 @@
     "tests/test_e6_verdicts.py::test_quantum_number_snapped_to_a_half_integer_lattice"
    ],
    "survivors": "3.2.3:168",
-   "site": 132,
-   "line": 262,
+   "site": 143,
+   "line": 297,
    "returncode": 1,
    "failures": [
     {
@@ -681,7 +682,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_quantum_number_snapped_to_a_half_integer_lattice"
    ],
-   "summary": "1 failed, 58 passed in 0.84s",
+   "summary": "1 failed, 58 passed in 0.93s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -694,21 +695,21 @@
     "tests/test_e6_verdicts.py::test_s4_refuses_a_cluster_whose_interval_meets_another_claimed_pair"
    ],
    "survivors": "3.2.3:1407",
-   "site": 972,
-   "line": 1898,
+   "site": 1029,
+   "line": 2000,
    "returncode": 1,
    "failures": [
     {
      "test": "tests/test_e6_verdicts.py::test_s4_refuses_a_cluster_whose_interval_meets_another_claimed_pair",
      "kind": "FAILED",
-     "message": "AssertionError: assert 'CERTIFIED' == 'INCONCLUSIVE'"
+     "message": "AssertionError: assert ('INCONCLUSIVE' == 'INCONCLUSIVE'"
     }
    ],
    "named_failed": [
     "tests/test_e6_verdicts.py::test_s4_refuses_a_cluster_whose_interval_meets_another_claimed_pair"
    ],
    "summary": "1 failed, 58 passed in 0.91s",
-   "seconds": 1.7,
+   "seconds": 1.6,
    "outcome": "killed"
   },
   {
@@ -720,8 +721,8 @@
     "tests/test_e6_verdicts.py::test_plan_points_default_hint_above_the_top"
    ],
    "survivors": "3.2.3:438",
-   "site": 297,
-   "line": 480,
+   "site": 320,
+   "line": 501,
    "returncode": 1,
    "failures": [
     {
@@ -750,7 +751,7 @@
     "tests/test_e6_verdicts.py::test_plan_points_default_hint_above_the_top[top1]",
     "tests/test_e6_verdicts.py::test_plan_points_default_hint_above_the_top[top2]"
    ],
-   "summary": "4 failed, 55 passed in 0.97s",
+   "summary": "4 failed, 55 passed in 0.98s",
    "seconds": 1.7,
    "outcome": "killed"
   },
@@ -763,8 +764,8 @@
     "tests/test_e6_verdicts.py::test_sector_recheck_fails_a_claim_that_omits_the_sector_ground_state"
    ],
    "survivors": "3.1.0:141",
-   "site": 92,
-   "line": 142,
+   "site": 80,
+   "line": 137,
    "returncode": 1,
    "failures": [
     {
@@ -781,8 +782,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_sector_recheck_fails_a_claim_that_omits_the_sector_ground_state"
    ],
-   "summary": "2 failed, 57 passed in 0.89s",
-   "seconds": 1.7,
+   "summary": "2 failed, 57 passed in 0.93s",
+   "seconds": 1.6,
    "outcome": "killed"
   },
   {
@@ -794,8 +795,8 @@
     "tests/test_e6_verdicts.py::test_plan_points_bracket_a_multiplet_next_to_a_single_value"
    ],
    "survivors": "3.2.3:458",
-   "site": 377,
-   "line": 500,
+   "site": 400,
+   "line": 521,
    "returncode": 1,
    "failures": [
     {
@@ -807,7 +808,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_plan_points_bracket_a_multiplet_next_to_a_single_value"
    ],
-   "summary": "1 failed, 58 passed in 0.87s",
+   "summary": "1 failed, 58 passed in 0.93s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -821,8 +822,8 @@
     "tests/test_e6_verdicts.py::test_full_space_recheck_counts_both_complex_momenta"
    ],
    "survivors": "3.2.3:289",
-   "site": 114,
-   "line": 290,
+   "site": 102,
+   "line": 287,
    "returncode": 1,
    "failures": [
     {
@@ -840,7 +841,7 @@
     "tests/test_e6_verdicts.py::test_unit_character_values",
     "tests/test_e6_verdicts.py::test_full_space_recheck_counts_both_complex_momenta"
    ],
-   "summary": "2 failed, 57 passed in 0.86s",
+   "summary": "2 failed, 57 passed in 0.90s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -853,8 +854,8 @@
     "tests/test_e6_verdicts.py::test_kato_temple_block_fits_the_memory_budget"
    ],
    "survivors": "3.2.3:257",
-   "site": 771,
-   "line": 291,
+   "site": 808,
+   "line": 292,
    "returncode": 1,
    "failures": [
     {
@@ -866,8 +867,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_kato_temple_block_fits_the_memory_budget"
    ],
-   "summary": "1 failed, 58 passed in 0.80s",
-   "seconds": 1.5,
+   "summary": "1 failed, 58 passed in 0.91s",
+   "seconds": 1.6,
    "outcome": "killed"
   },
   {
@@ -879,8 +880,8 @@
     "tests/test_e6_verdicts.py::test_commutes_signed_permutation_on_commuting_and_anticommuting_pairs"
    ],
    "survivors": "3.2.3:60 3.3.0:65",
-   "site": 64,
-   "line": 71,
+   "site": 70,
+   "line": 72,
    "returncode": 1,
    "failures": [
     {
@@ -892,7 +893,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_commutes_signed_permutation_on_commuting_and_anticommuting_pairs"
    ],
-   "summary": "1 failed, 58 passed in 0.87s",
+   "summary": "1 failed, 58 passed in 0.92s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -905,8 +906,8 @@
     "tests/test_e6_verdicts.py::test_window_with_an_edge_on_an_eigenvalue_is_inconclusive"
    ],
    "survivors": "3.3.0:780",
-   "site": 244,
-   "line": 985,
+   "site": 247,
+   "line": 1017,
    "returncode": 1,
    "failures": [
     {
@@ -918,8 +919,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_window_with_an_edge_on_an_eigenvalue_is_inconclusive"
    ],
-   "summary": "1 failed, 58 passed in 0.95s",
-   "seconds": 1.8,
+   "summary": "1 failed, 58 passed in 1.01s",
+   "seconds": 1.7,
    "outcome": "killed"
   },
   {
@@ -931,8 +932,8 @@
     "tests/test_e6_verdicts.py::test_no_witness_count_below_a_top_multiplet"
    ],
    "survivors": "3.3.0:541",
-   "site": 39,
-   "line": 565,
+   "site": 40,
+   "line": 607,
    "returncode": 1,
    "failures": [
     {
@@ -944,7 +945,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_no_witness_count_below_a_top_multiplet"
    ],
-   "summary": "1 failed, 58 passed in 0.83s",
+   "summary": "1 failed, 58 passed in 0.94s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -957,8 +958,8 @@
     "tests/test_e6_verdicts.py::test_edge_count_needs_both_sides_of_the_collar"
    ],
    "survivors": "3.3.0:849",
-   "site": 255,
-   "line": 1054,
+   "site": 268,
+   "line": 1129,
    "returncode": 1,
    "failures": [
     {
@@ -970,8 +971,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_edge_count_needs_both_sides_of_the_collar"
    ],
-   "summary": "1 failed, 58 passed in 0.81s",
-   "seconds": 1.5,
+   "summary": "1 failed, 58 passed in 0.94s",
+   "seconds": 1.7,
    "outcome": "killed"
   },
   {
@@ -984,8 +985,8 @@
     "tests/test_e6_verdicts.py::test_exact_sum_of_negligible_terms_and_two_large_ones"
    ],
    "survivors": "3.3.0:597",
-   "site": 236,
-   "line": 707,
+   "site": 251,
+   "line": 758,
    "returncode": 1,
    "failures": [
     {
@@ -1003,7 +1004,7 @@
     "tests/test_e6_verdicts.py::test_two_sum_sequence_recovers_every_rounding_error",
     "tests/test_e6_verdicts.py::test_exact_sum_of_negligible_terms_and_two_large_ones"
    ],
-   "summary": "2 failed, 57 passed in 0.85s",
+   "summary": "2 failed, 57 passed in 0.92s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1017,7 +1018,7 @@
     "tests/test_e6_verdicts.py::test_sector_recheck_of_an_imaginary_vector_of_the_conjugate_sector"
    ],
    "survivors": "3.3.0:349",
-   "site": 149,
+   "site": 134,
    "line": 349,
    "returncode": 1,
    "failures": [
@@ -1046,7 +1047,7 @@
     "tests/test_e6_verdicts.py::test_sector_recheck_of_complex_claimed_vectors",
     "tests/test_e6_verdicts.py::test_sector_recheck_of_an_imaginary_vector_of_the_conjugate_sector"
    ],
-   "summary": "4 failed, 55 passed in 0.92s",
+   "summary": "4 failed, 55 passed in 0.97s",
    "seconds": 1.7,
    "outcome": "killed"
   },
@@ -1072,7 +1073,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_cyclic_isometry_with_a_complex_phase_generator"
    ],
-   "summary": "1 failed, 58 passed in 0.86s",
+   "summary": "1 failed, 58 passed in 0.93s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1085,7 +1086,7 @@
     "tests/test_e6_verdicts.py::test_exact_residual_of_an_exact_factorization_is_zero"
    ],
    "survivors": "3.1.0:120",
-   "site": 158,
+   "site": 166,
    "line": 123,
    "returncode": 1,
    "failures": [
@@ -1098,7 +1099,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_exact_residual_of_an_exact_factorization_is_zero"
    ],
-   "summary": "1 failed, 58 passed in 0.90s",
+   "summary": "1 failed, 58 passed in 0.97s",
    "seconds": 1.7,
    "outcome": "killed"
   },
@@ -1111,8 +1112,8 @@
     "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support"
    ],
    "survivors": "3.1.0:171",
-   "site": 45,
-   "line": 191,
+   "site": 44,
+   "line": 190,
    "returncode": 1,
    "failures": [
     {
@@ -1130,8 +1131,8 @@
     "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support[0-1]",
     "tests/test_e6_verdicts.py::test_restrict_to_u1_takes_a_one_sector_support[2-6]"
    ],
-   "summary": "2 failed, 57 passed in 0.83s",
-   "seconds": 1.7,
+   "summary": "2 failed, 57 passed in 0.93s",
+   "seconds": 1.6,
    "outcome": "killed"
   },
   {
@@ -1143,8 +1144,8 @@
     "tests/test_e6_verdicts.py::test_s6_is_gated_by_its_memory_estimate"
    ],
    "survivors": "3.1.0:1018",
-   "site": 843,
-   "line": 2014,
+   "site": 879,
+   "line": 2115,
    "returncode": 1,
    "failures": [
     {
@@ -1156,7 +1157,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_s6_is_gated_by_its_memory_estimate"
    ],
-   "summary": "1 failed, 58 passed in 0.86s",
+   "summary": "1 failed, 58 passed in 0.92s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1169,8 +1170,8 @@
     "tests/test_e6_verdicts.py::test_low_energy_builder_shift_is_the_largest_sector_shift"
    ],
    "survivors": "3.1.0:62",
-   "site": 12,
-   "line": 193,
+   "site": 15,
+   "line": 210,
    "returncode": 1,
    "failures": [
     {
@@ -1182,7 +1183,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_low_energy_builder_shift_is_the_largest_sector_shift"
    ],
-   "summary": "1 failed, 58 passed in 0.80s",
+   "summary": "1 failed, 58 passed in 0.91s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1195,8 +1196,8 @@
     "tests/test_e6_verdicts.py::test_eigenspaces_none_narrows_s4"
    ],
    "survivors": "3.1.0:911",
-   "site": 635,
-   "line": 1823,
+   "site": 669,
+   "line": 1933,
    "returncode": 1,
    "failures": [
     {
@@ -1208,7 +1209,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_eigenspaces_none_narrows_s4"
    ],
-   "summary": "1 failed, 58 passed in 0.86s",
+   "summary": "1 failed, 58 passed in 0.92s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1222,7 +1223,7 @@
    ],
    "survivors": "3.1.0:64",
    "site": 27,
-   "line": 70,
+   "line": 71,
    "returncode": 1,
    "failures": [
     {
@@ -1234,8 +1235,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_audit_sector_of_an_empty_operator_uses_width_one"
    ],
-   "summary": "1 failed, 58 passed in 0.86s",
-   "seconds": 1.7,
+   "summary": "1 failed, 58 passed in 0.93s",
+   "seconds": 1.6,
    "outcome": "killed"
   },
   {
@@ -1248,7 +1249,7 @@
     "tests/test_e6_verdicts.py::test_exact_recheck_of_a_spec_without_terms_ends_with_a_status"
    ],
    "survivors": "3.1.0:217",
-   "site": 266,
+   "site": 280,
    "line": 220,
    "returncode": 1,
    "failures": [
@@ -1267,27 +1268,27 @@
     "tests/test_e6_verdicts.py::test_exact_matrix_of_a_spec_without_terms_is_empty",
     "tests/test_e6_verdicts.py::test_exact_recheck_of_a_spec_without_terms_ends_with_a_status"
    ],
-   "summary": "2 failed, 57 passed in 0.86s",
-   "seconds": 1.6,
+   "summary": "2 failed, 57 passed in 0.97s",
+   "seconds": 1.7,
    "outcome": "killed"
   },
   {
    "module": "eigenspace.py",
-   "line_text": "bound = float(up(2 * g * O_norm * ec.projector_error + rnd))",
+   "line_text": "return float(up(2 * g * O_norm * projector_error + rounding))",
    "mutation": "Mult->Div",
    "nth": 1,
    "tests": [
     "tests/test_e6_pins.py::test_observable_bound_main_term"
    ],
    "survivors": "3.2.1:129",
-   "site": 128,
-   "line": 144,
+   "site": 138,
+   "line": 143,
    "returncode": 1,
    "failures": [
     {
      "test": "tests/test_e6_pins.py::test_observable_bound_main_term",
      "kind": "FAILED",
-     "message": "assert 0.33333333333333626 == 3.0000000000000053"
+     "message": "assert 0.3333333333333369 == 3.000000000000006"
     }
    ],
    "named_failed": [
@@ -1306,8 +1307,8 @@
     "tests/test_e6_pins.py::test_label_bound_rounding_term_scales_with_cluster_size"
    ],
    "survivors": "3.2.1:151 (rewritten; the head's rounding term)",
-   "site": 130,
-   "line": 178,
+   "site": 141,
+   "line": 211,
    "returncode": 1,
    "failures": [
     {
@@ -1324,8 +1325,8 @@
    "named_failed": [
     "tests/test_e6_pins.py::test_label_bound_rounding_term_scales_with_cluster_size"
    ],
-   "summary": "2 failed, 16 passed in 0.20s",
-   "seconds": 1.0,
+   "summary": "2 failed, 16 passed in 0.19s",
+   "seconds": 0.9,
    "outcome": "killed"
   },
   {
@@ -1337,8 +1338,8 @@
     "tests/test_e6_pins.py::test_label_bound_kappa_term_with_planted_eta"
    ],
    "survivors": "3.2.1:147 (rewritten; the head's kappa term)",
-   "site": 75,
-   "line": 172,
+   "site": 84,
+   "line": 205,
    "returncode": 1,
    "failures": [
     {
@@ -1350,7 +1351,7 @@
    "named_failed": [
     "tests/test_e6_pins.py::test_label_bound_kappa_term_with_planted_eta"
    ],
-   "summary": "1 failed, 17 passed in 0.18s",
+   "summary": "1 failed, 17 passed in 0.17s",
    "seconds": 0.9,
    "outcome": "killed"
   },
@@ -1363,8 +1364,8 @@
     "tests/test_e6_verdicts.py::test_s3_gate_uses_the_estimate_of_the_chosen_method"
    ],
    "survivors": "3.1.0:809 (rewritten; the head's method test)",
-   "site": 310,
-   "line": 1610,
+   "site": 328,
+   "line": 1719,
    "returncode": 1,
    "failures": [
     {
@@ -1382,8 +1383,8 @@
     "tests/test_e6_verdicts.py::test_s3_gate_uses_the_estimate_of_the_chosen_method[auto-False]",
     "tests/test_e6_verdicts.py::test_s3_gate_uses_the_estimate_of_the_chosen_method[dense-True]"
    ],
-   "summary": "2 failed, 57 passed in 110.21s (0:01:50)",
-   "seconds": 111.0,
+   "summary": "2 failed, 57 passed in 109.21s (0:01:49)",
+   "seconds": 109.9,
    "outcome": "killed"
   },
   {
@@ -1395,8 +1396,8 @@
     "tests/test_e6_verdicts.py::test_residual_entry_count_formula"
    ],
    "survivors": "3.3.0:330",
-   "site": 443,
-   "line": 427,
+   "site": 465,
+   "line": 428,
    "returncode": 1,
    "failures": [
     {
@@ -1420,34 +1421,8 @@
     "tests/test_e6_verdicts.py::test_residual_entry_count_formula[3-False]",
     "tests/test_e6_verdicts.py::test_residual_entry_count_formula[7-True]"
    ],
-   "summary": "3 failed, 56 passed in 0.91s",
+   "summary": "3 failed, 56 passed in 0.98s",
    "seconds": 1.7,
-   "outcome": "killed"
-  },
-  {
-   "module": "eigenspace.py",
-   "line_text": "\"statement\": f\"tr(P {name}) in [{val - bound:.15g}, {val + bound:.15g}]\"}",
-   "mutation": "Sub->Add",
-   "nth": 0,
-   "tests": [
-    "tests/test_e6_verdicts.py::test_observable_statement_text_names_the_certified_interval"
-   ],
-   "survivors": "3.3.0:142",
-   "site": 105,
-   "line": 148,
-   "returncode": 1,
-   "failures": [
-    {
-     "test": "tests/test_e6_verdicts.py::test_observable_statement_text_names_the_certified_interval",
-     "kind": "FAILED",
-     "message": "AssertionError: assert 'tr(P O) in [3, 3]' == 'tr(P O) in [...999999997, 3]'"
-    }
-   ],
-   "named_failed": [
-    "tests/test_e6_verdicts.py::test_observable_statement_text_names_the_certified_interval"
-   ],
-   "summary": "1 failed, 58 passed in 0.83s",
-   "seconds": 1.6,
    "outcome": "killed"
   },
   {
@@ -1459,7 +1434,7 @@
     "tests/test_e6_verdicts.py::test_apriori_backward_error_of_the_sparse_inertia"
    ],
    "survivors": "3.3.0:217",
-   "site": 114,
+   "site": 115,
    "line": 217,
    "returncode": 1,
    "failures": [
@@ -1472,8 +1447,8 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_apriori_backward_error_of_the_sparse_inertia"
    ],
-   "summary": "1 failed, 58 passed in 0.83s",
-   "seconds": 1.7,
+   "summary": "1 failed, 58 passed in 0.94s",
+   "seconds": 1.6,
    "outcome": "killed"
   },
   {
@@ -1485,8 +1460,8 @@
     "tests/test_e6_verdicts.py::test_final_probe_widens_when_the_backward_error_reaches_half_the_margin"
    ],
    "survivors": "3.3.0:664",
-   "site": 561,
-   "line": 869,
+   "site": 587,
+   "line": 901,
    "returncode": 1,
    "failures": [
     {
@@ -1498,7 +1473,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_final_probe_widens_when_the_backward_error_reaches_half_the_margin"
    ],
-   "summary": "1 failed, 58 passed in 0.83s",
+   "summary": "1 failed, 58 passed in 0.91s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1511,8 +1486,8 @@
     "tests/test_cluster_square.py::test_the_eta_of_certify_low_energy_pins_the_product"
    ],
    "survivors": "3.3.0:235 (power replaced by a product)",
-   "site": 91,
-   "line": 236,
+   "site": 98,
+   "line": 250,
    "returncode": 1,
    "failures": [
     {
@@ -1524,7 +1499,7 @@
    "named_failed": [
     "tests/test_cluster_square.py::test_the_eta_of_certify_low_energy_pins_the_product"
    ],
-   "summary": "1 failed, 12 passed in 0.30s",
+   "summary": "1 failed, 12 passed in 0.39s",
    "seconds": 1.1,
    "outcome": "killed"
   },
@@ -1550,7 +1525,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_quspin_spin_three_halves_basis_is_spin_three_halves"
    ],
-   "summary": "1 failed, 58 passed in 0.83s",
+   "summary": "1 failed, 58 passed in 0.89s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1563,8 +1538,8 @@
     "tests/test_e6_verdicts.py::test_residual_entry_count_formula"
    ],
    "survivors": "3.3.0:329",
-   "site": 318,
-   "line": 426,
+   "site": 333,
+   "line": 427,
    "returncode": 1,
    "failures": [
     {
@@ -1588,7 +1563,7 @@
     "tests/test_e6_verdicts.py::test_residual_entry_count_formula[3-False]",
     "tests/test_e6_verdicts.py::test_residual_entry_count_formula[7-True]"
    ],
-   "summary": "3 failed, 56 passed in 0.86s",
+   "summary": "3 failed, 56 passed in 0.95s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1601,8 +1576,8 @@
     "tests/test_e6_verdicts.py::test_tiny_nonzero_finds_an_entry_in_the_last_row_chunk"
    ],
    "survivors": "3.4.1:579 (re-run without the pin-table check)",
-   "site": 615,
-   "line": 579,
+   "site": 654,
+   "line": 580,
    "returncode": 1,
    "failures": [
     {
@@ -1614,7 +1589,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_tiny_nonzero_finds_an_entry_in_the_last_row_chunk"
    ],
-   "summary": "1 failed, 58 passed in 0.85s",
+   "summary": "1 failed, 58 passed in 0.92s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1627,8 +1602,8 @@
     "tests/test_e6_verdicts.py::test_residual_additive_term_keeps_its_guard_factors"
    ],
    "survivors": "3.4.1:436 (re-run without the pin-table check)",
-   "site": 187,
-   "line": 436,
+   "site": 193,
+   "line": 437,
    "returncode": 1,
    "failures": [
     {
@@ -1640,7 +1615,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_residual_additive_term_keeps_its_guard_factors"
    ],
-   "summary": "1 failed, 58 passed in 0.86s",
+   "summary": "1 failed, 58 passed in 0.91s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1666,7 +1641,7 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_sector_blocks_group_values_within_atol"
    ],
-   "summary": "1 failed, 58 passed in 0.85s",
+   "summary": "1 failed, 58 passed in 0.92s",
    "seconds": 1.6,
    "outcome": "killed"
   },
@@ -1679,7 +1654,7 @@
     "tests/test_e6_verdicts.py::test_inertia_exact_of_huge_negative_entries_is_tight"
    ],
    "survivors": "3.4.1:398 (re-run without the pin-table check)",
-   "site": 519,
+   "site": 549,
    "line": 398,
    "returncode": 1,
    "failures": [
@@ -1692,8 +1667,1268 @@
    "named_failed": [
     "tests/test_e6_verdicts.py::test_inertia_exact_of_huge_negative_entries_is_tight"
    ],
-   "summary": "1 failed, 58 passed in 0.83s",
+   "summary": "1 failed, 58 passed in 0.93s",
    "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "basis.py",
+   "line_text": "if q == 2 and 2 ** N > 2 ** 24:",
+   "mutation": "And->Or",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_u1_state_set_takes_combinations_for_qubits_only"
+   ],
+   "survivors": "3.5.0:46",
+   "site": 0,
+   "line": 46,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_u1_state_set_takes_combinations_for_qubits_only",
+     "kind": "FAILED",
+     "message": "test_e6_verdicts_350.test_u1_state_set_takes_combinations_for_qubits_only.<locals>.Combinations"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_u1_state_set_takes_combinations_for_qubits_only"
+   ],
+   "summary": "1 failed, 52 passed in 0.93s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "basis.py",
+   "line_text": "if q == 2 and 2 ** N > 2 ** 24:",
+   "mutation": "constant 2->3",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_u1_state_set_takes_combinations_for_qubits_only"
+   ],
+   "survivors": "3.5.0:46",
+   "site": 28,
+   "line": 46,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_u1_state_set_takes_combinations_for_qubits_only",
+     "kind": "FAILED",
+     "message": "test_e6_verdicts_350.test_u1_state_set_takes_combinations_for_qubits_only.<locals>.Digits"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_u1_state_set_takes_combinations_for_qubits_only"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "geo, p = 0.0, 1.0",
+   "mutation": "constant 0.0->1.0",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_builder_underflow_terms_against_their_exact_expressions"
+   ],
+   "survivors": "3.5.0:463",
+   "site": 178,
+   "line": 463,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_builder_underflow_terms_against_their_exact_expressions",
+     "kind": "FAILED",
+     "message": "assert Fraction(2332416383983, 2024022533073106183524953467189173070495566497641421183569013580274303395679953468919603837014...2745068562007483424692698618103355649159556340810056512358769552333414615230502532186327508646006263307707741093494784) <= ((Fraction(50952413380206185190031204283547, ..."
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_builder_underflow_terms_against_their_exact_expressions"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "g1 = float(div_up(nu, 1.0 - nu))                         # >= gamma_{m+1}",
+   "mutation": "constant 1.0->2.0",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_builder_underflow_terms_against_their_exact_expressions"
+   ],
+   "survivors": "3.5.0:470",
+   "site": 551,
+   "line": 470,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_builder_underflow_terms_against_their_exact_expressions",
+     "kind": "FAILED",
+     "message": "assert Fraction(2037972139667768074789322443777, 1326301485472144872673209900058802168449653585137564295184429103928391090727...4860048329166869395222023736043998326851186090579204647758691882812669409607195292107884205767303941324800000000000000) <= Fraction(3109983424039, 202402253307310618352..."
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_builder_underflow_terms_against_their_exact_expressions"
+   ],
+   "summary": "1 failed, 52 passed in 0.94s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "if not math.isfinite(rc) or (rc >= _NORMAL_MIN and X <= float(mul_down(U, min(row, col)))",
+   "mutation": "LtE->Lt",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_builder_shift_covers_underflow_terms_equal_to_the_allowance"
+   ],
+   "survivors": "3.5.0:513",
+   "site": 400,
+   "line": 513,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_builder_shift_covers_underflow_terms_equal_to_the_allowance",
+     "kind": "FAILED",
+     "message": "AssertionError: assert 1.798561299892778e-14 == 1.7985612998927776e-14"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_builder_shift_covers_underflow_terms_equal_to_the_allowance"
+   ],
+   "summary": "1 failed, 52 passed in 0.98s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "if not r_low.conclusive or r_low.beta + eps_shift < lo_top - s_low:",
+   "mutation": "Lt->LtE",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_probe_below_the_claim_moves_when_the_backward_error_equals_the_distance"
+   ],
+   "survivors": "3.5.0:876",
+   "site": 724,
+   "line": 876,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_probe_below_the_claim_moves_when_the_backward_error_equals_the_distance",
+     "kind": "FAILED",
+     "message": "AssertionError: assert ('INCONCLUSIVE' == 'FAILED'"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_probe_below_the_claim_moves_when_the_backward_error_equals_the_distance"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "s_low = lo_top - 4 * (r_low.beta + eps_shift)",
+   "mutation": "Add->Sub",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_probe_below_the_claim_moves_by_the_sum_of_backward_error_and_model_shift"
+   ],
+   "survivors": "3.5.0:878",
+   "site": 829,
+   "line": 878,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_probe_below_the_claim_moves_by_the_sum_of_backward_error_and_model_shift",
+     "kind": "FAILED",
+     "message": "assert 2.6029999999999918 == (2.9989999999999917 - (4 * (0.1 + 0.001)))"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_probe_below_the_claim_moves_by_the_sum_of_backward_error_and_model_shift"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "w = _spla.eigsh(A, k=min(k + 6, n - 2), which=\"SA\", return_eigenvectors=False, tol=1e-10, v0=v0)",
+   "mutation": "Add->Sub",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_estimate_of_the_next_eigenvalue_of_a_large_sparse_matrix"
+   ],
+   "survivors": "3.5.0:991",
+   "site": 738,
+   "line": 991,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_estimate_of_the_next_eigenvalue_of_a_large_sparse_matrix",
+     "kind": "FAILED",
+     "message": "assert (None is not None)"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_estimate_of_the_next_eigenvalue_of_a_large_sparse_matrix"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "ev[\"inner_shifts\"], ev[\"count_inside_at_least\"] = [s1, s2], max(n_in, 0)",
+   "mutation": "constant 0->1",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_refuted_window_records_no_eigenvalue_inside_when_there_is_none"
+   ],
+   "survivors": "3.5.0:1075",
+   "site": 741,
+   "line": 1075,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_refuted_window_records_no_eigenvalue_inside_when_there_is_none",
+     "kind": "FAILED",
+     "message": "AssertionError: assert ('INCONCLUSIVE' == 'INCONCLUSIVE'"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_refuted_window_records_no_eigenvalue_inside_when_there_is_none"
+   ],
+   "summary": "1 failed, 52 passed in 0.98s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "f\"{mu.size - sum(e['eigenvalue_indices'][1] - e['eigenvalue_indices'][0] + 1 for e in lv)} \"",
+   "mutation": "Sub->Add",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_exact_summary_counts_the_values_outside_multiplets"
+   ],
+   "survivors": "3.5.0:1228",
+   "site": 612,
+   "line": 1228,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_exact_summary_counts_the_values_outside_multiplets",
+     "kind": "FAILED",
+     "message": "AssertionError: assert 'arithmetic: 1 within their residual radii' in '4 lowest eigenvalues re-derived in exact arithmetic: 7 within their residual radii (max 1.24e-15), 1 multiplet(s) located by exact counts (widest level enclosure 4.00e-11); next eigenvalue >= -0.5000000001; no floating-point assum..."
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_exact_summary_counts_the_values_outside_multiplets"
+   ],
+   "summary": "1 failed, 52 passed in 0.95s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "low = np.where(r_.computed > 0, (r_.computed - r_.E_norm) / r_.computed, 0.0) * r_.rel_estimate",
+   "mutation": "Sub->Add",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_a_target_below_the_residual_allowances_is_not_reported_as_failed"
+   ],
+   "survivors": "3.5.0:1670",
+   "site": 1020,
+   "line": 1670,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_a_target_below_the_residual_allowances_is_not_reported_as_failed",
+     "kind": "FAILED",
+     "message": "AssertionError: the residual norm 2.58e-13 of pair 0 exceeds the accuracy target 9.9e-15 [stated by producer] (certified radius 2.58e-13)"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_a_target_below_the_residual_allowances_is_not_reported_as_failed"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "elif enc is None and claim.kind == \"window\" and underflow:",
+   "mutation": "Eq->NotEq",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_vectorless_window_claim_with_underflow_risk_names_the_reason"
+   ],
+   "survivors": "3.5.0:1785",
+   "site": 1094,
+   "line": 1785,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_vectorless_window_claim_with_underflow_risk_names_the_reason",
+     "kind": "FAILED",
+     "message": "AssertionError: assert ('CERTIFIED' == 'INCONCLUSIVE'"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_vectorless_window_claim_with_underflow_risk_names_the_reason"
+   ],
+   "summary": "1 failed, 52 passed in 0.98s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "if upper - lower < 2 * float(enc.radius[i]):",
+   "mutation": "Mult->Div",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_a_kato_temple_interval_wider_than_the_residual_interval_is_left_out"
+   ],
+   "survivors": "3.5.0:1908",
+   "site": 875,
+   "line": 1908,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_a_kato_temple_interval_wider_than_the_residual_interval_is_left_out",
+     "kind": "FAILED",
+     "message": "AssertionError: assert ([{'index': 0, 'lower': -0.5000000000000001, 'upper': 0.5000000000000001, 'width': 1.0000000000000002, ...}] in (None, []))"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_a_kato_temple_interval_wider_than_the_residual_interval_is_left_out"
+   ],
+   "summary": "1 failed, 52 passed in 0.94s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "n_eq = sum(1 for x in xb if x and x.get(\"status\") == \"CERTIFIED\" and x.get(\"equal\"))",
+   "mutation": "Eq->NotEq",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_s8_summary_counts_the_exactly_degenerate_clusters"
+   ],
+   "survivors": "3.5.0:2290",
+   "site": 1197,
+   "line": 2290,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_s8_summary_counts_the_exactly_degenerate_clusters",
+     "kind": "FAILED",
+     "message": "AssertionError: assert (2 >= 1 and '2 cluster(s) exactly degenerate, 0 not degenerate' in '2/2 clusters: eigenvalue count in the level enclosure certified by bracketing inertia counts; degeneracies [1, 3]; exact brackets (C-16): 0 cluster(s) exactly degenerate, 0 not degenerate, 0 contradicted')"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_s8_summary_counts_the_exactly_degenerate_clusters"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "if claim.kind == \"subset\":",
+   "mutation": "Eq->NotEq",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_the_missing_completeness_statement_is_named_for_subset_claims_only"
+   ],
+   "survivors": "3.5.0:2357",
+   "site": 128,
+   "line": 2357,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_the_missing_completeness_statement_is_named_for_subset_claims_only",
+     "kind": "FAILED",
+     "message": "assert ('completeness: no claim that other eigenvalues are absent' in ['that the model specification is the Hamiltonian the authors intend (only producer operator == spec is checked)', \"co...oating-point model (see 'arithmetic')\", 'eigenvector subspaces of isolated (non-cluster) pairs..."
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_the_missing_completeness_statement_is_named_for_subset_claims_only"
+   ],
+   "summary": "1 failed, 52 passed in 0.98s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "certify.py",
+   "line_text": "next(p[\"reason\"] for p in cr[\"pairs\"] if p.get(\"status\") == \"INCONCLUSIVE\"))",
+   "mutation": "Eq->NotEq",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_correlation_reason_is_the_one_of_the_open_pair"
+   ],
+   "survivors": "3.5.0:2512",
+   "site": 984,
+   "line": 2512,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_correlation_reason_is_the_one_of_the_open_pair",
+     "kind": "FAILED",
+     "message": "assert False"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_correlation_reason_is_the_one_of_the_open_pair"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "checker.py",
+   "line_text": "if np.max(np.abs(lu)) >= 2.0 ** (62 - pL) or np.max(np.abs(d)) > 2.0 ** (52 - pD):",
+   "mutation": "Pow->Mult",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_exact_residual_accepts_factor_entries_up_to_the_grid_limit"
+   ],
+   "survivors": "3.5.0:105",
+   "site": 153,
+   "line": 105,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_exact_residual_accepts_factor_entries_up_to_the_grid_limit",
+     "kind": "FAILED",
+     "message": "ValueError: factor entries too large for the chosen grids"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_exact_residual_accepts_factor_entries_up_to_the_grid_limit"
+   ],
+   "summary": "1 failed, 52 passed in 0.99s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "checker.py",
+   "line_text": "sgn = np.where(_popcount(side) % 2 == 1, -1, 1).astype(object)",
+   "mutation": "Eq->NotEq",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_exact_matrix_of_a_term_with_one_fermion_operator"
+   ],
+   "survivors": "3.5.0:207",
+   "site": 546,
+   "line": 207,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_exact_matrix_of_a_term_with_one_fermion_operator",
+     "kind": "FAILED",
+     "message": "AssertionError: assert False"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_exact_matrix_of_a_term_with_one_fermion_operator"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "checker.py",
+   "line_text": "return \"CERTIFIED\", enclosures, _float_out(top[\"point_exact\"] - top[\"delta_exact\"], False)",
+   "mutation": "Sub->Add",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_next_eigenvalue_bound_of_the_exact_check_is_below_the_point"
+   ],
+   "survivors": "3.5.0:585",
+   "site": 239,
+   "line": 585,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_next_eigenvalue_bound_of_the_exact_check_is_below_the_point",
+     "kind": "FAILED",
+     "message": "AssertionError: assert ('CERTIFIED' == 'CERTIFIED'"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_next_eigenvalue_bound_of_the_exact_check_is_below_the_point"
+   ],
+   "summary": "1 failed, 52 passed in 0.95s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "construct.py",
+   "line_text": "if return_leak and c != 0 and np.any(ok & ~m):",
+   "mutation": "constant 0->1",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_a_term_with_coupling_zero_does_not_leave_the_state_set"
+   ],
+   "survivors": "3.5.0:195",
+   "site": 118,
+   "line": 195,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_a_term_with_coupling_zero_does_not_leave_the_state_set",
+     "kind": "FAILED",
+     "message": "assert 5e-324 == 0.0"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_a_term_with_coupling_zero_does_not_leave_the_state_set"
+   ],
+   "summary": "1 failed, 52 passed in 0.99s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "construct.py",
+   "line_text": "return gamma(2 * (max_len + 2) + spec.n_terms) * max(scale, 1.0) * spec.n_terms",
+   "mutation": "constant 2->3",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_product_tolerance_follows_its_formula"
+   ],
+   "survivors": "3.5.0:353",
+   "site": 124,
+   "line": 353,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_product_tolerance_follows_its_formula",
+     "kind": "FAILED",
+     "message": "AssertionError: assert 9.592326932761379e-14 == ((2.2204460492503182e-15 * 3.0) * 12)"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_product_tolerance_follows_its_formula"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "declared.py",
+   "line_text": "inv = (a[0] / n, -a[1] / n)",
+   "mutation": "drop USub",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_a_product_of_letters_on_one_site_is_compared_with_its_sum_by_value"
+   ],
+   "survivors": "3.5.0:127",
+   "site": 144,
+   "line": 127,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_a_product_of_letters_on_one_site_is_compared_with_its_sum_by_value[0]",
+     "kind": "FAILED",
+     "message": "AssertionError: assert False is True"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_a_product_of_letters_on_one_site_is_compared_with_its_sum_by_value[0]"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "eigenspace.py",
+   "line_text": "if not (ok_s and ok_e and ok_n and ok_r and s >= 0.0 and S_norm >= 0.0 and S_round >= 0.0 and 0.0 <= eta < 1.0):",
+   "mutation": "GtE->Gt",
+   "nth": 1,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_label_bound_of_the_zero_operator_is_zero_and_finite"
+   ],
+   "survivors": "3.5.0:198",
+   "site": 81,
+   "line": 198,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_label_bound_of_the_zero_operator_is_zero_and_finite",
+     "kind": "FAILED",
+     "message": "assert False"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_label_bound_of_the_zero_operator_is_zero_and_finite"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "eigenspace.py",
+   "line_text": "half = min(b - a for a, b in zip(av, av[1:])) / 2 if len(av) > 1 else None",
+   "mutation": "Gt->GtE",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_label_decision_with_one_allowed_value"
+   ],
+   "survivors": "3.5.0:289",
+   "site": 93,
+   "line": 289,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_label_decision_with_one_allowed_value",
+     "kind": "FAILED",
+     "message": "ValueError: min() iterable argument is empty"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_label_decision_with_one_allowed_value"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "enclosure.py",
+   "line_text": "self.complex = op.dtype == np.complex128",
+   "mutation": "Eq->NotEq",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_spec_operator_adapter_is_complex_for_complex_specs_only"
+   ],
+   "survivors": "3.5.0:110",
+   "site": 211,
+   "line": 110,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_spec_operator_adapter_is_complex_for_complex_specs_only",
+     "kind": "FAILED",
+     "message": "AssertionError: assert True is False"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_spec_operator_adapter_is_complex_for_complex_specs_only"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "enclosure.py",
+   "line_text": "g_norm = gamma(self.width + 2) if hasattr(op, \"rounding_width\") else gamma(self.width)",
+   "mutation": "constant 2->3",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_norm_of_a_term_by_term_operator_uses_the_roundings_of_its_rows"
+   ],
+   "survivors": "3.5.0:127",
+   "site": 349,
+   "line": 127,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_norm_of_a_term_by_term_operator_uses_the_roundings_of_its_rows",
+     "kind": "FAILED",
+     "message": "assert 1.0000000018626465 == (1.0000000000000009 * (1 + 1.8626453747450097e-09))"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_norm_of_a_term_by_term_operator_uses_the_roundings_of_its_rows"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "enclosure.py",
+   "line_text": "upper = (R_up + E_up) + residual_additive_term(n, adapter.width, adapter.complex or cplx_x)",
+   "mutation": "Add->Sub",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_residual_bound_contains_the_additive_term"
+   ],
+   "survivors": "3.5.0:498",
+   "site": 91,
+   "line": 498,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_residual_bound_contains_the_additive_term",
+     "kind": "FAILED",
+     "message": "assert np.float64(-0.4999999999999991) >= 0.5"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_residual_bound_contains_the_additive_term"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "enclosure.py",
+   "line_text": "r = up(r_hat + max(th_hi - th, th - th_lo))",
+   "mutation": "Add->Sub",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_kato_temple_adds_the_width_of_the_quotient_to_the_residual"
+   ],
+   "survivors": "3.5.0:837",
+   "site": 123,
+   "line": 837,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_kato_temple_adds_the_width_of_the_quotient_to_the_residual",
+     "kind": "FAILED",
+     "message": "assert 0.2500000000000002 >= 0.75"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_kato_temple_adds_the_width_of_the_quotient_to_the_residual"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "exact_sectors.py",
+   "line_text": "seen, order = set(), 1",
+   "mutation": "constant 1->2",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_order_of_a_cyclic_site_permutation"
+   ],
+   "survivors": "3.5.0:34",
+   "site": 16,
+   "line": 34,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_order_of_a_cyclic_site_permutation",
+     "kind": "FAILED",
+     "message": "AssertionError: assert 6 == 3"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_order_of_a_cyclic_site_permutation"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "exact_sectors.py",
+   "line_text": "if not (np.all(np.isin(np.round(ph.real), (-1, 1))) and np.all(ph.imag == 0)):",
+   "mutation": "drop USub",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_finite_group_accepts_the_phase_minus_one"
+   ],
+   "survivors": "3.5.0:71",
+   "site": 169,
+   "line": 71,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_finite_group_accepts_the_phase_minus_one",
+     "kind": "FAILED",
+     "message": "ValueError: only +-1 phases supported"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_finite_group_accepts_the_phase_minus_one"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "exact_sectors.py",
+   "line_text": "if nu is None or nu % factor:",
+   "mutation": "Or->And",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_exact_sector_count_without_a_count_or_with_an_odd_one"
+   ],
+   "survivors": "3.5.0:196",
+   "site": 4,
+   "line": 196,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_exact_sector_count_without_a_count_or_with_an_odd_one",
+     "kind": "FAILED",
+     "message": "TypeError: unsupported operand type(s) for %: 'NoneType' and 'int'"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_exact_sector_count_without_a_count_or_with_an_odd_one"
+   ],
+   "summary": "1 failed, 52 passed in 0.98s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "fp.py",
+   "line_text": "big = m >= 2.0 ** 53",
+   "mutation": "Pow->Mult",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_modulus_of_small_integers_is_exact"
+   ],
+   "survivors": "3.5.0:302",
+   "site": 315,
+   "line": 302,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_modulus_of_small_integers_is_exact",
+     "kind": "FAILED",
+     "message": "assert [200.00000000...0000000000001] == [200.0, 107.0]"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_modulus_of_small_integers_is_exact"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "fp.py",
+   "line_text": "return math.sqrt(0.5 * N) * 2.0 ** -537 * (1.0 + 2.0 * gamma(N + 2)) * _GUARD * _GUARD",
+   "mutation": "constant 1.0->2.0",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_norm_underflow_term_against_its_exact_expression"
+   ],
+   "survivors": "3.5.0:410",
+   "site": 571,
+   "line": 410,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_norm_underflow_term_against_its_exact_expression[1]",
+     "kind": "FAILED",
+     "message": "assert Fraction(2535301200456471091581970313809, 633825300114114700748351602688) <= (((1 + (2 * Fraction(3377699720527873, 10141204801825835211973625643008))) + (32 * Fraction(1, 9007199254740992))) ** 2)"
+    },
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_norm_underflow_term_against_its_exact_expression[7]",
+     "kind": "FAILED",
+     "message": "assert Fraction(69324642199981671803532831769, 17331160549995323848587739136) <= (((1 + (2 * Fraction(5066549580791813, 5070602400912917605986812821504))) + (32 * Fraction(1, 9007199254740992))) ** 2)"
+    },
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_norm_underflow_term_against_its_exact_expression[1000000]",
+     "kind": "FAILED",
+     "message": "assert Fraction(38685626236258233179541374401009, 9671406556917033397649408000000) <= (((1 + (2 * Fraction(4294975886411431, 38685626227668133590597632))) + (32 * Fraction(1, 9007199254740992))) ** 2)"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_norm_underflow_term_against_its_exact_expression[1]",
+    "tests/test_e6_verdicts_350.py::test_norm_underflow_term_against_its_exact_expression[7]",
+    "tests/test_e6_verdicts_350.py::test_norm_underflow_term_against_its_exact_expression[1000000]"
+   ],
+   "summary": "3 failed, 50 passed in 0.98s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "fp.py",
+   "line_text": "g, n = max(int(g), 1), max(int(n), 1)",
+   "mutation": "constant 1->2",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_gram_additive_term_against_its_exact_expression"
+   ],
+   "survivors": "3.5.0:447",
+   "site": 339,
+   "line": 447,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_gram_additive_term_against_its_exact_expression",
+     "kind": "FAILED",
+     "message": "assert Fraction(1073741953, 2024022533073106183524953467189173070495566497641421183569013580274303395679953468919603837014371...2745068562007483424692698618103355649159556340810056512358769552333414615230502532186327508646006263307707741093494784) <= ((Fraction(1, 377003530373949181494735090714728710090..."
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_gram_additive_term_against_its_exact_expression"
+   ],
+   "summary": "1 failed, 52 passed in 0.97s",
+   "seconds": 1.7,
+   "outcome": "killed"
+  },
+  {
+   "module": "fp.py",
+   "line_text": "slack += abs(c) * 2 * U",
+   "mutation": "Mult->Div",
+   "nth": 1,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_exact_sum_slack_bounds_the_error_of_its_compensation"
+   ],
+   "survivors": "3.5.0:871",
+   "site": 411,
+   "line": 871,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_exact_sum_slack_bounds_the_error_of_its_compensation",
+     "kind": "FAILED",
+     "message": "assert Fraction(15790376741861, 40564819207303340847894502572032) <= Fraction(6171088641975371, 20769187434139310514121985316880384)"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_exact_sum_slack_bounds_the_error_of_its_compensation"
+   ],
+   "summary": "1 failed, 52 passed in 0.53s",
+   "seconds": 1.2,
+   "outcome": "killed"
+  },
+  {
+   "module": "fp.py",
+   "line_text": "TINY_BOUND = 2.0 ** -966          # >= 2^-967 + u_min, the largest exact product a left-out pair can have",
+   "mutation": "constant 966->967",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_tiny_bound_covers_the_largest_product_left_out"
+   ],
+   "survivors": "3.5.0:901",
+   "site": 283,
+   "line": 901,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_tiny_bound_covers_the_largest_product_left_out",
+     "kind": "FAILED",
+     "message": "assert Fraction(1, 1247400193459199882285232945648024103792157037772160963439092026523257432418102541115598728432897313180839...7823461075902726866989158347965339952495831756534450543993055534542780027598441950566797347526026474059518965006204928) >= (Fraction(1, 12474001934591998822852329456480241037921..."
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_tiny_bound_covers_the_largest_product_left_out"
+   ],
+   "summary": "1 failed, 52 passed in 0.95s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "fp.py",
+   "line_text": "err = (2 * U * t_ri if math.isfinite(t_ri) else 2 * U * abs(re) + 2 * U * abs(im)) + (t1 + t2 + t3 + t4) * TINY_BOUND",
+   "mutation": "constant 2->3",
+   "nth": 2,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_exact_dot_error_where_the_sum_of_the_parts_overflows"
+   ],
+   "survivors": "3.5.0:980",
+   "site": 712,
+   "line": 980,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_exact_dot_error_where_the_sum_of_the_parts_overflows",
+     "kind": "FAILED",
+     "message": "assert (True and 8.326672684688676e+292 == (((2 * 1.1102230246251565e-16) * 1.5000000000000002e+308) + ((2 * 1.1102230246251565e-16) * 1.5000000000000002e+308)))"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_exact_dot_error_where_the_sum_of_the_parts_overflows"
+   ],
+   "summary": "1 failed, 52 passed in 0.95s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "inertia.py",
+   "line_text": "if not np.all(L.diagonal() == 1.0) or sp.triu(L, 1).nnz:",
+   "mutation": "Or->And",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_sparse_factor_without_unit_diagonal_gives_no_count"
+   ],
+   "survivors": "3.5.0:194",
+   "site": 14,
+   "line": 194,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_sparse_factor_without_unit_diagonal_gives_no_count",
+     "kind": "FAILED",
+     "message": "AssertionError: assert not True"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_sparse_factor_without_unit_diagonal_gives_no_count"
+   ],
+   "summary": "1 failed, 52 passed in 0.94s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "inertia.py",
+   "line_text": "return {\"at_least_below\": f\"#(lambda < {float(res.sigma - res.beta)!r}) <= {res.negative}\",",
+   "mutation": "Sub->Add",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_text_of_a_count_has_the_lower_end_first"
+   ],
+   "survivors": "3.5.0:308",
+   "site": 143,
+   "line": 308,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_text_of_a_count_has_the_lower_end_first",
+     "kind": "FAILED",
+     "message": "AssertionError: assert {'at_least_be...bda <= 1.25)'} == {'at_least_be...bda <= 1.25)'}"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_text_of_a_count_has_the_lower_end_first"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "sectors.py",
+   "line_text": "rnd = up(gamma_dot(m, True) * up(fro_upper(Vs[a]) * fro_upper(Vs[b])))",
+   "mutation": "Mult->Div",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_orthogonality_audit_allows_for_the_rounding_of_the_products"
+   ],
+   "survivors": "3.5.0:93",
+   "site": 106,
+   "line": 93,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_orthogonality_audit_allows_for_the_rounding_of_the_products",
+     "kind": "FAILED",
+     "message": "assert (1.1102230246251571e-15 * 32) <= 3.469446951953589e-17"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_orthogonality_audit_allows_for_the_rounding_of_the_products"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "sectors.py",
+   "line_text": "else (GV - lam * Vd).data) for lam in roots]",
+   "mutation": "Sub->Add",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_label_audit_of_a_large_isometry"
+   ],
+   "survivors": "3.5.0:289",
+   "site": 148,
+   "line": 289,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_label_audit_of_a_large_isometry",
+     "kind": "FAILED",
+     "message": "assert (True and np.float64(-1.0) == 1.0)"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_label_audit_of_a_large_isometry"
+   ],
+   "summary": "1 failed, 52 passed in 0.95s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "sectors.py",
+   "line_text": "delta = up(defects[k] + rnd + root_dev * vf)",
+   "mutation": "Mult->Div",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_label_defect_contains_the_error_of_the_root"
+   ],
+   "survivors": "3.5.0:296",
+   "site": 94,
+   "line": 296,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_label_defect_contains_the_error_of_the_root",
+     "kind": "FAILED",
+     "message": "assert (True and 3.0000000000000235 > 2 and Fraction(7550032807765789, 633825300114114700748351602688) >= (Fraction(563669760446177003891880048734689, 45671926166590716193865151022383844364247891968) * (1 - (4 * Fraction(1, 9007199254740992)))))"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_label_defect_contains_the_error_of_the_root"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "sectors.py",
+   "line_text": "(0.0 if iso < 1 else np.inf)",
+   "mutation": "Lt->LtE",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_label_audit_refuses_an_isometry_defect_of_one"
+   ],
+   "survivors": "3.5.0:301",
+   "site": 98,
+   "line": 301,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_label_audit_refuses_an_isometry_defect_of_one",
+     "kind": "FAILED",
+     "message": "assert (1.0 == 1.0 and not True)"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_label_audit_refuses_an_isometry_defect_of_one"
+   ],
+   "summary": "1 failed, 52 passed in 0.95s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "sectors.py",
+   "line_text": "(0.0 if iso < 1 else np.inf)",
+   "mutation": "constant 0.0->1.0",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_label_audit_of_a_symmetry_of_order_one"
+   ],
+   "survivors": "3.5.0:301",
+   "site": 99,
+   "line": 301,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_label_audit_of_a_symmetry_of_order_one",
+     "kind": "FAILED",
+     "message": "assert (1 == 1 and 1.0 == 0.0)"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_label_audit_of_a_symmetry_of_order_one"
+   ],
+   "summary": "1 failed, 52 passed in 0.95s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "spec.py",
+   "line_text": "static.append([\"+-\", [[0.5 * Jr, i, j] for i, j in bonds]])",
+   "mutation": "Mult->Div",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_square_lattice_couplings_scale_with_the_exchange"
+   ],
+   "survivors": "3.5.0:290",
+   "site": 117,
+   "line": 290,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_square_lattice_couplings_scale_with_the_exchange",
+     "kind": "FAILED",
+     "message": "AssertionError: assert {('-+', (1.5+...66666666+0j))} == {('+-', 0.25)..., ('zz', 3.0)}"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_square_lattice_couplings_scale_with_the_exchange"
+   ],
+   "summary": "1 failed, 52 passed in 0.95s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "spectrum.py",
+   "line_text": "keys = np.round(S / atol).astype(np.int64) if atol > 0 else S",
+   "mutation": "Gt->GtE",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_sector_blocks_with_zero_tolerance"
+   ],
+   "survivors": "3.5.0:70",
+   "site": 12,
+   "line": 70,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_sector_blocks_with_zero_tolerance",
+     "kind": "FAILED",
+     "message": "assert [3] == [1, 2]"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_sector_blocks_with_zero_tolerance"
+   ],
+   "summary": "1 failed, 52 passed, 2 warnings in 0.95s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "su2.py",
+   "line_text": "pair[(i, j)][a + b] = (re + Fraction(c.real) * fg, im + Fraction(c.imag) * fg)",
+   "mutation": "Mult->Div",
+   "nth": 1,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_su2_structural_converts_real_and_imaginary_parts_with_the_same_factor"
+   ],
+   "survivors": "3.5.0:66",
+   "site": 58,
+   "line": 66,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_su2_structural_converts_real_and_imaginary_parts_with_the_same_factor",
+     "kind": "FAILED",
+     "message": "AssertionError: pair (0,1): xx, yy, zz coefficients (4+1.875j), (4+1.875j), 4.0 are not equal"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_su2_structural_converts_real_and_imaginary_parts_with_the_same_factor"
+   ],
+   "summary": "1 failed, 52 passed in 0.95s",
+   "seconds": 1.6,
+   "outcome": "killed"
+  },
+  {
+   "module": "su2.py",
+   "line_text": "while s <= smax:",
+   "mutation": "LtE->Lt",
+   "nth": 0,
+   "tests": [
+    "tests/test_e6_verdicts_350.py::test_allowed_casimir_values_end_with_the_fully_polarised_multiplet"
+   ],
+   "survivors": "3.5.0:106",
+   "site": 6,
+   "line": 106,
+   "returncode": 1,
+   "failures": [
+    {
+     "test": "tests/test_e6_verdicts_350.py::test_allowed_casimir_values_end_with_the_fully_polarised_multiplet",
+     "kind": "FAILED",
+     "message": "assert [0.0, 2.0] == [0.0, 2.0, 6.0]"
+    }
+   ],
+   "named_failed": [
+    "tests/test_e6_verdicts_350.py::test_allowed_casimir_values_end_with_the_fully_polarised_multiplet"
+   ],
+   "summary": "1 failed, 52 passed in 0.96s",
+   "seconds": 1.7,
    "outcome": "killed"
   }
  ]

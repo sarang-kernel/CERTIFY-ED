@@ -13,7 +13,7 @@ add a test before a version is cited (the revisit clause of decision D-60).
 
 The script is `experiments/e6_mutation.py`; the method is described in `docs/project/software/08_tests_and_mutation.md`. It
 enumerates the mutation sites of the core modules (arithmetic, comparison, boolean, sign and constant mutations),
-samples 64 mutants with a fixed seed, copies the repository (every file git tracks) into a work folder per mutant, and
+samples 400 mutants (64 until 3.4.1) with a fixed seed, copies the repository (every file git tracks) into a work folder per mutant, and
 runs the whole test suite against each mutant on two workers. A mutant is killed if any test fails or errors, and it
 times out if the suite exceeds its limit. The unmutated copy (the baseline) must survive first; its limit was raised
 from 900 s to 3600 s for 3.2 because the 3.2 suite takes about 25 minutes. After the run the driver classifies the
@@ -37,6 +37,10 @@ of the tree it read, and the number scripts refuse an unstamped post-run file (M
 | `run_full_20261022` | 3.1.0 | 3051 | 64 | 38 | 26 | 0 | 0.59375 | 215 | 511.1 |
 | `run_full_20261104` | 3.2.0 | 3639 | 64 | 36 | 28 | 0 | 0.5625 | 915 | 2855.2 |
 | `run_full_20261105` | 3.2.1 | 3639 | 64 | 36 | 28 | 0 | 0.5625 | 915 | 1714.7 |
+| `run_full_20261112b` | 3.2.3 | 3690 | 64 | 37 | 27 | 0 | 0.578125 | | |
+| `run_full_20261128` | 3.3.0 | 4051 | 64 | 45 | 19 | 0 | 0.703125 | 1534 | |
+| `run_full_20261216`, behavioural tests | 3.4.1 | 4314 | 64 | 51 | 13 | 0 | 0.796875 | 1809 | 494 |
+| `run_full_20261224` | 3.5.0 | 4713 | 400 | 275 | 125 | 0 | 0.6875 | 1927 | 830 |
 
 The values are from the E6 record of each run (`summary`, `copy`, `baseline` and `sites_per_module` of `data.json`).
 The very first mutation run, before 3.0.0, killed 66 of 160 mutants; its real gaps were closed by tests, and the 37
@@ -139,6 +143,12 @@ Figure: killed and surviving mutants per module of the 3.2.1 sample, with the su
 `classification.json` (a), and the 16-mutant release sample of 3.2.0 (b), drawn by
 `experiments/figures/fig_mutation.py` (copied from `code/certify-ed/docs/figures_run_3.2.1/`, where `INDEX.md` gives
 the numbers of its caption with their data sources).
+
+## Results of 3.5.0
+
+The sample has 400 mutants in 17 modules (`declared.py` and `outward.py` are new targets). All 125 survivors have a verdict in `docs/results/E6_verdicts.md`: 74 change no
+status and no certified number, 31 are test gaps and 20 soundness-relevant. The last two classes are killed by the tests of `tests/test_e6_verdicts_350.py`, written after the run. Without the
+mutants that are equivalent or benign the score is 275 of 326 (0.84).
 
 ## What the result shows and does not show
 

@@ -33,6 +33,9 @@ documents, replaces three bounds by sharper ones, and repeats the evidence run w
   7e-15 itself); E11 takes its product from QuSpin's matrix-free operator; the second practice of E12 compares all eigenvalues of
   QuSpin's matrix instead of an ARPACK run, which rejected correct lists, and a new one adds the checks that can be done by hand; the operator of the structure factor in the M6 scripts is
   normalized as N^(-1/2) sum_j cos(q r_j) S^z_j.
+- The evidence run of this version is `results/run_full_20261224` (`docs/results/RESULT_evidence_run_3.5.0.md`): every step is ok, 52 and 62 number checks pass, and every
+  status that the 3.4.1 run also has is the same. Its mutation analysis draws 400 mutants instead of 64; the 51 of its 125 survivors that can change a
+  statement or a certified number are killed by the new tests of `tests/test_e6_verdicts_350.py` (`docs/results/E6_verdicts.md`).
 
 - A FAILED verdict of S3 for a `window` claim now rests on counts at two shifts strictly inside the window. The counts
   at the edges include the collars of width beta, so an eigenvalue outside an edge could make a correct claim FAILED (3 of

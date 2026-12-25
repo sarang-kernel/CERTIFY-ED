@@ -60,6 +60,26 @@ factorization is measured in 3.2 instead of bounded a priori; the 11 float-diffe
 lower bounds and the invariance total of part (d), which moved by less than 1e-9. The 3.2.0 and 3.2.1 records are
 identical apart from timings.
 
+## Results of 3.5.0
+
+Run `run_full_20261224`.
+
+| ARPACK tolerance | Actual error | Radius of Theorem 1 | Kato-Temple half-width | Half-width / error |
+|---|---|---|---|---|
+| 1e-01 | 6.2e-04 | 4.1e-02 | 2.9e-03 | 4.8 |
+| 1e-02 | 6.2e-04 | 4.1e-02 | 2.9e-03 | 4.8 |
+| 1e-03 | 1.4e-08 | 1.3e-04 | 3.1e-08 | 2.2 |
+| 1e-04 | 1.4e-08 | 1.3e-04 | 3.1e-08 | 2.2 |
+| 1e-06 | 2.7e-14 | 2.6e-07 | 1.4e-13 | 5.3 |
+| 1e-08 | 1.8e-15 | 1.3e-10 | 2.5e-14 | 13.8 |
+| 1e-10 | 1.8e-15 | 1.3e-10 | 2.5e-14 | 13.8 |
+| 1e-12 | 3.6e-15 | 8.8e-14 | 2.5e-14 | 7.1 |
+| 0e+00 | 9.1e-16 | 2.9e-14 | 2.5e-14 | 27.4 |
+
+Part (b): the residual bounds are 2.5 to 5.3 times the Arb residuals (6 pairs). Part (d): the assembly of 134 sectors has the radius
+2.2e-12 against an actual error of 4.6e-14; in 3.4.1 the radius was 1.2e-10. The difference is the sharper radius of Theorem 8, in which the
+departure from orthonormality enters as the factor 1/√(1 − η) and no longer multiplied by the norm of the operator.
+
 ## What the result shows and does not show
 
 E3 shows that the single-pair radii and the Kato-Temple intervals are within a factor of ten of the truth on these

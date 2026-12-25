@@ -57,6 +57,23 @@ but still certified count, admitted on the strength of `docs/proofs/D-01_sparse-
 AGREES-WITH-REMARKS, status under D-62 since 3.5.0). The 3.2.0 run's E0 record is identical to the 3.2.1 record in every leaf
 except four timings (`03_comparisons.md`).
 
+## Results of 3.5.0
+
+Run `run_full_20261224`. In 3.5.0 the references of parts (a) and (b) are counts by LDL^H factorizations in ball arithmetic (`experiments/ball_counts.py`)
+and no longer a dense eigensolver, and part (b) also covers many-body blocks.
+
+| Quantity | 3.5.0 |
+|---|---|
+| (a) eigenpairs / matrices | 7,758 / 300 |
+| (a) dimensions | 4 to 81 |
+| (a) violations | no |
+| (b) counts / matrices | 2,400 / 300 |
+| (b) median and largest backward error β | 3.4e-12, 2.1e-7 |
+| (b) counts on many-body blocks / blocks | 42 / 8 |
+| (b) dimensions of the blocks | 924 to 3,432 |
+| (b) largest backward error β on the blocks | 1.5e-3 |
+| (b) violations | no |
+
 ## What the result shows and does not show
 
 E0 shows that, on the matrices it draws, the floating-point bounds contain the values computed without the
