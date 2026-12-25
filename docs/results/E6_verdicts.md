@@ -763,6 +763,140 @@ survivors, they do not re-run E6. Of the 13 survivors, three are soundness-relev
 `fp.py:437`), three are test gaps and seven are equivalent or change only resources or record wording; all six that are
 not equivalent are now killed by a test.
 
+## The run of version 3.5.0 (`run_full_20261224`, commit `422b0ee`)
+
+E6 drew 400 mutants of 4713 sites in 17 modules; 275 were killed and 125 survived. All survivors were read, whatever
+class the rules give them: 32 are equivalent, 42 benign, 31 test gaps and 20 soundness-relevant. Each survivor of the last two
+classes has a test in `tests/test_e6_verdicts_350.py`, named in the last column, that fails on its mutant.
+
+| Site | Function | Mutation | Verdict | Effect of the mutant, or reason | Test |
+|---|---|---|---|---|---|
+| `basis.py:46` | `u1_state_set` | And->Or | test gap | the list of combinations is used for three or more states per site, where it gives wrong states, for more than 24 sites | `test_u1_state_set_takes_combinations_for_qubits_only` |
+| `basis.py:46` | `u1_state_set` | constant 2->3 | test gap | the list of combinations is used for three states per site, where it gives wrong states, for more than 24 sites | `test_u1_state_set_takes_combinations_for_qubits_only` |
+| `certify.py:162` | `Options` | constant 14->15 | benign | a default size limit of an additional cross-check |  |
+| `certify.py:163` | `Options` | constant 22->23 | benign | the default size limit of the comparison with a reference matrix |  |
+| `certify.py:166` | `Options` | constant 60000->60001 | benign | the default size limit of S3 is one larger |  |
+| `certify.py:316` | `_underflow_operands` | constant 0->1 | equivalent | the operator is square |  |
+| `certify.py:463` | `_builder_underflow_terms` | constant 0.0->1.0 | test gap | one more unit in the count of underflowing products: a larger additive term | `test_builder_underflow_terms_against_their_exact_expressions` |
+| `certify.py:469` | `_builder_underflow_terms` | Add->Sub | benign | the last digit of an additive term; the upward steps of its other operations cover the change for every row of fewer than 2^51 terms |  |
+| `certify.py:470` | `_builder_underflow_terms` | constant 1.0->2.0 | soundness-relevant | nu / (2 - nu) is about half of gamma: the additive term falls below the expression of its lemma, by a relative amount of the order of the unit roundoff | `test_builder_underflow_terms_against_their_exact_expressions` |
+| `certify.py:513` | `_builder_shift` | LtE->Lt | test gap | at equality the longer evaluation is used, which gives a larger shift | `test_builder_shift_covers_underflow_terms_equal_to_the_allowance` |
+| `certify.py:743` | `_check_model_fidelity` | constant 400->401 | benign | a diagnostic comparison of invariants is made at 401 terms |  |
+| `certify.py:743` | `_check_model_fidelity` | LtE->Lt | benign | a diagnostic comparison of invariants is left out at exactly 400 terms |  |
+| `certify.py:769` | `_check_model_fidelity` | Gt->GtE | benign | a matrix that is exactly Hermitian is replaced by the mean of itself and its adjoint, which has the same entries below 2^1023 |  |
+| `certify.py:802` | `_probe_comparison` | Add->Sub | benign | the random probe vector is replaced by its complex conjugate, which has the same distribution |  |
+| `certify.py:854` | `_certify_lowest` | Add->Sub | benign | the shifts of an estimate this close to the claim are removed by the next test for fractions up to 1; larger fractions add a count |  |
+| `certify.py:876` | `_below_top` | Lt->LtE | test gap | a backward error equal to the distance ends the search below the claim: INCONCLUSIVE in place of FAILED | `test_probe_below_the_claim_moves_when_the_backward_error_equals_the_distance` |
+| `certify.py:878` | `_below_top` | Add->Sub | test gap | the retry moves by the difference of backward error and model shift and can end INCONCLUSIVE in place of FAILED | `test_probe_below_the_claim_moves_by_the_sum_of_backward_error_and_model_shift` |
+| `certify.py:949` | `_certify_lowest` | constant 0->1 | equivalent | the same count, from the same cache, has already ended the function with FAILED in the loop above when it is positive |  |
+| `certify.py:991` | `_estimate_next` | Add->Sub | test gap | the estimate of the next eigenvalue of a large sparse matrix is lost, and S3 certifies a smaller gap | `test_estimate_of_the_next_eigenvalue_of_a_large_sparse_matrix` |
+| `certify.py:1056` | `_refute_window` | constant 1.0->2.0 | benign | the first distance of the inner shifts from the edges |  |
+| `certify.py:1057` | `_refute_window` | Mult->Div | benign | another first distance of the inner shifts from the edges; the counts at the shifts are tested against the edges in every case, and a retry widens the distance |  |
+| `certify.py:1075` | `_refute_window` | constant 0->1 | soundness-relevant | the record states at least one eigenvalue inside the window when the counts show none | `test_refuted_window_records_no_eigenvalue_inside_when_there_is_none` |
+| `certify.py:1111` | `_edge_count_exact` | constant 32.0->64.0 | benign | the first distance of the two collar shifts; the collar is tested against the counts at the shifts in every case |  |
+| `certify.py:1228` | `_exact_statement` | Sub->Add | soundness-relevant | the summary of S6 names a wrong number of values that lie within their residual radii | `test_exact_summary_counts_the_values_outside_multiplets` |
+| `certify.py:1538` | `certify` | constant 0.0->1.0 | equivalent | both defaults are finite, and only that is tested |  |
+| `certify.py:1670` | `certify` | Sub->Add | soundness-relevant | the rounding allowance is added to the residual instead of subtracted, so that the value is not a lower bound: FAILED against an accuracy target that the pair may meet | `test_a_target_below_the_residual_allowances_is_not_reported_as_failed` |
+| `certify.py:1670` | `certify` | constant 0.0->1.0 | equivalent | the replaced value is multiplied by the relative residual, which is 0 where the computed residual is 0 |  |
+| `certify.py:1766` | `certify` | Sub->Add | benign | the recorded time of S3 |  |
+| `certify.py:1783` | `certify` | constant 0->1 | equivalent | the operator is square |  |
+| `certify.py:1785` | `certify` | Eq->NotEq | test gap | the refusal for underflow risk goes to the wrong kind of claim | `test_vectorless_window_claim_with_underflow_risk_names_the_reason` |
+| `certify.py:1908` | `certify` | Mult->Div | test gap | Kato-Temple intervals wider than the residual interval are listed as well | `test_a_kato_temple_interval_wider_than_the_residual_interval_is_left_out` |
+| `certify.py:2000` | `certify` | Gt->GtE | benign | an enclosure that ends exactly at the window has distance zero to it, and the next test gives the same status with another reason |  |
+| `certify.py:2005` | `certify` | Lt->LtE | equivalent | the test only guards an empty maximum; a value equal to the end of a cluster belongs to the cluster |  |
+| `certify.py:2006` | `certify` | Gt->GtE | equivalent | the test only guards an empty minimum; a value equal to the end of a cluster belongs to the cluster |  |
+| `certify.py:2187` | `certify` | Sub->Add | benign | the recorded time of S7 |  |
+| `certify.py:2290` | `certify` | Eq->NotEq | soundness-relevant | the summary of S8 names a wrong number of exactly degenerate clusters | `test_s8_summary_counts_the_exactly_degenerate_clusters` |
+| `certify.py:2357` | `certify` | Eq->NotEq | soundness-relevant | the list of what is not verified names completeness for claims whose completeness is certified and leaves it out for the subset claims | `test_the_missing_completeness_statement_is_named_for_subset_claims_only` |
+| `certify.py:2512` | `_correlations` | Eq->NotEq | test gap | the reason of an open pair is looked up in a certified pair and the request ends in an exception record | `test_correlation_reason_is_the_one_of_the_open_pair` |
+| `certify.py:2520` | `_correlations` | drop Not | benign | the wording of the reason of an unreadable request |  |
+| `checker.py:45` | `negative_count_exact` | Lt->LtE | equivalent | a zero pivot has ended the function before |  |
+| `checker.py:101` | `residual_inf_norm_exact` | constant 0->1 | equivalent | the matrix is square |  |
+| `checker.py:105` | `residual_inf_norm_exact` | Pow->Mult | test gap | factor entries above 20 are refused | `test_exact_residual_accepts_factor_entries_up_to_the_grid_limit` |
+| `checker.py:110` | `residual_inf_norm_exact` | constant 53->54 | equivalent | the test before it bounds the entries by 2^52 |  |
+| `checker.py:110` | `residual_inf_norm_exact` | constant 2->3 | equivalent | the test before it bounds the entries by 2^52 |  |
+| `checker.py:207` | `exact_matrix` | Eq->NotEq | test gap | every fermion sign is reversed: no change for an even number of fermion operators; for an odd number the matrix of the model with the sign of these terms reversed, so that correct vectors are refused | `test_exact_matrix_of_a_term_with_one_fermion_operator` |
+| `checker.py:221` | `exact_matrix` | constant 1->2 | benign | numerators and common denominator are both twice as large; the matrix is the same |  |
+| `checker.py:380` | `inertia_exact` | constant 256->257 | benign | the number of rows per block of an exact product |  |
+| `checker.py:394` | `inertia_exact` | constant 0->1 | equivalent | the matrix is square |  |
+| `checker.py:415` | `inertia_exact` | drop USub | equivalent | only the signs of the scaled entries are read, and the scale is positive |  |
+| `checker.py:432` | `inertia_exact` | GtE->Gt | equivalent | at zero both branches give 1 |  |
+| `checker.py:524` | `_plan_points` | constant 2->3 | test gap | a pair at the top of the claim loses the count next to it, and its enclosure is wider | `test_plan_points_brackets_a_multiplet_at_the_top_tightly` |
+| `checker.py:585` | `_decide` | Sub->Add | soundness-relevant | the lower bound of S6 on the next eigenvalue lies above the count point by the backward error instead of below it | `test_next_eigenvalue_bound_of_the_exact_check_is_below_the_point` |
+| `compose.py:83` | `_sector_record` | And->Or | benign | a note on an asymmetry of size zero |  |
+| `compose.py:120` | `_sector_record` | constant 8->9 | benign | the number of listed values |  |
+| `compose.py:169` | `_sector_predicted_mb` | Mult->Div | benign | an advisory memory estimate |  |
+| `construct.py:195` | `build_bitwise` | constant 0->1 | test gap | a term with coupling zero counts as leaving the state set, and the model is refused | `test_a_term_with_coupling_zero_does_not_leave_the_state_set` |
+| `construct.py:353` | `product_tolerance` | constant 2->3 | test gap | a larger tolerance of the entrywise comparison in S1; the difference it admits is in the model shift of every radius | `test_product_tolerance_follows_its_formula` |
+| `declared.py:59` | `_expand` | Add->Sub | equivalent | the diagonal entries of every local operator are real |  |
+| `declared.py:126` | `_formal_difference` | Add->Sub | soundness-relevant | the products of single-site matrices are rescaled by a wrong factor where their first entry is not real; in the elimination for terms of many letters an operator that is not Hermitian passes as Hermitian | `test_a_product_of_letters_on_one_site_is_compared_with_its_sum_by_value` |
+| `declared.py:127` | `_formal_difference` | drop USub | soundness-relevant | as for line 126: a wrong factor where the first entry of a product is not real | `test_a_product_of_letters_on_one_site_is_compared_with_its_sum_by_value` |
+| `eigenspace.py:198` | `quantum_number_bound` | GtE->Gt | test gap | the zero operator gets no label | `test_label_bound_of_the_zero_operator_is_zero_and_finite` |
+| `eigenspace.py:223` | `_is_hermitian` | constant 0->1 | equivalent | an array that is not square is not equal to its transpose, whose shape differs |  |
+| `eigenspace.py:289` | `_label_decision` | Gt->GtE | test gap | a list with one allowed value ends in an exception | `test_label_decision_with_one_allowed_value` |
+| `enclosure.py:72` | `_device_error_text` | LtE->Lt | benign | the length of a message |  |
+| `enclosure.py:72` | `_device_error_text` | Sub->Add | benign | the length of a message |  |
+| `enclosure.py:110` | `OperatorAdapter` | Eq->NotEq | soundness-relevant | the constants of real arithmetic are used for the operator of a complex specification | `test_spec_operator_adapter_is_complex_for_complex_specs_only` |
+| `enclosure.py:127` | `OperatorAdapter` | constant 2->3 | test gap | one more rounding in the norm of an operator applied term by term: a looser bound | `test_norm_of_a_term_by_term_operator_uses_the_roundings_of_its_rows` |
+| `enclosure.py:153` | `OperatorAdapter` | Eq->NotEq | benign | the wording of a reason |  |
+| `enclosure.py:316` | `column_blocks` | constant 1->2 | benign | the block width of an operator of dimension 1 |  |
+| `enclosure.py:456` | `residuals` | drop Not | benign | a dataset that fits in one block is converted to an array by the products instead of before them, with the same values |  |
+| `enclosure.py:498` | `residuals` | Add->Sub | soundness-relevant | the additive underflow term is subtracted from the residual bound | `test_residual_bound_contains_the_additive_term` |
+| `enclosure.py:632` | `nonfinite_columns` | constant 0->1 | benign | the block width of a scan |  |
+| `enclosure.py:634` | `nonfinite_columns` | Eq->NotEq | benign | the block width of a scan |  |
+| `enclosure.py:634` | `nonfinite_columns` | constant 2->3 | benign | the block width of a scan |  |
+| `enclosure.py:837` | `kato_temple` | Add->Sub | soundness-relevant | the residual of the Rayleigh quotient is bounded without the width of its interval | `test_kato_temple_adds_the_width_of_the_quotient_to_the_residual` |
+| `exact_sectors.py:34` | `site_permutation` | constant 1->2 | test gap | the order of a cycle of odd length is doubled | `test_order_of_a_cyclic_site_permutation` |
+| `exact_sectors.py:71` | `FiniteGroup` | drop USub | test gap | a symmetry with the phase -1 is refused | `test_finite_group_accepts_the_phase_minus_one` |
+| `exact_sectors.py:196` | `_count_sector_below` | Or->And | soundness-relevant | a missing count ends in an exception, and an odd count of the doubled matrix, which only a fault can give, is accepted | `test_exact_sector_count_without_a_count_or_with_an_odd_one` |
+| `fp.py:46` | `module` | constant 537->538 | equivalent | the constant has no user |  |
+| `fp.py:46` | `module` | Pow->Mult | equivalent | the constant has no user |  |
+| `fp.py:199` | `upper_float` | drop USub | equivalent | 0.0 and -0.0 compare equal and enter every later operation with the same result |  |
+| `fp.py:244` | `module` | constant 500->501 | benign | scaling by powers of two starts one power later, inside the range where the squares neither overflow nor underflow |  |
+| `fp.py:244` | `module` | constant 500->501 | benign | scaling by powers of two starts one power later, inside the range where the squares neither overflow nor underflow |  |
+| `fp.py:302` | `modulus_up` | Pow->Mult | test gap | the modulus of an integer above 106 is one step too large: a looser bound | `test_modulus_of_small_integers_is_exact` |
+| `fp.py:324` | `_modulus_up_into` | Gt->GtE | equivalent | one-dimensional arrays take the branch that works in rows, with the same values |  |
+| `fp.py:335` | `_modulus_up_into` | Gt->GtE | equivalent | a one-dimensional array takes the branch for small arrays of more dimensions, with the same values |  |
+| `fp.py:410` | `norm_underflow_term` | constant 1.0->2.0 | test gap | the term is twice as large: a looser bound | `test_norm_underflow_term_against_its_exact_expression` |
+| `fp.py:427` | `residual_entry_count` | Mult->Div | benign | for widths up to 2^26 the change is below 2^-52, inside the guard factors of the term |  |
+| `fp.py:428` | `residual_entry_count` | Add->Sub | benign | the change is below 1e-29 against a sum of at least 2, far below its rounding, which the guard factors of the term cover |  |
+| `fp.py:428` | `residual_entry_count` | Mult->Div | benign | the change is below 1e-29 against a sum of at least 2, far below its rounding, which the guard factors of the term cover |  |
+| `fp.py:447` | `gram_additive_term` | constant 1->2 | test gap | the term of a single vector is twice as large: a looser bound | `test_gram_additive_term_against_its_exact_expression` |
+| `fp.py:449` | `gram_additive_term` | constant 1075->1076 | soundness-relevant | the term is half of what its lemma requires | `test_gram_additive_term_against_its_exact_expression` |
+| `fp.py:546` | `module` | constant 64->65 | benign | the chunk size of the underflow scan |  |
+| `fp.py:568` | `tiny_nonzero` | LtE->Lt | benign | an array of exactly the chunk size is scanned in chunks |  |
+| `fp.py:584` | `tiny_nonzero` | Sub->Add | benign | more indices of tiny entries are listed; their number is unchanged |  |
+| `fp.py:660` | `probe_float_environment` | constant 5->6 | equivalent | a second sum is formed and not read |  |
+| `fp.py:666` | `probe_float_environment` | constant 4->5 | benign | the shape of a test matrix; the product tests the same entry |  |
+| `fp.py:850` | `exact_sum` | Lt->LtE | equivalent | both paths return the correctly rounded sum |  |
+| `fp.py:871` | `exact_sum` | Mult->Div | soundness-relevant | the allowance is a quarter of the derived one and below the rounding errors it covers, so that a wrongly rounded sum can be accepted | `test_exact_sum_slack_bounds_the_error_of_its_compensation` |
+| `fp.py:876` | `exact_sum` | Or->And | equivalent | for a zero or non-finite leading part the interval test that follows is false, except for an exact zero, and the same fallback is taken |  |
+| `fp.py:891` | `_inside_rounding_interval` | Lt->LtE | equivalent | the compared number is already one step above the exact one, so equality still means strictly inside |  |
+| `fp.py:901` | `module` | constant 966->967 | soundness-relevant | the bound on a product that is left out is short by the smallest rounding unit | `test_tiny_bound_covers_the_largest_product_left_out` |
+| `fp.py:910` | `module` | constant 64->65 | equivalent | another exact scaling by a power of two |  |
+| `fp.py:939` | `_two_product_split` | GtE->Gt | equivalent | a factor of exactly 2^995 is split without overflow |  |
+| `fp.py:947` | `_two_product_split` | And->Or | equivalent | the scaled products are scaled back through a mask that is empty in the other case |  |
+| `fp.py:980` | `exact_dot` | constant 2->3 | test gap | a larger error bound where the sum of both parts overflows | `test_exact_dot_error_where_the_sum_of_the_parts_overflows` |
+| `inertia.py:105` | `_count_block_diagonal` | Add->Sub | equivalent | D is symmetric and block diagonal: the other entry of the test is zero, or a repetition of the first |  |
+| `inertia.py:194` | `inertia_sparse` | Or->And | soundness-relevant | a factor that is not unit lower triangular would be used for a count; SuperLU has not returned one | `test_sparse_factor_without_unit_diagonal_gives_no_count` |
+| `inertia.py:203` | `inertia_sparse` | constant 0->1 | equivalent | a sign below 1 is -1 or 0, and zero pivots are refused before |  |
+| `inertia.py:220` | `inertia_sparse` | Sub->Add | benign | the recorded time of a count |  |
+| `inertia.py:308` | `count_bounds` | Sub->Add | soundness-relevant | the text of a count bounds the number of eigenvalues below sigma + beta by nu, which is false in general | `test_text_of_a_count_has_the_lower_end_first` |
+| `localops.py:40` | `_parse_spin` | drop Not | equivalent | both branches are the same expression |  |
+| `outward.py:24` | `_outward` | constant 4->5 | benign | the number of attempts before the longest decimal is taken |  |
+| `outward.py:33` | `_outward` | GtE->Gt | equivalent | a decimal of this length that equals the number is returned by the first test |  |
+| `outward.py:44` | `text_up` | constant 15->16 | benign | one more digit in a printed bound, which is still on the same side |  |
+| `outward.py:49` | `text_toward` | constant 15->16 | benign | one more digit in a printed end, which is still on the same side |  |
+| `sectors.py:93` | `audit_orthogonality` | Mult->Div | soundness-relevant | the rounding allowance of the products is divided by the norms | `test_orthogonality_audit_allows_for_the_rounding_of_the_products` |
+| `sectors.py:289` | `audit_label` | Sub->Add | test gap | for isometries of more than 4e7 entries the defects of the wrong roots of unity are compared; the bound that follows then refuses the label | `test_label_audit_of_a_large_isometry` |
+| `sectors.py:296` | `audit_label` | Mult->Div | soundness-relevant | the error of the computed root of unity enters the defect divided by the norm of the isometry instead of multiplied by it | `test_label_defect_contains_the_error_of_the_root` |
+| `sectors.py:301` | `audit_label` | Lt->LtE | test gap | the symmetry of order one gets its label, which holds for every isometry, also at a defect of exactly 1 | `test_label_audit_refuses_an_isometry_defect_of_one` |
+| `sectors.py:301` | `audit_label` | constant 0.0->1.0 | test gap | the label of a symmetry of order one is refused | `test_label_audit_of_a_symmetry_of_order_one` |
+| `spec.py:290` | `heisenberg_square` | Mult->Div | test gap | the +- terms of the square lattice get the coupling 1/(2J) while the -+ terms keep J/2; the model is not Hermitian and is refused | `test_square_lattice_couplings_scale_with_the_exchange` |
+| `spectrum.py:70` | `_sector_blocks` | Gt->GtE | test gap | the tolerance zero ends in a division by zero | `test_sector_blocks_with_zero_tolerance` |
+| `su2.py:66` | `su2_structural` | Mult->Div | test gap | the imaginary part of a coupling is converted with the inverse of the factor; imaginary parts that cancel between the xx and the +- couplings no longer do, and an SU(2)-invariant model is not recognised | `test_su2_structural_converts_real_and_imaginary_parts_with_the_same_factor` |
+| `su2.py:106` | `allowed_casimir_values` | LtE->Lt | test gap | the value of the fully polarised multiplet is missing from the allowed list, so its label is refused | `test_allowed_casimir_values_end_with_the_fully_polarised_multiplet` |
+
 ## What the verdicts change
 
 None of the survivors changes a statement of an evidence run: the records were produced by the unmutated code. The
