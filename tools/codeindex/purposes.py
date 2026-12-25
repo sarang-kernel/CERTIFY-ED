@@ -7,6 +7,8 @@ or too vague to say what the file does, or when that sentence uses a word the do
 
 PURPOSE = {
     "tests/test_sharp_bounds.py": "Tests of the radii that 3.5.0 sharpened (assembly, sector lift, clusters), the accuracy decision of S2, S1 for a matrix-free producer, the entrywise product check of the probe, and the ball counts of E0.",
+    "lean/results/records_3_5/replay/replay350.sh":
+        "Compares the Lean sources with those of 3.5.0, builds the three libraries and replays each module with leanchecker.",
     "results/m6_341/job.sh": "Runs the spectral-bound experiments M5 and M6 (Heisenberg ring and J1-J2 square lattice) with version 3.4.1.",
     "results/m6_350/mk.py": "Writes the table macros of the spectral-bound experiments from the records of results/m6_350.",
     "results/m6_341/mk.py": "Writes the table macros of the spectral-bound experiments from the records of results/m6_341.",
