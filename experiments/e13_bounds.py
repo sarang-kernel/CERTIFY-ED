@@ -25,7 +25,7 @@ import scipy.linalg as la
 import scipy.sparse.linalg as spla
 
 warnings.filterwarnings("ignore")
-from e12_practices import models, quspin_matrix  # noqa: E402
+from e12_practices import quspin_matrix  # noqa: E402
 from harness import Run  # noqa: E402
 
 import certify_ed as ce  # noqa: E402
