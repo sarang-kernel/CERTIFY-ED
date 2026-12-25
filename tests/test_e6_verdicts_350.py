@@ -434,3 +434,130 @@ def test_residual_entry_count_of_a_wide_row_against_its_exact_expression(cplx):
     want = ((4 * w + 2 if cplx else w + 1) * (1 + gam(w + 1)) + 2 * g * w * (1 + gam(w)) * (1 + 4 * u)
             + 3 * g * (1 + 4 * u) ** 2 + 2 * (1 + 4 * u))
     assert abs(Fraction(residual_entry_count(w, cplx)) / want - 1) <= 8 * u
+
+
+# ------------------------------------------------------------------------------- the last survivors of the run
+
+def test_exact_dot_error_where_the_sum_of_the_parts_overflows():
+    """exact_dot, '2 * U * abs(re) + 2 * U * abs(im)' (2->3): both parts near the largest binary64 number."""
+    from certify_ed.fp import exact_dot
+    s, err = exact_dot(np.array([1.0e154 + 0j]), np.array([1.5e154 + 1.5e154j]))
+    assert math.isinf(abs(s.real) + abs(s.imag)) and err == 2 * U * abs(s.real) + 2 * U * abs(s.imag)
+
+
+@pytest.mark.parametrize("n", [1, 7, 10**6])
+def test_norm_underflow_term_against_its_exact_expression(n):
+    """norm_underflow_term, '1.0 + 2.0 * gamma' (1->2): the square of the term over n 2^-1075."""
+    from certify_ed.fp import norm_underflow_term
+    ratio = Fraction(norm_underflow_term(n)) ** 2 / (n * Fraction(1, 2**1075))
+    assert 1 <= ratio <= (1 + 2 * Fraction(gamma(n + 2)) + 32 * Fraction(U)) ** 2
+
+
+def test_label_defect_contains_the_error_of_the_root():
+    """audit_label, 'root_dev * vf', Mult->Div: the defect is a bound for the exact root, for a V of Frobenius norm 8."""
+    from scipy.linalg import qr
+    from certify_ed.basis import translation
+    from certify_ed.fp import fro_upper, modulus_up
+    symmetry_matrix = SECTORS.symmetry_matrix
+    spec = ce.heisenberg_chain(6)
+    T = symmetry_matrix(full_state_set(spec), translation(spec)).toarray()
+    w = np.exp(2j * np.pi / 6)
+    P = sum(w ** (-j) * np.linalg.matrix_power(T, j) for j in range(6)) / 6
+    q, r, _ = qr(P, pivoting=True)
+    V = sp.csc_matrix(q[:, np.abs(np.diag(r)) > 1e-8])
+    out = SECTORS.audit_label(spec, V, "translation")
+    k, n = out["j_physics"], out["order"]
+    roots = np.exp(2j * np.pi * np.arange(n) / n)
+    Vd = sp.csr_matrix(V)
+    vf = fro_upper(modulus_up(Vd.data))
+    d = fro_upper((symmetry_matrix(full_state_set(spec), translation(spec)) @ Vd - roots[k] * Vd).toarray())
+    dev, _ = SECTORS._root_bounds(roots, k, n)
+    need = Fraction(d) + Fraction(gamma_dot(4, True)) * 2 * Fraction(vf) + Fraction(dev) * Fraction(vf)
+    assert out["certified"] and vf > 2 and Fraction(out["defect_upper"]) >= need * (1 - 4 * Fraction(U))
+
+
+def test_label_audit_refuses_an_isometry_defect_of_one(monkeypatch):
+    """audit_label, '0.0 if iso < 1 else inf', Lt->LtE: a defect of 1 leaves V without a lower singular value."""
+    import certify_ed.fp as fp
+    spec = ModelSpec.from_static(1, LocalSpace.spin_space("1/2", "pauli"), [["z", [[1.0, 0]]]])
+    monkeypatch.setattr(fp, "up", lambda x: 1.0)
+    out = SECTORS.audit_label(spec, sp.identity(2, format="csc"), "translation")
+    assert out["isometry_defect_upper"] == 1.0 and not out["certified"]
+
+
+def test_plan_points_brackets_a_multiplet_at_the_top_tightly():
+    """_plan_points, 'if m >= 2' for the last component (2->3): a point next to the pair besides the one half way."""
+    from certify_ed.checker import _plan_points
+    comps = [(Fraction(0), Fraction(1, 10**9), 2)]
+    above = [g for g, k in _plan_points(comps, 1.0) if k == 2]
+    assert len(above) == 2 and min(above) < Fraction(1, 100) < max(above)
+
+
+def test_next_eigenvalue_bound_of_the_exact_check_is_below_the_point():
+    """_decide, 'point_exact - delta_exact', Sub->Add: with counts that hold up to delta the bound is point - delta."""
+    from certify_ed.checker import _decide
+    counts = [{"point": 1.0, "point_exact": Fraction(1), "delta_exact": Fraction(1, 4), "delta": 0.25, "count": 1,
+               "claimed_below": 1}]
+    status, _, low = _decide([(Fraction(0), Fraction(1, 100), 1)], counts)
+    assert status == "CERTIFIED" and 0.75 * (1 - 4 * U) <= low <= 0.75
+
+
+@needs_flint
+def test_exact_matrix_of_a_term_with_one_fermion_operator():
+    """exact_matrix, '_popcount(side) % 2 == 1', Eq->NotEq: two reversed signs cancel, one does not."""
+    from certify_ed.checker import exact_matrix
+    spec = ModelSpec.from_static(3, LocalSpace.fermion_space(), [["+", [[1.0, 2]]], ["-", [[1.0, 2]]]])
+    M = exact_matrix(spec)
+    E = sp.csr_matrix(([float(Fraction(int(x)) * 1 / M.den) for x in M.re], (M.rows, M.cols)), shape=(8, 8))
+    assert np.array_equal(E.toarray(), ce.build_bitwise(spec).toarray())
+
+
+def test_u1_state_set_takes_combinations_for_qubits_only(monkeypatch):
+    """u1_state_set, 'q == 2 and 2 ** N > 2 ** 24' (And->Or, 2->3): the list of combinations is for large q = 2 only."""
+    import certify_ed.basis as basis
+    from types import SimpleNamespace
+
+    class Combinations(Exception):
+        pass
+
+    class Digits(Exception):
+        pass
+
+    def raiser(exc):
+        def f(*a, **k):
+            raise exc
+        return f
+    monkeypatch.setattr(basis, "itertools", SimpleNamespace(combinations=raiser(Combinations)))
+    monkeypatch.setattr(basis, "digit_sum", raiser(Digits))
+    for q, n, exc in ((2, 26, Combinations), (2, 6, Digits), (3, 25, Digits)):
+        with pytest.raises(exc):
+            basis.u1_state_set(SimpleNamespace(q=q, n_sites=n), 1)
+
+
+@needs_flint
+def test_s8_summary_counts_the_exactly_degenerate_clusters():
+    """certify, 'n_eq = sum(... == "CERTIFIED" and x.get("equal"))', Eq->NotEq."""
+    spec = ce.heisenberg_chain(4)
+    w, V = np.linalg.eigh(ce.build_bitwise(spec).toarray())            # levels -2, -1, -1, -1, 0, ...
+    cert = ce.certify(Claim(w[:4], V[:, :4], kind="lowest"), spec, Options(eigenspaces="all", exact_recheck=True))
+    s8 = cert.statement("S8.degeneracy")
+    n = sum(c["exact_bracket"]["status"] == "CERTIFIED" and bool(c["exact_bracket"]["equal"]) for c in s8["evidence"]["clusters"]
+            if "exact_bracket" in c)
+    assert n >= 1 and f"{n} cluster(s) exactly degenerate, 0 not degenerate" in s8["summary"]
+
+
+def test_a_term_with_coupling_zero_does_not_leave_the_state_set():
+    """build_bitwise, 'return_leak and c != 0' (0->1)."""
+    spec = ModelSpec.from_static(2, LocalSpace.spin_space("1/2", "pauli"), [["zz", [[1.0, 0, 1]]], ["x", [[0.0, 0]]]])
+    st = ce.basis.u1_state_set(spec, 1)
+    _, leak = ce.build_bitwise(spec, st, return_leak=True)
+    assert leak == 0.0
+
+
+def test_a_kato_temple_interval_wider_than_the_residual_interval_is_left_out(monkeypatch):
+    """certify, 'upper - lower < 2 * radius', Mult->Div."""
+    A = np.diag([0.0, 1.0, 5.0])
+    claim = Claim(np.array([0.0]), np.eye(3)[:, :1], operator=A, kind="lowest")
+    kt = ce.certify(claim, None, Options()).body["kato_temple"]
+    monkeypatch.setattr(CERTIFY, "kato_temple", lambda *a, **k: (-0.5, 0.5, 0.0, 0.0))
+    assert ce.certify(claim, None, Options()).body["kato_temple"] in (None, []) and kt is not None
