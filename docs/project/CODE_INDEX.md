@@ -1,13 +1,13 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `379b740` (revision `HEAD` of
-`archive_v5/code/certify-ed`): 488 files ending in `.py`, `.c` or `.sh`, with 139691 lines in all. It is written by
+This index lists every program file of the certify-ed repository at commit `21f89e3` (revision `HEAD` of
+`archive_v5/code/certify-ed`): 489 files ending in `.py`, `.c` or `.sh`, with 139758 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
 the sentences of `tools/codeindex/purposes.py`, every entry is taken from the files.
 
 The columns are the following. Lines is the number of lines of the committed file. What it does is the first sentence
-of the module docstring; for the 33 files listed in `tools/codeindex/purposes.py` it is a sentence written by reading
+of the module docstring; for the 34 files listed in `tools/codeindex/purposes.py` it is a sentence written by reading
 the file, because the file has no docstring, its docstring opens with a heading only or a sentence too vague to stand
 alone, or the sentence uses a word that the style rules of this documentation exclude. Contents lists the public
 top-level functions and classes (or the number of test functions of a test file), the command-line arguments of a
@@ -21,7 +21,7 @@ is excluded from it by `NON_COMPUTATIONAL` (`excluded`), counts in the test fing
 (`none`); see `docs/project/software/05_provenance.md`.
 
 Of these program files, 105 count in the source fingerprint, 41 are excluded by the 29 entries of `NON_COMPUTATIONAL`,
-131 count in the test fingerprint and 211 are outside both.
+131 count in the test fingerprint and 212 are outside both.
 
 | Group | Files | Lines |
 |---|---|---|
@@ -33,7 +33,7 @@ Of these program files, 105 count in the source fingerprint, 41 are excluded by 
 | Scripts under `docs/` | 99 | 46268 |
 | Scripts under `lean/` | 24 | 3555 |
 | Paper scripts `paper/` | 2 | 1314 |
-| Scripts of committed result folders `results/` | 3 | 99 |
+| Scripts of committed result folders `results/` | 4 | 166 |
 | Packaging `packaging/` | 1 | 256 |
 | Repository tools `tools/` | 10 | 3134 |
 | Legacy code `legacy/` | 57 | 8900 |
@@ -525,6 +525,7 @@ The job script and the table writer of the spectral-bound experiments re-run wit
 
 | File | Lines | What it does | Contents | Fingerprint |
 |---|---|---|---|---|
+| `results/e13_350/mk.py` | 67 | Writes the macros and the Markdown tables of experiment E13 from the records of results/e13_350. | defines `sci`, `fails`; reads `data.json`, `environment.json`; writes `numbers_e13.tex` | none |
 | `results/m6_341/job.sh` | 8 | Runs the spectral-bound experiments M5 and M6 (Heisenberg ring and J1-J2 square lattice) with version 3.4.1. | no top-level definitions | none |
 | `results/m6_341/mk.py` | 46 | Writes the table macros of the spectral-bound experiments from the records of results/m6_341. | defines `dn`, `up`, `e1`, `e`; reads files; writes files | none |
 | `results/m6_350/mk.py` | 45 | Writes the table macros of the spectral-bound experiments from the records of results/m6_350. | defines `dn`, `up`, `e1`, `e`; reads files; writes files | none |

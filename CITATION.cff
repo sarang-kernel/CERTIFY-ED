@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "CERTIFY-ED: certificates for exact-diagonalization results"
 version: "3.5.0"
-date-released: 2026-12-24
+date-released: 2026-12-25
 license: MIT
 repository-code: "https://github.com/sarang-kernel/CERTIFY-ED"
 identifiers:

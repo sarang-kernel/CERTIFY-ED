@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.5.0] - 2026-12-24
+## [3.5.0] - 2026-12-25
 
 This release corrects faults that could make a statement CERTIFIED for an input outside its hypotheses, adds the missing derivation
 documents, replaces three bounds by sharper ones, and repeats the evidence run with the corrected code.
