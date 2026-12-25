@@ -43,5 +43,13 @@
   "agreement_rows": 136,
   "agreement_rows_agree": 136
  },
- "what": "certificates and forgeries made with version 3.5.0 (verifier/make_validation_set.py, lean/export/make_mutants.py) and read by cecheck built from the same commit; files agreement.csv, agreement_stats.json and axiom_audit.txt in results/records_3_5/"
+ "what": "certificates and forgeries made with version 3.5.0 (verifier/make_validation_set.py, lean/export/make_mutants.py) and read by cecheck built from the same commit; files agreement.csv, agreement_stats.json and axiom_audit.txt in results/records_3_5/",
+ "replay": {
+  "tool": "leanchecker of the toolchain Lean 4.35.0",
+  "date": "25 December 2026",
+  "modules": 86,
+  "exit_0": 86,
+  "empty_output": 86,
+  "files": "results/records_3_5/replay: head.txt (sources compared by SHA-256, lake build), replay.txt (one line per module), lean350.sha, replay350.sh"
+ }
 }

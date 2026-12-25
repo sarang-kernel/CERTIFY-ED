@@ -270,6 +270,10 @@ def main(check=False):
                  f"{c35['recorded_counts_recomputed']} recorded inertia counts confirmed; {c35['failed_statuses_reproduced']} FAILED "
                  f"statuses reproduced; {c35['forgeries_rejected']} of {c35['forgeries']} forgeries rejected; agreement with the C "
                  f"verifier on {c35['agreement_rows_agree']} of {c35['agreement_rows']} rows", "N"])
+    p35 = r35["replay"]
+    rows.append(["replay of 3.5.0", f"`leanchecker` on each of the {p35['modules']} modules of the three libraries ({p35['date']}; the sources "
+                 "compared by SHA-256 with those of 3.5.0, then `lake build`)",
+                 f"exit code 0 and empty output for {p35['exit_0']} of {p35['modules']} (`results/records_3_5/replay/replay.txt`)", "K+"])
     w(table(["Part", "What", "Result", "Level"], rows))
     w("")
     la = integ.get("leanchecker_attempt")
@@ -658,7 +662,7 @@ def main(check=False):
          "axiom audit and the axioms of a sample of 12 changed theorems at d0ff608, the core-Lean check of the "
          "controls, the second checks of 9 December 2026 (mutants, replays, nanoda, final audit) and the level of "
          "each changed or new term"],
-        ["`results/records_3_5.json`, `results/records_3_5/`", "build, axiom audit and the `cecheck` validation of 3.5.0"],
+        ["`results/records_3_5.json`, `results/records_3_5/`", "build, axiom audit, replay of all modules and the `cecheck` validation of 3.5.0"],
         ["`CORE.md`, `ENCLOSURE.md`, `COUNTING.md`, `APPS.md`, `NONHERMITIAN.md`, `LEAN_PRODUCT.md`, `APPS_NEXT.md`",
          "the full account of each part"],
     ]

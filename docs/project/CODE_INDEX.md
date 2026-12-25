@@ -1,6 +1,6 @@
 # Code index
 
-This index lists every program file of the certify-ed repository at commit `29b56e0` (revision `HEAD` of
+This index lists every program file of the certify-ed repository at commit `a31cf04` (revision `HEAD` of
 `archive_v5/code/certify-ed`): 486 files ending in `.py`, `.c` or `.sh`, with 139473 lines in all. It is written by
 `tools/codeindex/make_code_index.py` from the committed files, and `python tools/codeindex/make_code_index.py --check`
 reports whether it is up to date. Apart from the introductions of the sections, which are part of the generator, and
