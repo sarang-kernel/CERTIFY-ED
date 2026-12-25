@@ -6,7 +6,8 @@ QuSpin 1.0.1). Command: `python run.py --full --with-mutation --jobs 4 --out res
 `422b0eed875c3faf2dca81cc499d16d5c7681462`; computational source `de04d4e137bbbaf8` at every step, tests fingerprint `c5a405534498b307`, no uncommitted change.
 Before the driver, the tests of the status records (with the git history required), of the derivation documents and of the figures passed in the
 clone. The run took 47,706 s by the manifest, and `git status` showed no change to a tracked file afterwards. The probe of the floating-point environment
-holds with all 11 checks.
+holds with all 11 checks. The release differs from this source in one function of `certify_ed/`, `checker.residual_inf_norm_upper`, which no
+certificate and no experiment calls (see the changelog).
 
 The public copy of the run directory is `run_full_20261224_public.tgz`, an asset of the release, SHA-256
 `569abcd68e24d06085d29a23d27a1fe6b963bd0663328e2fe61f2438292f8a22`. In it the user-specific path components of the logs are replaced

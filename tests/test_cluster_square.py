@@ -88,7 +88,7 @@ def test_the_blas_gram_branch_of_the_cluster_bound(monkeypatch, cplx):
     G = X.conj().T @ X
     expected = up(fro_upper(G - np.eye(g)) + gamma_dot(n, cplx) * (xf * xf)) + gram_additive_term(g, n, cplx)
     expected += 2 * ULP_MIN                                    # the order of the library: (up(...) + term) + 2 u_min
-    assert eta == expected
+    assert eta == pytest.approx(expected, rel=1e-14, abs=0)    # one BLAS call and two need not round alike
     assert F(eta) ** 2 >= _exact_gram_defect_fro(X)            # eta >= ||X^H X - I||_F >= ||X^H X - I||_2
 
 

@@ -63,7 +63,8 @@ def residual_inf_norm_upper(A: np.ndarray, lu: np.ndarray, d: np.ndarray, prec: 
             s = flint.arb(0)
             for j in range(n):
                 s += abs(M[i, j])
-            worst = max(worst, float(s.upper()))
+            # float() rounds the 128-bit upper end to nearest, so one step up is needed for a bound
+            worst = max(worst, float(np.nextafter(float(s.upper()), np.inf)))
         return worst
     finally:
         flint.ctx.prec = old

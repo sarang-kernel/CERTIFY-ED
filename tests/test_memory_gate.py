@@ -75,6 +75,7 @@ def _run_child(tmp_path, mode, n, headroom_mb):
 N, HEADROOM = (10000, 250.0) if WINDOWS else (20000, 1024.0)
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="macOS has no /proc and does not enforce RLIMIT_AS")
 def test_capped_child_does_not_start_a_factorization_that_cannot_fit(tmp_path):
     out = _run_child(tmp_path, "capped", N, HEADROOM)
     if str(out.get("mechanism_set", "")).startswith("not enforced"):

@@ -17,6 +17,14 @@ from certify_ed.basis import magnetization_state_set  # noqa: E402
 
 @pytest.fixture(scope="module")
 def row():
+    r = _row()
+    if not r["arb_eig_isolated"]:                             # the rounding of the platform decides whether acb_mat.eig succeeds
+        assert r["actual_error_reference"] == "mpmath" and "arb_eig_halfwidth" not in r
+        pytest.skip("acb_mat.eig did not isolate the eigenvalues on this platform; the row says so")
+    return r
+
+
+def _row():
     spec = ce.heisenberg_chain(6, J2=0.2)
     return G.measure_point("Heisenberg J2=0.2 N=6 Sz=0", spec, magnetization_state_set(spec, 0), k=3,
                            arb_eig_max_dim=64, mp_eig_max_dim=64)

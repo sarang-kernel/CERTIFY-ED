@@ -36,6 +36,10 @@ documents, replaces three bounds by sharper ones, and repeats the evidence run w
 - Experiment E13 (`experiments/e13_bounds.py`, `docs/project/experiments/E13_bounds.md`, records in `results/e13_350/`) measures what the
   proved bounds add to the same checks made in floating point: whether an error bar holds, and whether a level is degenerate. It
   was run on 25 December 2026, after the evidence run, with the same files of `certify_ed/`.
+- `checker.residual_inf_norm_upper` rounded its 128-bit upper bound to the nearest double, so that the result could lie below the
+  exact norm by less than one unit in the last place; it now rounds up. The function serves `check_semidefinite_lower_bound`, which no
+  certificate and no experiment calls. This is the only change of `certify_ed/` after the evidence run.
+- The suite passes on macOS, where a memory cap through RLIMIT_AS is refused; `experiments/portable.py` reports it as not enforced.
 - Lean: Sturm's theorem, which Mathlib v4.35.0 does not have, with the exact degeneracy bracket C-16; the exact layer (Lemmas 10
   and 11, the congruence of Lemma 12, Proposition 13); Proposition 3, the recurrence error and Lemma 8 of the spectral bounds; the
   commutator bound of C-12, the crossings of E-04, and parts of E-02 and E-07 (`Sturm.lean`, `ExactLayer.lean`,

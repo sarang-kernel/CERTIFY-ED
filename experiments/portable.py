@@ -32,7 +32,10 @@ def cap_memory(nbytes):
     'job object') or 'not enforced: <reason>'."""
     if not WINDOWS:
         import resource
-        resource.setrlimit(resource.RLIMIT_AS, (nbytes, nbytes))
+        try:
+            resource.setrlimit(resource.RLIMIT_AS, (nbytes, nbytes))
+        except (ValueError, OSError) as e:       # macOS refuses a limit below the address space already mapped
+            return f"not enforced: {type(e).__name__}: {e}"
         return "RLIMIT_AS"
     try:
         return _windows_job_cap(nbytes)

@@ -64,7 +64,15 @@ def test_commutator_bound_covers_entries_that_cancel():
     assert r == commutator_bound(summed(H), S)               # the bound of the summed matrix
     assert _unchanged(H, before)
     # negative control: the products of the stored entries are not covered by the moduli of the summed matrix
-    stored = (H @ S - S @ H).toarray()                       # products formed from the stored entries
+    def product(P, Q):                                       # each product rounded before it is added, on every processor
+        out = [[0.0, 0.0], [0.0, 0.0]]
+        P, Q = P.tocoo(), Q.tocoo()
+        for i, k, x in zip(P.row, P.col, P.data):
+            for m, j, y in zip(Q.row, Q.col, Q.data):
+                if k == m:
+                    out[i][j] = out[i][j] + float(x) * float(y)
+        return np.array(out)
+    stored = product(H, S) - product(S, H)                   # products formed from the stored entries
     assert np.abs(stored).sum(axis=1).max() < float(exact) - 20
 
 

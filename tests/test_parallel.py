@@ -3,6 +3,7 @@ and 4 workers, and the scheduler's rules (budget per worker from the process cap
 worker failure) hold. The 3.2.0 evidence run lost E4 W4 to concurrent work under a memory cap (cost.residual_threads);
 these tests pin that parallel work never changes a certified number."""
 import os
+import sys
 
 import numpy as np
 import pytest
@@ -134,6 +135,8 @@ def test_scheduler_rules_deferral_retry_death_cap():
     assert res[0] != me and res[1] == me and res[6] != me                 # rule 3: the large task ran here
     assert res[2] == res[3] == "serial result" and res[4] == "parent"     # rule 4: redone here
     B = rep.budget["budget_mb"]
+    if sys.platform == "darwin" and res[5] is None:
+        return                                                            # macOS does not enforce RLIMIT_AS
     assert res[5] is not None and res[5] == pytest.approx(B, rel=1e-6, abs=1.0), (res[5], B)   # rule 2
 
 

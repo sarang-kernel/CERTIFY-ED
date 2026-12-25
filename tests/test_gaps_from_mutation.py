@@ -49,6 +49,21 @@ def test_residual_norms_match_rational_arithmetic():
 
 
 @needs_flint
+def test_residual_upper_bound_is_never_below_the_exact_norm():
+    """Until 25 December 2026 the 128-bit upper end was rounded to nearest: the bound lay below the exact norm by less
+    than one unit in the last place in about half of the cases (found by the macOS run of the suite)."""
+    for seed in range(60):
+        rng = np.random.default_rng(seed)
+        B = rng.integers(-5, 6, (4, 4)).astype(float)
+        A = B + B.T + 20 * np.eye(4)
+        lu, d, _ = la.ldl(A)
+        L, D, Aq = ([[Fraction(x) for x in row] for row in M] for M in (lu, d, A))
+        r = range(4)
+        exact = max(sum(abs(sum(L[i][k] * D[k][m] * L[j][m] for k in r for m in r) - Aq[i][j]) for j in r) for i in r)
+        assert exact <= Fraction(residual_inf_norm_upper(A, lu, d)) <= exact * (1 + Fraction(1, 2 ** 50)) + Fraction(1, 2 ** 1000)
+
+
+@needs_flint
 def test_check_semidefinite_exact_definite_and_indefinite():
     rng = np.random.default_rng(4)
     n = 30
